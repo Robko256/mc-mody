@@ -96,6 +96,18 @@ public final class FamilyService {
         gather(level, state, s, d);
     }
 
+    /** Zomrel cudzou mocou; {@code erased} = bez pohrebu a smútku, nikto si naňho nespomenie. */
+    static void taken(ServerLevel level, Settlement s, Citizen c, boolean erased) {
+        if (!erased) {
+            bury(level, s, c, CivilizationService.day(level.getServer()));
+            return;
+        }
+        CivilizationState state = CivilizationService.state(level.getServer());
+        for (Citizen o : state.citizensOf(s)) if (c.id().equals(o.partner)) o.partner = null;
+        CivilizationService.discardBody(level, c);
+        gone(level, state, s, c, false);
+    }
+
     /** Miesta (žiaci, pacienti) a priemerná práca obsluhy v percentách. */
     private static int[] care(CivilizationState state, Settlement s, Blueprint.Kind kind) {
         int room = 0, work = 0, staff = 0;

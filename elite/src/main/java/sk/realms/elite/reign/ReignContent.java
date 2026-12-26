@@ -33,11 +33,14 @@ public final class ReignContent {
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> RAVEN = body("created_raven", 0.7F, 0.9F);
     /** Zvonárova bublina okolo väzňa. */
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> BUBBLE = body("bubble", 0.1F, 0.1F);
-    /** Pätnásť sentimonštier; Dvojník vlastné telo nemá, žije v tele toho, koho kopíruje. */
-    public static final java.util.Map<sk.realms.elite.core.Senti, DeferredHolder<EntityType<?>, EntityType<FormEntity>>> SENTI = new java.util.EnumMap<>(sk.realms.elite.core.Senti.class);
+    /** Sedemnásť amokov; Sentidouble má v cudzej koži telo človeka. */
+    public static final java.util.Map<sk.realms.elite.core.Senti, DeferredHolder<EntityType<?>, EntityType<AmokEntity>>> SENTI = new java.util.EnumMap<>(sk.realms.elite.core.Senti.class);
     static {
-        for (sk.realms.elite.core.Senti k : sk.realms.elite.core.Senti.values()) if (k != sk.realms.elite.core.Senti.DVOJNIK) SENTI.put(k, body("senti_" + k.key(), k.width, k.height));
+        for (sk.realms.elite.core.Senti k : sk.realms.elite.core.Senti.values()) SENTI.put(k, ENTITIES.registerEntityType("amok_" + k.key(), (type, level) -> new AmokEntity(type, level, k), MobCategory.MISC, b -> b.sized(k.width, k.height).eyeHeight(k.height * 0.85F).clientTrackingRange(10).updateInterval(2).noSave().noSummon()));
     }
+    public static final DeferredHolder<EntityType<?>, EntityType<Echo>> ECHO = ENTITIES.registerEntityType("amok_echo", Echo::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).noSave().noSummon().fireImmune());
+    public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = ENTITIES.registerEntityType("amok_prop", Prop::new, MobCategory.MISC, b -> b.sized(0.9F, 0.9F).clientTrackingRange(10).updateInterval(20).noSave().noSummon().fireImmune());
+    public static final DeferredItem<PortraitItem> PORTRAIT = ITEMS.registerItem("portrait", PortraitItem::new, p -> p.stacksTo(1).rarity(Rarity.RARE));
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> PEAFOWL = body("peafowl", 0.9F, 1.3F);
     public static final DeferredHolder<MenuType<?>, MenuType<ReignMenu>> MENU = MENUS.register("reign", () -> new MenuType<>((id, inv) -> new ReignMenu(id), FeatureFlags.VANILLA_SET));
 
@@ -48,7 +51,13 @@ public final class ReignContent {
         return ENTITIES.registerEntityType(name, FormEntity::new, MobCategory.MISC, b -> b.sized(w, h).eyeHeight(h * 0.85F).clientTrackingRange(8).updateInterval(2).noSave().noSummon());
     }
 
-    public static EntityType<FormEntity> type(sk.realms.elite.core.Reign.Servant s) {
+    static sk.realms.elite.core.Senti kind(EntityType<?> type) {
+        for (var e : SENTI.entrySet()) if (e.getValue().get() == type) return e.getKey();
+        return sk.realms.elite.core.Senti.BUTLER;
+    }
+
+    public static EntityType<? extends FormEntity> type(sk.realms.elite.core.Reign.Servant s) {
+        if (s.is(sk.realms.elite.core.Senti.SENTIDOUBLE) && !s.told.isEmpty()) return HUMAN.get();
         if (s.senti > 0) return SENTI.get(s.monster()).get();
         return (!s.being ? AGENT : switch (s.body()) {
             case HUMAN -> HUMAN;
@@ -66,6 +75,7 @@ public final class ReignContent {
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
             for (var t : java.util.List.of(AGENT, HUMAN, GUARD, HOUND, RAVEN, BUBBLE, PEAFOWL)) e.put(t.get(), FormEntity.attributes().build());
             for (var t : SENTI.values()) e.put(t.get(), FormEntity.attributes().build());
+            e.put(ECHO.get(), FormEntity.attributes().build());
         });
     }
 }

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: 17 amokov (3. z 5 častí prerábky Argosa)
+- **Stav**: `docs/elite/12-amoky.md`. Sedemnásť amokov s vlastným pravidlom, údelom a slabinou, svety mesiac a brucho, velenie podľa predmetu v batohu, okno s ľuďmi v moci amoka, lusknutia.
+- **Testy**: JUnit, GameTesty (nové `reign_amoks`, `reign_holder`, `reign_moon`, `reign_abyss`, `reign_money`), snímky a videá z hry.
+- **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
+- **Ďalší krok**: 4. časť (28 akumov), potom dom a rezidencia.
+
 ## 2026-12-26 – Elite: Argos sám (2. z 5 častí prerábky)
 - **Stav**: `docs/elite/11-argos.md`. Morfing zo živých tiel, osem mocí v dvoch podobách, kĺzanie s pávím chvostom, kupola z vejára, let akumy (cíti ľudí so silným citom), Argus, Possession a rozhovor v Intrusion, pávie koleso, lusknutie, tvár nad mestom, meno Argos v hre, nové kroky sprievodcu.
 - **Testy**: JUnit, GameTesty (nové `reign_mights`, `reign_shape`, `reign_flight`, `reign_intrusion`, prerobený `reign_drive`), videá `REVIEW_SCENE=argos`.

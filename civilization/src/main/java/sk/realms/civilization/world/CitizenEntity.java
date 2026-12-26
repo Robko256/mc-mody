@@ -117,7 +117,9 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
 
     /** Zosúladí vzhľad so záznamom: meno po sobáši, práca, vek a vzrast. */
     public void refresh(Citizen c) {
-        entityData.set(SKIN, c.skin());
+        // Iný mod mu môže dať cudziu tvár (Idol v Elite).
+        var face = level().getServer() == null ? null : sk.realms.economy.mind.Folk.face(level().getServer(), c.id());
+        entityData.set(SKIN, face == null ? c.skin() : face.look());
         // Vek podľa hodín osád, nie podľa záznamu z poslednej dávky: po načítaní sveta by telo na chvíľu omladlo.
         if (level() instanceof ServerLevel sl) c.grow(CivilizationService.time(sl.getServer()));
         entityData.set(AGE, c.bodyAge());

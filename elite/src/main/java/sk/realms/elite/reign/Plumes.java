@@ -125,16 +125,13 @@ public final class Plumes {
     // Kukla Dvojníka ---------------------------------------------------
 
     /** Uzavrie človeka do kukly; {@code servant} &gt; 0 = visí v nej pravý, kým ho nahrádza Dvojník. */
-    private static Flock.@Nullable Cell cell(MinecraftServer server, ServerPlayer sp, UUID who, int servant, Vec3 at, ServerLevel level) {
+    static Flock.@Nullable Cell cell(MinecraftServer server, ServerPlayer sp, UUID who, int servant, Vec3 at, ServerLevel level) {
         Folk.Person p = Folk.find(server, who);
         if (p == null || Minds.of(server, who).grip != null) return null;
         Folk.Where w = Folk.where(server, who);
-        if (!Minds.bind(server, who, sp.getUUID().toString(), servant > 0 ? "realms_elite.senti.dvojnik" : "realms_elite.might.kukla", 0)) return null;
-        // Dvojník žije v jeho tele ďalej, väzeň zo sveta zmizne.
-        if (servant == 0) {
-            Minds.away(server, who, true);
-            if (w != null && w.body() != null && !(w.body() instanceof ServerPlayer)) w.body().discard();
-        }
+        if (!Minds.bind(server, who, sp.getUUID().toString(), servant > 0 ? "realms_elite.senti.sentidouble" : "realms_elite.might.kukla", 0)) return null;
+        Minds.away(server, who, true);
+        if (w != null && w.body() != null && !(w.body() instanceof ServerPlayer)) w.body().discard();
         Flock f = flock(server);
         Flock.Cell c = new Flock.Cell();
         c.id = f.nextCell++;
@@ -183,14 +180,6 @@ public final class Plumes {
 
     static void uncell(MinecraftServer server, int servant) { for (Flock.Cell c : List.copyOf(flock(server).cells)) if (c.servant == servant) open(server, c); }
 
-    /** Zobudený Dvojník si pravého zavesí späť, ak ten medzitým nepatrí niekomu inému. */
-    static void recell(MinecraftServer server, Servant s) {
-        ServerPlayer sp = ReignService.founder(server);
-        if (sp == null || s.told.isEmpty() || copied(server, s.id) != null) return;
-        ServerLevel level = ReignService.level(server, s.level);
-        if (level == null || cell(server, sp, UUID.fromString(s.told), s.id, new Vec3(s.x, s.y, s.z), level) == null) s.halted = true;
-    }
-
     /** Úder do kukly s človekom. */
     public static void strike(ServerPlayer sp, BroodEntity b) {
         MinecraftServer server = sp.level().getServer();
@@ -200,18 +189,15 @@ public final class Plumes {
         if (++c.hits < SHELL && !EliteService.founder(sp)) return;
         Servant s = c.servant == 0 ? null : ReignService.reign(server).servant(c.servant);
         open(server, c);
-        if (s != null) Sentis.halt(server, s, "real");
+        if (s != null) Sentis.halt(server, s);
     }
 
-    /** Klik na vec vo svete: kvet sa presadí domov, kukla povie, kto v nej je. */
+    /** Klik na kuklu povie, kto v nej je. */
     public static void touch(ServerPlayer sp, BroodEntity b) {
-        if (b.kind() == BroodEntity.FLOWER) Sentis.picked(sp, b.servant, b.person);
-        else if (b.kind() == BroodEntity.CELL) {
-            Flock.Cell c = cell(sp.level().getServer(), b.nest);
-            if (c == null) return;
-            if (EliteService.acting(sp) && c.servant == 0) open(sp.level().getServer(), c);
-            else sp.sendOverlayMessage(Component.translatable("realms_elite.senti.hint.kukla"));
-        }
+        Flock.Cell c = b.kind() == BroodEntity.CELL ? cell(sp.level().getServer(), b.nest) : null;
+        if (c == null) return;
+        if (EliteService.acting(sp) && c.servant == 0) open(sp.level().getServer(), c);
+        else sp.sendOverlayMessage(Component.translatable("realms_elite.senti.hint.kukla"));
     }
 
     // Pierko -----------------------------------------------------------
@@ -226,33 +212,39 @@ public final class Plumes {
     static boolean fits(ItemStack s) { return !s.isEmpty() && !s.is(EliteContent.CANE.get()) && !s.is(EliteContent.FAN.get()) && !s.has(ReignContent.LINK.get()); }
 
     /**
-     * Vybrané na kolese pätnástich. Pierko vletí do predmetu na zemi, na ktorý sa díva, inak do veci v ruke hráča, na ktorého sa díva,
-     * inak do veci v jeho vlastnej ruke; keď tam nič nie je, zhmotní sa prsteň.
+     * Vybrané na kolese amokov. Pierko vletí do predmetu na zemi, na ktorý sa díva, inak do veci v ruke hráča, na ktorého sa díva, inak do
+     * veci v jeho vlastnej ruke; keď tam nič nie je, zhmotní sa prsteň. Z každého druhu žije jeden: koho už má, ten príde a pierko
+     * preskočí do nového predmetu.
      */
     public static Refusal summon(ServerPlayer sp, int kind) {
         MinecraftServer server = sp.level().getServer();
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         if (!EliteService.magic(sp)) return Refusal.MAGIC;
         if (kind < 0 || kind >= Senti.values().length) return Refusal.NO_TARGET;
+        if (Abyss.inside(sp.level())) return Refusal.INSIDE;
         Reign r = ReignService.reign(server);
         Flock f = r.flock;
         Senti k = Senti.of(kind);
         Might m = Might.GENESIS;
         if (Possession.away(sp)) return Refusal.BUSY;
-        if (!f.ready(m, false)) return Refusal.RESTING;
-        if (r.servants.size() >= Reign.LIMIT) return Refusal.LIMIT;
+        Servant s = r.of(k);
+        if (s == null && !f.ready(m, false)) return Refusal.RESTING;
+        if (s == null && r.servants.size() >= Reign.LIMIT) return Refusal.LIMIT;
         LivingEntity seen = Possession.target(sp, m.reach);
-        UUID copy = null;
-        if (k == Senti.DVOJNIK) {
-            if (seen instanceof ServerPlayer) return Refusal.PLAYER;
-            copy = seen == null ? null : Folk.of(seen);
-            if (copy == null) return Refusal.NO_TARGET;
-            if (Minds.of(server, copy).grip != null) return Refusal.TAKEN;
-        }
         ItemEntity lying = lying(sp);
         Vec3 look = Vec3.directionFromRotation(0, sp.getYRot()), at = lying != null ? lying.position() : seen instanceof ServerPlayer ? seen.position() : sp.position().add(look.scale(2.5 + k.width));
         if (lying == null && !sp.level().noCollision(new AABB(at.x - k.width / 2, at.y + 0.1, at.z - k.width / 2, at.x + k.width / 2, at.y + Math.min(3, k.height), at.z + k.width / 2))) at = sp.position();
-        Servant s = Sentis.create(sp, k, copy != null ? seen.position() : at, true);
+        if (s == null) {
+            s = Sentis.create(sp, k, at);
+            f.spend(m, false);
+        } else {
+            Sentis.rebind(server, s);
+            if (!s.driven) {
+                ReignService.remove(s, false);
+                ReignService.at(s, sp.level(), at);
+                ReignService.embody(server, s);
+            }
+        }
         if (lying != null && fits(lying.getItem())) {
             ItemStack rest = lying.getItem().copy();
             lying.setItem(Sentis.bind(rest, s));
@@ -265,16 +257,11 @@ public final class Plumes {
             ReignService.give(p, Sentis.bind(one, s));
         } else if (fits(sp.getMainHandItem())) ReignService.give(sp, Sentis.bind(sp.getMainHandItem().split(1), s));
         else ReignService.give(sp, Sentis.bind(new ItemStack(EliteContent.RING.get()), s));
-        // Mora a pierko na tom istom človeku: sentimonštrum chráni jeho agenta.
+        // Mora a pierko na tom istom človeku: amok chráni jeho agenta.
         if (seen instanceof FormEntity a && ReignService.of(a) instanceof Servant agent && !agent.being) {
             s.escort = agent.id;
             s.order = Reign.Order.FOLLOW.ordinal();
         }
-        if (copy != null) {
-            s.told = copy.toString();
-            cell(server, sp, copy, s.id, seen.position().add(look.scale(1.5)), sp.level());
-        }
-        f.spend(m, false);
         f.used = true;
         ReignService.dirty(server);
         hud(sp);

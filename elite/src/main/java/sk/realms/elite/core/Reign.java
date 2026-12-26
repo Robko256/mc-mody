@@ -86,7 +86,7 @@ public final class Reign {
     /** Kde je predmet, na ktorý je moc naviazaná: pri agentovi, niekde vo svete, zničený. */
     public static final int WITH = 0, LOOSE = 1, BROKEN = 2;
 
-    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS }
+    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS, INSIDE }
 
     public static final class Servant {
         public int id;
@@ -126,9 +126,9 @@ public final class Reign {
         public boolean driven;
         /** Komu zakladateľ zveril velenie (UUID hráča), prázdne = nikomu. */
         public String deputy = "", deputyName = "";
-        /** O koľko % narástol Kolos alebo sentimonštrum. */
+        /** O koľko % narástol Kolos alebo amok. */
         public int grown;
-        /** Sentimonštrum: 1 + poradie v {@link Senti}, 0 = iná bytosť alebo agent. */
+        /** Amok: 1 + poradie v {@link Senti}, 0 = iná bytosť alebo agent. */
         public int senti;
         /** Miesto, na ktoré pôsobí ({@code druh:meno}); prázdne = len okolie. */
         public String place = "";
@@ -139,20 +139,46 @@ public final class Reign {
         /** Koľko % údelu má splneného a posledný spracovaný deň alebo hodina. */
         public int progress;
         public long clock = -1, hour = -1;
-        /** Vnútorný stav: tlak Nafúkanca, údery zvona, udanie u Orloja. */
+        /** Vnútorný stav: dni, stupeň, počet výhier alebo sekundy zúrivosti podľa druhu amoku. */
         public int count;
-        /** Koho drží (ID človeka) a k nemu meno a prípadne miesto kvetu, oddelené zvislou čiarou. */
-        public List<String> held = new ArrayList<>(), marks = new ArrayList<>();
-        /** Lož, ktorú ukazuje Zrkadlo. */
-        public String told = "";
+        /** Koho držali sentimonštrá starých svetov (ID človeka); nové amoky majú {@link #notes}. */
+        public List<String> held = new ArrayList<>();
+        /** Ľudia, ktorých sa jeho moc týka, a tí, ktorých drží. */
+        public List<Note> notes = new ArrayList<>();
+        /** Meno alebo číslo, na ktoré sa práve sústredí: koho podobu má, komu patrí dom, ktorú firmu ničí. */
+        public String told = "", toldName = "";
         /** Kto ho zastavil (UUID a meno); keď ho Argos stvorí znova, ide najprv po ňom. */
         public String foe = "", foeName = "";
         /** Vzniklo z vytrhnutého pierka, neberie teda pierko pávovi. */
         public boolean loan;
         /** Budova alebo miesto, na ktoré ukázal zakladateľ. */
         public int[] spot;
-        /** Číslo agenta, ktorého sentimonštrum sprevádza (mora a pierko na tom istom človeku). */
+        /** Číslo agenta, ktorého amok sprevádza (mora a pierko na tom istom človeku). */
         public int escort;
+
+        public Note note(String id) {
+            for (Note n : notes) if (n.id.equals(id)) return n;
+            return null;
+        }
+
+        /** Zapíše človeka alebo hráča; keď ho už má, vráti jeho záznam. */
+        public Note mark(String id, String name) {
+            Note n = note(id);
+            if (n == null) {
+                n = new Note();
+                n.id = id;
+                notes.add(n);
+            }
+            n.name = name;
+            return n;
+        }
+
+        /** Koľko ľudí a hráčov práve drží. */
+        public int holds() {
+            int n = 0;
+            for (Note x : notes) if (x.held) n++;
+            return n;
+        }
 
         public Power power() { return Power.of(identity); }
         public Form body() { return Form.of(form); }
@@ -188,7 +214,7 @@ public final class Reign {
             left = -1;
         }
 
-        /** Predmet zničený. Bytosť zaniká hneď, agentovi beží odpočet; sentimonštrum žije ďalej, len mu už nikto iný nevelí. */
+        /** Predmet zničený. Bytosť zaniká hneď, agentovi beží odpočet; amok žije ďalej, len mu už nikto iný nevelí. */
         public void shatter() {
             anchor = BROKEN;
             left = senti > 0 ? -1 : being ? 0 : left < 0 ? GRACE : left;
@@ -201,6 +227,27 @@ public final class Reign {
             if (left > 0) left--;
             return left == 0;
         }
+    }
+
+    /** Človek alebo hráč v moci amoka: miesto sochy či podoby a číslo, ktorého význam určuje druh (šialenstvo, dni, výhry). */
+    public static final class Note {
+        public String id = "", name = "";
+        /** Zo sveta je preč a drží ho amok; {@code player} = je to skutočný hráč. */
+        public boolean held, player;
+        public int n;
+        public double x, y, z;
+        public String level = "";
+    }
+
+    /** Skutočný hráč na mesiaci alebo v bruchu a miesto, odkiaľ prišiel. */
+    public static final class Captive {
+        public String player = "", level = "";
+        public int servant;
+        public double x, y, z;
+        public float yaw;
+        /** Prišiel z vlastnej vôle (Argos). */
+        public boolean guest;
+        public long since;
     }
 
     /** Nákaza: emócia, ktorá sa šíri z človeka na človeka. */
@@ -235,6 +282,9 @@ public final class Reign {
     public List<Servant> servants = new ArrayList<>();
     public List<Plague> plagues = new ArrayList<>();
     public Away away;
+    public List<Captive> captives = new ArrayList<>();
+    /** Svet už pozná sedemnásť amokov; staré sentimonštrá sa pri prvom spustení prepustia. */
+    public boolean amoks;
     /** Deň, keď sa naposledy šírila nákaza. */
     public long day;
     /** Pávy, mory a moci kolesa. */
@@ -247,10 +297,13 @@ public final class Reign {
         if (servants == null) servants = new ArrayList<>();
         if (plagues == null) plagues = new ArrayList<>();
         if (flock == null) flock = new Flock();
+        if (captives == null) captives = new ArrayList<>();
         flock.sane();
         for (Servant s : servants) {
             if (s.held == null) s.held = new ArrayList<>();
-            if (s.marks == null) s.marks = new ArrayList<>();
+            if (s.notes == null) s.notes = new ArrayList<>();
+            if (s.told == null) s.told = "";
+            if (s.toldName == null) s.toldName = "";
         }
         for (Servant s : servants) if (s.rest == null || s.rest.length != Power.values().length) s.rest = java.util.Arrays.copyOf(s.rest == null ? new int[0] : s.rest, Power.values().length);
         return this;
@@ -267,7 +320,7 @@ public final class Reign {
         return null;
     }
 
-    /** Sentimonštrá, ktoré držia pierko pávovi. */
+    /** Amoky, ktoré držia pierko pávovi. */
     public int living() {
         int n = 0;
         for (Servant s : servants) if (s.senti > 0 && !s.loan) n++;
@@ -275,6 +328,18 @@ public final class Reign {
     }
 
     public int feathers() { return flock.feathers(living()); }
+
+    /** Živý amok tohto druhu; naraz je z každého jeden. */
+    public Servant of(Senti k) {
+        for (Servant s : servants) if (s.is(k)) return s;
+        return null;
+    }
+
+    public Captive captive(UUID player) {
+        String key = player.toString();
+        for (Captive c : captives) if (c.player.equals(key)) return c;
+        return null;
+    }
 
     public Servant add(Servant s) {
         s.id = next++;

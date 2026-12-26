@@ -115,7 +115,12 @@ public final class PlumeNetwork {
             if (c.player() instanceof ServerPlayer sp && EliteService.acting(sp)) Eyes.steer(sp, p.yaw(), p.pitch(), p.keys());
         });
         registrar.playToServer(Request.TYPE, Request.CODEC, (p, c) -> {
-            if (!(c.player() instanceof ServerPlayer sp) || !sp.isAlive() || !EliteService.acting(sp)) return;
+            if (!(c.player() instanceof ServerPlayer sp) || !sp.isAlive()) return;
+            if (!EliteService.acting(sp)) {
+                // Kto má v batohu predmet s pierkom, vie lusknúť tiež.
+                if (p.action() == SNAP && !EliteService.founder(sp)) Sentis.snap(sp, p.number());
+                return;
+            }
             switch (p.action()) {
                 case USE -> Mights.press(sp, p.number() != 0);
                 case SELECT -> Plumes.select(sp, p.number());

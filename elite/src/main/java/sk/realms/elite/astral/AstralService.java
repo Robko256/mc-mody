@@ -101,6 +101,12 @@ public final class AstralService {
     }
 
     /** Brána v Astráli vracia do sveta; tesne po príchode ešte nie. */
+    /** Pred koľkými tikmi naposledy prešiel bránou (−1 = ešte nikdy); pre herné testy. */
+    public static int passed(ServerPlayer sp) {
+        Integer at = PASSED.get(sp.getUUID());
+        return at == null ? -1 : sp.level().getServer().getTickCount() - at;
+    }
+
     static void gate(ServerPlayer sp) {
         Integer at = PASSED.get(sp.getUUID());
         if (at != null && sp.level().getServer().getTickCount() - at < 40) return;

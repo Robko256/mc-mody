@@ -51,6 +51,7 @@ public final class AstralContent {
     static {
         for (DeferredBlock<Block> b : ITEMIZED) ITEMS.registerSimpleBlockItem(b);
         GENERATORS.register("astral", () -> AstralGenerator.CODEC);
+        GENERATORS.register("abyss", () -> sk.realms.elite.reign.AbyssGenerator.CODEC);
     }
 
     private static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> DATA = DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, RealmsElite.MODID);

@@ -22,7 +22,7 @@ import sk.realms.elite.content.KeepsakeItem;
 import sk.realms.elite.core.Reign.Servant;
 import sk.realms.elite.world.EliteService;
 
-/** Udalosti hry, cez ktoré fungujú palica, vejár, predmety s pierkom a slabiny sentimonštier. */
+/** Udalosti hry, cez ktoré fungujú palica, vejár, predmety s pierkom a slabiny amokov. */
 final class PlumeEvents {
     private PlumeEvents() {
     }
@@ -31,7 +31,6 @@ final class PlumeEvents {
         bus.addListener(EventPriority.HIGH, LivingIncomingDamageEvent.class, e -> {
             if (!(e.getEntity() instanceof ServerPlayer sp) || !EliteService.founder(sp) || e.getAmount() <= 0) return;
             if (Plumes.ward(sp, e.getSource(), e.getAmount())) e.setCanceled(true);
-            else if (EliteService.acting(sp) && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && Sentis.shielded(sp, e.getAmount())) e.setCanceled(true);
         });
         // Otvorený vejár zastaví aj cudzie moci, ktoré prichádzajú ako účinky.
         bus.addListener(MobEffectEvent.Applicable.class, e -> {
@@ -39,7 +38,6 @@ final class PlumeEvents {
         });
         bus.addListener(AttackEntityEvent.class, e -> {
             if (!(e.getEntity() instanceof ServerPlayer sp)) return;
-            if (e.getTarget() instanceof LivingEntity l) Sentis.struck(sp, l);
             if (!sp.getMainHandItem().is(EliteContent.CANE.get()) || !EliteService.acting(sp) || !(e.getTarget() instanceof LivingEntity)) return;
             e.setCanceled(true);
             Plumes.slash(sp);
@@ -99,7 +97,7 @@ final class PlumeEvents {
                 e.setCanceled(true);
                 return;
             }
-            if (Sentis.said(e.getPlayer(), e.getRawText())) e.setCanceled(true);
+            Sentis.said(e.getPlayer(), e.getRawText());
         });
         bus.addListener(CanPlayerSleepEvent.class, e -> {
             if (!Sentis.sleepless(e.getEntity())) return;
@@ -107,7 +105,8 @@ final class PlumeEvents {
             e.getEntity().sendOverlayMessage(net.minecraft.network.chat.Component.translatable("realms_elite.senti.sleepless"));
         });
         bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer sp) Sentis.built(sp);
+            var b = e.getPlacedBlock().getBlock();
+            if (e.getEntity() instanceof ServerPlayer sp && (b instanceof net.minecraft.world.level.block.VegetationBlock || b instanceof net.minecraft.world.level.block.BonemealableBlock && !(b instanceof net.minecraft.world.level.block.GrassBlock))) Sentis.planted(sp);
         });
     }
 

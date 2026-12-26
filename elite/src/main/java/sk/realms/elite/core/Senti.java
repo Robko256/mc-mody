@@ -4,48 +4,57 @@ import java.util.List;
 import sk.realms.economy.mind.Emotion;
 
 /**
- * Pätnásť sentimonštier zakladateľa (docs/elite/08). Každé má cit, z ktorého vzniklo, pravidlo, údel a slabinu; viac ich nebude.
- * Zdravie, sila, rýchlosť v % človeka, rozmery tela v blokoch a zväčšenie modelu v %.
+ * Sedemnásť amokov zakladateľa (docs/elite/12-amoky.md). Každý má cit, z ktorého vznikol, pravidlo, údel a slabinu; viac ich nebude a
+ * z každého žije naraz jeden. Zdravie, sila, rýchlosť v % človeka, rozmery tela v blokoch, zväčšenie modelu v % a trvanie pohybu
+ * {@code moc} v tikoch.
  */
 public enum Senti {
-    BARAN(160, 14, 150, 2.2F, 2.9F, 135, Emotion.ANGER),
-    REBRAK(60, 8, 95, 1.2F, 3.3F, 120, Emotion.FEAR),
-    UMIERACIK(90, 6, 60, 1.4F, 3.1F, 120, Emotion.SADNESS),
-    NAFUKANEC(80, 6, 70, 1.4F, 2.0F, 110, Emotion.FRUSTRATION),
-    ZLODEJKO(40, 5, 150, 0.9F, 1.5F, 105, Emotion.ENVY),
-    KORUNAC(60, 6, 95, 0.9F, 2.1F, 100, Emotion.AMBITION),
-    UTULNA(200, 0, 55, 3.4F, 5.0F, 160, Emotion.CONTENT),
-    NEVINKO(24, 3, 100, 0.8F, 1.7F, 95, Emotion.TRUST),
-    STITONOS(140, 8, 95, 1.5F, 2.8F, 120, Emotion.LOYALTY),
-    ORLOJ(180, 9, 50, 1.9F, 5.6F, 90, Emotion.REVENGE),
-    ZRKADLO(70, 5, 70, 1.6F, 3.2F, 125, Emotion.INJUSTICE),
-    VABNIK(80, 5, 45, 1.2F, 2.8F, 115, Emotion.AFFECTION),
-    NIKTO(130, 10, 90, 2.2F, 4.4F, 120, Emotion.ENVY, Emotion.SADNESS),
-    SLNKO(240, 0, 100, 3F, 3F, 420, Emotion.ANGER, Emotion.FEAR),
-    /** Kópia človeka: telo má od svojho modu, vo svete po nej ostáva len kukla s pravým. */
-    DVOJNIK(20, 0, 100, 0.6F, 1.95F, 100);
+    RED_MOON(60, 0, 100, 1.2F, 1.8F, 110, 32, Emotion.ANGER, Emotion.FEAR),
+    SENTIDOUBLE(40, 6, 105, 0.6F, 1.95F, 100, 40, Emotion.TRUST),
+    DEVOURER(220, 12, 80, 2.4F, 2.4F, 125, 26, Emotion.ENVY),
+    MUSE(50, 4, 85, 0.7F, 2.0F, 100, 40, Emotion.ENVY),
+    IDOL(60, 5, 90, 0.7F, 2.0F, 100, 60, Emotion.AMBITION),
+    SAINT(80, 3, 80, 0.7F, 2.0F, 100, 48, Emotion.CONTENT),
+    MIDAS(90, 8, 80, 0.7F, 2.0F, 100, 40, Emotion.AMBITION),
+    WIDOW(80, 5, 80, 0.7F, 2.1F, 100, 52, Emotion.SADNESS),
+    SLAYER(120, 11, 105, 0.9F, 2.3F, 112, 22, Emotion.ANGER),
+    LODGER(60, 5, 90, 0.7F, 2.0F, 100, 60, Emotion.ENVY),
+    THEATRE(160, 0, 0, 3.2F, 3.4F, 62, 60, Emotion.LOYALTY),
+    BUTLER(70, 7, 100, 0.6F, 2.0F, 100, 52, Emotion.FRUSTRATION),
+    DOCTOR(60, 5, 90, 0.7F, 2.0F, 100, 44, Emotion.FEAR),
+    DOOMSDAY(200, 0, 0, 3.0F, 3.4F, 80, 80, Emotion.SADNESS, Emotion.FEAR),
+    DARE(80, 7, 110, 0.6F, 2.0F, 100, 48, Emotion.AMBITION),
+    BEHEMOTH(70, 6, 115, 0.9F, 0.9F, 45, 12, Emotion.FRUSTRATION, Emotion.ANGER),
+    RIPPER(110, 12, 130, 0.7F, 2.2F, 100, 60, Emotion.REVENGE);
 
-    public final int health, damage, speed, scale;
+    public final int health, damage, speed, scale, power;
     public final float width, height;
     public final List<Emotion> feels;
 
-    Senti(int health, int damage, int speed, float width, float height, int scale, Emotion... feels) {
+    Senti(int health, int damage, int speed, float width, float height, int scale, int power, Emotion... feels) {
         this.health = health;
         this.damage = damage;
         this.speed = speed;
         this.width = width;
         this.height = height;
         this.scale = scale;
+        this.power = power;
         this.feels = List.of(feels);
     }
 
     public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
 
+    /** Meno súborov modelu. */
+    public String model() { return this == DEVOURER ? "pozierac" : key(); }
+
     public static Senti of(int i) { return values()[Math.floorMod(i, values().length)]; }
 
+    /** Stojí alebo sa vznáša na mieste, chodiť nevie. */
+    public boolean rooted() { return this == THEATRE || this == DOOMSDAY || this == RED_MOON; }
+
     /** Vie konať, aj keď pri ňom nie je hráč (stačia záznamy ľudí). */
-    public boolean distant() { return this != BARAN && this != STITONOS; }
+    public boolean distant() { return this != DEVOURER && this != SLAYER && this != BEHEMOTH; }
 
     /** Rozkaz naň potrebuje ukázaného človeka, hráča alebo tvora. */
-    public boolean aims() { return this == BARAN || this == ZLODEJKO || this == KORUNAC || this == NEVINKO || this == ZRKADLO || this == NIKTO || this == REBRAK; }
+    public boolean aims() { return this == SENTIDOUBLE || this == DEVOURER || this == MUSE || this == MIDAS || this == SLAYER || this == LODGER || this == RIPPER; }
 }

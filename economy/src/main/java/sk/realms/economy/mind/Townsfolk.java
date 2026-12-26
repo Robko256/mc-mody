@@ -62,7 +62,17 @@ public final class Townsfolk implements Folk.Source {
         return new Face(Life.heir(s.root, g), sk.realms.economy.people.Calendar.at(female, n / 2 + g * 41) + " " + sk.realms.economy.people.Surnames.at(female, n), female, t.age(), s);
     }
 
-    private static synchronized Map<UUID, Face> faces(MinecraftServer server) {
+    /** Živí mešťania; zabití v zozname nie sú. */
+    private static Map<UUID, Face> faces(MinecraftServer server) {
+        Map<UUID, Face> all = everyone(server);
+        java.util.Set<String> dead = MindData.get(server).book.dead;
+        if (dead.isEmpty()) return all;
+        Map<UUID, Face> out = new LinkedHashMap<>(all);
+        dead.forEach(id -> out.remove(UUID.fromString(id)));
+        return out;
+    }
+
+    private static synchronized Map<UUID, Face> everyone(MinecraftServer server) {
         long year = Minds.day(server) / Life.DAYS_PER_YEAR;
         if (year != nowYear) {
             Map<UUID, Face> out = new LinkedHashMap<>();
@@ -98,7 +108,7 @@ public final class Townsfolk implements Folk.Source {
     /** Náhodný mešťan, ktorý má aspoň {@code from} rokov. */
     public static UUID pick(MinecraftServer server, RandomSource r, int from) {
         List<Face> some = faces(server).values().stream().filter(f -> f.age >= from && !away(f)).toList();
-        return some.get(r.nextInt(some.size())).id;
+        return some.isEmpty() ? everyone(server).keySet().iterator().next() : some.get(r.nextInt(some.size())).id;
     }
 
     @Override
@@ -173,6 +183,10 @@ public final class Townsfolk implements Folk.Source {
             Minds.gone(server, UUID.fromString(id));
         }
         book.living = alive;
+        if (!book.dead.isEmpty()) {
+            java.util.Set<UUID> seats = everyone(server).keySet();
+            book.dead.removeIf(id -> !seats.contains(UUID.fromString(id)));
+        }
         for (Face f : faces(server).values()) {
             HouseholdGroup g = group(server, f);
             if (g == null || g.households() == 0) continue;

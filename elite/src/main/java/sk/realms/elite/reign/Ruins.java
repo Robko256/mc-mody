@@ -82,7 +82,7 @@ public final class Ruins {
     /** Ničiteľ ešte búra: kým má údel alebo beží, obnova by nemala zmysel. */
     private static boolean busy(MinecraftServer server, int servant) {
         Servant s = ReignService.reign(server).servant(servant);
-        return s != null && !s.halted && (s.purpose || Sentis.moves(s));
+        return s != null && !s.halted && (s.purpose || Sentis.moves(s) && !s.monster().rooted());
     }
 
     /** Koľko blokov sa dá práve teraz vrátiť. */

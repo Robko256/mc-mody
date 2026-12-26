@@ -72,5 +72,5 @@ class FlockTest {
     }
 
     @Test
-    void exactlyFifteen() { assertEquals(15, Senti.values().length); }
+    void exactlySeventeen() { assertEquals(17, Senti.values().length); }
 }
