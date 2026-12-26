@@ -1,7 +1,6 @@
 package sk.realms.economy.world;
 
 import org.jspecify.annotations.Nullable;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -48,14 +47,10 @@ public final class CentralBankService {
             case CITY -> {
                 if (p.connection != null && p.connection.hasChannel(CitySnapshot.TYPE)) PacketDistributor.sendToPlayer(p, NpcService.snapshot(level.getServer()));
             }
-            case DESK -> book(p, access, CentralBookMenu.ADVICE);
-            case SHELF, RATE -> book(p, access, CentralBookMenu.RATE);
-            case WRITING -> book(p, access, CentralBookMenu.GUIDE);
-            case BOX -> FittingService.vault(p, pos, false, () -> {
-                CentralBankData data = CentralBankData.get(level.getServer());
-                Container box = data.rented(p.getUUID()) ? data.box(p.getUUID()) : new SimpleContainer(CentralBankData.BOX_SIZE);
-                p.openMenu(new SimpleMenuProvider((id, inv, x) -> new DepositBoxMenu(id, inv, access, box), title("central_bank_box")));
-            });
+            case DESK -> app(p, access, null);
+            case SHELF, RATE -> app(p, access, null);
+            case WRITING -> app(p, access, null);
+            case BOX -> FittingService.vault(p, pos, false, () -> box(p, access));
             case SEAT -> CentralSeat.sit(p, pos);
             case GOLD -> p.sendOverlayMessage(Component.translatable("realms_economy.central.gold"));
             case VAULT, DOOR -> {
@@ -98,46 +93,112 @@ public final class CentralBankService {
         return true;
     }
 
-    private static void book(ServerPlayer p, ContainerLevelAccess access, int tab) {
-        p.openMenu(new SimpleMenuProvider((id, inv, x) -> new CentralBookMenu(id, access), title("central_bank_book")));
-        if (!(p.containerMenu instanceof CentralBookMenu m)) return;
-        m.setView(snapshot(p.level().getServer(), m.containerId, tab, p));
-        if (p.connection != null && p.connection.hasChannel(CentralSnapshot.TYPE)) PacketDistributor.sendToPlayer(p, m.view());
+    private static void box(ServerPlayer p, ContainerLevelAccess access) {
+        CentralBankData data = CentralBankData.get(p.level().getServer());
+        Container box = data.rented(p.getUUID()) ? data.box(p.getUUID()) : new SimpleContainer(CentralBankData.BOX_SIZE);
+        p.openMenu(new SimpleMenuProvider((id, inv, x) -> new DepositBoxMenu(id, inv, access, box), title("central_bank_box")));
     }
 
-    public static CentralSnapshot snapshot(MinecraftServer server, int containerId, int tab) { return snapshot(server, containerId, tab, null); }
+    // ---------------------------------------------------------------- appka
 
-    /** Rada guvernéra pre hráča: výhľad sadzby z cien od posledného rozhodnutia a najlepšie ponuky bánk v meste. */
-    static CentralSnapshot.Advice advice(MinecraftServer server, @Nullable ServerPlayer p) {
-        EconomyState state = EconomyService.state(server);
-        int period = Math.max(1, EconomyConfig.periodDays());
-        int since = (int) (EconomyService.day(server) % period);
-        long soFar = since <= 0 ? 0 : state.market().inflationBps(since);
-        int expected = since <= 0 ? state.centralBank().baseRateBps() : EconomyConfig.rateRules().next(state.centralBank().baseRateBps(), soFar * period / since);
-        sk.realms.economy.finance.CreditBook credit = FinanceService.state(server).credit;
-        String me = p == null ? "" : EconomyService.account(p).id();
-        sk.realms.economy.npc.NpcBank save = null, loan = null;
-        for (sk.realms.economy.npc.NpcBank b : NpcService.city(server).banks()) {
-            if (save == null || b.depositRateBps() > save.depositRateBps()) save = b;
-            if (loan == null || b.loanRateBps() < loan.loanRateBps()) loan = b;
+    /** Najviac, koľko centrálna banka požičia banke hráča. */
+    private static final long HELP = 20_000;
+
+    /** Klik v appke: prázdne = otvor, „sell|predmet|kusy“, „notes“, „box“, „help“. */
+    public static void app(ServerPlayer p, String what) {
+        String[] a = what.split("\\|", 3);
+        switch (a[0]) {
+            case "" -> app(p, ContainerLevelAccess.NULL, null);
+            case "sell" -> {
+                int n = a.length == 3 && a[2].matches("[0-9]{1,4}") ? Integer.parseInt(a[2]) : 0;
+                if (n > 0) app(p, ContainerLevelAccess.NULL, sell(p, a[1], n));
+            }
+            case "notes" -> p.openMenu(new SimpleMenuProvider((id, inv, x) -> new NotesMenu(id, inv, ContainerLevelAccess.NULL), title("central_bank_notes")));
+            case "box" -> box(p, ContainerLevelAccess.NULL);
+            case "help" -> app(p, ContainerLevelAccess.NULL, help(p));
+            default -> { }
         }
-        return new CentralSnapshot.Advice(soFar, expected, name(save), save == null ? 0 : save.depositRateBps(), name(loan), loan == null ? 0 : p == null ? loan.loanRateBps() : credit.rate(loan, me),
-                p == null ? -1 : credit.grade(me));
     }
 
-    private static String name(sk.realms.economy.npc.NpcBank b) { return b == null ? "" : b.isPlayer() ? b.displayName() : "realms_economy." + b.nameKey(); }
+    /** Predá suroviny z inventára hráča, kým ich centrálna banka berie. */
+    private static EconomyService.Outcome sell(ServerPlayer p, String item, int n) {
+        long paid = 0;
+        int units = 0;
+        EconomyService.Outcome last = new EconomyService.Outcome(false, "realms_economy.capp.nothing", 0, 0);
+        for (int i = 0; i < p.getInventory().getContainerSize() && n > units; i++) {
+            var stack = p.getInventory().getItem(i);
+            if (stack.isEmpty() || !EconomyService.itemId(stack).equals(item)) continue;
+            var part = stack.split(Math.min(stack.getCount(), n - units));
+            last = EconomyService.sell(p, part);
+            units += last.ok() ? last.units() : 0;
+            paid += last.ok() ? last.amount() : 0;
+            // Čo banka nezobrala, sa vracia na svoje miesto.
+            if (!part.isEmpty()) {
+                if (stack.isEmpty()) p.getInventory().setItem(i, part);
+                else stack.grow(part.getCount());
+                break;
+            }
+        }
+        p.getInventory().setChanged();
+        return units > 0 ? new EconomyService.Outcome(true, "realms_economy.capp.sold", paid, units) : last;
+    }
 
-    public static CentralSnapshot snapshot(MinecraftServer server, int containerId, int tab, @Nullable ServerPlayer p) {
+    private static long help(EconomyState state, sk.realms.economy.npc.NpcBank bank) {
+        if (bank == null || !bank.active() || state.ledger().balance(bank.accountId()) >= bank.targetCapital()) return 0;
+        return Math.max(0, sk.realms.economy.core.PriceLevel.of(HELP) - state.centralBank().loans().getOrDefault(bank.accountId(), 0L));
+    }
+
+    private static EconomyService.Outcome help(ServerPlayer p) {
+        MinecraftServer server = p.level().getServer();
         EconomyState state = EconomyService.state(server);
-        CentralBank cb = state.centralBank();
-        Ledger ledger = state.ledger();
-        int period = Math.max(1, EconomyConfig.periodDays());
-        List<CentralSnapshot.Bought> bought = EconomyConfig.buybackRules().keySet().stream().map(k -> {
-            long[] s = cb.windowStats().getOrDefault(k, new long[2]);
-            return new CentralSnapshot.Bought(k, s[0], s[1]);
-        }).toList();
-        return new CentralSnapshot(containerId, tab, cb.baseRateBps(), EconomyConfig.rateRules().targetBps(), (int) (period - EconomyService.day(server) % period),
-                cb.rateHistory().stream().map(r -> new CentralSnapshot.Review(r.day(), r.rateBps(), r.inflationBps())).toList(),
-                ledger.moneySupply(), ledger.cashInCirculation(), cb.loans().values().stream().mapToLong(Long::longValue).sum(), ledger.balance(Ledger.TREASURY), bought, advice(server, p));
+        var bank = PlayerBankService.ownedBy(p);
+        long amount = help(state, bank);
+        boolean ok = amount > 0 && state.centralBank().issueLoan(state.ledger(), state.events(), bank.accountId(), amount, EconomyService.day(server), EconomyService.time(server), null).ok();
+        if (ok) EconomySavedData.get(server).setDirty();
+        return new EconomyService.Outcome(ok, ok ? "realms_economy.capp.helped" : "realms_economy.capp.no_help", amount, 0);
+    }
+
+    private static void app(ServerPlayer p, ContainerLevelAccess access, EconomyService.@Nullable Outcome said) {
+        if (said == null || !(p.containerMenu instanceof CentralBookMenu)) p.openMenu(new SimpleMenuProvider((id, inv, x) -> new CentralBookMenu(id, access), title("central_bank_book")));
+        if (!(p.containerMenu instanceof CentralBookMenu m)) return;
+        m.setView(view(p, said));
+        if (p.connection != null && p.connection.hasChannel(CentralSnapshot.TYPE)) PacketDistributor.sendToPlayer(p, new CentralSnapshot(m.containerId, m.view()));
+    }
+
+    static CentralSnapshot.View view(ServerPlayer p, EconomyService.@Nullable Outcome said) {
+        MinecraftServer server = p.level().getServer();
+        EconomyState state = EconomyService.state(server);
+        CentralSnapshot.View v = new CentralSnapshot.View();
+        v.balance = EconomyService.account(p).balance();
+        v.rateBps = state.centralBank().baseRateBps();
+        int usual = EconomyConfig.baseRateBps();
+        v.mood = v.rateBps * 3 < usual * 2 ? 0 : v.rateBps * 3 > usual * 4 ? 2 : 1;
+        int period = Math.max(1, EconomyConfig.periodDays()), since = (int) (EconomyService.day(server) % period);
+        v.days = period - since;
+        if (since > 0) v.next = Integer.compare(EconomyConfig.rateRules().next(v.rateBps, state.market().inflationBps(since) * period / since), v.rateBps);
+        for (var e : EconomyConfig.buybackRules().entrySet()) {
+            if (e.getValue().weeklyLimit() == 0) continue;
+            int have = 0;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                var stack = p.getInventory().getItem(i);
+                if (!stack.isEmpty() && EconomyService.itemId(stack).equals(e.getKey())) have += stack.getCount();
+            }
+            CentralBank.Quote one = EconomyService.quote(p, e.getValue(), 0), all = EconomyService.quote(p, e.getValue(), have);
+            v.bought.add(new CentralSnapshot.Bought(e.getKey(), one.nextUnitPrice(), one.remaining(), have, all.total()));
+        }
+        v.box = CentralBankData.get(server).rented(p.getUUID());
+        v.boxFee = CentralConfig.boxFee();
+        var bank = PlayerBankService.ownedBy(p);
+        if (bank != null) {
+            v.bank = bank.displayName();
+            v.help = help(state, bank);
+            v.owed = state.centralBank().loans().getOrDefault(bank.accountId(), 0L);
+        }
+        if (said != null) {
+            v.message = said.messageKey();
+            v.amount = said.amount();
+            v.ok = said.ok();
+        }
+        return v;
     }
 }

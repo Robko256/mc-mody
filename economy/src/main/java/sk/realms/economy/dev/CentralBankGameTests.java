@@ -207,7 +207,7 @@ public final class CentralBankGameTests {
         opens(h, p, o, CentralBlock.Role.SHELF, CentralBookMenu.class);
         opens(h, p, o, CentralBlock.Role.WRITING, CentralBookMenu.class);
         opens(h, p, o, CentralBlock.Role.RATE, CentralBookMenu.class);
-        h.assertTrue(((CentralBookMenu) p.containerMenu).view().rateBps() == EconomyService.state(level.getServer()).centralBank().baseRateBps(), "Kniha ukazuje skutočnú sadzbu");
+        h.assertTrue(((CentralBookMenu) p.containerMenu).view().rateBps == EconomyService.state(level.getServer()).centralBank().baseRateBps(), "Kniha ukazuje skutočnú sadzbu");
         CentralBankService.use(p, find(level, o, CentralBlock.Role.CITY), CentralBlock.Role.CITY);
 
         // Výmena zachová hodnotu a pri plnom inventári nič nevypadne.

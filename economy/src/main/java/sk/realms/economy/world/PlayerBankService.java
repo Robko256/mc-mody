@@ -18,7 +18,6 @@ import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.LicenseKind;
 import sk.realms.economy.net.PlayerBankSnapshot;
 import sk.realms.economy.npc.BankProducts;
-import sk.realms.economy.npc.LoanRequest;
 import sk.realms.economy.npc.NpcBank;
 import sk.realms.economy.npc.NpcEconomy;
 import sk.realms.economy.npc.NpcFirm;
@@ -54,6 +53,9 @@ public final class PlayerBankService {
             if (c.type() != CompanyType.BANK || !c.active() || c.license() != LicenseKind.FULL) continue;
             NpcBank b = city.addPlayerBank(state.ledger(), rules, c.id(), c.owner(), c.name(), day);
             state.openPlayerBank(b.id(), b.accountId(), EconomyConfig.bankRules());
+            // Čísla, ktoré v okne už nie sú, drží hra (docs/economy/59); starý svet ich mohol mať prepísané.
+            for (int f : new int[]{3, 7}) if (b.products().field(f) != BankProducts.DEFAULTS.field(f)) b.setProducts(b.products().with(f, BankProducts.DEFAULTS.field(f)));
+            if (b.products().field(11) != BankProducts.Service.CITY) b.setProducts(b.products().with(11, BankProducts.Service.CITY));
         }
         city.setClientDeposits(state::clientDeposits);
         city.onPlayerBankFailed((failed, heir) -> {
@@ -154,36 +156,6 @@ public final class PlayerBankService {
         return ok("realms_economy.pbank.msg.saved", next.field(field));
     }
 
-    public static EconomyService.Outcome applyTemplate(ServerPlayer p, String bankId, int template) {
-        NpcBank b = bank(server(p), bankId);
-        if (!isOwner(p, b)) return fail("realms_economy.pbank.msg.not_owner");
-        BankProducts.Template[] all = BankProducts.Template.values();
-        if (template < 0 || template >= all.length) return fail("realms_economy.pbank.msg.invalid");
-        b.setProducts(all[template].products().withService(b.products().service()));
-        dirty(server(p));
-        return ok("realms_economy.pbank.msg.template." + all[template].key(), 0);
-    }
-
-    public static EconomyService.Outcome decideLoan(ServerPlayer p, String bankId, String firmId, boolean approve) {
-        MinecraftServer server = server(p);
-        NpcBank b = bank(server, bankId);
-        if (!isOwner(p, b)) return fail("realms_economy.pbank.msg.not_owner");
-        NpcEconomy city = NpcService.city(server);
-        EconomyState state = EconomyService.state(server);
-        long amount = 0;
-        for (LoanRequest r : b.pending()) if (r.firmId().equals(firmId)) amount = r.amount();
-        NpcEconomy.LoanDecision d = approve
-                ? city.approveLoan(state.ledger(), state.events(), NpcConfig.rules(), bankId, firmId, EconomyService.day(server))
-                : city.rejectLoan(state.events(), bankId, firmId, EconomyService.day(server));
-        dirty(server);
-        return switch (d) {
-            case APPROVED -> ok("realms_economy.pbank.msg.loan_approved", amount);
-            case REJECTED -> ok("realms_economy.pbank.msg.loan_rejected", amount);
-            case NO_ROOM -> fail("realms_economy.pbank.msg.loan_no_room");
-            default -> fail("realms_economy.pbank.msg.loan_gone");
-        };
-    }
-
     /** Výber zisku vlastníkom: len nad minimum licencie a povinné rezervy (stráži register). */
     public static EconomyService.Outcome withdraw(ServerPlayer p, String bankId, long amount) {
         return ownerMoney(p, bankId, amount, false);
@@ -240,15 +212,10 @@ public final class PlayerBankService {
         long cbLoan = state.centralBank().loans().getOrDefault(b.accountId(), 0L);
         Company company = state.companies().company(b.companyId()).orElse(null);
         long floor = company == null ? 0 : state.companies().withdrawFloor(company);
-        List<PlayerBankSnapshot.Loan> pending = new ArrayList<>();
         List<PlayerBankSnapshot.Loan> loans = new ArrayList<>();
+        long staff = 0;
         if (owner) {
-            for (LoanRequest r : b.pending()) {
-                NpcFirm f = city.firm(r.firmId());
-                if (f == null) continue;
-                pending.add(new PlayerBankSnapshot.Loan(f.id(), f.nameKey(), f.nameArg(), r.amount(), f.loan(),
-                        Math.max(f.lastWeekRevenue(), f.revenueWeek()), b.products().weeklyInstallment(f.loan() + r.amount()), r.day()));
-            }
+            for (var e : state.companies().employees(b.companyId())) staff += e.dailyCost() * (EconomyService.day(server) % 7 + 1);
             for (NpcFirm f : city.borrowers(b.id())) {
                 loans.add(new PlayerBankSnapshot.Loan(f.id(), f.nameKey(), f.nameArg(), 0, f.loan(), f.lastWeekRevenue(),
                         b.products().weeklyInstallment(f.loan()), f.distress()));
@@ -264,9 +231,25 @@ public final class PlayerBankService {
                         b.branches(), b.atms(), city.panic(b) ? 1 : 0, cbLoan, b.lastWeekProfit(),
                         b.interestEarnedWeek() + b.feesWeek() - b.interestPaidWeek(), b.supervisionStrikes(), floor, withdrawable, city.targetClients(ledger, rules, b.id()),
                         owner ? field : -1, value, owner && field >= 0 ? city.targetClients(ledger, rules, b.id(), b.products().with(field, value)) : 0,
-                        city.groups().stream().mapToLong(g -> g.households()).sum()},
-                pending, loans, owner ? city.tips(ledger, rules, b.id()).stream().map(t -> new PlayerBankSnapshot.Tip(t.field(), t.value(), t.clients())).toList() : List.of(), outcome == null ? "" : outcome.messageKey(), outcome == null ? 0 : outcome.amount(),
+                        city.groups().stream().mapToLong(g -> g.households()).sum(), b.interestEarnedWeek(), b.feesWeek(), b.interestPaidWeek(), staff},
+                List.of(), loans, owner ? city.tips(ledger, rules, b.id()).stream().map(t -> new PlayerBankSnapshot.Tip(t.field(), t.value(), t.clients())).toList() : List.of(), cityOffer(city), outcome == null ? "" : outcome.messageKey(), outcome == null ? 0 : outcome.amount(),
                 outcome != null && outcome.ok());
+    }
+
+    /** Čísla Mestskej banky v poradí {@link BankProducts#field}; kde ich nemá, bežná hodnota. */
+    private static List<Long> cityOffer(NpcEconomy city) {
+        List<Long> v = new ArrayList<>(BankProducts.DEFAULTS.toList());
+        NpcBank b = city.bank(CommercialBank.CITY_BANK);
+        sk.realms.economy.core.BankRules r = EconomyConfig.bankRules();
+        v.set(0, 0L);
+        v.set(1, b == null ? 0L : (long) b.depositRateBps());
+        v.set(2, 0L);
+        if (b != null) v.set(4, (long) b.loanRateBps());
+        v.set(8, r.cardFee());
+        v.set(9, r.terminalFee());
+        v.set(10, (long) r.paymentFeeBps());
+        v.set(11, r.atmDailyLimit());
+        return v;
     }
 
     // ---------------------------------------------------------------- pomocné

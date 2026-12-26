@@ -36,10 +36,6 @@ public final class CentralBankEvents {
             if (CentralBankSite.enabled && !(e.getServer() instanceof GameTestServer)) CentralBankSite.tick(e.getServer());
         });
         bus.addListener(ServerStoppedEvent.class, e -> CentralBankSite.reset());
-        bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer p && CentralBankData.get(p.level().getServer()).finished() && p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.LEAVE_GAME)) == 0) where(p);
-        });
-
         bus.addListener(BreakBlockEvent.class, e -> {
             if (guarded(e.getPlayer(), e.getPlayer().level(), e.getPos())) {
                 e.setCanceled(true);
@@ -90,7 +86,7 @@ public final class CentralBankEvents {
         });
 
         bus.addListener(RegisterCommandsEvent.class, e -> e.getDispatcher().register(Commands.literal("centralna_banka").executes(ctx -> {
-            where(ctx.getSource().getPlayerOrException());
+            CentralBankService.app(ctx.getSource().getPlayerOrException(), "");
             return 1;
         }).then(Commands.literal("tu").requires(s -> s.getPlayer() != null && PowerService.operator(s.getPlayer())).executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
@@ -111,12 +107,6 @@ public final class CentralBankEvents {
                 return;
             }
         }
-    }
-
-    private static void where(ServerPlayer p) {
-        CentralBankData d = CentralBankData.get(p.level().getServer());
-        p.sendSystemMessage(d.origin() == null ? Component.translatable("realms_economy.central.command.none")
-                : Component.translatable("realms_economy.central.command.where", d.origin().getX(), d.origin().getZ() + CentralBankPlan.get().z1));
     }
 
     /** Hráč sa dozvie, prečo sa blok nepoložil alebo nerozbil (nález z hrania: štátny stôl pri banke mlčky zmizol). */

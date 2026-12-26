@@ -58,8 +58,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     private String fund = "";
     private String held = "";
     private String firm = "";
-    private int manageType;
-    private int field;
+    private int manageType = MANAGE_BROKER;
     private int stockPage, fundPage, holdingPage, brokerPage;
     private boolean confirm;
     private boolean statusHidden;
@@ -145,14 +144,6 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         return all.isEmpty() ? null : all.getFirst();
     }
 
-    private Fund managed() {
-        Firm c = company();
-        if (c == null || manageType >= MANAGE_BROKER) return null;
-        String id = c.id() + "_" + FundType.values()[manageType].key();
-        for (Fund f : view().funds) if (f.id().equals(id)) return f;
-        return null;
-    }
-
     /** Fond vybraný v portfóliu; {@code null} = ukazuje sa rozdelenie peňazí. */
     private Fund held() {
         if (view() != null) for (Fund f : view().funds) if (f.id().equals(held) && f.value() > 0) return f;
@@ -178,7 +169,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         for (ExchangeSnapshot.Takeover t : view().takeovers) if (t.id().equals(f.id())) return t;
         return null;
     }
-    public void selectManaged(int type) { manageType = type; field = 0; closing = -1; changed(); }
+    public void selectManaged(int type) { manageType = type; closing = -1; changed(); }
 
     private boolean bondTab() { return bonds && !menu.isRemote() && (tab() == TAB_FUNDS || tab() == TAB_FIRM); }
 
@@ -340,6 +331,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             case TAB_MANAGE -> {
                 Firm c = company();
                 if (c == null) return;
+                button(LX0, 73, Ui.PAGE_W, 16, tr("manage.open_funds"), UiButton.Kind.SECONDARY,
+                        () -> ClientPacketDistributor.sendToServer(new sk.realms.economy.net.HubRequest(sk.realms.economy.world.HubService.Target.FUNDS.ordinal(), c.id())));
                 if (manageType == MANAGE_BROKER) {
                     amountBox(RX0, 82, 60, 6);
                     box.setFilter(s -> s.matches(PlayerBankScreen.NUMBER));
@@ -381,12 +374,6 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                             else changed();
                         });
                     }
-                } else if (managed() == null) {
-                    main = primary(RW, tr("manage.open"), () -> send(ExchangeRequest.CREATE_FUND, c.id(), "", manageType, 0));
-                } else {
-                    amountBox(RX0, fieldBoxY(), 60, 6);
-                    box.setFilter(s -> s.matches(PlayerBankScreen.NUMBER));
-                    button(RX0 + 66, fieldBoxY(), 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, this::saveField);
                 }
             }
             default -> {
@@ -425,17 +412,14 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
 
     /** Ktorý poplatok sa práve píše; −1 = nastavenie, ktoré ľudí priamo nezaujíma. */
     private int manageField() {
-        if (manageType == MANAGE_BROKER || manageType == MANAGE_DESK) return 0;
-        Fund f = managed();
-        int id = f == null ? -1 : settings(f).get(Math.min(field, settings(f).size() - 1)).id;
-        return id < 4 ? id : -1;
+        return manageType == MANAGE_BRANCH ? -1 : 0;
     }
 
     /** Odhad klientov práve otvoreného fondu, makléra alebo emisií. */
     private ExchangeSnapshot.Offer offer() {
         Firm c = company();
-        String kind = manageType == MANAGE_BROKER ? "broker" : manageType == MANAGE_DESK ? "desk" : "fund";
-        String id = kind.equals("fund") ? managed() == null ? "" : managed().id() : c == null ? "" : c.id();
+        String kind = manageType == MANAGE_BROKER ? "broker" : "desk";
+        String id = c == null ? "" : c.id();
         for (ExchangeSnapshot.Offer o : view().offers) if (o.id().equals(id) && o.kind().equals(kind)) return o;
         return null;
     }
@@ -455,9 +439,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             return;
         }
         String better = tr(o.kind().equals("desk") ? "manage.tip_share" : "manage.tip_people", o.better()).getString();
-        String what = tr("manage." + (o.kind().equals("fund") ? List.of("entry", "manage", "perf", "exit").get(o.field()) : "fee")).getString();
+        String what = tr("manage.fee").getString();
         row(g, RX0 - 2, y - 1, RW + 4, 11, false, () -> {
-            if (o.kind().equals("fund")) selectField(o.field());
             type(new java.math.BigDecimal(o.value()).movePointLeft(2).stripTrailingZeros().toPlainString().replace('.', ','));
         });
         Ui.text(g, font, tr("manage.tip", what, percent(o.value())), RX0, y, RW - Ui.width(font, better, Ui.BOLD) - 6, Ui.STAMP);
@@ -982,59 +965,6 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
 
     // ---------------------------------------------------------------- moje fondy
 
-    /** Pole nastavenia: číslo na serveri ({@link ExchangeRequest#SET_FUND}), kľúč, hodnota. Percentá bez desatín majú {@code whole}. */
-    private record Setting(int id, String key, long value, int kind) {
-        static final int BPS = 0, PERCENT = 1, COUNT = 2;
-    }
-
-    private static List<Setting> settings(Fund f) {
-        List<Setting> s = new ArrayList<>(List.of(new Setting(0, "entry", f.entryBps(), Setting.BPS), new Setting(1, "manage", f.manageBps(), Setting.BPS),
-                new Setting(2, "perf", f.perfBps(), Setting.BPS), new Setting(3, "exit", f.exitBps(), Setting.BPS)));
-        switch (FundType.values()[f.type()]) {
-            case BOND -> s.add(new Setting(4, "mix_bond", f.mix(), Setting.PERCENT));
-            case MIXED -> {
-                s.add(new Setting(4, "mix_mixed", f.mix(), Setting.PERCENT));
-                s.add(new Setting(5, "mix_stocks", f.mixStocks(), Setting.PERCENT));
-            }
-            case EQUITY -> {
-                s.add(new Setting(4, "mix_equity", f.mix(), Setting.PERCENT));
-                s.add(new Setting(10, "top", f.top(), Setting.COUNT));
-            }
-            default -> {
-            }
-        }
-        return s;
-    }
-
-    private static String format(Setting s) {
-        return switch (s.kind) {
-            case Setting.BPS -> percent(s.value);
-            case Setting.PERCENT -> s.value + " %";
-            default -> s.value == 0 ? tr("manage.all").getString() : Long.toString(s.value);
-        };
-    }
-
-    private int fieldBoxY() {
-        Fund f = managed();
-        return 52 + (f == null ? 0 : settings(f).size()) * 11 + 4;
-    }
-
-    public void selectField(int i) {
-        field = i;
-        typed = "";
-        rebuildWidgets();
-    }
-
-    public void saveField() {
-        Fund f = managed();
-        if (f == null) return;
-        Setting s = settings(f).get(Math.min(field, settings(f).size() - 1));
-        long v = PlayerBankScreen.parse(typed, s.kind == Setting.BPS);
-        if (v == PlayerBankScreen.BAD || v < 0 && s.id > 3) return;
-        typed = "";
-        send(ExchangeRequest.SET_FUND, f.id(), "", s.id, v);
-    }
-
     /** Emisná služba vybranej investičnej spoločnosti. */
     private ExchangeSnapshot.Desk desk() {
         Firm c = company();
@@ -1117,15 +1047,14 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         }
         Ui.bold(g, font, Component.literal(c.name()), LX0, Ui.TOP - 2, Ui.PAGE_W, Ui.STAMP);
         FundType[] types = FundType.values();
-        for (int i = 0; i < types.length; i++) {
-            final int index = i;
-            Fund f = null;
-            for (Fund o : v.funds) if (o.id().equals(c.id() + "_" + types[i].key())) f = o;
-            int y = 62 + i * 10;
-            row(g, LX0 - 2, y + 1, Ui.PAGE_W + 4, 10, i == manageType, () -> selectManaged(index));
-            Ui.text(g, font, fundName(i), LX0, y, 100, Ui.INK);
-            Ui.textRight(g, font, f == null ? tr("manage.closed").getString() : money(f.assets()), LX1, y, f == null ? Ui.INK_SOFT : Ui.GREEN);
+        long all = 0;
+        int open = 0;
+        for (Fund f : v.funds) if (f.id().startsWith(c.id() + "_")) {
+            all += f.assets();
+            open++;
         }
+        kv(g, tr("manage.funds", open), money(all), LX0, LX1, 62, Ui.STAMP);
+        Ui.wrap(g, font, tr("manage.funds_why"), LX0, 92, Ui.PAGE_W, Ui.INK_SOFT, 2);
         kv(g, tr("manage.earned"), money(c.earnedWeek()), LX0, LX1, 217, c.earnedWeek() > 0 ? Ui.GREEN : Ui.INK);
         long fee = 0;
         int brokerClients = 0;
@@ -1169,58 +1098,6 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             }
             Ui.wrap(g, font, tr("manage.broker_hint"), RX0, 166, RW, Ui.INK_SOFT, 5);
             return;
-        }
-        Fund f = managed();
-        Ui.label(g, font, f == null ? tr("manage.not_open") : offer() == null ? tr("manage.settings", f.clients()) : tr(drafted(offer()) ? "manage.settings_draft" : "manage.settings_goal", f.clients(), expected(offer())), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
-        Ui.title(g, font, fundName(manageType), RX0, Ui.RTOP + 10, RW, Ui.INK);
-        if (f == null) {
-            Ui.wrap(g, font, tr("fund.desc." + types[manageType].key()), RX0, 52, RW, Ui.INK, 3);
-            Ui.wrap(g, font, tr("manage.open_hint"), RX0, 92, RW, Ui.INK_SOFT, 6);
-            return;
-        }
-        List<Setting> settings = settings(f);
-        field = Math.min(field, settings.size() - 1);
-        for (int i = 0; i < settings.size(); i++) {
-            Setting s = settings.get(i);
-            final int index = i;
-            int y = 51 + i * 11;
-            row(g, RX0 - 2, y - 1, RW + 4, 11, i == field, () -> selectField(index));
-            kv(g, tr("manage." + s.key), format(s), RX0, RX1, y, s.id < 4 && s.value > InvestMarket.FUND_USUAL[s.id] ? Ui.RED : Ui.INK);
-        }
-        int below = fieldBoxY() + 24;
-        FundType type = types[f.type()];
-        if (type == FundType.EQUITY) {
-            Ui.label(g, font, tr("manage.rule"), LX0, 146, Ui.PAGE_W, Ui.INK_SOFT);
-            int cw = 88;
-            boolean manual = !f.picks().isEmpty();
-            check(g, LX0, 154, cw, tr("manage.whole"), f.wholeMarket(), () -> send(ExchangeRequest.SET_FUND, f.id(), "", 7, 1));
-            for (int i = -1; i < Sector.values().length; i++) {
-                final int s = i;
-                check(g, LX0, 176 + i * 10, cw, i < 0 ? tr("manage.all_sectors") : sector(i), !f.wholeMarket() && !manual && f.sector() == i,
-                        () -> send(ExchangeRequest.SET_FUND, f.id(), "", 8, s));
-            }
-            for (int i = -1; i < FirmStyle.values().length; i++) {
-                final int s = i;
-                check(g, LX0 + cw, 176 + i * 10, cw, i < 0 ? tr("manage.all_styles") : style(i), !f.wholeMarket() && !manual && f.style() == i,
-                        () -> send(ExchangeRequest.SET_FUND, f.id(), "", 9, s));
-            }
-            Ui.label(g, font, tr("manage.picks"), RX0, below - 2, RW, Ui.INK_SOFT);
-            for (int i = 0; i < Math.min(12, v.stocks.size()); i++) {
-                Stock s = v.stocks.get(i);
-                check(g, RX0 + (i % 2) * 89, below + 9 + i / 2 * 11, 87, shortName(s), f.picks().contains(s.id()),
-                        () -> send(ExchangeRequest.PICK, f.id(), s.id(), 0, 0));
-            }
-        } else {
-            Ui.wrap(g, font, tr("fund.desc." + type.key()), LX0, 146, Ui.PAGE_W, Ui.INK_SOFT, 4);
-            if (type == FundType.MIXED) {
-                check(g, RX0, below, RW, tr("manage.hedge"), f.hedge(), () -> send(ExchangeRequest.SET_FUND, f.id(), "", 6, f.hedge() ? 0 : 1));
-                Ui.wrap(g, font, tr("manage.hedge_hint", 100 - f.mix() - f.mixStocks()), RX0, below + 14, RW, Ui.INK_SOFT, 3);
-                tip(g, offer(), below + 52);
-            } else {
-                Ui.label(g, font, tr("manage.keep"), RX0, below, RW, Ui.INK_SOFT);
-                tip(g, offer(), below + 11);
-                Ui.wrap(g, font, tr("manage.fee_hint"), RX0, below + 26, RW, Ui.INK_SOFT, 3);
-            }
         }
     }
 }

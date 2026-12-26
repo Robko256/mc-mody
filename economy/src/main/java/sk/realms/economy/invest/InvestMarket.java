@@ -515,6 +515,7 @@ public final class InvestMarket {
     /** Fondy Mestskej investičnej (NPC): všetkých päť, aby sa dalo investovať hneď. */
     private void ensureCityFunds() {
         for (FundType t : FundType.values()) funds.computeIfAbsent("city_" + t.key(), id -> new Fund(id, "", t));
+        for (Fund f : funds.values()) if (!f.companyId.isEmpty()) f.upgrade(listings::containsKey);
     }
 
     public Result createFund(Ctx c, String owner, String companyId, FundType type) {
@@ -523,7 +524,9 @@ public final class InvestMarket {
         if (co.type() != CompanyType.INVESTMENT_COMPANY || !co.licensed()) return Result.no(Refusal.NOT_INVESTMENT_COMPANY);
         String id = companyId + "_" + type.key();
         if (funds.containsKey(id)) return Result.no(Refusal.ALREADY);
-        funds.put(id, new Fund(id, companyId, type));
+        Fund f = new Fund(id, companyId, type);
+        f.parts.putAll(Fund.start(type));
+        funds.put(id, f);
         c.events().record(c.day(), "fund_opened", EventVisibility.PUBLIC, co.accountId(), 0, Map.of("name", co.name(), "type", type.name()));
         return Result.ok(0);
     }
@@ -681,6 +684,22 @@ public final class InvestMarket {
 
     /** Známka rizika 1–7. */
     public int risk(Fund f) {
+        if (!f.parts.isEmpty()) {
+            double sum = 0;
+            for (var e : f.parts.entrySet()) sum += e.getValue() * switch (e.getKey()) {
+                case Fund.CITY_BONDS -> 1.5;
+                case Fund.FIRM_BONDS -> 3;
+                case Fund.HOUSES -> 4;
+                case Fund.GOODS -> 5;
+                case Fund.MARKET, Fund.WORLD -> 5.5;
+                default -> {
+                    // Jedna firma je vždy riskantnejšia než celá burza; veľký podiel v nej ešte viac.
+                    Listing l = listings.get(e.getKey());
+                    yield (l != null && l.style == FirmStyle.SPECULATIVE ? 7 : 6) + e.getValue() / 50.0;
+                }
+            };
+            return (int) Math.max(1, Math.min(7, Math.round((sum + Math.max(0, f.part(Fund.CASH))) / 100)));
+        }
         return switch (f.type) {
             case MONEY -> 1;
             case BOND -> f.mix >= 50 ? 2 : 3;
@@ -928,7 +947,8 @@ public final class InvestMarket {
         for (Fund f : funds.values()) {
             double bonds = (f.type == FundType.BOND ? f.mix : 60) / 100.0;
             double bondReturn = bonds * cityBond + (1 - bonds) * corpBond;
-            double r = switch (f.type) {
+            double houses = c.rules().realSectorPct() / 100.0 * sectorReturn(Sector.HOUSING) + (1 - c.rules().realSectorPct() / 100.0) * (rate + c.rules().rentBps() / 10_000.0 / c.rules().rateDays());
+            double r = !f.parts.isEmpty() ? partsReturn(f, rate, cityBond, corpBond, stocks, world, commodityReturn, houses) : switch (f.type) {
                 case MONEY -> rate;
                 case BOND -> bondReturn;
                 case MIXED -> {
@@ -936,13 +956,12 @@ public final class InvestMarket {
                     yield f.hedge ? (rate + risky) / 2 : risky;
                 }
                 case EQUITY -> f.mix / 100.0 * selectionReturn(f) + (1 - f.mix / 100.0) * world;
-                case REAL_ESTATE -> {
-                    double sector = c.rules().realSectorPct() / 100.0;
-                    yield sector * sectorReturn(Sector.HOUSING) + (1 - sector) * (rate + c.rules().rentBps() / 10_000.0 / c.rules().rateDays());
-                }
+                case REAL_ESTATE -> houses;
             };
             long aumBefore = f.assets();
             // Požičaná časť zarába skutočný úrok (accrue), nie vypočítaný výnos dlhopisov.
+            int own = f.part(Fund.CITY_BONDS) + f.part(Fund.FIRM_BONDS);
+            if (own > 0) bondReturn = (f.part(Fund.CITY_BONDS) * cityBond + f.part(Fund.FIRM_BONDS) * corpBond) / own;
             if (f.lent > 0 && aumBefore > 0) r -= Math.min(1, f.lent / (double) aumBefore) * bondReturn;
             // Za deň sa zoberie najviac polovica fondu; z prázdneho fondu nič. Záporný poplatok platí spoločnosť, kým má z čoho.
             double fee = Math.min(0.5, f.manageBps / 10_000.0 / c.rules().rateDays());
@@ -957,7 +976,34 @@ public final class InvestMarket {
             long due = (long) Math.floor(f.feeOwed);
             f.feeOwed -= due;
             settle(c, f, due);
+            if (!f.companyId.isEmpty()) {
+                f.people.add(clients(c, f));
+                while (f.people.size() > 8) f.people.removeFirst();
+            }
         }
+    }
+
+    /** Výnos fondu, ktorý má zloženie v %: každá časť za svoje, hotovosť nesie sadzbu. Firma, ktorá z burzy zmizla, je preč aj s peniazmi. */
+    private double partsReturn(Fund f, double rate, double cityBond, double corpBond, double stocks, double world, double goods, double houses) {
+        double r = Math.max(0, f.part(Fund.CASH)) / 100.0 * rate;
+        for (var e : List.copyOf(f.parts.entrySet())) {
+            double one = switch (e.getKey()) {
+                case Fund.CITY_BONDS -> cityBond;
+                case Fund.FIRM_BONDS -> corpBond;
+                case Fund.MARKET -> stocks;
+                case Fund.WORLD -> world;
+                case Fund.GOODS -> goods;
+                case Fund.HOUSES -> houses;
+                default -> {
+                    Listing l = listings.get(e.getKey());
+                    if (l != null) yield l.halted ? 0 : l.changeBps() / 10_000.0 + l.dayYield;
+                    f.parts.remove(e.getKey());
+                    yield -1;
+                }
+            };
+            r += e.getValue() / 100.0 * one;
+        }
+        return r;
     }
 
     private double selectionReturn(Fund f) {

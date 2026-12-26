@@ -28,7 +28,7 @@ public final class EconomyClient {
                 });
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
-            event.register(sk.realms.economy.content.CentralBankContent.BOOK_MENU.get(), CentralBookScreen::new);
+            event.register(sk.realms.economy.content.CentralBankContent.BOOK_MENU.get(), CentralScreen::new);
             event.register(sk.realms.economy.content.CentralBankContent.NOTES_MENU.get(), NotesScreen::new);
             event.register(sk.realms.economy.content.CentralBankContent.BOX_MENU.get(), DepositBoxScreen::new);
             event.register(sk.realms.economy.content.GuideContent.MENU.get(), GuideScreen::new);
@@ -40,6 +40,7 @@ public final class EconomyClient {
             event.register(EconomyContent.BOARD_MENU.get(), BoardScreen::new);
             event.register(sk.realms.economy.content.CompanyContent.COMPANY_MENU.get(), CompanyScreen::new);
             event.register(sk.realms.economy.content.ExchangeContent.EXCHANGE_MENU.get(), ExchangeScreen::new);
+            event.register(sk.realms.economy.content.ExchangeContent.FUND_DESK_MENU.get(), FundDeskScreen::new);
             event.register(sk.realms.economy.content.ExchangeContent.BROKER_MENU.get(), ExchangeScreen::new);
             event.register(sk.realms.economy.content.HubContent.MENU.get(), HubScreen::new);
             event.register(sk.realms.economy.content.PersonContent.MENU.get(), PersonScreen::new);

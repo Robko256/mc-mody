@@ -33,5 +33,6 @@ public final class EconomyClientHooks {
     /** Prišiel nový prehľad burzy: prekresli otvorenú obrazovku. */
     public static void exchangeUpdated() {
         if (Minecraft.getInstance().screen instanceof ExchangeScreen screen) screen.refreshView();
+        if (Minecraft.getInstance().screen instanceof FundDeskScreen screen) screen.updated();
     }
 }

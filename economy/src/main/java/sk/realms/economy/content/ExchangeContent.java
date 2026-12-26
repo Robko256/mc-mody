@@ -35,6 +35,9 @@ public final class ExchangeContent {
     /** To isté okno otvorené z knihy: klient podľa typu vie, že ide o obchod cez makléra. */
     public static final DeferredHolder<MenuType<?>, MenuType<ExchangeMenu>> BROKER_MENU = MENUS.register("broker_book",
             () -> new MenuType<>(ExchangeMenu::remote, FeatureFlags.VANILLA_SET));
+    /** Fondy hráča na jednom okne (docs/economy/59). */
+    public static final DeferredHolder<MenuType<?>, MenuType<ExchangeMenu>> FUND_DESK_MENU = MENUS.register("fund_desk",
+            () -> new MenuType<>((id, inventory) -> ExchangeMenu.desk(id, inventory, ""), FeatureFlags.VANILLA_SET));
     public static final DeferredItem<BrokerBookItem> BROKER_BOOK = ITEMS.registerItem("broker_book", BrokerBookItem::new, p -> p.stacksTo(1));
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RealmsEconomy.MODID);

@@ -308,7 +308,6 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         TABS.put(Target.FIRM, new String[][] {{"company.tab.result", "stats"}, {"company.tab.staff", "people"}, {"company.tab.info", "scroll"}, {"hub.tile.build", "house"}});
         TABS.put(Target.PLACE, new String[][] {{"place.tab.overview", "tent"}, {"place.tab.fees", "tax"}, {"place.tab.sellers", "people"}});
         TABS.put(Target.PRESS, new String[][] {{"press.tab.issue", "news"}, {"press.tab.ads", "tag"}, {"press.tab.sales", "coins"}, {"press.tab.staff", "people"}});
-        TABS.put(Target.BANK, new String[][] {{"pbank.tab.overview", "stats"}, {"pbank.tab.products", "tag"}, {"pbank.tab.loans", "loan"}, {"pbank.tab.money", "coins"}, {"pbank.tab.client", "people"}});
         TABS.put(Target.BUILDING, new String[][] {{"building.tab.run", "house"}, {"building.tab.access", "key"}, {"building.tab.log", "scroll"}});
         TABS.put(Target.CARD, new String[][] {{"ui.tab.card", "card"}, {"ui.tab.terminal", "tag"}, {"ui.tab.large", "coins"}, {"ui.tab.terms", "scroll"}});
         TABS.put(Target.LOANS, new String[][] {{"loan.tab.new", "plus"}, {"loan.tab.mine", "loan"}});
@@ -317,7 +316,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         TABS.put(Target.TRADE, new String[][] {{"tradeui.tab.prices", "tag"}, {"tradeui.tab.send", "cart"}, {"tradeui.tab.road", "road"}});
     }
 
-    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.INSURANCE, "shield", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown");
+    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.INSURANCE, "shield", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown", Target.FUNDS, "stats");
 
     /** Dlaždice jedného okna Economy; {@code who} = id firmy alebo prázdne. */
     private void window(List<Tile> out, Target t, String who, String from) {
@@ -373,6 +372,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         links.sort(java.util.Comparator.comparingInt(l -> l.target() == Target.SHOP.ordinal() ? 0 : l.target() == Target.BUILDING.ordinal() ? 2 : 1));
         for (Link l : links) {
             Target t = Target.values()[l.target()];
+            // Veľké fondy sa otvárajú z okna Fondy.
+            if (t == Target.EQUITY || t == Target.HEDGE || t == Target.INFRA) continue;
             String from = "realms_economy.hub.from." + t.key();
             window(out, t, l.id(), I18n.exists(from) ? I18n.get(from) : "");
         }

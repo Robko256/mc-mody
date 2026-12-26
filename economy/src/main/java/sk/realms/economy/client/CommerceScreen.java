@@ -13,7 +13,7 @@ import sk.realms.economy.net.CommerceSnapshot.Firm;
 import sk.realms.economy.net.CommerceSnapshot.View;
 
 /** Okná predajne, trhoviska, dodávky vopred a zmluvného stola; podtrieda dodá záložky a obsah. */
-public abstract class CommerceScreen extends LedgerScreen<CommerceMenu> {
+public abstract class CommerceScreen extends PageScreen<CommerceMenu> {
     private int firm;
 
     protected CommerceScreen(CommerceMenu menu, Inventory inventory, Component title, String prefix) { super(menu, inventory, title, prefix); }
@@ -28,6 +28,8 @@ public abstract class CommerceScreen extends LedgerScreen<CommerceMenu> {
             case EVENING -> new EveningScreen(menu, inventory, title);
         };
     }
+
+    @Override protected boolean fullPage() { return false; }
 
     /** Prišiel prehľad: prázdny pult ukáže výber podniku, ktorý po otvorení uvoľní miesto oknu podniku. */
     static void updated(CommerceScreen screen) {

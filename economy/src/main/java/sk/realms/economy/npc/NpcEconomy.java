@@ -1153,6 +1153,8 @@ public final class NpcEconomy {
         long reserves = cash.getOrDefault(bank.accountId(), 0L) - rules.bankMinCapital;
         long room = reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(cash, bank.id());
         long amount = Math.min(wanted, Math.min(limit - f.loan(), room));
+        // Koľko najviac požičia, určil majiteľ; firma s väčšou chuťou dostane len toľko.
+        if (bank.isPlayer()) amount = Math.min(amount, bank.products().autoApproveMax());
         if (amount <= 0) return;
         if (bank.isPlayer() && !autoApprove(rules, bank, f, amount, events, day)) return;
         TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "npc loan " + f.id(),
@@ -1166,19 +1168,11 @@ public final class NpcEconomy {
     }
 
     /**
-     * Automat schvaľovania banky hráča (12, bod 3): úver do hranice vlastníka schváli, ak týždenná splátka celého dlhu
-     * nepresiahne zvolenú časť týždenných tržieb firmy. Väčší úver zapíše ako žiadosť pre vlastníka.
+     * Automat schvaľovania banky hráča (12, bod 3): úver schváli, ak týždenná splátka celého dlhu nepresiahne zvolenú
+     * časť týždenných tržieb firmy. Majiteľ jednotlivé žiadosti nerieši (docs/economy/59).
      */
     private boolean autoApprove(NpcRules rules, NpcBank bank, NpcFirm f, long amount, EventJournal events, long day) {
         BankProducts p = bank.products();
-        if (amount > p.autoApproveMax()) {
-            LoanRequest old = pendingOf(bank, f.id());
-            if (old != null) bank.pending().remove(old);
-            bank.pending().add(new LoanRequest(f.id(), amount, old == null ? day : old.day()));
-            if (old == null) events.record(day, "player_bank_loan_request", EventVisibility.PRIVATE, bank.accountId(), amount,
-                    Map.of("bank", bank.id(), "firm", f.id()));
-            return false;
-        }
         long revenue = Math.max(f.lastWeekRevenue(), f.revenueWeek());
         long installment = p.weeklyInstallment(f.loan() + amount);
         if (installment * BPS > revenue * p.maxInstallmentBps()) {

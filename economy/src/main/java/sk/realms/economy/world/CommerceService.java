@@ -241,8 +241,10 @@ public final class CommerceService {
     private static EconomyService.Outcome terminal(ServerPlayer p, ShopBook.Shop s) {
         if (s.terminal) return no(Refusal.ALREADY);
         Ctx c = FinanceService.ctx(p.level().getServer());
-        long cost = EconomyConfig.bankRules().terminalFee();
-        if (!c.pay(sk.realms.economy.core.TxType.SHOP_COST, Company.accountId(s.company), c.economy().cityBank().accountId(), cost, "terminal")) return no(Refusal.COMPANY_FUNDS);
+        long cost = Math.max(0, BankService.rules(p).terminalFee());
+        String bank = BankService.home(p).accountId();
+        // Vlastná banka: peniaze ostanú v rodine, no banke pribudnú.
+        if (cost > 0 && !c.pay(sk.realms.economy.core.TxType.SHOP_COST, Company.accountId(s.company), bank, cost, "terminal")) return no(Refusal.COMPANY_FUNDS);
         s.terminal = true;
         return done(Result.ok(cost), "terminal", 0);
     }
@@ -596,7 +598,7 @@ public final class CommerceService {
         Evening.Card today = Evening.of(c, rules, st.live, List.of(s), java.util.Set.of());
         long revenue = today == null ? 0 : today.days().getFirst().revenue(), profit = today == null ? 0 : today.profit();
         v.panel = new CommerceSnapshot.Panel(s.company, co.type().name(), ShopBook.workers(c.companies(), s.company), wage, c.companies().marketWage(0), accountant > 0,
-                accountant > 0 ? accountant : sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()), s.terminal, EconomyConfig.bankRules().terminalFee(), s.advert, s.materials, s.equipment,
+                accountant > 0 ? accountant : sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()), s.terminal, Math.max(0, BankService.rules(p).terminalFee()), s.advert, s.materials, s.equipment,
                 s.equipment < rules.equipmentCost().size() ? rules.equipmentCost().get(s.equipment) : 0, s.way.ordinal(), s.places.size(), branchCost(s),
                 ShopBook.serves(rules, c.npcRules(), c.companies(), s), (int) Math.round(mine[0] * 100), (int) Math.round(others[0] * 100), (int) Math.round(mine[1] * 100),
                 (int) Math.round(others[1] * 100), s.now.visitors[0] + s.now.visitors[1] + s.now.visitors[2], s.now.bought[0] + s.now.bought[1] + s.now.bought[2], revenue, profit,

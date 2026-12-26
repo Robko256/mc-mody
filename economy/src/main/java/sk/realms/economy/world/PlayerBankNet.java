@@ -64,9 +64,6 @@ public final class PlayerBankNet {
         if (bankId.isEmpty()) return;
         EconomyService.Outcome outcome = switch (r.action()) {
             case PlayerBankRequest.SET_PRODUCT -> PlayerBankService.setProduct(sp, bankId, r.field(), r.value());
-            case PlayerBankRequest.TEMPLATE -> PlayerBankService.applyTemplate(sp, bankId, r.field());
-            case PlayerBankRequest.APPROVE -> PlayerBankService.decideLoan(sp, bankId, r.firm(), true);
-            case PlayerBankRequest.REJECT -> PlayerBankService.decideLoan(sp, bankId, r.firm(), false);
             case PlayerBankRequest.WITHDRAW -> PlayerBankService.withdraw(sp, bankId, r.value());
             case PlayerBankRequest.DEPOSIT -> PlayerBankService.deposit(sp, bankId, r.value());
             case PlayerBankRequest.MOVE_ACCOUNT -> PlayerBankService.moveAccount(sp, bankId);

@@ -25,7 +25,7 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
     public record Fund(String id, String company, int type, long nav, List<Long> history, int risk, int entryBps, int manageBps, int perfBps,
                        int exitBps, long value, long cost, long assets, boolean mine, int mix, int mixStocks, boolean hedge,
                        boolean wholeMarket, int sector, int style, int top, List<String> picks, int clients,
-                       boolean payout, long dayGain, int comingHours, long lent) {
+                       boolean payout, long dayGain, int comingHours, long lent, java.util.Map<String, Integer> parts, List<Integer> people) {
     }
 
     /** Moja a.s. alebo investičná spoločnosť. {@code check} = dôvod, prečo nemôže na burzu (ordinal), {@code value} = odhad celej firmy. */
@@ -121,6 +121,8 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
         public List<Branches> branches = new ArrayList<>();
         /** Provízia a dobré meno Mestskej investičnej, s ktorou sa spoločnosť porovnáva. */
         public int cityDeskBps, cityDeskName;
+        /** Investičná spoločnosť, ktorej fondy ukazuje okno Fondy. */
+        public String focus = "";
         public String message = "";
         public long messageAmount;
         public boolean messageOk;

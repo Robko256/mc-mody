@@ -57,6 +57,67 @@ public final class Fund {
     /** Akciový, ručný výber (má prednosť pred pravidlom, keď nie je prázdny). */
     public Set<String> picks = new LinkedHashSet<>();
 
+    /**
+     * Zloženie podľa majiteľa v % (docs/economy/59): kľúč je druh majetku ({@link #CASH}, {@link #CITY_BONDS}, {@link #FIRM_BONDS},
+     * {@link #MARKET}, {@link #WORLD}, {@link #GOODS}, {@link #HOUSES}) alebo firma z burzy. Čo chýba do 100 %, leží v hotovosti.
+     * Prázdne = fond spred 26. 12., riadi sa ešte poľami vyššie.
+     */
+    public Map<String, Integer> parts = new LinkedHashMap<>();
+
+    public static final String CASH = "cash", CITY_BONDS = "city_bonds", FIRM_BONDS = "firm_bonds", MARKET = "market", WORLD = "world", GOODS = "goods", HOUSES = "houses";
+    public static final List<String> KINDS = List.of(CITY_BONDS, FIRM_BONDS, MARKET, WORLD, GOODS, HOUSES);
+
+    /** Viac vecí by sa nedalo prehľadne ukázať. */
+    public static final int MAX_PARTS = 9;
+
+    /** S čím fond začína. */
+    public static Map<String, Integer> start(FundType t) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        switch (t) {
+            case MONEY -> m.put(CITY_BONDS, 10);
+            case BOND -> { m.put(CITY_BONDS, 60); m.put(FIRM_BONDS, 40); }
+            case MIXED -> { m.put(CITY_BONDS, 25); m.put(FIRM_BONDS, 15); m.put(MARKET, 40); m.put(GOODS, 10); }
+            case EQUITY -> { m.put(MARKET, 80); m.put(WORLD, 20); }
+            case REAL_ESTATE -> { m.put(HOUSES, 80); m.put(CITY_BONDS, 10); }
+        }
+        return m;
+    }
+
+    public int part(String key) { return key.equals(CASH) ? 100 - parts.values().stream().mapToInt(Integer::intValue).sum() : parts.getOrDefault(key, 0); }
+
+    /** Nastaví podiel; viac, než je voľná hotovosť, sa nedá, 0 vec vyradí. */
+    public void part(String key, int pct) {
+        int room = part(CASH) + part(key), n = Math.max(0, Math.min(room, pct));
+        if (n == 0) parts.remove(key);
+        else parts.put(key, n);
+    }
+
+    /** Zloženie fondu spred 26. 12. podľa jeho vtedajších nastavení. */
+    public void upgrade(java.util.function.Predicate<String> listed) {
+        if (!parts.isEmpty()) return;
+        switch (type) {
+            case BOND -> { part(CITY_BONDS, mix); part(FIRM_BONDS, 100 - mix); }
+            case MIXED -> {
+                int half = hedge ? 2 : 1;
+                part(CITY_BONDS, mix * 60 / 100 / half);
+                part(FIRM_BONDS, mix * 40 / 100 / half);
+                part(MARKET, mixStocks / half);
+                part(GOODS, (100 - mix - mixStocks) / half);
+            }
+            case EQUITY -> {
+                List<String> chosen = wholeMarket ? List.of() : picks.stream().filter(listed).limit(8).toList();
+                if (chosen.isEmpty()) part(MARKET, mix);
+                for (String id : chosen) part(id, mix / chosen.size());
+                part(WORLD, 100 - mix);
+            }
+            default -> parts.putAll(start(type));
+        }
+        if (parts.isEmpty()) parts.putAll(start(type));
+    }
+
+    /** Koľko klientov mal fond na konci posledných dní (najviac osem), pre nových a odídených za týždeň. */
+    public List<Integer> people = new ArrayList<>();
+
     public Fund() {
     }
 
@@ -81,6 +142,7 @@ public final class Fund {
 
     /** Najviac, koľko smie fond požičať: {@code pct} % jeho dlhopisovej časti (zmiešaný fond so zaistením má polovicu). */
     public long lendable(int pct) {
+        if (!parts.isEmpty()) return assets() * (part(CITY_BONDS) + part(FIRM_BONDS)) / 100 * pct / 100;
         int part = switch (type) {
             case BOND -> 100;
             case MIXED -> hedge ? mix / 2 : mix;
