@@ -11,11 +11,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import sk.realms.economy.capital.FundBook;
 import sk.realms.economy.commerce.CommerceState;
 import sk.realms.economy.commerce.PlaceBook;
 import sk.realms.economy.commerce.ShopBook;
-import sk.realms.economy.content.ExchangeContent;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.menu.CapitalMenu;
@@ -201,7 +199,6 @@ public final class HubService {
         if (paper != null && !paper.press.isEmpty()) out.add(link(Target.PRESS, co.id()));
         if (co.type() == CompanyType.BANK && bank != null) out.add(link(Target.BANK, co.id()));
         if (co.type() == CompanyType.HOLDING) out.add(link(Target.HOLDING, co.id()));
-        if (co.type() == CompanyType.INSURANCE) out.add(link(Target.INSURANCE, co.id()));
         if (office(co) != null) out.add(link(Target.OFFICE, co.id()));
         if (co.type() == CompanyType.INVESTMENT_COMPANY) for (Target t : List.of(Target.FUNDS, Target.EQUITY, Target.HEDGE, Target.INFRA)) out.add(link(t, co.id()));
         return out;
@@ -315,7 +312,6 @@ public final class HubService {
         switch (t) {
             case CARD -> PlayerBankNet.openCounterAway(p, BankService.home(p).id());
             case LOANS -> FinanceMenu.openAway(p, FinanceMenu.Kind.LOANS, BankService.home(p).id());
-            case INSURANCE -> FinanceMenu.openAway(p, FinanceMenu.Kind.INSURANCE, "");
             case HOLDING -> FinanceMenu.openAway(p, FinanceMenu.Kind.HOLDING, "");
             case TRADE -> FinanceMenu.openAway(p, FinanceMenu.Kind.TRADE, "");
             case EXCHANGE -> {

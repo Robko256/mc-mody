@@ -1,7 +1,6 @@
 package sk.realms.economy.client;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,13 +19,9 @@ import sk.realms.economy.client.ui.FramedScreen;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.core.TxType;
-import sk.realms.economy.core.company.CompanyCategory;
 import sk.realms.economy.core.company.CompanyReport;
-import sk.realms.economy.core.company.CompanyRegistry;
 import sk.realms.economy.core.company.CompanyStatus;
 import sk.realms.economy.core.company.CompanyType;
-import sk.realms.economy.core.company.LegalForm;
-import sk.realms.economy.core.company.LicenseKind;
 import sk.realms.economy.menu.CompanyMenu;
 import sk.realms.economy.net.CompanyRequest;
 import sk.realms.economy.net.CompanySnapshot;

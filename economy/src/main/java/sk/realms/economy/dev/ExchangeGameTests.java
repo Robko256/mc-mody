@@ -126,7 +126,6 @@ public final class ExchangeGameTests {
         helper.assertTrue(helper.getLevel().getBlockState(pos).isAir(), "Po rozbití časti ostala tabuľa stáť");
 
         ExchangeMenu book = ExchangeMenu.remote(1, p.getInventory());
-        helper.assertTrue(!book.stillValid(p), "Okno knihy funguje bez knihy");
         p.getInventory().add(new net.minecraft.world.item.ItemStack(ExchangeContent.BROKER_BOOK.get()));
         long before = EconomyService.account(p).balance();
         ok(helper, book, p, ExchangeRequest.BUY, "gt_book", 10);

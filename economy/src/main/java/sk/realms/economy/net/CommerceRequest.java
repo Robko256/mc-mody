@@ -14,7 +14,7 @@ public record CommerceRequest(int containerId, int action, String id, int a, int
     // predajňa
     public static final int OPEN_SHOP = 0, PRICE = 1, PUT = 2, TAKE = 3, REFILL = 4, REMOVE_LINE = 5, MATERIALS = 6, ADVERT = 7, UPGRADE = 8, BUY = 9;
     /** Nové okno podniku: ranný počet, ľudia ({@code a}) a ich mzda, účtovník, terminál, pobočka, spôsob práce, zatvorenie, nová vec v ponuke, stiahnutie z ponuky. */
-    public static final int DAILY = 10, STAFF = 11, ACCOUNTANT = 12, TERMINAL = 13, BRANCH = 14, WAY = 15, CLOSE = 16, OFFER = 17, DROP = 18;
+    public static final int DAILY = 10, STAFF = 11, ACCOUNTANT = 12, TERMINAL = 13, BRANCH = 14, WAY = 15, CLOSE = 16, OFFER = 17, DROP = 18, AUDIT = 19;
     // otvorenie podniku ({@code a} = typ, {@code id} = meno) a pokus z večernej karty ({@code a} = poradie)
     public static final int FOUND = 50, TRY = 51;
     // trhovisko

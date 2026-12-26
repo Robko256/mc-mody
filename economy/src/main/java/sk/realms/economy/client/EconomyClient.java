@@ -64,7 +64,6 @@ public final class EconomyClient {
             HubScreen.tick(net.minecraft.client.Minecraft.getInstance());
             ShopCrowd.tick(net.minecraft.client.Minecraft.getInstance());
         });
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent.class, ObjectOutline::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, VenueOutline::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, GuideHudLayer::extract);

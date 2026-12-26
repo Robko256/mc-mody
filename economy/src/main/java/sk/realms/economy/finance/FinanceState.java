@@ -31,7 +31,7 @@ public final class FinanceState {
     public void onNewDay(Ctx c) {
         wire(c.companies());
         credit.onNewDay(c);
-        insurance.onNewDay(c);
+        insurance.settle(c, cleanup);
         holding.onNewDay(c, this);
         trade.onNewDay(c);
         if (c.day() % 7 == 0) recirculate(c);

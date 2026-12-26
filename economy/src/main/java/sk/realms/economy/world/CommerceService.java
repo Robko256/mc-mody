@@ -466,6 +466,7 @@ public final class CommerceService {
             case CommerceRequest.DROP -> done(book.drop(s, r.id()), "saved", 0);
             case CommerceRequest.STAFF -> CompanyService.staff(p, s.company, r.a(), r.amount());
             case CommerceRequest.ACCOUNTANT -> CompanyService.toggleAccountant(p, s.company);
+            case CommerceRequest.AUDIT -> CapitalService.audit(p, s.company);
             case CommerceRequest.TERMINAL -> terminal(p, s);
             case CommerceRequest.BRANCH -> branch(p, s);
             case CommerceRequest.WAY -> {
@@ -597,6 +598,8 @@ public final class CommerceService {
         double[] mine = ShopBook.traits(c.npcRules(), rules, c.companies(), s).values(), others = ShopBook.others(c.npc().activeFirms(), ShopBook.sectors(co.type()), st.port(() -> c, rules));
         Evening.Card today = Evening.of(c, rules, st.live, List.of(s), java.util.Set.of());
         long revenue = today == null ? 0 : today.days().getFirst().revenue(), profit = today == null ? 0 : today.profit();
+        sk.realms.economy.capital.CapitalState audits = CapitalService.state(p.level().getServer());
+        sk.realms.economy.capital.AuditBook.Opinion mark = audits.audits.opinion(co.accountId(), c.day());
         v.panel = new CommerceSnapshot.Panel(s.company, co.type().name(), ShopBook.workers(c.companies(), s.company), wage, c.companies().marketWage(0), accountant > 0,
                 accountant > 0 ? accountant : sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()), s.terminal, Math.max(0, BankService.rules(p).terminalFee()), s.advert, s.materials, s.equipment,
                 s.equipment < rules.equipmentCost().size() ? rules.equipmentCost().get(s.equipment) : 0, s.way.ordinal(), s.places.size(), branchCost(s),
@@ -604,7 +607,8 @@ public final class CommerceService {
                 (int) Math.round(others[1] * 100), s.now.visitors[0] + s.now.visitors[1] + s.now.visitors[2], s.now.bought[0] + s.now.bought[1] + s.now.bought[2], revenue, profit,
                 (int) Math.max(0, s.posterUntil - c.day()),
                 today == null ? List.of(0L, 0L, 0L, 0L) : List.of(revenue, today.days().getFirst().goods(), today.days().getFirst().wages(), today.days().getFirst().running()),
-                List.of(s.now.leftPrice, s.now.leftStock, s.now.leftQueue));
+                List.of(s.now.leftPrice, s.now.leftStock, s.now.leftQueue),
+                audits.audits.grade(co.accountId(), c.day()), mark == null ? 0 : mark.until - c.day(), sk.realms.economy.config.CapitalConfig.rules().auditFee(), sk.realms.economy.capital.AuditBook.weakness(c, audits, co.id()));
         for (String item : sk.realms.economy.commerce.Wares.of(co.type())) {
             ShopProduct x = rules.product(item);
             if (x == null || s.line(item) != null) continue;

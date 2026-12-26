@@ -170,7 +170,7 @@ class LedgerFuzzTest {
                 w.finance.credit.take(c, acc, p.id(), b.id(), a, 1 + r.nextInt(30), kind, kind == Loan.GOODS ? good : listing, amount(r));
             }
             case 33 -> { var l = pick(r, w.finance.credit.of(p.account())); if (l != null) w.finance.credit.repay(c, l.id, p.account(), a); }
-            case 34 -> w.finance.trade.send(c, p.id(), company, TradeBook.City.values()[r.nextInt(2)], good, a, r.nextBoolean(), r.nextBoolean(), r.nextBoolean());
+            case 34 -> w.finance.trade.send(c, p.id(), company, TradeBook.City.values()[r.nextInt(2)], good, a, r.nextBoolean(), r.nextBoolean());
             case 35 -> w.finance.holding.attach(c, company, p.id(), companyOf(w, r, p));
             case 36 -> w.finance.holding.move(c, company, p.id(), companyOf(w, r, p), a, r.nextBoolean());
             case 37 -> w.finance.holding.siphon(c, w.finance, company, p.id(), companyOf(w, r, p), r.nextInt(3), a);

@@ -2,7 +2,6 @@ package sk.realms.economy.client;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -30,7 +29,7 @@ import sk.realms.economy.net.CommerceSnapshot.View;
  */
 public class ShopScreen extends WideScreen {
     /** Čo je otvorené v pravom stĺpci. */
-    public enum Side { LIST, WAY, STAFF, ADVERT, QUALITY, TERMINAL, ACCOUNTANT, BRANCH, ADD }
+    public enum Side { LIST, WAY, STAFF, ADVERT, QUALITY, TERMINAL, ACCOUNTANT, AUDIT, BRANCH, ADD }
 
     private static final int ROW = 23, WAIT = 12;
     private Side side = Side.LIST;
@@ -247,6 +246,10 @@ public class ShopScreen extends WideScreen {
             }
             case ACCOUNTANT -> main = button(x, top + 110, w, 18, p.accountant() ? tr("accountant.fire") : tr("accountant.hire", money(p.accountantWage())),
                     p.accountant() ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> send(CommerceRequest.ACCOUNTANT, "", 0, 0, 0));
+            case AUDIT -> {
+                main = button(x, bottom - 20, w, 18, tr(p.mark() < 0 ? "audit.go" : "audit.again", money(p.auditFee())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.AUDIT, "", 0, 0, 0));
+                main.active = v.balance >= p.auditFee();
+            }
             case BRANCH -> {
                 main = button(x, top + 88, w, 18, tr("branch.buy", money(p.branchCost())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.BRANCH, "", 0, 0, 0));
                 main.active = v.balance >= p.branchCost();
@@ -384,8 +387,9 @@ public class ShopScreen extends WideScreen {
                         {"quality", tr("quality.others", p.others()).getString(), p.quality() + " %"},
                         {"terminal", tr(p.terminal() ? "terminal.have" : "terminal.none").getString(), p.terminal() ? tr("have").getString() : money(p.terminalCost())},
                         {"accountant", tr(p.accountant() ? "accountant.have" : "accountant.none").getString(), p.accountant() ? tr("per_day", money(p.accountantWage())).getString() : tr("staff.add").getString()},
+                        {"audit", p.mark() < 0 ? tr("audit.none").getString() : tr("audit.weak." + p.weak()).getString(), p.mark() < 0 ? money(p.auditFee()) : Character.toString("ABCDE".charAt(p.mark()))},
                         {"branch", tr("branch.count", p.places()).getString(), money(p.branchCost())}};
-                String[] icons = {"star", "people", "bell", "stats", "card", "scroll", "house"};
+                String[] icons = {"star", "people", "bell", "stats", "card", "scroll", "ballot", "house"};
                 int h = Math.min(30, (bottom - y) / rows.length);
                 for (int i = 0; i < rows.length; i++) {
                     Side to = Side.values()[i + 1];
@@ -432,6 +436,26 @@ public class ShopScreen extends WideScreen {
             }
             case TERMINAL -> Ui.wrap(g, font, tr(p.terminal() ? "terminal.on" : "terminal.text"), x, y + 4, w, SOFT, 7);
             case ACCOUNTANT -> Ui.wrap(g, font, tr("accountant.text"), x, y + 4, w, SOFT, 7);
+            case AUDIT -> {
+                for (int i = 0; i < 4; i++) {
+                    int bx = x + i * (w + 4) / 4, bw = (w - 12) / 4;
+                    boolean on = i == p.mark();
+                    g.fill(bx, y, bx + bw, y + 30, on ? skin().accent() : CARD);
+                    String s = Character.toString("ABCD".charAt(i));
+                    Ui.big(g, font, s, bx + (bw - Ui.width(font, s, Ui.BIG)) / 2, y + 8, bw, on ? 0xFF16181D : Ui.INK_SOFT);
+                }
+                if (p.mark() < 0) {
+                    Ui.wrap(g, font, tr("audit.text"), x, y + 40, w, SOFT, 6);
+                    return;
+                }
+                int loan = sk.realms.economy.capital.AuditBook.LOAN_PCT[p.mark()] - 100, share = sk.realms.economy.capital.AuditBook.SHARE_PCT[p.mark()] - 100;
+                Ui.text(g, font, tr("audit.loan"), x, y + 40, w - 50, SOFT);
+                Ui.boldRight(g, font, (loan > 0 ? "+" : "") + loan + " %", x1, y + 40, Ui.INK);
+                Ui.text(g, font, tr("audit.share"), x, y + 54, w - 50, SOFT);
+                Ui.boldRight(g, font, (share > 0 ? "+" : "") + share + " %", x1, y + 54, Ui.INK);
+                Ui.wrap(g, font, tr("audit.weak." + p.weak() + ".text"), x, y + 72, w, Ui.INK, 4);
+                Ui.text(g, font, tr("audit.until", p.markDays()), x, bottom - 33, w, Ui.INK_SOFT);
+            }
             case BRANCH -> {
                 Ui.wrap(g, font, tr("branch.text"), x, y + 4, w, SOFT, 5);
                 Ui.wrap(g, font, tr("close.text"), x, bottom - 46, w, Ui.INK_SOFT, 2);

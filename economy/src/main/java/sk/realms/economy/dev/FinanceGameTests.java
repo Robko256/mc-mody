@@ -11,9 +11,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -34,25 +31,18 @@ import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.Finance;
 import sk.realms.economy.finance.FinanceState;
-import sk.realms.economy.finance.InsuranceBook;
 import sk.realms.economy.finance.Loan;
 import sk.realms.economy.finance.TradeBook;
-import sk.realms.economy.finance.Zone;
 import sk.realms.economy.menu.FinanceMenu;
 import sk.realms.economy.net.FinanceRequest;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.economy.world.FinanceSavedData;
 import sk.realms.economy.world.FinanceService;
-import sk.realms.economy.world.FinanceWorld;
 
-/** GameTesty míľnika 2: poistený dom po výbuchu, vlastná škoda, cudzí hráč, úver, holding, zásielka, bloky a uloženie. */
+/** GameTesty míľnika 2: úver, holding, zásielka, bloky a uloženie. */
 public final class FinanceGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsEconomy.MODID);
 
-    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> REPAIR = TESTS.register("finance_insurance_repair", () -> FinanceGameTests::repair);
-    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> OWN = TESTS.register("finance_insurance_own_damage", () -> FinanceGameTests::ownDamage);
-    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FIRE = TESTS.register("finance_insurance_fire", () -> FinanceGameTests::fire);
-    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FIRE_TWICE = TESTS.register("finance_insurance_fire_twice", () -> FinanceGameTests::fireTwice);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> LOAN = TESTS.register("finance_loan", () -> FinanceGameTests::loan);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> GROUP = TESTS.register("finance_holding", () -> FinanceGameTests::holding);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TRADE = TESTS.register("finance_trade", () -> FinanceGameTests::trade);
@@ -90,143 +80,6 @@ public final class FinanceGameTests {
     private static void ok(GameTestHelper helper, FinanceMenu menu, ServerPlayer p, int action, String id, String target, int a, int b, long amount) {
         menu.handle(p, new FinanceRequest(menu.containerId, action, id, target, a, b, amount));
         helper.assertTrue(menu.lastOutcome() != null && menu.lastOutcome().ok(), "Akcia " + action + " má prejsť: " + (menu.lastOutcome() == null ? "null" : menu.lastOutcome().messageKey()));
-    }
-
-    /** Domček 5×4×5 z dosiek; vráti jeho spodný roh (absolútne). Stojí vo výške, lebo na zemi doň vedľajší test postaví hráča a stavbári na neho čakajú. */
-    private static BlockPos house(GameTestHelper helper, int dx) {
-        BlockPos o = helper.absolutePos(new BlockPos(dx, 30, 20));
-        for (int x = 0; x < 5; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 5; z++) {
-            boolean wall = x == 0 || z == 0 || x == 4 || z == 4 || y == 0 || y == 3;
-            helper.getLevel().setBlock(o.offset(x, y, z), wall ? Blocks.OAK_PLANKS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
-        }
-        return o;
-    }
-
-    private static InsuranceBook.Policy insure(GameTestHelper helper, ServerPlayer p, BlockPos house) {
-        FinanceWorld.mark(p, house);
-        FinanceWorld.mark(p, house.offset(4, 0, 4));
-        List<Zone> draft = fin(helper).insurance.drafts.get(p.getUUID().toString());
-        helper.assertTrue(draft != null && draft.size() == 1, "Obhliadka má mať jednu časť");
-        helper.assertTrue(draft.getFirst().sy == 4, "Obhliadka má nájsť strechu, výška je " + draft.getFirst().sy);
-        helper.assertTrue(draft.getFirst().value == 82 * 3, "82 dosiek po 1 € krát práca, je " + draft.getFirst().value);
-        FinanceMenu menu = open(helper, p, FinanceMenu.Kind.INSURANCE, FinanceContent.INSURANCE_TABLE.get());
-        ok(helper, menu, p, FinanceRequest.SIGN, InsuranceBook.CITY, "", 0, 0, 0);
-        helper.assertTrue(p.getInventory().contains(s -> s.is(FinanceContent.INSURANCE_POLICY.get())), "Hráč má dostať zmluvu");
-        InsuranceBook.Policy policy = fin(helper).insurance.of(p.getUUID().toString()).getFirst();
-        policy.starts = 0; // čakacia lehota jedného dňa je overená v JUnit
-        return policy;
-    }
-
-    private static int planks(ServerLevel level, BlockPos o) {
-        int n = 0;
-        for (int x = 0; x < 5; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 5; z++) if (level.getBlockState(o.offset(x, y, z)).is(Blocks.OAK_PLANKS)) n++;
-        return n;
-    }
-
-    private static int items(ServerLevel level, BlockPos o) {
-        return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(10)).size();
-    }
-
-    /** Creeper vyhodí dom do vzduchu: žiadne padnuté dosky, páska, po súhlase stavbári vrátia každý blok. */
-    private static void repair(GameTestHelper helper) {
-        ServerPlayer p = player(helper, 10_000);
-        BlockPos o = house(helper, 0);
-        InsuranceBook.Policy policy = insure(helper, p, o);
-        ServerLevel level = helper.getLevel();
-        var creeper = EntityType.CREEPER.create(level, EntitySpawnReason.EVENT);
-        creeper.setPos(o.getX() + 2.5, o.getY() + 1, o.getZ() + 2.5);
-        int before = items(level, o); // vedľajší test môže mať svoje veci na zemi
-        level.explode(creeper, o.getX() + 2.5, o.getY() + 1.2, o.getZ() + 2.5, 3F, Level.ExplosionInteraction.TNT);
-        int left = planks(level, o);
-        helper.assertTrue(left < 82, "Výbuch má zničiť časť domu");
-        List<InsuranceBook.Claim> claims = fin(helper).insurance.claimsOf(policy.id);
-        helper.assertTrue(claims.size() == 1 && claims.getFirst().cause == InsuranceBook.CREEPER, "Má vzniknúť jedna škoda s príčinou creeper");
-        InsuranceBook.Claim claim = claims.getFirst();
-        helper.assertTrue(claim.cells.size() == 82 - left, "Škoda má presne zničené bloky");
-        int drops = items(level, o) - before;
-        helper.assertTrue(drops == 0, "Z poistených blokov nesmie nič padnúť, padlo " + drops);
-        ok(helper, (FinanceMenu) p.containerMenu, p, FinanceRequest.SETTLE, Long.toString(claim.id), "", 0, 0, 0);
-        helper.succeedWhen(() -> {
-            helper.assertTrue(claim.status == InsuranceBook.REPAIRED, "Oprava ešte beží: " + claim.repaired + " z " + claim.cells.size() + ", dom načítaný " + level.isLoaded(o)
-                    + ", hráči v dome " + level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new net.minecraft.world.phys.AABB(o).expandTowards(4, 3, 4)).stream().map(q -> q.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(o)).toString()).toList());
-            helper.assertTrue(planks(level, o) == 82, "Všetky bloky majú byť späť");
-            helper.assertTrue(eco(helper).ledger().checksum() == 0, "Kniha musí sedieť");
-        });
-    }
-
-    /** Vlastný výbuch a vlastné búranie poisťovňa neplatí; cudzí hráč áno a z bloku nič nepadne. */
-    private static void ownDamage(GameTestHelper helper) {
-        ServerPlayer p = player(helper, 10_000);
-        BlockPos o = house(helper, 0);
-        InsuranceBook.Policy policy = insure(helper, p, o);
-        ServerLevel level = helper.getLevel();
-        level.explode(p, o.getX() + 0.5, o.getY() + 1.2, o.getZ() + 0.5, 2F, Level.ExplosionInteraction.TNT);
-        helper.assertTrue(planks(level, o) < 82, "Výbuch má niečo zničiť");
-        helper.assertTrue(fin(helper).insurance.claimsOf(policy.id).isEmpty(), "Vlastná škoda nesmie vytvoriť poistnú udalosť");
-        BlockPos roof = o.offset(3, 3, 3);
-        level.setBlock(roof, Blocks.OAK_PLANKS.defaultBlockState(), 3);
-        ServerPlayer thief = player(helper, 0);
-        thief.setPos(roof.getX() + 0.5, roof.getY() + 1, roof.getZ() + 0.5);
-        thief.gameMode.destroyBlock(roof);
-        List<InsuranceBook.Claim> claims = fin(helper).insurance.claimsOf(policy.id);
-        helper.assertTrue(claims.size() == 1 && claims.getFirst().cause == InsuranceBook.PLAYER, "Blok rozbitý cudzím hráčom je škoda");
-        helper.assertTrue(claims.getFirst().culprit.equals("player:" + thief.getUUID()), "Poisťovňa vie, od koho ju vymáhať");
-        helper.succeed();
-    }
-
-    /** Čo zhorí po zásahu bleskom, zapíše sa ako blesk. */
-    private static void fire(GameTestHelper helper) {
-        ServerPlayer p = player(helper, 10_000);
-        BlockPos o = house(helper, 0);
-        InsuranceBook.Policy policy = insure(helper, p, o);
-        ServerLevel level = helper.getLevel();
-        var bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
-        bolt.setVisualOnly(true);
-        bolt.setPos(o.getX() + 2.5, o.getY() + 4, o.getZ() + 2.5);
-        level.addFreshEntity(bolt);
-        level.setBlock(o.offset(2, 4, 2), Blocks.FIRE.defaultBlockState(), 3);
-        level.setBlock(o.offset(2, 3, 2), Blocks.AIR.defaultBlockState(), 3); // to, čo spraví oheň
-        helper.succeedWhen(() -> {
-            List<InsuranceBook.Claim> claims = fin(helper).insurance.claimsOf(policy.id);
-            helper.assertTrue(claims.size() == 1 && claims.getFirst().cause == InsuranceBook.LIGHTNING, "Zhorený blok má byť škoda po blesku");
-        });
-    }
-
-    private static void burn(ServerLevel level, BlockPos roof) {
-        level.setBlock(roof.above(), Blocks.FIRE.defaultBlockState(), 3);
-        level.setBlock(roof, Blocks.AIR.defaultBlockState(), 3);
-    }
-
-    private static int douse(ServerLevel level, BlockPos o) {
-        int n = 0;
-        for (BlockPos q : BlockPos.betweenClosed(o.offset(-3, -1, -3), o.offset(7, 8, 7))) {
-            if (!level.getBlockState(q).is(Blocks.FIRE)) continue;
-            level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
-            n++;
-        }
-        return n;
-    }
-
-    /** Oheň zhasne a rozhorí sa znova skôr, než majiteľ škodu nahlási: opraví sa všetko, čo zhorelo prvý aj druhý raz. */
-    private static void fireTwice(GameTestHelper helper) {
-        ServerPlayer p = player(helper, 10_000);
-        BlockPos o = house(helper, 0);
-        InsuranceBook.Policy policy = insure(helper, p, o);
-        ServerLevel level = helper.getLevel();
-        burn(level, o.offset(1, 3, 1));
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(!fin(helper).insurance.claimsOf(policy.id).isEmpty(), "Prvý oheň má byť škoda");
-            douse(level, o);
-        });
-        helper.runAfterDelay(400, () -> burn(level, o.offset(3, 3, 3)));
-        helper.runAfterDelay(460, () -> helper.succeedWhen(() -> {
-            int burning = douse(level, o);
-            for (InsuranceBook.Claim k : List.copyOf(fin(helper).insurance.claimsOf(policy.id))) {
-                if (k.status == InsuranceBook.NEW) ok(helper, (FinanceMenu) p.containerMenu, p, FinanceRequest.SETTLE, Long.toString(k.id), "", 0, 0, 0);
-            }
-            helper.assertTrue(burning == 0, "Ešte horí");
-            helper.assertTrue(planks(level, o) == 82, "Dom má byť celý, dosiek je " + planks(level, o));
-        }));
     }
 
     private static void loan(GameTestHelper helper) {
@@ -317,13 +170,16 @@ public final class FinanceGameTests {
 
     private static void saveReload(GameTestHelper helper) {
         ServerPlayer p = player(helper, 10_000);
-        InsuranceBook.Policy policy = insure(helper, p, house(helper, 0));
+        TradeBook.Shipment sent = new TradeBook.Shipment();
+        sent.owner = p.getUUID().toString();
+        sent.good = "minecraft:bread";
+        fin(helper).trade.shipments.add(sent);
         var data = FinanceSavedData.get(server(helper));
         var tag = FinanceSavedData.TYPE.codec().encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        fin(helper).trade.shipments.remove(sent);
         helper.assertTrue(tag instanceof CompoundTag, "Uložené dáta majú byť NBT");
         FinanceState back = FinanceSavedData.TYPE.codec().parse(NbtOps.INSTANCE, tag).getOrThrow().state();
-        InsuranceBook.Policy same = back.insurance.policy(policy.id);
-        helper.assertTrue(same != null && same.value() == policy.value() && same.zones.getFirst().insured(0), "Zmluva sa má po načítaní zhodovať");
+        helper.assertTrue(back.trade.shipments.stream().anyMatch(x -> x.owner.equals(sent.owner) && x.good.equals(sent.good)), "Zásielka sa má po načítaní zhodovať");
         helper.succeed();
     }
 }

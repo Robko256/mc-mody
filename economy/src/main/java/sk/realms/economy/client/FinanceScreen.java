@@ -14,7 +14,6 @@ public abstract class FinanceScreen extends LedgerScreen<FinanceMenu> {
 
     public static FinanceScreen create(FinanceMenu menu, Inventory inventory, Component title) {
         return switch (menu.kind()) {
-            case INSURANCE -> new InsuranceScreen(menu, inventory, title);
             case HOLDING, PORTRAIT -> new HoldingScreen(menu, inventory, title);
             case REGISTER -> new RegisterScreen(menu, inventory, title);
             case LOANS -> new LoanScreen(menu, inventory, title);

@@ -21,7 +21,7 @@ public class TradeScreen extends FinanceScreen {
     public static final int TAB_PRICES = 0, TAB_SEND = 1, TAB_ROAD = 2;
     private static final TradeBook.City[] CITY = TradeBook.City.values();
     private int good, city, firm, shipment, shipmentPage;
-    private boolean export = true, insured = true, prepaid;
+    private boolean export = true, prepaid;
 
     public TradeScreen(FinanceMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, "tradeui");
@@ -62,8 +62,7 @@ public class TradeScreen extends FinanceScreen {
 
     private TradeBook.Quote quote(View v) {
         Good x = at(v.goods, good);
-        boolean ins = insured && !(export && prepaid);
-        return TradeBook.quote(x.base(), x.factor().get(city), x.pressure().get(city), x.target(), Math.min(amount(), 2_304), export, ins, prepaid, v.freightBps, v.insuranceBps, (export ? v.dutyOut : v.dutyIn).get(city), daysTo(v, city));
+        return TradeBook.quote(x.base(), x.factor().get(city), x.pressure().get(city), x.target(), Math.min(amount(), 2_304), export, prepaid, v.freightBps, (export ? v.dutyOut : v.dutyIn).get(city), daysTo(v, city));
     }
 
     @Override
@@ -83,7 +82,7 @@ public class TradeScreen extends FinanceScreen {
                 }
                 button(LX0 + 138, 97, 38, 16, tr("all"), UiButton.Kind.SECONDARY, () -> type(Long.toString(Math.min(2_304, at(v.goods, good).stock())))).active = export;
                 main = primary(PW, tr("go"), () -> send(FinanceRequest.SEND, at(v.firms, firm).id(), at(v.goods, good).id(), city,
-                        (export ? 1 : 0) | (insured ? 2 : 0) | (export && prepaid ? 4 : 0), amount()));
+                        (export ? 1 : 0) | (export && prepaid ? 4 : 0), amount()));
             }
             default -> {
                 if (!v.remote) main = primary(PW, tr("next_cart"), () -> selectTab(TAB_SEND));
@@ -97,7 +96,7 @@ public class TradeScreen extends FinanceScreen {
         if (tab() != TAB_SEND || main == null) return;
         TradeBook.Quote q = quote(v);
         Firm f = at(v.firms, firm);
-        long now = v.tolls.get(city) + q.freight() + q.insurance() + q.duty() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
+        long now = v.tolls.get(city) + q.freight() + q.duty() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
         long n = amount();
         main.active = !v.closed.get(city) && n > 0 && n <= 2_304 && f.balance() >= now && (!export || at(v.goods, good).stock() >= n);
     }
@@ -175,8 +174,7 @@ public class TradeScreen extends FinanceScreen {
             Ui.wrap(g, font, tr("import_hint"), LX0, 151, PW, Ui.INK_SOFT, 2);
         }
         TradeBook.Quote q = quote(v);
-        if (!(export && prepaid)) check(g, LX0, 177, PW, tr("insure"), insured, () -> keep(() -> insured = !insured));
-        else Ui.text(g, font, tr("no_risk"), LX0, 177, PW, Ui.GREEN);
+        Ui.text(g, font, tr(export && prepaid ? "no_risk" : "risk", percent(v.lossBps)), LX0, 177, PW, Ui.INK_SOFT);
         Firm f = at(v.firms, firm);
         row(g, LX0 - 2, 192, PW + 4, 12, false, () -> keep(() -> firm = (firm + 1) % v.firms.size()));
         left(g, Component.literal(f.name()), money(f.balance()), 193, Ui.INK);
@@ -192,7 +190,6 @@ public class TradeScreen extends FinanceScreen {
         right(g, tr(export ? "sale" : "purchase", n, money(price(x, city))), signed(export ? q.goods() : -q.goods()), y, Ui.INK);
         right(g, tr("freight_pct", percent(v.freightBps)), minus(q.freight()), y += step, Ui.INK);
         right(g, tr("bank_fee"), minus(q.bank()), y += step, Ui.INK);
-        right(g, tr("cargo"), minus(q.insurance()), y += step, Ui.INK);
         if (q.duty() > 0) right(g, tr("duty", percent((export ? v.dutyOut : v.dutyIn).get(city))), minus(q.duty()), y += step, Ui.RED);
         if (toll > 0) right(g, tr("toll"), minus(toll), y + step, Ui.INK);
         Ui.rule(g, RX0, RX1, 109);
@@ -225,7 +222,7 @@ public class TradeScreen extends FinanceScreen {
             Ui.rule(g, LX0, LX1, 156);
             label(g, tr("selected"), LX0, 161);
             left(g, tr("payment"), tr(!sel.export() ? "pay.import" : sel.prepaid() ? "pay.before" : "pay.bank").getString(), 173, Ui.INK);
-            left(g, tr("load"), tr(sel.insured() ? "is_insured" : sel.prepaid() ? "is_paid" : "not_insured").getString(), 185, sel.insured() || sel.prepaid() ? Ui.GREEN : Ui.RED);
+            left(g, tr("load"), tr(sel.prepaid() ? "is_paid" : "on_road").getString(), 185, Ui.INK);
             left(g, tr("arrives"), common("on_day", sel.arrives()).getString(), 197, Ui.INK);
         }
         map(g, v, sel, RX0, 23, RX1, 194);

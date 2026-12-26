@@ -243,14 +243,15 @@ public final class CommerceGameTests {
         ok(helper, away, p, CommerceRequest.PRICE, BREAD, 0, 0, 7);
         helper.assertTrue(state(helper).shops.shops.get(co.id()).line(BREAD).price == 7, "Cena sa zmenila na diaľku");
         helper.assertTrue(!act(away, p, CommerceRequest.PUT, BREAD, 0, 0, 5) && !act(away, p, CommerceRequest.TAKE, BREAD, 0, 0, 5), "Tovar z rúk len pri pulte");
-        for (HubService.Target t : List.of(HubService.Target.FIRM, HubService.Target.CARD, HubService.Target.LOANS, HubService.Target.INSURANCE, HubService.Target.TRADE, HubService.Target.OPEN, HubService.Target.EVENING, HubService.Target.HUB)) {
+        for (HubService.Target t : List.of(HubService.Target.FIRM, HubService.Target.CARD, HubService.Target.LOANS, HubService.Target.TRADE, HubService.Target.OPEN, HubService.Target.EVENING, HubService.Target.HUB)) {
             p.closeContainer();
             HubService.open(p, t.ordinal(), t == HubService.Target.FIRM ? co.id() : "");
             helper.assertTrue(p.containerMenu != p.inventoryMenu && p.containerMenu.stillValid(p), "Okno " + t + " sa má otvoriť a ostať otvorené");
         }
         p.closeContainer();
         HubService.open(p, HubService.Target.EXCHANGE.ordinal(), "");
-        helper.assertTrue(p.containerMenu == p.inventoryMenu, "Bez maklérskej knihy sa burza na diaľku neotvorí");
+        helper.assertTrue(p.containerMenu != p.inventoryMenu, "Burza sa z hlavného menu otvorí aj bez maklérskej knihy");
+        p.closeContainer();
         ledger(helper);
         helper.succeed();
     }

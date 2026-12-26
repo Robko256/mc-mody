@@ -117,7 +117,6 @@ public final class CompanyService {
         return switch (type) {
             case PUBLISHER -> List.of("printing_press", "news_stand");
             case BANK -> List.of("player_bank_branch", "player_bank_atm");
-            case INSURANCE -> List.of("insurance_table", "survey_notebook");
             case INVESTMENT_COMPANY -> List.of("exchange");
             case HOLDING -> List.of("holding_tree");
             case CREDIT_REGISTRY -> List.of("credit_register");
@@ -210,12 +209,24 @@ public final class CompanyService {
                 if (!c.active() || state.companies().employees(c.id()).stream().noneMatch(Employment::accountant)) continue;
                 CompanyReport now = state.companies().currentPeriod(c.id(), day);
                 long balance = state.ledger().balance(c.accountId());
+                losers(p, server, c);
                 if (now.wages() > balance) warn(p, c, "wages", balance, now.wages());
                 else if (now.profit() < 0) warn(p, c, "loss", -now.profit(), 0);
                 long owed = 0;
                 for (Loan l : FinanceService.state(server).credit.loans) if (l.open() && l.borrower.equals(c.accountId())) owed += l.owed();
                 if (owed > 0) warn(p, c, "debt", owed, 0);
             }
+        }
+    }
+
+    /** Na čom podnik prerába: veci, ktoré predáva lacnejšie, než ho stoja. */
+    private static void losers(ServerPlayer p, MinecraftServer server, Company c) {
+        sk.realms.economy.commerce.ShopBook.Shop s = CommerceService.state(server).shops.shops.get(c.id());
+        if (s == null) return;
+        for (sk.realms.economy.commerce.ShopBook.Line l : s.lines) {
+            long cost = sk.realms.economy.commerce.ShopBook.unitCost(sk.realms.economy.config.CommerceConfig.rules(), s, l);
+            if (l.price < cost) p.sendSystemMessage(Component.translatable("realms_economy.company.accountant.line", c.name(), MarketService.name(l.item), money(l.price), money(cost))
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }
 

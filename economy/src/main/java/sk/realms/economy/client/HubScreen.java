@@ -312,17 +312,16 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         TABS.put(Target.CARD, new String[][] {{"ui.tab.card", "card"}, {"ui.tab.terminal", "tag"}, {"ui.tab.large", "coins"}, {"ui.tab.terms", "scroll"}});
         TABS.put(Target.LOANS, new String[][] {{"loan.tab.new", "plus"}, {"loan.tab.mine", "loan"}});
         TABS.put(Target.EXCHANGE, new String[][] {{"exchange.tab.stocks", "stats"}, {"exchange.tab.funds", "coins"}, {"exchange.tab.portfolio", "scroll"}, {"exchange.tab.broker", "people"}});
-        TABS.put(Target.INSURANCE, new String[][] {{"ins.tab.map", "map"}, {"ins.tab.sign", "plus"}, {"ins.tab.policies", "scroll"}, {"ins.tab.claims", "bell"}, {"ins.tab.mine", "office"}});
         TABS.put(Target.TRADE, new String[][] {{"tradeui.tab.prices", "tag"}, {"tradeui.tab.send", "cart"}, {"tradeui.tab.road", "road"}});
     }
 
-    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.INSURANCE, "shield", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown", Target.FUNDS, "stats");
+    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown", Target.FUNDS, "stats");
 
     /** Dlaždice jedného okna Economy; {@code who} = id firmy alebo prázdne. */
     private void window(List<Tile> out, Target t, String who, String from) {
         String[][] tabs = TABS.get(t);
         String tail = who.isEmpty() ? "" : "|" + who;
-        if (tabs == null || t == Target.INSURANCE && !who.isEmpty()) { // okno bez vlastných dlaždíc: záložky ostanú v ňom
+        if (tabs == null) { // okno bez vlastných dlaždíc: záložky ostanú v ňom
             String whole = I18n.get("realms_economy.hub.go." + t.key());
             int cut = whole.indexOf(':');
             add(out, t.key() + tail, Component.literal(cut < 0 ? whole : whole.substring(0, cut)), "", HubPages.icon(ICONS.getOrDefault(t, "coins")), () -> go(t, who, 0, x -> { }));

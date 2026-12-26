@@ -21,6 +21,10 @@ import sk.realms.economy.power.Words;
  */
 public final class AuditBook {
     public static final int DELAY = 14;
+    /** Čo známka A–E robí: úver v % bežnej ceny a hodnota akcií v % bez známky (docs/economy/59). */
+    public static final int[] LOAN_PCT = {80, 90, 100, 115, 130}, SHARE_PCT = {110, 105, 100, 92, 80};
+    /** Čo firmu ťahá dole: nič, dlh, strata, krátka história, málo peňazí, zlé splácanie, podozrivé účty. */
+    public static final int FINE = 0, DEBT = 1, LOSS = 2, YOUNG = 3, CASH = 4, LATE = 5, SHADY = 6;
 
     public static final class Opinion {
         public int grade;
@@ -76,6 +80,24 @@ public final class AuditBook {
         return o == null ? -1 : o.grade;
     }
 
+    /** Koľko % bežnej ceny úveru zaplatí účet. Hráč so spoločnou peňaženkou má známku svojho najlepšieho podniku. */
+    int loanPct(sk.realms.economy.core.company.CompanyRegistry companies, String account, long day) {
+        int best = grade(account, day);
+        if (best < 0 && account.startsWith("player:")) {
+            for (Company co : companies.ownedBy(OwnerKind.PLAYER, account.substring(7))) {
+                int g = companies.pooled(co.id()) ? grade(co.accountId(), day) : -1;
+                if (g >= 0 && (best < 0 || g < best)) best = g;
+            }
+        }
+        return best < 0 ? 100 : LOAN_PCT[best];
+    }
+
+    /** Hodnota akcií firmy v % oproti firme, ktorú nikto nepreveril. */
+    int sharePct(String companyId, long day) {
+        int g = grade(Company.accountId(companyId), day);
+        return g < 0 ? 100 : SHARE_PCT[g];
+    }
+
     /** Bol účet v posledných 28 dňoch skontrolovaný? Taký holding sa na presuny peňazí pozerá pozornejšie. */
     boolean fresh(String companyId, long day) {
         Opinion o = opinions.get(Company.accountId(companyId));
@@ -83,22 +105,42 @@ public final class AuditBook {
     }
 
     /** Skutočná známka: dlh voči peniazom a tržbám, zisky, platenie dlhov. */
-    static int truth(Ctx c, CapitalState s, String companyId) {
+    static int truth(Ctx c, CapitalState s, String companyId) { return check(c, s, companyId)[0]; }
+
+    /** Najväčšia slabina firmy ({@link #FINE} až {@link #SHADY}). */
+    public static int weakness(Ctx c, CapitalState s, String companyId) { return check(c, s, companyId)[1]; }
+
+    private static int[] check(Ctx c, CapitalState s, String companyId) {
         String account = Company.accountId(companyId);
         long money = Capital.balance(c, account), debt = s.finance().credit.debt(account) + s.bonds.debt(account);
+        // Podnik na spoločnej peňaženke: dlhy majiteľa sú aj jeho dlhy.
+        if (c.companies().pooled(companyId)) debt += s.finance().credit.debt(c.ledger().purse(account));
         long revenue = c.companies().lastReport(companyId).map(r -> r.revenue()).orElse(0L);
         List<Long> profits = c.companies().profits(companyId);
-        int bad = 0;
+        int bad = 0, why = FINE;
         if (debt > money + revenue * 4) bad += 2;
         else if (debt > money) bad++;
+        if (bad > 0) why = DEBT;
         long losses = profits.stream().skip(Math.max(0, profits.size() - 4)).filter(p -> p < 0).count();
         if (losses >= 3) bad += 2;
         else if (losses >= 1) bad++;
-        if (profits.size() < 2) bad++; // firma bez histórie nemôže mať najlepšiu známku
-        if (money < 6_000) bad++;
-        if (s.finance().credit.entry(account) != null) bad += Math.max(0, s.finance().credit.grade(account) - 2);
-        for (HoldingBook.Group g : s.finance().holding.groups.values()) if (g.daughters.containsKey(companyId) && g.daughters.get(companyId).suspicion >= 30) bad++;
-        return Math.min(4, bad);
+        if (losses > 0 && (why == FINE || losses >= 3)) why = LOSS;
+        if (money < 6_000) {
+            bad++;
+            if (why == FINE) why = CASH;
+        }
+        if (profits.size() < 2) { // firma bez histórie nemôže mať najlepšiu známku
+            bad++;
+            if (why == FINE) why = YOUNG;
+        }
+        int late = s.finance().credit.entry(account) == null ? 0 : Math.max(0, s.finance().credit.grade(account) - 2);
+        bad += late;
+        if (late > 0) why = LATE;
+        for (HoldingBook.Group g : s.finance().holding.groups.values()) if (g.daughters.containsKey(companyId) && g.daughters.get(companyId).suspicion >= 30) {
+            bad++;
+            why = SHADY;
+        }
+        return new int[] {Math.min(4, bad), why};
     }
 
     /** Majiteľ si objedná audit; {@code cook} = pred ním dá skrášliť výkazy. */

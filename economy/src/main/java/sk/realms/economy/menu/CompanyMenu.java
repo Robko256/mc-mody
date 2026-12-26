@@ -17,14 +17,11 @@ import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyRegistry;
 import sk.realms.economy.core.company.CompanyRules;
-import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.Employment;
-import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.net.CompanyRequest;
 import sk.realms.economy.net.CompanySnapshot;
 import sk.realms.economy.world.CompanyService;
 import sk.realms.economy.world.EconomyService;
-import sk.realms.economy.world.InvestService;
 
 /**
  * Menu registra firiem (blok „Register firiem“). Bez slotov; všetky akcie prichádzajú ako {@link CompanyRequest}

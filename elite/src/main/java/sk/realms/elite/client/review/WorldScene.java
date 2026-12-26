@@ -39,7 +39,7 @@ final class WorldScene {
         String account = EconomyService.account(p).id(), me = p.getUUID().toString();
         long day = EconomyService.day(srv);
         eco.ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, account, 60_000_000)), "review", null, day, 0);
-        Object[][] all = {{"Prvá motýlia banka", CompanyType.BANK, LegalForm.JOINT_STOCK}, {"Poisťovňa Kukla", CompanyType.INSURANCE, LegalForm.JOINT_STOCK},
+        Object[][] all = {{"Prvá motýlia banka", CompanyType.BANK, LegalForm.JOINT_STOCK},
                 {"Nočný kapitál", CompanyType.INVESTMENT_COMPANY, LegalForm.LLC}, {"Krajčírstvo Hodváb", CompanyType.TAILOR, LegalForm.LLC}};
         for (Object[] f : all) {
             CompanyType type = (CompanyType) f[1];

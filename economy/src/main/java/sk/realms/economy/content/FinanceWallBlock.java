@@ -90,7 +90,7 @@ public abstract class FinanceWallBlock extends HorizontalDirectionalBlock {
 
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer sp) sp.sendSystemMessage(FinanceWorld.plaqueText(sp.level(), pos), true);
+            if (player instanceof ServerPlayer sp) sp.sendSystemMessage(Component.translatable("realms_economy.plaque.none"), true);
             return InteractionResult.SUCCESS;
         }
     }

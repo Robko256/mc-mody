@@ -71,6 +71,11 @@ public final class CreditBook {
 
     public void setBailiff(Bailiff b) { bailiff = b; }
 
+    /** Známka od audítora mení cenu úveru (v % bežnej ceny). */
+    private transient java.util.function.ToIntFunction<String> audited;
+
+    public void setAudited(java.util.function.ToIntFunction<String> f) { audited = f; }
+
     // ---------------------------------------------------------------- register
 
     public Entry entry(String account) { return entries.get(account); }
@@ -279,6 +284,7 @@ public final class CreditBook {
         // Zadarmo alebo záporne požičiava len banka hráča; prirážka za známku sa vtedy neráta.
         if (bank.loanRateBps() <= 0) return bank.loanRateBps();
         int rate = Math.max(1, bank.loanRateBps() * FinanceRules.RATE_PCT[grade(account)] / 100);
+        if (audited != null) rate = Math.max(1, rate * audited.applyAsInt(account) / 100);
         return sk.realms.economy.api.Prestige.tradeAccount(account) ? Math.max(1, rate * sk.realms.economy.api.Prestige.LOAN_RATE_PCT / 100) : rate;
     }
 

@@ -810,6 +810,11 @@ public final class InvestMarket {
         }
     }
 
+    /** Známka od audítora: o koľko % viac či menej ľudia za firmu hráča dajú. */
+    private transient java.util.function.ToIntFunction<String> trust;
+
+    public void setTrust(java.util.function.ToIntFunction<String> f) { trust = f; }
+
     /**
      * Hodnota akcie v centoch. Mestská firma: toľko rokov bežného zisku akcionárov, koľko určujú pravidlá, upravené podľa toho,
      * ako sa jej darí teraz oproti jej bežnému zisku (tlmene, o −20 až +25 %, aby zlý štvrťrok nebol koniec sveta).
@@ -818,7 +823,7 @@ public final class InvestMarket {
     private long earningsValue(InvestRules r, Listing l, long debt, long cash) {
         double avg = l.profits.stream().mapToLong(Long::longValue).average().orElse(0);
         long floor = Math.max(100, cash * 100 / Listing.SHARES / 2);
-        if (!l.npc) return Math.max(floor, Math.round((avg * r.playerFirmWeeks() - debt) * 100 / Listing.SHARES));
+        if (!l.npc) return Math.max(floor, Math.round((avg * r.playerFirmWeeks() - debt) * (trust == null ? 100 : trust.applyAsInt(l.id)) / Listing.SHARES));
         if (l.normal <= 0) return Math.max(100, Math.round(avg * r.multiple(l.style.ordinal()) * 100 / Listing.SHARES));
         // Prvého pol roka sa firma hodnotí len podľa bežného zisku: začiatky sú nadpriemerné a o firme veľa nehovoria.
         double form = l.yearly.size() < 26 ? 1 : Math.max(0.8, Math.min(1.25, Math.pow(Math.max(0, avg) / l.normal, 0.25)));

@@ -8,7 +8,6 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.menu.CommerceMenu;
 import sk.realms.economy.net.CommerceRequest;
-import sk.realms.economy.net.CommerceSnapshot;
 import sk.realms.economy.net.CommerceSnapshot.Firm;
 import sk.realms.economy.net.CommerceSnapshot.View;
 

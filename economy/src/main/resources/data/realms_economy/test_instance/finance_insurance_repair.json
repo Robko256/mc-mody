@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:function",
-  "environment": "minecraft:default",
-  "function": "realms_economy:finance_insurance_repair",
-  "max_ticks": 900,
-  "required": true,
-  "setup_ticks": 0,
-  "structure": "minecraft:empty"
-}

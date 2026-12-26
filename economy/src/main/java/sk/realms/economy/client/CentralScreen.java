@@ -75,7 +75,7 @@ public class CentralScreen extends PageScreen<CentralBookMenu> {
         CentralSnapshot.View v = menu.view();
         header(g, tr("title").getString(), tr("under").getString(), "", Ui.INK);
         int w = rx() - x0 - 14, cell = (w - 8) / 3;
-        Ui.big(g, font, tr("now").getString(), x0, top, w, Ui.INK);
+        Ui.big(g, font, tr("now").getString(), x0, top + 4, w, Ui.INK);
         for (int i = 0; i < 3; i++) {
             boolean on = i == v.mood;
             int x = x0 + i * (cell + 4), grow = on ? (int) (cell * grown(100, 450)) : 0;

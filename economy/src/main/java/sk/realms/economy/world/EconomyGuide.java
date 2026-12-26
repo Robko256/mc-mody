@@ -41,13 +41,11 @@ public final class EconomyGuide {
                 Guide.step("fund", p -> market(p).funds.values().stream().anyMatch(f -> held(f, p))),
                 Guide.step("shares", p -> market(p).listings.values().stream().anyMatch(l -> holds(l, p))),
                 Guide.tip("loan"),
-                Guide.tip("trade"),
-                Guide.tip("insure"))).after(p -> Guide.did("realms_economy.guide.firm", "found", p)));
+                Guide.tip("trade"))).after(p -> Guide.did("realms_economy.guide.firm", "found", p)));
         Guide.add(new Guide.Chapter("realms_economy.guide.big", List.of(
                 Guide.step("exchange", p -> CompanyService.companiesOf(p).stream().anyMatch(c -> market(p).listings.containsKey(c.id()))),
                 Guide.step("paper", owns(CompanyType.PUBLISHER)).opens(EconomyGuide::registry),
                 Guide.step("funds", owns(CompanyType.INVESTMENT_COMPANY)).opens(EconomyGuide::registry),
-                Guide.step("insurer", owns(CompanyType.INSURANCE)).opens(EconomyGuide::registry),
                 Guide.step("vault", VaultService::owns),
                 Guide.step("bank", owns(CompanyType.BANK)).opens(EconomyGuide::registry))).after(p -> Guide.finished("realms_economy.guide.firm", p)));
     }

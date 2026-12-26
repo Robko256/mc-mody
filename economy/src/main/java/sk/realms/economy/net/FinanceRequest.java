@@ -7,12 +7,10 @@ import net.minecraft.resources.Identifier;
 import sk.realms.economy.RealmsEconomy;
 
 /**
- * Klient → server: žiadosť poisťovne, holdingu, registra, úverov alebo obchodu. Význam {@code id}, {@code target},
+ * Klient → server: žiadosť holdingu, registra, úverov alebo obchodu. Význam {@code id}, {@code target},
  * {@code a}, {@code b} a {@code amount} určuje akcia; server všetko overí (vlastníka, zostatky, rozsahy).
  */
 public record FinanceRequest(int containerId, int action, String id, String target, int a, int b, long amount) implements CustomPacketPayload {
-    // poisťovňa
-    public static final int SIGN = 0, CLEAR_SURVEY = 1, CANCEL_POLICY = 2, PAY_POLICY = 3, SETTLE = 4, SET_TERM = 5;
     // holding
     public static final int ATTACH = 10, DETACH = 11, MANAGE = 12, MOVE = 13, SIPHON = 14;
     // register

@@ -112,8 +112,8 @@ class StrategySimTest {
                         if (units <= 0) continue;
                         long local = market.quoteBuy(g.id(), units, w.marketRules()).amount();
                         long localSell = market.quoteSell(g.id(), units, w.marketRules()).amount();
-                        var qe = w.finance.trade.quote(c, city, g.id(), units, true, false, false);
-                        var qi = w.finance.trade.quote(c, city, g.id(), units, false, false, false);
+                        var qe = w.finance.trade.quote(c, city, g.id(), units, true, false);
+                        var qi = w.finance.trade.quote(c, city, g.id(), units, false, false);
                         if (local > 0 && qe.exportNet() / (double) local > bestR) { bestR = qe.exportNet() / (double) local; bestG = g; bestExport = true; }
                         if (qi.importCost() > 0 && localSell / (double) qi.importCost() > bestR) { bestR = localSell / (double) qi.importCost(); bestG = g; bestExport = false; }
                     }
@@ -122,9 +122,9 @@ class StrategySimTest {
                     if (bestExport) {
                         market.buyNow(w.marketCtx(), p.id(), acc, bestG.id(), units, Long.MAX_VALUE);
                         long got = market.warehouseOf(p.id(), bestG.id());
-                        if (got > 0) w.finance.trade.send(c, p.id(), tradeCo, city, bestG.id(), got, true, false, false);
+                        if (got > 0) w.finance.trade.send(c, p.id(), tradeCo, city, bestG.id(), got, true, false);
                     } else {
-                        w.finance.trade.send(c, p.id(), tradeCo, city, bestG.id(), units, false, false, false);
+                        w.finance.trade.send(c, p.id(), tradeCo, city, bestG.id(), units, false, false);
                     }
                 }
             }

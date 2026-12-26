@@ -21,9 +21,11 @@ public record CommerceSnapshot(int containerId, View view) implements CustomPack
     public record Line(String item, long price, int stock, int refill, int own, int sold, int missed, long usual, long cost, int carried, sk.realms.economy.commerce.Forecast forecast) { }
     /** Podnik majiteľa: ľudia, vybavenie a dnešok. {@code advertCost}, {@code equipment} a ďalšie = cena toho, čo sa dá pridať (0 = už nič). */
     /** {@code flow} = dnes: tržba, tovar, mzdy, nájom a reklama; {@code left} = koľko ľudí odišlo pre cenu, prázdny pult a rad. */
+    /** {@code mark} = známka audítora A–E (−1 žiadna), {@code weak} = čo firmu ťahá dole (AuditBook). */
     public record Panel(String id, String type, int workers, long wage, long usualWage, boolean accountant, long accountantWage, boolean terminal, long terminalCost, int advert,
                         int materials, int equipment, long equipmentCost, int way, int places, long branchCost, int serves, int quality, int others, int name, int nameOthers,
-                        int came, int bought, long revenue, long profit, int posterDays, List<Long> flow, List<Integer> left) { }
+                        int came, int bought, long revenue, long profit, int posterDays, List<Long> flow, List<Integer> left,
+                        int mark, long markDays, long auditFee, int weak) { }
     /** Vec, ktorú podnik ešte neponúka; {@code gain} = odhad zisku za deň pri bežnej cene. */
     public record More(String item, long usual, long gain) { }
     /** Typ podniku na otvorenie: jedna cena a koľko hráč vloží ako imanie banky alebo fondov. */

@@ -11,7 +11,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
-import sk.realms.economy.content.CompanyContent;
 import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.content.PaymentTerminalBlockEntity;
 import sk.realms.economy.content.TerminalData;
