@@ -9,7 +9,8 @@
 - **Tvár bez nosa z kocky**: z tváre nič netrčí, nos je jemný tieň. Platí pre každého človeka REALMS (obyvatelia, úradníci, návštevníci, mešťania pri krypte, tanečníci).
 - **Rôzni ľudia**: 3 nosy, 4 tvary úst, 3 obočia, pehy, jazvy, okuliare (starí ľudia častejšie), vitiligo, vlastný odtieň vlasov a dva nové účesy (husté kučery s objemom; zviazané dozadu u mužov, na krátko u žien). Štvrtina žien nosí nohavice.
 - **Krstné mená** (zakladateľ 26. 12.): čo najmenej používané mená zo slovenského kalendára (Zita, Nadežda, Uršuľa, Sergej, Klement), jeden zoznam pre všetky mody `economy/people/Calendar`. Bežné mená tam nepatria.
-- **Mená z ďalekých krajov**: 12 krstných mien a 12 priezvisk navyše; tieto priezviská majú jeden tvar pre mužov aj ženy.
+- **Priezviská** (zakladateľ 26. 12.): najčastejšie slovenské a priezviská rómskych rodín, zoznam `economy/people/Surnames`; nemajú vplyv na povahu, prácu ani majetok.
+- **Mená z ďalekých krajov**: 12 krstných mien a 11 priezvisk navyše; tieto priezviská majú jeden tvar pre mužov aj ženy.
 - **Láska**: koho má človek rád, je dané jemu, nie nastavením (muži 80 % ženy, 12 % muži, 8 % obe; ženy vždy muži). Mužské páry majú svadbu, spoločné meno, domov a prijmú deti ako každá iná rodina. Do osady prichádzajú aj hotové rodiny. Na karte človeka v časti Rodina je riadok „Srdce patrí“.
 - **Večerná prechádzka**: každý druhý pár si po práci stane k lavičke alebo lampe, pozerá na seba a občas sa zjaví srdce.
 - **Gayovia sú najvzdelanejší**: dospelý má vzdelanie 60–95 % (`People.learned`), z neho vyššiu zručnosť, teda lepšie miesto, mzdu a postavenie. Ostatní majú vzdelanie zo školy v osade. Vzdelanie zvyšuje postavenie každému (`MindLink`). Vzhľad na čísla vplyv nemá.

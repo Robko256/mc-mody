@@ -27,4 +27,18 @@ class CalendarTest {
             assertEquals(Calendar.of(female).size(), seen.size());
         }
     }
+
+    @Test
+    void surnames_have_one_female_form_each() {
+        Set<String> women = new HashSet<>();
+        for (String s : Surnames.ALL) assertTrue(women.add(Surnames.feminine(s)), s);
+        assertEquals("Vargová", Surnames.feminine("Varga"));
+        assertEquals("Novotná", Surnames.feminine("Novotný"));
+        assertEquals("Oravcová", Surnames.feminine("Oravec"));
+        assertEquals("Vlčková", Surnames.feminine("Vlček"));
+        assertEquals("Lakatošová", Surnames.feminine("Lakatoš"));
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < Surnames.ALL.size(); i++) seen.add(Surnames.at(false, i));
+        assertEquals(Surnames.ALL.size(), seen.size());
+    }
 }
