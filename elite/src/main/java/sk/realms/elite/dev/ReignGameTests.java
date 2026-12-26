@@ -280,6 +280,8 @@ public final class ReignGameTests {
                 helper.assertTrue(Sentis.trial(server, s, z) == Reign.Refusal.NONE, k + " neposlúchol");
             }
             z.discard();
+            // Hostiteľ s krivdou z inej skúšky by hneď odišiel za vinníkom a jeho vlastná moc by ho minula.
+            ReignService.order(server, s, Reign.Order.LIVE, "", "");
             return s;
         }).toList();
         helper.runAfterDelay(50, () -> {
