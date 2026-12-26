@@ -308,7 +308,7 @@ public final class ReviewCapture {
                 waitTicks(40);
                 film("sidlo_socha" + i, 70, () -> server(srv -> {
                     ServerPlayer p = player(srv);
-                    var at = net.minecraft.core.BlockPos.findClosestMatch(p.blockPosition(), 12, 5, q -> p.level().getBlockState(q).is(sk.realms.elite.astral.AstralContent.STATUE.get())).orElseThrow();
+                    var at = net.minecraft.core.BlockPos.findClosestMatch(p.blockPosition().relative(p.getDirection(), 6), 6, 5, q -> p.level().getBlockState(q).is(sk.realms.elite.astral.AstralContent.STATUE.get())).orElseThrow();
                     p.gameMode.useItemOn(p, p.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
                 }));
             }
