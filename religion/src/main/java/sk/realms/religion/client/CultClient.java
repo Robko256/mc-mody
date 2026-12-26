@@ -5,6 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
+import sk.realms.economy.client.HubPages;
+import sk.realms.economy.client.ui.Skin;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import org.lwjgl.glfw.GLFW;
@@ -28,6 +30,11 @@ public final class CultClient {
     public static final KeyMapping VOICE = new KeyMapping("key.realms_religion.voice", GLFW.GLFW_KEY_K, KeyMapping.Category.GAMEPLAY);
 
     public static void init(IEventBus modBus) {
+        String t = "realms_religion.tab.";
+        HubPages.section("cult", "realms_religion.hub.part", HubPages.item("realms_religion", "crypt_seal"), Skin.ELITE, 40);
+        HubPages.window("realms_religion.hub", "cult", HubPages.item("realms_religion", "crypt_seal"))
+                .tab(t + "cult", HubPages.item("realms_religion", "crypt_seal")).tab(t + "people", HubPages.icon("people")).tab(t + "ready", HubPages.icon("star"))
+                .tab(t + "orders", HubPages.icon("scroll")).tab(t + "archive", HubPages.icon("key"));
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(VOICE));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             while (VOICE.consumeClick()) if (Minecraft.getInstance().screen == null) ClientPacketDistributor.sendToServer(new CultNetwork.Voice());

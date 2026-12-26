@@ -41,8 +41,8 @@ public final class Look {
         return r < 5 ? SLIM : r < 12 ? NORMAL : r < 16 ? BROAD : STOUT;
     }
 
-    /** Výška dospelého v % bežnej postavy (86 až 109); muži sú v priemere o kúsok vyšší. */
-    public static int height(int look) { return 86 + mix(look, 2) % 19 + (female(look) ? 0 : 5); }
+    /** Výška dospelého v % bežnej postavy (91 až 109); muži sú v priemere o kúsok vyšší. Nižší dospelý by vyzeral ako dieťa. */
+    public static int height(int look) { return 91 + mix(look, 2) % 14 + (female(look) ? 0 : 5); }
 
     /** Hod kockou s {@code n} stenami, pre toho istého človeka vždy rovnaký. */
     public static int roll(int look, int salt, int n) { return mix(look, salt) % n; }
@@ -61,9 +61,6 @@ public final class Look {
     public static boolean freckles(int look) { return tone(look) < 4 && trait(look, 15, hair(look) == 7 ? 2 : 4); }
     public static boolean patches(int look) { return trait(look, 16, 45); }
     public static boolean scar(int look) { return trait(look, 17, 24); }
-    /** Okuliare: v dospelosti zriedka, v starobe tretina ľudí. */
-    public static boolean glasses(int look, int stage) { return stage > 0 && trait(look, 18, stage == 3 ? 3 : 11); }
-
     public static int of(boolean female, int tone, int hair, int style, int cloth, int eyes, int beard, int cut) {
         return (female ? 1 : 0) | tone << TONE | hair << HAIR | style << STYLE | cloth << CLOTH | eyes << EYE | beard << BEARD | cut << CUT;
     }

@@ -57,6 +57,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
     private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** Vek tela v rokoch. */
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
@@ -80,7 +82,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         super.defineSynchedData(builder);
         builder.define(ACT, 0);
         builder.define(SKIN, 0);
-        builder.define(LOOKS, 1 << 5);
+        builder.define(LOOKS, 0);
+        builder.define(AGE, 28);
     }
 
     @Override
@@ -109,12 +112,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     /** Zosúladí vzhľad so záznamom: meno po sobáši, práca, vek a vzrast. */
     public void refresh(Citizen c) {
         entityData.set(SKIN, c.skin());
-        int stage = c.child() ? 0 : c.years < 45 ? 1 : c.years < 62 ? 2 : 3;
-        entityData.set(LOOKS, c.job().ordinal() | stage << 5 | (sitting() ? SITTING : 0));
+        // Vek podľa hodín osád, nie podľa záznamu z poslednej dávky: po načítaní sveta by telo na chvíľu omladlo.
+        if (level() instanceof ServerLevel sl) c.grow(CivilizationService.time(sl.getServer()));
+        entityData.set(AGE, c.bodyAge());
+        entityData.set(LOOKS, c.job().ordinal() | (sitting() ? SITTING : 0));
         if (getCustomName() == null || !getCustomName().getString().equals(c.fullName())) setCustomName(Component.literal(c.fullName()));
-        // Výška sa u dospelých mierne líši, deti rastú do šestnástich.
-        double adult = 0.95 + Math.floorMod(c.id().hashCode(), 9) * 0.01 + (c.female() ? -0.02 : 0.02);
-        double size = c.years >= Citizen.ADULT ? adult : 0.42 + (adult - 0.42) * c.years / Citizen.ADULT;
+        // Rast je tu, aby malé dieťa malo aj malé telo; vlastnú výšku človeka pridá vykreslenie (Life.tall).
+        double size = sk.realms.economy.people.Life.growth(c.bodyAge());
         var attribute = getAttribute(Attributes.SCALE);
         if (attribute != null && Math.abs(attribute.getBaseValue() - size) > 0.001) {
             attribute.setBaseValue(size);
@@ -123,8 +127,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     }
 
     public int job() { return entityData.get(LOOKS) & 31; }
-    /** 0 dieťa, 1 dospelý, 2 prešedivený, 3 senior. */
-    @Override public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
+    @Override public int age() { return entityData.get(AGE); }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
     public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 
@@ -610,6 +613,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Pri pulte sa ľudia rozostúpia po miestnosti, nestoja všetci na jednom mieste. Mimo pultu ostáva miesto, ako je. */
         private BlockPos stand(ServerLevel level, BlockPos at) {
             if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return at;
+            if (LeisureService.seat(level.getBlockState(at))) return at.above();                    // sedadlo v aréne: treba naň vyjsť
             List<BlockPos> free = free(level, at);
             return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
         }
@@ -708,6 +712,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Lavička: dosadne si a pozerá smerom, ktorým je otočená. */
         private boolean bench() {
             BlockState b = mob.level().getBlockState(post);
+            if (work == null && LeisureService.seat(b)) return stands(b);
             if (!b.is(sk.realms.civilization.content.CivContent.STREET_BENCH.get())) return false;
             if (mob.sitting()) return true;
             if (mob.blockPosition().distSqr(post) > 5) return false;
@@ -720,6 +725,38 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             mob.setYHeadRot(yaw);
             mob.hold(ItemStack.EMPTY);
             return true;
+        }
+
+        /** Divák v aréne: sadne si na stupeň hľadiska tvárou k piesku. */
+        private boolean stands(BlockState b) {
+            if (mob.sitting()) return true;
+            if (mob.blockPosition().distSqr(post) > 5) return false;
+            mob.getNavigation().stop();
+            mob.sit(true);
+            mob.setDeltaMovement(Vec3.ZERO);
+            Direction front = b.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite();
+            mob.snapTo(post.getX() + 0.5 + front.getStepX() * 0.2, post.getY() + 0.5, post.getZ() + 0.5 + front.getStepZ() * 0.2, front.toYRot(), 0);
+            mob.setYBodyRot(front.toYRot());
+            mob.setYHeadRot(front.toYRot());
+            mob.hold(ItemStack.EMPTY);
+            return true;
+        }
+
+        /** Gladiátor stojí tvárou k súperovi; na hrách sa striedajú údery, pri výcviku menej často a potichu. */
+        private void fight() {
+            mob.hold(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            ServerLevel level = (ServerLevel) mob.level();
+            java.util.UUID rival = LeisureService.rival(work, mob.citizenId);
+            CitizenEntity foe = rival == null ? null : level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(4)).stream().filter(o -> rival.equals(o.citizenId())).findFirst().orElse(null);
+            if (foe == null) return;
+            mob.getLookControl().setLookAt(foe);
+            boolean games = WorkService.evening(WorkService.clock(level));
+            int beat = games ? 24 : 60, turn = mob.citizenId.compareTo(rival) < 0 ? 0 : beat / 2;
+            if (level.getGameTime() % beat != turn) return;
+            mob.swing(InteractionHand.MAIN_HAND);
+            if (!games) return;
+            level.playSound(null, mob.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.5F, 0.9F + mob.getRandom().nextFloat() * 0.3F);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, foe.getX(), foe.getY() + 1.2, foe.getZ(), 4, 0.2, 0.3, 0.2, 0.1);
         }
 
         @Override
@@ -755,6 +792,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             }
             if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.WAREHOUSE) {
                 mob.hold(load);
+                return;
+            }
+            if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.ARENA) {
+                fight();
                 return;
             }
             mob.hold(new ItemStack(switch (work.kind()) {

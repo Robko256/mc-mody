@@ -212,19 +212,20 @@ public final class Purses {
 
     private static String request(Settlement s, Bank b, String what) { return "civ:" + s.id() + ":" + b.day + ":" + what; }
 
-    /** Nájom, jedlo a krčma. Kto nemá dosť, zaplatí, čo má: bývanie a jedlo mu osada nechá, ale je nespokojný. */
+    /** Nájom, jedlo, krčma a lístky do arény. Kto nemá dosť, zaplatí, čo má: bývanie a jedlo mu osada nechá, ale je nespokojný. */
     private static void costs(Bank b, Settlement s, List<Citizen> people, List<Household> families) {
         Budget budget = s.budget();
         Map<UUID, Citizen> byId = new HashMap<>();
         for (Citizen c : people) byId.put(c.id(), c);
         long rent = budget.rent(b.cityWage), food = budget.food(b.cityWage), drink = budget.wage(b.cityWage) / 20;
-        Map<Citizen, Long> foods = new LinkedHashMap<>(), rents = new LinkedHashMap<>(), drinks = new LinkedHashMap<>(), landlords = new LinkedHashMap<>();
+        Map<Citizen, Long> foods = new LinkedHashMap<>(), rents = new LinkedHashMap<>(), drinks = new LinkedHashMap<>(), tickets = new LinkedHashMap<>(), landlords = new LinkedHashMap<>();
         for (Household h : families) {
-            long left = h.money(), wantFood = 0, wantRent = 0, wantDrink = 0;
+            long left = h.money(), wantFood = 0, wantRent = 0, wantDrink = 0, wantTicket = 0;
             Map<Citizen, Long> toLandlord = new LinkedHashMap<>();
             for (Citizen c : h.members) {
                 if (!c.hungry()) wantFood += c.child() ? food / 2 : food;
                 if (c.drank) wantDrink += drink;
+                if (c.ticket) wantTicket += c.child() ? drink / 2 : drink;
                 if (c.home() == null) continue;
                 Budget.Deed d = c.homeSite == null ? null : budget.deeds.get(c.homeSite);
                 Citizen owner = d == null ? null : byId.get(d.owner());
@@ -245,12 +246,14 @@ public final class Purses {
                 left -= part;
                 lacking |= part < e.getValue();
             }
-            take(h, Math.min(left, wantDrink), all, drinks);
+            left -= take(h, Math.min(left, wantDrink), all, drinks);
+            take(h, Math.min(left, wantTicket), all, tickets);
             if (lacking) for (Citizen c : h.members) c.poor = true;
         }
         if (collect(b, s, treasury(s), TxType.TRANSFER, foods, "realms_civilization.tx.food")) budget.book(b.day, Budget.Flow.FOOD, total(foods));
         if (collect(b, s, treasury(s), TxType.TRANSFER, rents, "realms_civilization.tx.rent")) budget.book(b.day, Budget.Flow.RENT, total(rents));
         if (collect(b, s, treasury(s), TxType.TRANSFER, drinks, "realms_civilization.tx.tavern")) budget.book(b.day, Budget.Flow.TAVERN, total(drinks));
+        if (collect(b, s, treasury(s), TxType.TRANSFER, tickets, "realms_civilization.tx.games")) budget.book(b.day, Budget.Flow.GAMES, total(tickets));
         // Nájom medzi obyvateľmi ostáva na ich spoločnom účte, mení sa len podiel (súčet je nula).
         landlords.forEach((c, v) -> c.purse += v);
     }

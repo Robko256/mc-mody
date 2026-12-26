@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/gong"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/gong",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/gong",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/gong",
+      "y": 270
+    }
+  }
+}

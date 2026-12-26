@@ -172,6 +172,14 @@ public final class MindLink implements Folk.Source {
         return s == null ? null : person(s, c);
     }
 
+    @Override
+    public Folk.@Nullable Face face(MinecraftServer server, UUID id) {
+        Citizen c = CivilizationService.state(server).person(id);
+        if (c == null) return null;
+        c.grow(CivilizationService.time(server));
+        return new Folk.Face(c.skin(), c.bodyAge());
+    }
+
     private static Folk.Person person(Settlement s, Citizen c) {
         String role = c.child() ? "realms_civilization.folk.child." + (c.female() ? "f" : "m") : c.job() == Job.NONE ? c.role().translationKey(c.female()) : c.job().translationKey(c.female());
         int standing = c.child() ? 0 : 10 + (c.role() == Role.FOUNDER ? 25 : 0) + (c.job() == Job.STEWARD ? 35 : 0) + (c.job() == Job.NONE ? 0 : c.skill(c.job()) / 5) + c.schooling / 5;

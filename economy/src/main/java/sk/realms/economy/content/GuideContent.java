@@ -78,10 +78,16 @@ public final class GuideContent {
         });
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToClient(sk.realms.economy.net.GuideHud.TYPE, sk.realms.economy.net.GuideHud.STREAM_CODEC,
                 (payload, context) -> sk.realms.economy.client.GuideHudLayer.accept(payload)));
+        modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToClient(sk.realms.economy.net.PurseHud.TYPE, sk.realms.economy.net.PurseHud.STREAM_CODEC,
+                (payload, context) -> sk.realms.economy.client.GuideHudLayer.purse(payload)));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % sk.realms.economy.world.PurseService.EVERY == 3) sk.realms.economy.world.PurseService.tick(p);
             if (e.getEntity() instanceof ServerPlayer p && p.tickCount % sk.realms.economy.world.GuideTrack.EVERY == 7) sk.realms.economy.world.GuideTrack.tick(p);
         });
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> sk.realms.economy.world.GuideTrack.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> {
+            sk.realms.economy.world.GuideTrack.forget(e.getEntity().getUUID());
+            sk.realms.economy.world.PurseService.forget(e.getEntity().getUUID());
+        });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer p) welcome(p);
         });
@@ -98,7 +104,7 @@ public final class GuideContent {
         List<GuideSnapshot.Chapter> out = new ArrayList<>();
         for (Guide.Chapter c : Guide.chapters(p)) {
             List<GuideSnapshot.Step> steps = new ArrayList<>();
-            for (Guide.Step s : c.steps()) steps.add(new GuideSnapshot.Step(s.key(), Guide.state(s, p)));
+            for (Guide.Step s : c.steps()) steps.add(new GuideSnapshot.Step(s.key(), Guide.state(c, s, p)));
             out.add(new GuideSnapshot.Chapter(c.key(), steps));
         }
         return new GuideSnapshot(containerId, EconomyService.account(p).balance(), out);

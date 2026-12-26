@@ -2,27 +2,25 @@ package sk.realms.civilization.core;
 
 import java.util.List;
 import java.util.Random;
+import java.util.stream.Stream;
+import sk.realms.economy.people.Calendar;
+import sk.realms.economy.people.Surnames;
 
 /**
- * Mená obyvateľov (stredoeurópsky stredovek/renesancia a rodiny z ďalekých krajov, vlastný zoznam). Ženské priezvisko sa tvorí slovenskou
+ * Mená obyvateľov (krstné z {@link Calendar}, priezviská z {@link Surnames}). Ženské priezvisko sa tvorí slovenskou
  * prechyľovacou koncovkou. Rovnaké pre SK aj EN – mená sa neprekladajú.
  */
 public final class Names {
-    static final List<String> MALE = List.of("Adam", "Benedikt", "Ctibor", "Dobroslav", "Eliáš", "Filip", "Gregor", "Henrich",
-            "Imrich", "Jakub", "Kliment", "Ladislav", "Matej", "Mikuláš", "Ondrej", "Pavol", "Radoslav", "Samuel", "Šimon",
-            "Tomáš", "Urban", "Václav", "Vavrinec", "Vojtech", "Zoltán",
-            "Amir", "Bálint", "Emil", "Kofi", "Leo", "Luca", "Mateo", "Mehmed", "Rafael", "Tariq", "Wei", "Yusuf");
-    static final List<String> FEMALE = List.of("Agáta", "Barbora", "Cecília", "Dorota", "Eva", "Františka", "Hedviga", "Ilona",
-            "Johana", "Katarína", "Ľudmila", "Magdaléna", "Margita", "Mária", "Nora", "Otília", "Rozália", "Sabína", "Terézia",
-            "Uršuľa", "Veronika", "Vilma", "Zuzana", "Žofia", "Alžbeta",
-            "Aisha", "Ama", "Chiara", "Elena", "Ester", "Iris", "Leila", "Mei", "Noemi", "Sofia", "Zara", "Yasmin");
-    /** Priezvisko v mužskom tvare; ženský tvar podľa {@link #feminine}. */
-    static final List<String> SURNAMES = List.of("Kováč", "Mlynár", "Tesár", "Kolár", "Hrnčiar", "Sedlár", "Rybár", "Bednár",
-            "Krajčír", "Pekár", "Debnár", "Šuster", "Richter", "Novák", "Horváth", "Lipa", "Breza", "Javor", "Sokol",
-            "Holub", "Vrana", "Kameník", "Zlatník", "Kollár", "Tkáč", "Malý", "Biely", "Dlhý", "Strnisko", "Polák",
-            "Haddad", "Kaya", "Lindgren", "Mensah", "Moreau", "Nagy", "Okafor", "Rossi", "Silva", "Weber", "Wang", "Zamani");
+    /** Zriedkavé mená slovenského kalendára (spoločné pre všetky mody) a zopár mien rodín z ďalekých krajov. */
+    static final List<String> MALE = with(Calendar.MEN, "Amir", "Kofi", "Mehmed", "Tariq", "Wei", "Yusuf");
+    static final List<String> FEMALE = with(Calendar.WOMEN, "Aisha", "Ama", "Leila", "Mei", "Yasmin", "Zara");
     /** Priezviská prisťahovaných rodín zvonka majú jeden tvar pre všetkých. */
-    private static final List<String> SAME = List.of("Haddad", "Kaya", "Lindgren", "Mensah", "Moreau", "Nagy", "Okafor", "Rossi", "Silva", "Weber", "Wang", "Zamani");
+    private static final List<String> SAME = List.of("Haddad", "Kaya", "Lindgren", "Mensah", "Moreau", "Okafor", "Rossi", "Silva", "Weber", "Wang", "Zamani");
+    /** Priezvisko v mužskom tvare; ženský tvar podľa {@link #feminine}. */
+    static final List<String> SURNAMES = with(Surnames.ALL, SAME.toArray(String[]::new));
+    /** Priezviská zo starších svetov: už sa nerozdávajú, ale rodiny s nimi žijú ďalej. */
+    private static final List<String> KNOWN = with(SURNAMES, "Mlynár", "Tesár", "Kolár", "Hrnčiar", "Sedlár", "Rybár", "Bednár", "Pekár", "Debnár", "Šuster", "Richter",
+            "Lipa", "Breza", "Javor", "Sokol", "Holub", "Vrana", "Kameník", "Zlatník", "Malý", "Biely", "Dlhý", "Strnisko");
 
     /** Mená nových sídiel (vymyslené, neprekladajú sa). */
     static final List<String> PLACES = List.of("Lipovec", "Jasenov", "Vrbina", "Kamenná", "Podhradie", "Javorina", "Brezolúka", "Borovník", "Studienka", "Zlatník", "Dubová",
@@ -30,6 +28,8 @@ public final class Names {
 
     private Names() {
     }
+
+    private static List<String> with(List<String> calendar, String... far) { return Stream.concat(calendar.stream(), Stream.of(far)).toList(); }
 
     /** Meno sídla, ktoré hráč ešte nemá. */
     public static String place(Random rng, List<String> taken) {
@@ -50,7 +50,7 @@ public final class Names {
     /** Priezvisko rodiny v tvare podľa pohlavia, nech je zapísané akokoľvek. */
     public static String family(String surname, boolean female) {
         String base = surname;
-        for (String s : SURNAMES) if (feminine(s).equals(surname)) base = s;
+        for (String s : KNOWN) if (feminine(s).equals(surname)) base = s;
         if (!female) return base;
         return base.endsWith("ová") || base.endsWith("á") ? base : feminine(base);
     }
@@ -58,8 +58,6 @@ public final class Names {
     /** Kováč → Kováčová, Malý → Malá, Lipa → Lipová, Strnisko → Strnisková. */
     public static String feminine(String surname) {
         if (SAME.contains(surname)) return surname;
-        if (surname.endsWith("ý")) return surname.substring(0, surname.length() - 1) + "á";
-        if (surname.endsWith("a") || surname.endsWith("o")) return surname.substring(0, surname.length() - 1) + "ová";
-        return surname + "ová";
+        return Surnames.feminine(surname);
     }
 }

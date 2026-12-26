@@ -17,14 +17,17 @@ public record HubSnapshot(int containerId, View view) implements CustomPacketPay
     /** Odkaz na okno: {@code target} = {@link sk.realms.economy.world.HubService.Target}. */
     public record Link(int target, String id) { }
 
-    /** {@code alert} = čo vo firme horí (kľúč pod {@code realms_economy.hub.alert.}), prázdne = nič. */
-    public record Firm(String id, String name, String type, long balance, List<Link> links, String alert) { }
+    /** {@code alert} = čo vo firme horí (kľúč pod {@code realms_economy.hub.alert.}), {@code venue} = stavba, v ktorej sídli; prázdne = nič. */
+    public record Firm(String id, String name, String type, long balance, List<Link> links, String alert, String venue, boolean builds) { }
 
     /** {@code note} = meno banky a podobne; {@code open} = či sa dá otvoriť hneď. */
     public record Service(int target, String id, String note, boolean open) { }
 
-    /** Cesta sprievodcu: koľko je hotové a ktorý krok je na rade ({@code step} prázdne = hotová). {@code open} = krok má okno. */
-    public record Path(String key, int done, int all, boolean locked, String step, boolean open) { }
+    /** Cesta sprievodcu: koľko je hotové a ktorý krok je na rade ({@code step} prázdne = hotová). {@code open} = krok má okno. {@code locked} = hra by ju ešte nenavrhla, hráč si ju zvoliť smie. */
+    public record Path(String key, int done, int all, boolean locked, String step, boolean open, List<Step> steps) { }
+
+    /** {@code state} podľa {@link sk.realms.economy.guide.Guide}. */
+    public record Step(String key, int state, boolean open) { }
 
     /**
      * Rad hodnôt pre stranu Trh, najstaršia prvá. {@code group} a {@code unit} podľa {@link sk.realms.economy.world.MarketTrend};
@@ -39,6 +42,11 @@ public record HubSnapshot(int containerId, View view) implements CustomPacketPay
         /** Cesta, ktorej krok je práve na obrazovke, a cesta, ktorú si hráč zvolil sám (prázdne = vyberá hra). */
         public String tracked = "", chosen = "";
         public boolean hud = true;
+        /** Živé poznámky dlaždíc: id dlaždice → „kľúč prekladu|doplnok“; „-“ dlaždicu skryje. */
+        public java.util.Map<String, String> notes = new java.util.HashMap<>();
+        /** Dlaždice, ktoré si hráč pripol. */
+        public List<String> pins = new ArrayList<>();
+        public long today;
         public long balance;
         public List<Firm> firms = new ArrayList<>();
         public List<Service> services = new ArrayList<>();

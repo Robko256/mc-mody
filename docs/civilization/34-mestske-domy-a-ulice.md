@@ -13,4 +13,4 @@ Druhá časť vzhľadu z [33](33-ludia-velkomesta.md). Zakladateľ ju schválil 
 `tools/art/civ/bloky_mesto.py` (bloky), `mesto.py` (plány), potom `zariadenie.py` na tie isté plány, `katalog.py` po snímkach `REVIEW_SCENE=domy`. Jedno zameranie aj s interiérmi: `REVIEW_SCENE=domy_trade`, ulica s ľuďmi: `REVIEW_SCENE=ulica`.
 
 ## Návrh (nerozhodnuté)
-- Verejné budovy (radnica, pokladnica, krčma, tržnica) majú ešte starší vzhľad. Kúpele a aréna z konceptu v hre nemajú druh stavby.
+- Verejné budovy, kúpele a aréna: hotové, [35](35-verejne-budovy.md).

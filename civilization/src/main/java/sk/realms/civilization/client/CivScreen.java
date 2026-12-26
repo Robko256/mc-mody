@@ -174,6 +174,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         map.close();
     }
 
+    @Override protected boolean ready() { return built; }
+
     @Override
     protected List<Component> tabs() {
         if (menu.snapshot() == null) return List.of();
@@ -499,7 +501,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 for (Job j : Job.values()) {
                     if (j == Job.STEWARD || j == Job.HOST) continue; // určujú ich stránky Správcovia a Ľudia paláca
                     Blueprint.Kind where = Blueprint.Kind.of(j);
-                    button(Ui.RX0 + at % 3 * 59, 78 + at++ / 3 * 15, 57, 14, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key() + (I18n.exists("realms_civilization.job.title." + j.key() + ".short") ? ".short" : "")), UiButton.Kind.SECONDARY,
+                    button(Ui.RX0 + at % 3 * 59, 78 + at++ / 3 * 13, 57, 12, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key() + (I18n.exists("realms_civilization.job.title." + j.key() + ".short") ? ".short" : "")), UiButton.Kind.SECONDARY,
                             () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.chosen() && c.job() == j.ordinal())
                             .active = where == null || s.works().stream().anyMatch(w -> plan(s, w.id()) != null && plan(s, w.id()).kind() == where);
                 }
@@ -1224,7 +1226,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
         RealmSnapshot.Note note = s.realm().notes().stream().filter(n -> n.site().equals(w.id())).findFirst().orElse(null);
         if (b.kind() == Blueprint.Kind.PORT && note != null) row(g, "realms_civilization.work.water", note.water() < 0 ? "?" : note.water() + " %", Ui.RX0, Ui.RX1, 184, Ui.INK);
         int y = b.kind().care() > 0 ? 184 : 197;
-        if (note != null && !note.lines().isEmpty()) for (Component l : note.lines()) {
+        // Aréna: kedy sú najbližšie hry, pod tým čo budova robí.
+        if (b.kind() == Blueprint.Kind.ARENA && note != null && note.lines().size() == 1) {
+            Ui.text(g, font, note.lines().getFirst().getString(), Ui.RX0, y, 176, Ui.INK);
+            Ui.wrap(g, font, Component.translatable("realms_civilization.work.effect.arena"), Ui.RX0, y + 12, 176, SOFT, 2);
+        } else if (note != null && !note.lines().isEmpty()) for (Component l : note.lines()) {
             Ui.text(g, font, l.getString(), Ui.RX0, y, 176, Ui.INK);
             y += 12;
         }

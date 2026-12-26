@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/bath_stove"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/bath_stove",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/bath_stove",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/bath_stove",
+      "y": 270
+    }
+  }
+}

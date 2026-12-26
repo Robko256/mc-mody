@@ -96,9 +96,35 @@ def textures():
         for y in range(16): T["bloom"].putpixel((x, y), ((224, 48, 90), (246, 242, 234), (242, 193, 46), (224, 48, 90))[(x // 4 + y // 4) % 4])
     for n, (c, _, _) in PLASTER.items(): T["plaster_" + n] = plain(c, 30 + len(n), .06)
     for n, (c, _, _) in CLOTH.items(): T["cloth_" + n] = plain(c, 40 + len(n), .1)
+    T["stone_dark"], T["copper"], T["ember"] = plain((104, 100, 98), 50, .16), plain((196, 112, 74), 51, .16), plain((255, 150, 52), 52, .3)
+    T["door_top"], T["door_bottom"] = bronze_door(True), bronze_door(False)
+    # Prúd vody: osem snímok, pruhy tečú nadol.
+    r = random.Random(53); rows = [[r.random() for _ in range(16)] for _ in range(16)]; stream = Image.new("RGBA", (16, 128))
+    for k in range(8):
+        for x in range(16):
+            for y in range(16):
+                v = rows[(y - 2 * k) % 16][x] * .5 + rows[(y - 2 * k) % 16][x // 3] * .5
+                stream.putpixel((x, k * 16 + y), (*((214, 240, 250) if v > .72 else (120, 190, 224) if v > .4 else (74, 150, 200)), 190))
+    T["stream"] = stream
     TEX.mkdir(parents=True, exist_ok=True)
-    for old in TEX.glob("*.png"): old.unlink()
+    for old in list(TEX.glob("*.png")) + list(TEX.glob("*.mcmeta")): old.unlink()
     for n, im in T.items(): im.save(TEX / f"{n}.png")
+    dump(TEX / "stream.png.mcmeta", {"animation": {"frametime": 2}})
+
+
+def bronze_door(top):
+    """Krídlo bronzových dverí: rám, dve kazety s ružicou a v spodnej polovici kľučka."""
+    im = plain((168, 116, 46), 54, .14)
+    lite, dark = (222, 172, 84), (104, 66, 26)
+    for i in range(16):
+        for q in ((0, i), (15, i)) + (((i, 0),) if top else ((i, 15),)): im.putpixel(q, dark)
+    for y0 in (2, 9):
+        for x in range(3, 13):
+            for y in range(y0, y0 + 6): im.putpixel((x, y), lite if x == 3 or y == y0 else dark if x == 12 or y == y0 + 5 else (142, 94, 36))
+        for q in ((7, y0 + 2), (8, y0 + 2), (7, y0 + 3), (8, y0 + 3)): im.putpixel(q, (240, 200, 110))
+    if not top:
+        for y in (0, 1): im.putpixel((13, y), (250, 220, 140))
+    return im
 
 
 # ---------------------------------------------------------------- modely
@@ -132,7 +158,7 @@ class M:
     def relief(self, x0, y0, x1, y1, d, tex, z=16, **k): return self.box(x0, y0, z, x1, y1, z + d, tex, skip=("north",), **k)
 
     def save(self, name):
-        tr = ("warm", "fan")
+        tr = ("warm", "fan", "stream")
         path = lambda t: {"force_translucent": True, "sprite": f"{NS}:block/town/{t}"} if t in tr else f"{NS}:block/town/{t}"
         dump(ASSETS / f"models/block/town/{name}.json", {"parent": "minecraft:block/block", "ambientocclusion": self.ao, "textures": {a: path(t) for a, t in self.t.items()}, "elements": self.e})
 
@@ -174,17 +200,17 @@ def grid(m, y1=16, z=7, tex="iron", glass="warm", cols=(0, 8, 16), rows=(0, 8, 1
     return m
 
 
-def arch(part):
-    """Oblúk so zasklením. 0 = na jeden blok (nad dvere), 1/2/3 = ľavá, stredná a pravá časť oblúka na tri bloky."""
+def arch(part, open=False):
+    """Oblúk so zasklením, alebo otvorený s klenákmi z oboch strán. 0 = na jeden blok (nad dvere), 1/2/3 = ľavá, stredná a pravá časť oblúka na tri bloky."""
     m = M("marble")
     R, rise, cx = (6.6, 9, 8) if part == 0 else (23, 11.5, {1: 24, 2: 8, 3: -8}[part])
-    grid(m, glass="fan" if part == 0 else "warm")
+    if not open: grid(m, glass="fan" if part == 0 else "warm")
     h = lambda x: rise * math.sqrt(max(0, 1 - ((x - cx) / R) ** 2))
     x = 0
     while x < 16:                                                          # výplň nad oblúkom, rovnaké výšky spolu
         y, e = round(h(x + .5) * 2) / 2, x + 1
         while e < 16 and round(h(e + .5) * 2) / 2 == y: e += 1
-        m.box(x, y, 4, e, 16, 16, "marble", skip=[f for f, on in (("west", x > 0 and h(x - .5) <= y), ("east", e < 16 and h(e + .5) <= y)) if on])
+        m.box(x, y, 0 if open else 4, e, 16, 16, "marble", skip=[f for f, on in (("west", x > 0 and h(x - .5) <= y), ("east", e < 16 and h(e + .5) <= y)) if on])
         x = e
     n, d = (7, 3) if part == 0 else (13, 3.4)
     for i in range(n):                                                     # klenáky
@@ -195,6 +221,7 @@ def arch(part):
         w, key = math.pi * (math.hypot(tx, ty)) / n * 1.04, i == n // 2
         ang = math.degrees(math.atan2(ty, tx))
         m.box(px - w / 2, py - d / 2 - (.6 if key else 0), 15, px + w / 2, py + d / 2 + (1.2 if key else 0), 18.6 if key else 17.4 if i % 2 else 18, "gold" if key and part == 0 else "marble_dark" if i % 2 else "marble_plain", rot=("z", ang, (px, py, 16)), skip=("north",))
+        if open: m.box(px - w / 2, py - d / 2, -1.6, px + w / 2, py + d / 2 + (1 if key else 0), 1, "marble_dark" if i % 2 else "marble_plain", rot=("z", ang, (px, py, 0)), skip=("south",))
     return m
 
 
@@ -311,13 +338,104 @@ def octagon(m, cx, cy, r, z0, z1, tex):
     m.box(cx - r, cy - a, z0, cx + r, cy + a, z1, tex, skip=("north",)).box(cx - a, cy - r, z0, cx + a, cy + r, z1, tex, skip=("north",)).box(cx - r * .74, cy - r * .74, z0, cx + r * .74, cy + r * .74, z1 - .02, tex, skip=("north",))
 
 
-def clock():
-    m = M("gold", False)
-    octagon(m, 8, 8, 8, 0, 1.4, "gold"); octagon(m, 8, 8, 6.6, 1.4, 1.8, "clock_face")
+def clock(big=False):
+    """Ciferník s rafičkou na dvanástke; hodinovú ručičku pridáva `hand` podľa hodiny. Veľké hodiny majú tri bloky."""
+    m, k = M("gold", False), 2.9 if big else 1
+    at = lambda v: 8 + v * k
+    if big: m.box(-15, -15, 0, 31, 31, 1.2, "marble_plain", skip=("north",)); octagon(m, 8, 8, 22.6, 1.2, 2.2, "marble_dark")
+    z = 2.2 if big else 0
+    octagon(m, 8, 8, 8 * k * (.92 if big else 1), z, z + 1.4, "gold"); octagon(m, 8, 8, 6.6 * k, z + 1.4, z + 1.8, "clock_face")
     for i in range(12):
         a = i * math.pi / 6; q = .7 if i % 3 == 0 else .4
-        m.box(8 + math.sin(a) * 5.4 - q, 8 + math.cos(a) * 5.4 - q, 1.8, 8 + math.sin(a) * 5.4 + q, 8 + math.cos(a) * 5.4 + q, 2.1, "iron", skip=("north",))
-    m.box(7.5, 7.6, 2.1, 8.5, 12.4, 2.5, "iron").box(7.6, 7.5, 2.1, 11.6, 8.5, 2.5, "iron", rot=("z", -30, (8, 8, 2))).box(7.2, 7.2, 2.5, 8.8, 8.8, 2.8, "gold")
+        if big: m.box(at(math.sin(a) * 5.4) - q * 1.6, at(math.cos(a) * 5.4) - q * 3.6, z + 1.8, at(math.sin(a) * 5.4) + q * 1.6, at(math.cos(a) * 5.4) + q * 3.6, z + 2.1, "iron", rot=("z", -i * 30, (at(math.sin(a) * 5.4), at(math.cos(a) * 5.4), z + 2)), skip=("north",))
+        else: m.box(8 + math.sin(a) * 5.4 - q, 8 + math.cos(a) * 5.4 - q, 1.8, 8 + math.sin(a) * 5.4 + q, 8 + math.cos(a) * 5.4 + q, 2.1, "iron", skip=("north",))
+    m.box(8 - .5 * k ** .5, 8 - .4 * k, z + 2.1, 8 + .5 * k ** .5, at(4.4), z + 2.5, "iron").box(8 - .8 * k ** .7, 8 - .8 * k ** .7, z + 2.8, 8 + .8 * k ** .7, 8 + .8 * k ** .7, z + 3.2, "gold")
+    return m
+
+
+def hand(hour, big=False):
+    k, z = (2.9, 2.2) if big else (1, 0)
+    return M("iron", False).box(8 - .6 * k ** .6, 8 - .5 * k, z + 2.5, 8 + .6 * k ** .6, 8 + 3 * k, z + 2.8, "iron", rot=("z", -hour * 30, (8, 8, z)))
+
+
+def pillar(part):
+    """Voľný kanelovaný stĺp: 1 = pätka, 2 = driek, 3 = hlavica, 0 = všetko na jednom bloku."""
+    m = M("marble_plain")
+    lo, hi = part in (0, 1), part in (0, 3)
+    a, b = (6 if lo else 0), (10 if hi else 16)
+    if lo: m.box(1, 0, 1, 15, 2.6, 15, "marble_plain").box(2, 2.6, 2, 14, 4.6, 14, "marble_dark").box(2.6, 4.6, 2.6, 13.4, 6, 13.4, "marble_plain")
+    m.box(4, a, 4, 12, b, 12, "marble_dark", skip=("up", "down"))
+    for i in (4.6, 7.2, 9.8):
+        m.box(i, a, 3, i + 1.6, b, 13, "marble_plain", skip=("up", "down", "east", "west")).box(3, a, i, 13, b, i + 1.6, "marble_plain", skip=("up", "down", "north", "south"))
+    if hi:
+        m.box(3, 9, 3, 13, 10, 13, "gold").box(2.4, 10, 2.4, 13.6, 12.4, 13.6, "marble_dark").box(.6, 12.4, .6, 15.4, 14, 15.4, "marble_plain").box(0, 14, 0, 16, 16, 16, "marble_plain")
+        for x in (.8, 12.2):
+            for z in (.8, 12.2): m.box(x, 10, z, x + 3, 13, z + 3, "gold")
+    return m
+
+
+def lion():
+    """Sediaci zlatý lev na mramorovom podstavci, hľadí k ulici."""
+    m = M("gold").box(0, 0, 0, 16, 3, 16, "marble_plain").box(1, 3, 1, 15, 9, 15, "marble_dark").box(0, 9, 0, 16, 11, 16, "marble_plain")
+    m.box(4, 11, 1.6, 12, 17, 8, "gold").box(3, 11, 2, 5.4, 15, 8.4, "gold").box(10.6, 11, 2, 13, 15, 8.4, "gold")                    # zadok a stehná
+    m.box(3.2, 11, 7.6, 5.4, 12.4, 11, "gold").box(10.6, 11, 7.6, 12.8, 12.4, 11, "gold")
+    m.box(4.6, 14, 4.4, 11.4, 22, 9.8, "gold", rot=("x", 16, (8, 14, 7)))                                                          # hruď
+    for x in (4.8, 9): m.box(x, 11, 9.8, x + 2.2, 19, 12, "gold").box(x - .2, 11, 11.4, x + 2.4, 12.4, 14, "gold")
+    m.box(3.4, 18.4, 6, 12.6, 28, 11.6, "copper").box(4.4, 28, 6.6, 11.6, 29.4, 10.8, "copper").box(4.4, 16, 9, 11.6, 19, 12.2, "copper")  # hriva
+    m.box(5, 20.4, 9.6, 11, 26.6, 14, "gold").box(6, 20.8, 14, 10, 23.4, 16, "gold").box(7.2, 22.6, 15.8, 8.8, 23.6, 16.5, "iron")
+    for x in (5.6, 9.2): m.box(x, 24, 13.9, x + 1.2, 25.2, 14.3, "iron")
+    for x in (3.8, 10.4): m.box(x, 26.6, 8.4, x + 1.8, 28.8, 10, "gold")
+    m.box(12, 11, 1, 13.4, 12.4, 7, "gold").box(12, 12.4, 0, 13.4, 16, 1.4, "gold").box(11.6, 16, -.4, 13.8, 18.4, 1.8, "copper")
+    return m
+
+
+def statue():
+    """Mramorový bojovník so zlatým štítom a vencom; vysoký dva bloky."""
+    m = M("marble_plain").box(1, 0, 1, 15, 2.4, 15, "marble_plain").box(2, 2.4, 2, 14, 6, 14, "marble_dark").box(1.4, 6, 1.4, 14.6, 7.4, 14.6, "marble_plain").box(5, 3.2, 14, 11, 5.2, 14.4, "gold")
+    m.box(5, 7.4, 6.4, 7.6, 17, 9.4, "marble_plain", rot=("x", -4, (6, 17, 8))).box(8.4, 7.4, 7, 11, 17, 10, "marble_plain", rot=("x", 6, (10, 17, 8)))
+    m.box(4.2, 14.4, 6, 11.8, 18, 10.4, "marble_dark")
+    for i in range(4): m.box(4.4 + i * 1.9, 13, 9.8, 5.9 + i * 1.9, 16.4, 10.9, "gold")
+    m.box(4.6, 18, 6.2, 11.4, 25.6, 10, "marble_plain").box(5, 21.6, 10, 11, 24.6, 10.5, "marble_dark").box(4, 23.6, 6, 12, 26, 10.2, "marble_plain")
+    m.box(6, 26, 6.4, 10, 31, 10.2, "marble_plain").box(5.6, 29, 6, 10.4, 30.2, 10.6, "gold").box(7.4, 27.8, 10.2, 8.6, 29, 10.9, "marble_plain")
+    m.box(1.8, 17.4, 7, 4, 25.4, 9.4, "marble_plain", rot=("z", -8, (4, 25, 8))).box(.6, 15, 9.4, 6, 23.4, 10.6, "gold").box(2, 17.8, 10.6, 4.6, 20.6, 11.4, "copper")
+    m.box(12, 21.4, 7, 14.2, 25.4, 9.4, "marble_plain", rot=("z", 14, (12, 25, 8))).box(12.8, 20, 7.4, 15, 22, 12.6, "marble_plain").box(13.4, 7.4, 11.4, 14.4, 32, 12.4, "gold").box(13, 30, 11, 14.8, 32, 12.8, "copper")
+    return m
+
+
+def spout():
+    """Zlatá levia hlava na stene, z tlamy padá prúd vody do bazéna o blok nižšie."""
+    m = M("gold", False)
+    octagon(m, 8, 9, 6.6, 0, 1.6, "marble_plain"); octagon(m, 8, 9, 5.6, 1.6, 2.6, "copper")
+    m.box(5, 6, 2.6, 11, 12.6, 5, "gold").box(6, 6.4, 5, 10, 9, 6.6, "gold").box(6.6, 5, 4.6, 9.4, 6.4, 6.2, "iron")
+    for x in (5.6, 9.2): m.box(x, 10, 5, x + 1.2, 11.2, 5.4, "iron")
+    for x in (4, 10.6): m.box(x, 11.8, 2.2, x + 1.6, 13.8, 3.8, "gold")
+    m.box(6.8, 4.8, 5, 9.2, 6.2, 8, "stream", em=2).box(6.6, -16, 7.4, 9.4, 5.6, 9.2, "stream", em=2)
+    return m
+
+
+def bath_stove():
+    """Kúpeľná pec: murovaný podstavec s ohniskom, medený kotol a rúra; ovláda sa z nej celé kúpele."""
+    m = M("stone_dark").box(0, 0, 0, 16, 2, 16, "marble_dark").box(1, 2, 1, 15, 8, 14, "stone_dark").box(.4, 8, .4, 15.6, 9.4, 14.6, "marble_plain")
+    m.box(4.4, 2.6, 14, 11.6, 7.4, 15, "iron").box(5.4, 3.4, 15, 10.6, 6.4, 15.2, "ember", em=14)
+    for x in (6.6, 8.6): m.box(x, 3.4, 15.2, x + .6, 6.4, 15.5, "iron")
+    octagon_y(m, 7, 7.4, 6, 9.4, 14, "copper"); octagon_y(m, 7, 7.4, 6.4, 13, 14.2, "gold"); octagon_y(m, 7, 7.4, 4.6, 14.2, 15.4, "copper"); m.box(6.2, 15.4, 6.6, 7.8, 17, 8.2, "gold")
+    m.box(13, 9.4, 3, 15, 24, 5, "copper").box(12.6, 13, 2.6, 15.4, 14, 5.4, "gold").box(12.6, 20, 2.6, 15.4, 21, 5.4, "gold").box(6, 11, 13, 8, 12.4, 14.6, "gold").box(5.4, 11.4, 14.6, 8.6, 12, 15.4, "iron")
+    return m
+
+
+def octagon_y(m, cx, cz, r, y0, y1, tex):
+    a = r * .414
+    m.box(cx - r, y0, cz - a, cx + r, y1, cz + a, tex).box(cx - a, y0, cz - r, cx + a, y1, cz + r, tex).box(cx - r * .74, y0, cz - r * .74, cx + r * .74, y1 - .02, cz + r * .74, tex)
+
+
+def gong():
+    """Gong hier: zlatý kotúč v drevenom ráme s palicou."""
+    m = M("dark_wood").box(.6, 0, 3, 3, 1.6, 13, "dark_wood").box(13, 0, 3, 15.4, 1.6, 13, "dark_wood")
+    for x in (1, 13.4): m.box(x, 1.6, 7, x + 1.6, 23, 9, "dark_wood")
+    m.box(-.6, 21, 6.4, 16.6, 23, 9.6, "dark_wood").box(-1.4, 23, 6, 17.4, 24, 10, "gold")
+    for x in (4.4, 11): m.box(x, 18, 7.7, x + .6, 21, 8.3, "iron")
+    octagon(m, 8, 12.4, 6, 7, 8.6, "gold"); octagon(m, 8, 12.4, 4.4, 8.6, 9, "copper"); octagon(m, 8, 12.4, 1.8, 9, 10, "gold")
+    m.box(3, 7, 6.9, 13, 17.6, 7, "gold").box(14.8, 4, 9.2, 15.8, 14, 10.2, "dark_wood").box(14.2, 2, 8.6, 16.4, 4.6, 10.8, "cloth_red")
     return m
 
 
@@ -394,11 +512,29 @@ def main():
     many("town_goods", goods, 4, "Debny s tovarom", "Crates of Goods", axe=True, count=1, need=W)
     one("town_flower_box", flower_box(), "Kvetináč pod okno", "Window Flower Box", axe=True, count=2, need=W); one("town_lantern", lantern(), "Nástenný lampáš", "Wall Lantern", count=1, need=I)
     one("town_balustrade", balustrade(), "Kamenné zábradlie", "Stone Balustrade", need=Q); one("town_pedestal", pedestal(), "Podstavec s kvetmi", "Flower Pedestal", count=1, need=Q)
-    one("town_clock", clock(), "Mestské hodiny", "Town Clock", count=1, need=I); one("town_medallion", medallion(), "Zlatý znak", "Golden Medallion", count=1, need=("minecraft:gold_ingot",)); one("town_garland", garland(), "Girlanda", "Garland", axe=True, need=L)
+    one("town_medallion", medallion(), "Zlatý znak", "Golden Medallion", count=1, need=("minecraft:gold_ingot",)); one("town_garland", garland(), "Girlanda", "Garland", axe=True, need=L)
+    # Verejné budovy: hodiny idú podľa herného času, ostatné sú sochy a voľné stĺpy.
+    for bid, big, sk, en in (("town_clock", False, "Mestské hodiny", "Town Clock"), ("town_tower_clock", True, "Vežové hodiny", "Tower Clock")):
+        clock(big).save(bid[5:]); parts = []
+        for h in range(12): hand(h, big).save(f"{bid[5:]}_{h}")
+        for f, r in TURN.items():
+            y = {"y": r} if r else {}
+            parts += [{"when": {"facing": f}, "apply": {"model": ref(bid[5:])} | y}] + [{"when": {"facing": f, "hour": str(h)}, "apply": {"model": ref(f"{bid[5:]}_{h}")} | y} for h in range(12)]
+        dump(ASSETS / f"blockstates/{bid}.json", {"multipart": parts}); item(bid, bid[5:], sk, en, count=1, need=I)
+    many("town_arcade", lambda i: arch(i, True), 4, "Otvorený oblúk", "Open Arch", need=Q); many("town_pillar", pillar, 4, "Voľný stĺp", "Free-standing Column", need=Q)
+    one("town_lion", lion(), "Zlatý lev", "Golden Lion", count=1, need=("minecraft:gold_block",)); one("town_statue", statue(), "Socha bojovníka", "Warrior Statue", count=1, need=Q)
+    one("town_spout", spout(), "Levia fontána", "Lion Spout", count=1, need=("minecraft:gold_ingot",))
+    one("town_bath_stove", bath_stove(), "Kúpeľná pec", "Bath Stove", count=1, need=Q); one("town_gong", gong(), "Gong hier", "Games Gong", axe=True, count=1, need=("minecraft:gold_ingot",))
+    door = "town_door"; src = json.dumps(json.loads(c2_vanilla("oak_door")))
+    for n in ("bottom_left", "bottom_left_open", "bottom_right", "bottom_right_open", "top_left", "top_left_open", "top_right", "top_right_open"):
+        dump(ASSETS / f"models/block/town/door_{n}.json", {"parent": f"minecraft:block/door_{n}", "textures": {"top": f"{NS}:block/town/door_top", "bottom": f"{NS}:block/town/door_bottom"}})
+    dump(ASSETS / f"blockstates/{door}.json", json.loads(src.replace("minecraft:block/oak_door_", ref("door_"))))
+    M("door_top").box(4, 8, 7.4, 12, 16, 8.6, "door_top").box(4, 0, 7.4, 12, 8, 8.6, "door_bottom").save("door_item"); item(door, "door_item", "Bronzové dvere", "Bronze Door", count=1, need=("minecraft:copper_ingot",))
+    p = DATA / f"loot_table/blocks/{door}.json"; t = json.loads(p.read_text()); t["pools"][0]["entries"][0]["conditions"] = [{"condition": "minecraft:block_state_property", "block": f"{NS}:{door}", "properties": {"half": "lower"}}]; dump(p, t)
     for tool in ("axe", "pickaxe"):
         p = RES / f"data/minecraft/tags/block/mineable/{tool}.json"; v = [x for x in json.loads(p.read_text())["values"] if f"{NS}:town_" not in x or x == f"{NS}:town_hall"]
         dump(p, {"values": v + [f"{NS}:{b}" for b, t in ids.items() if t == tool]})
-    for tag, end in (("stairs", "_stairs"), ("slabs", "_slab")):
+    for tag, end in (("stairs", "_stairs"), ("slabs", "_slab"), ("doors", "_door")):
         p = RES / f"data/minecraft/tags/block/{tag}.json"; v = json.loads(p.read_text())["values"] if p.exists() else []
         dump(p, {"values": [x for x in v if f"{NS}:town_" not in x] + [f"{NS}:{b}" for b in ids if b.endswith(end)]})
     for code, entries in lang.items():

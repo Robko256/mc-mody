@@ -1,4 +1,8 @@
 {
+  "realms_religion.guide.goal": "Build the cult",
+  "realms_religion.hub.part": "Cult",
+  "realms_religion.hub.note.count": "count: %s",
+  "realms_religion.hub.note.level": "level %s",
   "entity.realms_religion.townsman": "Townsperson",
   "realms_religion.guide.town": "Followers in town",
   "realms_religion.guide.town.text": "By day followers walk around town like everyone else and return to the crypt at night. A small moth on the chest gives them away.",

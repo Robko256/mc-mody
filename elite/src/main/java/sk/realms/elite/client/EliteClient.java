@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import sk.realms.economy.client.HubPages;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -40,6 +41,33 @@ public final class EliteClient {
     private EliteClient() {
     }
 
+    private static Identifier art(String name) { return Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "textures/gui/" + name + ".png"); }
+
+    /** Elita v hlavnom menu: podoba zakladateľa naživo a vedľa nej každá stránka na jeden klik. Kto do Elity nepatrí, nevidí nič. */
+    private static void menu() {
+        String e = "realms_elite.", s = e + "screen.tab.", r = e + "reign.tab.";
+        HubPages.section("elite", e + "hub.part", HubPages.item("realms_elite", "ultrakuma"), sk.realms.economy.client.ui.Skin.ELITE, 30);
+        HubPages.window(e + "hub", "elite", HubPages.item("realms_elite", "ring")).portrait()
+                .tab(s + "look", art("moth_0")).tab(s + "cane", HubPages.item("realms_elite", "cane")).tab(s + "order", HubPages.item("realms_elite", "ring"))
+                .tab(s + "world", art("tab_city")).tab(s + "name", art("tab_name")).tab(s + "press", HubPages.icon("news"));
+        HubPages.window(e + "hub.reign", "elite", art("tab_offer"))
+                .tab(r + "people", art("tab_people")).tab(r + "offer", art("tab_offer")).tab(r + "servants", art("tab_servants")).tab(r + "senti", art("moc/senti_korunac"));
+        HubPages.window(e + "trial.hub", "elite", art("look_mask"));
+        member("necro", "scythe", "star", "army", "swords", "orders", "scroll");
+        member("dimen", "net", "globe", "powers", "star", "how", "key");
+        member("phantom", "faces", "mask", "powers", "star", "how", "key");
+        member("judge", "oaths", "scales", "write", "treaty", "powers", "star", "tribunal", "gavel", "how", "key");
+        member("architect", "head", "people", "memories", "scroll", "dreams", "bulb", "powers", "star", "how", "key");
+        member("beast", "pack", "people", "aspects", "shield", "powers", "star", "wilds", "map", "how", "key");
+        HubPages.window(e + "judge.oaths", "elite", HubPages.icon("scales"));
+    }
+
+    /** Okno iného člena; {@code pages} = záložka a ikona za sebou. */
+    private static void member(String key, String... pages) {
+        HubPages.Window w = HubPages.window("realms_elite." + key + ".hub", "elite", HubPages.icon("star")).named();
+        for (int i = 0; i < pages.length; i += 2) w.tab("realms_elite." + key + ".tab." + pages[i], HubPages.icon(pages[i + 1]));
+    }
+
     public static void init(IEventBus modBus) {
         EliteNetwork.onSwarm = Swarm::play;
         EliteNetwork.onLook = Looks::set;
@@ -48,6 +76,7 @@ public final class EliteClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, Metamorph::tick);
         EliteNetwork.onPage = MidnightPage::set;
         sk.realms.economy.client.PaperScreen.secret = MidnightPage.PAGE;
+        menu();
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MENU.get(), EliteScreen::new));
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MEETING.get(), MeetingScreen::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {

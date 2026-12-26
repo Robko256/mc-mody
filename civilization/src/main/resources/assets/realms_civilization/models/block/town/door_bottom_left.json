@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "top": "realms_civilization:block/town/door_top",
+    "bottom": "realms_civilization:block/town/door_bottom"
+  }
+}

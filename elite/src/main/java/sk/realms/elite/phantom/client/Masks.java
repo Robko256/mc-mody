@@ -59,7 +59,7 @@ final class Masks extends AvatarRenderStateModifier {
         PersonState p = new PersonState();
         p.entityType = BuildingContent.STAFF.get();
         p.look = look;
-        p.stage = stage;
+        p.age = sk.realms.economy.people.Life.typical(stage);
         p.outfit = Outfits.of(garb);
         p.eyeHeight = 1.62F;
         p.boundingBoxWidth = 0.6F;

@@ -46,7 +46,7 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     protected Component heading() { return loaded() ? Folk.name(menu.view().name) : super.heading(); }
 
     @Override
-    protected Component subtitle() { return loaded() ? tr("age", menu.view().age) : super.subtitle(); }
+    protected Component subtitle() { return loaded() ? tr("age", menu.view().age, Component.translatable(sk.realms.economy.people.Life.phase(menu.view().body).key())) : super.subtitle(); }
 
     @Override
     protected void widgets(int tab) {

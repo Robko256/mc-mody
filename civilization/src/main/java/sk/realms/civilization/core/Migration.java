@@ -9,11 +9,18 @@ public final class Migration {
     }
 
     public enum Status {
-        ARRIVES, REGULATED, CLOSED, NO_TOWN_HALL, NO_FREE_BED, NO_WAREHOUSE, NOT_ENOUGH_FOOD, ALREADY_TODAY, POPULATION_CAP;
+        ARRIVES, REGULATED, CLOSED, NO_TOWN_HALL, NO_FREE_BED, NO_WAREHOUSE, NOT_ENOUGH_FOOD, ALREADY_TODAY, POPULATION_CAP, KEPT_FOR_CHILDREN;
 
         public String translationKey() {
             return "realms_civilization.migration." + (this == CLOSED ? "closed_status" : name().toLowerCase());
         }
+    }
+
+    /** Ako nižšie, ale posledné postele {@code cradles} ostanú deťom, ktoré sa v osade narodia ({@link People#cradles}). */
+    public static Status decide(Settlement s, int population, long foodNutrition, long day, int perCitizen, int reserveDays, int maxPopulation, int cradles) {
+        Status st = decide(s, population, foodNutrition, day, perCitizen, reserveDays, maxPopulation);
+        boolean open = st == Status.ARRIVES || st == Status.REGULATED || st == Status.ALREADY_TODAY;
+        return open && Math.min(Housing.freeBeds(s, population), maxPopulation - population) <= cradles ? Status.KEPT_FOR_CHILDREN : st;
     }
 
     public static Status decide(Settlement s, int population, long foodNutrition, long day,

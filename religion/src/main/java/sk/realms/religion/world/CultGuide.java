@@ -46,5 +46,14 @@ public final class CultGuide {
         Guide.secret(guide);
         HubService.secret(hub);
         HubService.add(new HubService.Entry(hub, CultService::god, CultMenu::open));
+        HubService.notes((p, notes) -> {
+            Cult c = CultService.god(p) ? CultService.cult(p) : null;
+            if (c == null) return;
+            String tab = hub + "#realms_religion.tab.";
+            notes.put(tab + "cult", "realms_religion.hub.note.level|" + c.level);
+            notes.put(tab + "people", "realms_religion.hub.note.count|" + c.members.size());
+            notes.put(tab + "ready", "realms_religion.hub.note.count|" + c.subjects.stream().filter(Cult.Subject::ripe).count());
+            if (c.level < 3) notes.put(tab + "archive", "-");
+        });
     }
 }

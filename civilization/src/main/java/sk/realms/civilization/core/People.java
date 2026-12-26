@@ -17,7 +17,7 @@ import java.util.UUID;
  * záznamami bez sveta, aby sa dal zrýchlene overiť na desaťročiach. Pohlavie páru, pleť ani vzhľad na nič nemajú vplyv.
  */
 public final class People {
-    public static final int DAYS_PER_YEAR = 2, MAX_CHILDREN = 4, GLOOM_DAYS = 5, GRIEF_DAYS = 8;
+    public static final int DAYS_PER_YEAR = sk.realms.economy.people.Life.DAYS_PER_YEAR, MAX_CHILDREN = 4, GLOOM_DAYS = 5, GRIEF_DAYS = 8;
     /** Pod touto spokojnosťou začína človek uvažovať o odchode. */
     public static final int GLOOMY = 25;
 
@@ -121,7 +121,7 @@ public final class People {
         Set<Citizen> treated = Collections.newSetFromMap(new IdentityHashMap<>());
         patients(all).stream().limit(Math.max(0, t.care)).forEach(treated::add);
         for (Citizen c : all) {
-            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) - Math.max(0, c.bodyAge() - 55);
+            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) + (c.bathed ? 10 : 0) - Math.max(0, c.bodyAge() - 55);
             target = Math.max(5, Math.min(100, target));
             c.health += Integer.signum(target - c.health) * Math.min(4, Math.abs(target - c.health));
             if (c.sick > 0) {
@@ -129,7 +129,7 @@ public final class People {
                 boolean cured = treated.contains(c);
                 c.sick = Math.max(0, c.sick - (cured ? t.cure >= 100 ? 3 : 2 : 1));
                 if (!cured) c.health = Math.max(5, c.health - 4);
-            } else if (rng.nextInt(10_000) < (c.bodyAge() >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100) {
+            } else if (rng.nextInt(10_000) < (c.bodyAge() >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100 * (c.bathed ? 70 : 100) / 100) {
                 c.sick = 4;
             }
         }
@@ -164,6 +164,8 @@ public final class People {
         if (c.safe != 0) why.add(c.safe > 0 ? new Mood(Mood.Reason.SAFE, 5) : new Mood(Mood.Reason.UNSAFE, -5));
         if (c.blessed) why.add(new Mood(Mood.Reason.CHURCH, 5));
         if (c.attended) why.add(new Mood(Mood.Reason.OFFICE, 3));
+        if (c.bathed) why.add(new Mood(Mood.Reason.BATHS, 5));
+        if (c.amused) why.add(new Mood(Mood.Reason.GAMES, 6));
         why.addAll(c.extra);
         if (c.ownHome) why.add(new Mood(Mood.Reason.OWN_HOME, 6));
         if (c.grief > 0) {
@@ -264,6 +266,19 @@ public final class People {
         other.setLastName(Names.family(name.lastName(), other.female()));
     }
 
+    /**
+     * Koľko postelí má osada nechať deťom: aby bol v každom väčšom meste aspoň každý šiesty dieťa a po starých mal kto prísť. Nula, keď niet páru,
+     * ktorý by dieťa mohol mať, a v malej osade, ktorá najprv potrebuje pracovníkov.
+     */
+    public static int cradles(List<Citizen> all) {
+        if (all.size() < 12) return 0;
+        Set<UUID> men = new java.util.HashSet<>();
+        for (Citizen c : all) if (!c.female() && c.partner != null) men.add(c.partner);
+        long mothers = all.stream().filter(c -> c.female() && c.years >= 18 && c.years <= 43 && men.contains(c.id())).count();
+        long kids = all.stream().filter(Citizen::child).count();
+        return (int) Math.clamp(all.size() / 6 - kids, 0, mothers * 2);
+    }
+
     private static void births(List<Citizen> all, Map<UUID, Citizen> byId, Map<UUID, Integer> children, Town t, Random rng, Day out) {
         // Sirota nájde najprv nový domov v osade.
         List<Citizen> pairs = all.stream().filter(c -> c.partner != null && byId.containsKey(c.partner) && c.id().compareTo(c.partner) < 0).toList();
@@ -275,7 +290,8 @@ public final class People {
             adopt(c, a, byId.get(a.partner));
             out.events.add(new LifeEvent(t.day, LifeEvent.Kind.ADOPTION, c.fullName(), a.fullName(), 0));
         }
-        int beds = t.beds;
+        // Miesto po tom, kto dnes zomrel, dostane najprv dieťa z osady, až potom prisťahovalec.
+        int beds = t.beds + (int) out.dead.stream().filter(c -> c.home() != null).count();
         if (!t.food) return;
         for (Citizen a : pairs) {
             if (beds <= 0) return;

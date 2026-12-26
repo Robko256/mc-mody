@@ -38,6 +38,7 @@ public class EchoEntity extends Villager implements Person {
 
     @Override public int look() { return entityData.get(LOOK); }
     @Override public int stage() { return entityData.get(STAGE); }
+    @Override public int age() { return sk.realms.economy.people.Life.typical(stage()); }
     @Override public boolean isPushable() { return false; }
 
     @Override

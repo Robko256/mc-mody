@@ -245,6 +245,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     /** Obsah záložky podľa poradia: v knihe je na štvrtom mieste Maklér. */
     private int page(int tab) { return menu.isRemote() && tab == TAB_FIRM ? TAB_BROKER : tab; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() {
         if (menu.isRemote()) return List.of(tr("tab.stocks"), tr("tab.funds"), tr("tab.portfolio"), tr("tab.broker"));

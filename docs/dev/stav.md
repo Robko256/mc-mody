@@ -1,5 +1,35 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Nezvyčajné mená zo slovenského kalendára (modernizácia, 18. časť)
+- **Stav**: krstné mená mešťanov, obyvateľov osady, politikov a Prízrakových tvárí idú z jedného zoznamu 301 zriedkavých mien `economy/people/Calendar`; magnáti a ľudia z podvodných ponúk majú tiež také mená (jazykové súbory). Ľudia už zapísaní v osade si meno nechajú, noví a narodení dostanú nové.
+- **Priezviská**: jeden zoznam `economy/people/Surnames` (40 častých slovenských, 30 rómskych rodín); šľachtické rody a magnáti majú svoje.
+- **Testy**: JUnit (nový `CalendarTest`).
+- **Neoverené**: hranie rukou.
+- **Ďalší krok**: pripomienky zakladateľa k menám.
+
+## 2026-12-26 – Ľudia v jednoduchom štýle (modernizácia, 17. časť)
+- **Stav**: zakladateľ podrobné modely ľudí zamietol. Všetkých 71 odevov, účesy, tváre a veci do rúk sú prekreslené v štýle Vládcu svorky (`tools/art/ludia/ludia.py`, `docs/civilization/33`); 6 042 plôch namiesto 23 426. Vek a kolobeh ostali.
+- **Testy**: JUnit (nový `people_stay_simple`), snímky `REVIEW_SCENE=vek`, `odevy`.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji.
+- **Ďalší krok**: žiadny; postavy kultu v krypte ostávajú, ako sú (zakladateľ 26. 12.).
+
+## 2026-12-26 – Vek ľudí a kolobeh života (modernizácia, 16. časť)
+- **Stav**: telo každého človeka zodpovedá veku v okne, ľudia mesta aj osady postupne starnú, zomierajú a prichádzajú noví (`docs/civilization/36`). 12 odevov, 16 účesov a 3 brady navyše.
+- **Testy**: JUnit všetkých modov (nový `LifeTest`, 200-ročná simulácia osady), GameTest `mind_body`, snímky `REVIEW_SCENE=vek`.
+- **Neoverené**: hranie rukou, dlhá hra v skutočnom svete. Magnáti a politici nestarnú (nemajú telo).
+- **Ďalší krok**: tržnica, kostol, škola a dielne v novom štýle; sídla členov Elity po dokončení zakladateľa.
+## 2026-12-26 – Dlaždicové menu, peniaze na obrazovke a vlastný sprievodca
+- **Stav**: hlavné menu (B) má vľavo časti a vpravo stránky na jeden klik, pripnuté stránky, pás hore s krokom a peniazmi, ručné odškrtnutie kroku a výber cieľa (`docs/economy/58`). Osada, Štát, Elita a Kult majú vlastné časti cez `HubPages`.
+- **Testy**: JUnit a GameTesty všetkých piatich modov, snímky so skutočným klikaním `REVIEW_SCENE=menu` (religion) v 1920 × 1080 a 1280 × 720.
+- **Neoverené**: hranie rukou, anglické obrazovky, viac hráčov, okná ostatných šiestich členov Elity otvorené z dlaždíc.
+- **Ďalší krok**: pripomienky zakladateľa.
+
+
+## 2026-12-26 – Verejné budovy, kúpele a hry v aréne (modernizácia, 15. časť)
+- **Stav**: radnica s idúcimi hodinami, pokladnica, krčma, kúpele a aréna v novom štýle; kúpele a aréna sú nové druhy pracovísk (`docs/civilization/35`). Celý koncept mesta je v kóde.
+- **Testy**: JUnit, GameTesty Civilization (nové `civ_leisure_*`, `civ_build_every_plan` stavia 234 plánov), snímky `REVIEW_SCENE=verejne`, `verejne_trade`, `hry`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji (aréna má asi 3 000 blokov).
+- **Ďalší krok**: tržnica, kostol, škola a dielne v tom istom štýle; sídla členov Elity po dokončení zakladateľa.
 ## 2026-12-26 – Elite: obnova zničeného mesta
 - **Stav**: čo zborí beh sentimonštra, sa zapamätá aj s obsahom a po jeho odvolaní sa dá vrátiť (`reign/Ruins`, `docs/elite/08`). Tlačidlo Obnoviť v okne G, záložka Sentimonštrá; príkaz `/elita obnova`.
 - **Testy**: GameTesty `reign_*` (nový `reign_ruins`), snímky `REVIEW_SCENE=skaza`.

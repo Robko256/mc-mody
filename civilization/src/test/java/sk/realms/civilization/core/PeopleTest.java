@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import sk.realms.economy.people.Look;
 import net.minecraft.core.BlockPos;
@@ -65,6 +66,44 @@ class PeopleTest {
             total += all.size();
         }
         System.out.println("[ludia] priemer " + total / 12);
+    }
+
+    /** Osada so šesťdesiatimi posteľami dvesto rokov: prisťahovalci nechajú miesto deťom, po starých prichádzajú noví a vek ostáva zmiešaný. */
+    @Test
+    void fullTownRenewsItself() {
+        for (int seed = 0; seed < 6; seed++) {
+            Random rng = new Random(40 + seed);
+            List<Citizen> all = settlers(rng, 24);
+            Set<Integer> looks = new HashSet<>();
+            int born = 0, died = 0, came = 0, kidsAlways = 60;
+            long oldAlways = 0;
+            for (long day = 1; day <= 400; day++) {
+                People.Day d = People.day(all, town(day, Math.max(0, 60 - all.size()), true), rng);
+                all.addAll(d.born);
+                born += d.born.size();
+                died += d.dead.size();
+                for (Citizen c : d.born) {
+                    c.setHome(new BlockPos(500 + born, 64, 0));
+                    looks.add(c.skin());
+                }
+                for (int i = Migration.arrivals(all.size()); i > 0 && 60 - all.size() > People.cradles(all); i--) {
+                    Citizen c = person(rng, rng.nextBoolean(), 18 + rng.nextInt(30), day * 24_000L, Role.SETTLER);
+                    c.setHome(new BlockPos(9000 + (int) day, 64, i));
+                    c.setJob(Job.FARMER);
+                    all.add(c);
+                    came++;
+                }
+                if (day > 60) {
+                    kidsAlways = Math.min(kidsAlways, (int) all.stream().filter(Citizen::child).count());
+                    oldAlways += all.stream().filter(Citizen::elder).count();
+                }
+                assertTrue(all.size() <= 60, "viac ľudí než postelí: " + all.size());
+            }
+            long kids = all.stream().filter(Citizen::child).count(), old = all.stream().filter(Citizen::elder).count();
+            System.out.println("[kolobeh] ľudí " + all.size() + ", detí " + kids + ", starých " + old + ", narodení " + born + ", zomrelí " + died + ", prišlo " + came + ", najmenej detí " + kidsAlways + ", priemer starých " + oldAlways / 340);
+            assertTrue(all.size() >= 50 && kidsAlways >= 1 && oldAlways / 340 >= 4 && born > came / 2, "kolobeh sa zastavil");
+            assertTrue(looks.size() > born * 9 / 10, "deti vyzerajú rovnako");
+        }
     }
 
     private static void check(List<Citizen> all) {
@@ -121,6 +160,8 @@ class PeopleTest {
     void familyNamesFollowGender() {
         assertEquals("Kováčová", Names.family("Kováč", true));
         assertEquals("Kováč", Names.family("Kováčová", false));
+        assertEquals("Mlynár", Names.family("Mlynárová", false), "rodina zo staršieho sveta");
+        assertEquals("Nagyová", Names.family("Nagy", true));
         for (int seed = 0; seed < 200; seed++) {
             Random rng = new Random(seed);
             String m = Names.surname(rng, false);
