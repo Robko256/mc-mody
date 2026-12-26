@@ -126,7 +126,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     /** 0 dieťa, 1 dospelý, 2 prešedivený, 3 senior. */
     @Override public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
-    void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
+    public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 
     /** Čo postava v paláci práve predvádza. */
     public sk.realms.civilization.core.Act act() { return sk.realms.civilization.core.Act.values()[Math.floorMod(entityData.get(ACT), sk.realms.civilization.core.Act.values().length)]; }

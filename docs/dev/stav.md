@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Ľudia mesta: moderný stredovek a antika (modernizácia, 13. časť)
+- **Stav**: zakladateľ schválil „Ľudia aj domy“. Ľudia vo všetkých modoch (obyvatelia, úradníci, návštevníci, cudzie tváre Prízraka, stvorené bytosti, kuriéri kultu) majú nové telá, 56 odevov, 23 účesov a veci v rukách (`docs/civilization/33`).
+- **Testy**: JUnit všetkých modov (nový `WardrobeTest`), snímky `REVIEW_SCENE=odevy` (civilization) a `prizrak` (elite).
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji. Tanec v paláci má ešte starý vzhľad.
+- **Ďalší krok**: domy a ulice osady v tom istom štýle.
+
 ## 2026-12-26 – Religion: ľudia kultu cez GeckoLib (modernizácia, 12. časť)
 - **Stav**: všetkých 35 postáv kultu (7 hodností × 5 bohov) má nové hladké modely s kĺbmi, ohybným rúchom a plášťom a vlastné pohyby: pokoj, gesto hodnosti, chôdza, kľak, úklon, zrod (`elite/client/mesh`, `docs/religion/05` časť Kód). Nové podobenky v okne kultu. Len mužské páry a vzdelanejší gayovia sú v kóde (`docs/civilization/31`; 199 GameTestov Civilization prešlo). Koncept ľudí, ulice a desiatich domov (moderný stredovek a antika bez telefónov, `docs/civilization/33`) čaká na rozhodnutie zakladateľa, v kóde nie je.
 - **Testy**: JUnit (nový `PeopleModelTest`), GameTesty Religion, snímky `REVIEW_SCENE=postavy` a `sudca`.

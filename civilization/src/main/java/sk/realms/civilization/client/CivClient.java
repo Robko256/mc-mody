@@ -12,7 +12,6 @@ public final class CivClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(CivContent.TOWN_HALL_MENU.get(), CivScreen::new));
-        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, CitizenRenderer::registerLayers);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CivContent.CITIZEN.get(), CitizenRenderer::new);
             e.registerEntityRenderer(CivContent.BIRD.get(), BirdRenderer::new);

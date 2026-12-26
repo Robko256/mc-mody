@@ -26,8 +26,6 @@ public final class EconomyClient {
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.VISITOR.get(), sk.realms.economy.client.people.PersonRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.STAFF.get(), sk.realms.economy.client.people.PersonRenderer::new);
                 });
-        modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions.class,
-                event -> event.registerLayerDefinition(sk.realms.economy.client.people.PersonRenderer.LAYER, sk.realms.economy.client.people.PersonModel::layer));
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
             event.register(sk.realms.economy.content.CentralBankContent.BOOK_MENU.get(), CentralBookScreen::new);
