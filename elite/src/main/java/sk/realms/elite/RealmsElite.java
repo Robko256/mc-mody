@@ -74,7 +74,7 @@ public final class RealmsElite {
         sk.realms.elite.beast.BeastGuide.register();
         modBus.addListener(sk.realms.elite.beast.BeastNetwork::register);
         sk.realms.elite.beast.BeastEvents.register();
-        // Štyri spoločné činy šiestich členov na jednom klávese (docs/elite/14): platia na každého tvora.
+        // Štyri spoločné činy šiestich členov na jednom klávese (docs/elite/15): platia na každého tvora.
         sk.realms.elite.arts.ArtsContent.register(modBus);
         modBus.addListener(sk.realms.elite.arts.ArtsNetwork::register);
         sk.realms.elite.arts.ArtsEvents.register();

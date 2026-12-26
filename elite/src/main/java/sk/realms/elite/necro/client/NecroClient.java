@@ -33,6 +33,7 @@ public final class NecroClient {
         NecroNetwork.onTaken = id -> Souls.gone(id, true);
         NecroNetwork.onLost = id -> Souls.gone(id, false);
         NecroNetwork.onHud = ScytheHud::accept;
+        ScytheHud.side();
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(NecroContent.MENU.get(), NecroScreen::new));
         modBus.addListener(RegisterParticleProvidersEvent.class, e -> e.registerSpriteSet(NecroContent.SOUL.get(), sprites -> {
             Souls.sprites = sprites;

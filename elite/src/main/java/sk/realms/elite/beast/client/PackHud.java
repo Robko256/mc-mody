@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
+import sk.realms.elite.arts.client.ArtsHud;
 import sk.realms.elite.beast.Beastlord;
 import sk.realms.elite.beast.Beastlord.Aspect;
 import sk.realms.elite.beast.Beastlord.Command;
@@ -28,27 +29,14 @@ final class PackHud {
         Font font = mc.font;
         Entity eyes = BeastClient.eyes();
         if (eyes != null) sight(g, font, eyes);
-        int sel = BeastClient.now.selected(), wait = BeastClient.wait(sel), lasts = BeastClient.lasts(sel);
-        Power p = Power.of(sel);
-        boolean idle = wait > 0 && lasts == 0;
-        int w = 138, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
+        if (eyes != null) return;
+        int x = ArtsHud.left(g), y = ArtsHud.top(g) - 20, w = ArtsHud.width();
         Command c = Command.of(BeastClient.now.command());
-        S.panel(g, x, y - 20, x + w, y - 2, false);
-        BeastClient.draw(g, BeastClient.icon(c.key()), x + 5, y - 19, 16, -1);
-        Ui.text(g, font, tr("command." + c.key() + ".short"), x + 26, y - 15, w - 70, S.ink());
-        Ui.textRight(g, font, BeastClient.now.points() + " / " + Beastlord.LIMIT, x + w - 6, y - 15, S.inkSoft());
-        S.panel(g, x, y, x + w, y + h, !idle);
-        BeastClient.draw(g, BeastClient.icon(p == Power.ASPECT ? Aspect.of(BeastClient.now.aspect()).key() : p.key()), x + 4, y + 4, 32, idle ? 0x70FFFFFF : -1);
-        Ui.bold(g, font, p == Power.ASPECT ? tr("aspect." + Aspect.of(BeastClient.now.aspect()).key()) : tr("power." + p.key()), x + 41, y + 6, w - 45, idle ? S.inkSoft() : 0xFFFFFFFF);
-        Component state = lasts > 0 ? left("hud.lasts", lasts) : wait > 0 ? left("hud.wait", wait) : tr("hud.ready", BeastClient.KEY.getTranslatedKeyMessage());
-        Ui.text(g, font, state, x + 41, y + 18, w - 45, idle ? S.inkSoft() : S.accent());
-        int bar = w - 47, full = lasts > 0 ? p == Power.BORDER ? Beastlord.BORDER_LASTS : p.lasts * 20 : (p.wait + (p == Power.GATE ? 0 : p.lasts)) * 20, now = lasts > 0 ? lasts : full - wait;
-        g.fill(x + 41, y + 31, x + 41 + bar, y + 34, S.ruleColor());
-        g.fill(x + 41, y + 31, x + 41 + (full == 0 ? bar : (int) ((long) bar * Math.clamp(now, 0, full) / full)), y + 34, lasts > 0 ? 0xFFFFD08A : S.accent());
+        S.panel(g, x, y, x + w, y + 18, false);
+        BeastClient.draw(g, BeastClient.icon(c.key()), x + 5, y + 1, 16, -1);
+        Ui.text(g, font, tr("command." + c.key() + ".short"), x + 26, y + 5, w - 70, S.ink());
+        Ui.textRight(g, font, BeastClient.now.points() + " / " + Beastlord.LIMIT, x + w - 6, y + 5, S.inkSoft());
     }
-
-    /** Do dvoch minút sekundy, potom minúty. */
-    private static Component left(String key, int ticks) { return ticks > 2400 ? tr(key + ".min", (ticks + 1199) / 1200) : tr(key, (ticks + 19) / 20); }
 
     private static void sight(GuiGraphicsExtractor g, Font font, Entity e) {
         int w = g.guiWidth(), h = g.guiHeight(), edge = 0x801A0E08, none = 0x001A0E08;

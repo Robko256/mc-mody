@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
+import sk.realms.elite.arts.client.ArtsHud;
 import sk.realms.elite.judge.Judge.Power;
 import sk.realms.elite.judge.Judge.Rule;
 
@@ -25,23 +26,10 @@ final class LawHud {
         if (mc.options.hideGui || mc.player == null || mc.player.isSpectator() || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
         Font font = mc.font;
         laws(g, font, mc);
-        if (JudgeClient.now == null) return;
-        int sel = JudgeClient.now.selected(), wait = JudgeClient.wait(sel), lasts = JudgeClient.lasts(sel);
-        Power p = Power.of(sel);
-        boolean idle = wait != 0 && lasts == 0;
-        int w = 132, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
-        if (JudgeClient.now.oaths() > 0) {
-            S.panel(g, x, y - 18, x + w, y - 2, false);
-            Ui.text(g, font, tr("hud.oaths", JudgeClient.now.oaths()), x + 6, y - 14, w - 10, S.ink());
-        }
-        S.panel(g, x, y, x + w, y + h, !idle);
-        g.blit(RenderPipelines.GUI_TEXTURED, JudgeClient.icon(p.key()), x + 5, y + 4, 0, 0, 32, 32, 32, 32, idle ? 0x70FFFFFF : -1);
-        Ui.bold(g, font, tr("power." + p.key()), x + 41, y + 6, w - 45, idle ? S.inkSoft() : 0xFFFFFFFF);
-        Component state = lasts > 0 ? tr("hud.lasts", (lasts + 19) / 20) : wait < 0 ? tr("hud.days", -wait) : wait > 0 ? tr("hud.wait", (wait + 19) / 20) : tr("hud.ready", JudgeClient.KEY.getTranslatedKeyMessage());
-        Ui.text(g, font, state, x + 41, y + 18, w - 45, idle ? S.inkSoft() : S.accent());
-        int bar = w - 47, full = lasts > 0 ? p.lasts * 20 : p.wait * 20, left = lasts > 0 ? lasts : full - wait;
-        g.fill(x + 41, y + 31, x + 41 + bar, y + 34, S.ruleColor());
-        if (wait >= 0 || lasts > 0) g.fill(x + 41, y + 31, x + 41 + (full == 0 ? bar : bar * Math.clamp(left, 0, full) / full), y + 34, lasts > 0 ? 0xFFFFE9A8 : 0xFFC99A3A);
+        if (JudgeClient.now == null || JudgeClient.now.oaths() == 0) return;
+        int x = ArtsHud.left(g), y = ArtsHud.top(g) - 18, w = ArtsHud.width();
+        S.panel(g, x, y, x + w, y + 16, false);
+        Ui.text(g, font, tr("hud.oaths", JudgeClient.now.oaths()), x + 6, y + 4, w - 10, S.ink());
     }
 
     private static void laws(GuiGraphicsExtractor g, Font font, Minecraft mc) {

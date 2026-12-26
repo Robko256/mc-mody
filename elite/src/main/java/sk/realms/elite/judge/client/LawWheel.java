@@ -51,7 +51,7 @@ public final class LawWheel extends Wheel {
     @Override
     protected void done(int i) {
         if (i == count) JudgeClient.send(JudgeNetwork.Action.OPEN, 0);
-        else JudgeClient.send(JudgeNetwork.Action.SELECT, i);
+        else sk.realms.elite.arts.client.ArtsClient.power(i);
     }
 
     @Override

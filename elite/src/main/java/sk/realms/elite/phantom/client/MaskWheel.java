@@ -47,7 +47,7 @@ public final class MaskWheel extends Wheel {
     @Override
     protected void done(int i) {
         if (i == count) PhantomClient.send(PhantomNetwork.Action.OPEN, 0);
-        else PhantomClient.send(PhantomNetwork.Action.SELECT, i);
+        else sk.realms.elite.arts.client.ArtsClient.power(i);
     }
 
     @Override

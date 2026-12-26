@@ -126,7 +126,7 @@ final class MindArts {
 
             @Override
             public void end() {
-                for (MazeWall w : walls) w.topple();
+                for (MazeWall w : walls) w.discard();
                 if (!flew) {
                     sp.removeEffect(MobEffects.LEVITATION);
                     Arts.soft(sp);

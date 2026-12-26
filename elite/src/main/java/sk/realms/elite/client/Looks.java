@@ -26,8 +26,6 @@ public final class Looks extends AvatarRenderStateModifier {
     public static final net.minecraft.util.context.ContextKey<Integer> LOOK = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "look"));
     /** Ako veľmi má podoba roztiahnuté krídla (0–1). */
     public static final net.minecraft.util.context.ContextKey<Float> WINGS = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "wings"));
-    /** Bežiaca premena člena (Metamorph). */
-    public static final net.minecraft.util.context.ContextKey<Metamorph.Shift> SHIFT = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "shift"));
     private static final Map<UUID, float[]> OPEN = new java.util.HashMap<>();
     /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
     public static int preview = -1;
@@ -79,8 +77,6 @@ public final class Looks extends AvatarRenderStateModifier {
     @Override
     public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
         Integer look = pretend != HONEST ? pretend < 0 ? null : Integer.valueOf(pretend) : preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
-        Metamorph.Shift shift = preview >= 0 ? null : Metamorph.of(avatar.getUUID());
-        if (shift != null) state.setRenderData(SHIFT, shift);
         if (look == null) return;
         if (look == sk.realms.elite.core.Reign.HIDDEN) {
             // Projekcia, ktorú tento hráč nevidí: ani telo, ani meno, ani tieň.
@@ -93,8 +89,7 @@ public final class Looks extends AvatarRenderStateModifier {
             state.leftHandItemState.clear();
             return;
         }
-        // Kým kostým nepokryje telo, ostáva pod ním skin hráča.
-        if (shift == null || shift.from >= 0 || shift.at(state.ageInTicks) > 0.55F) state.skin = SKINS[look];
+        state.skin = SKINS[look];
         state.showCape = false;
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;

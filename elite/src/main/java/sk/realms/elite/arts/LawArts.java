@@ -81,7 +81,7 @@ final class LawArts {
             Arts.hold(e, KNEEL);
             CONVICTED.put(e.getUUID(), now + KNEEL + FREED);
             if (to != null && !(e instanceof ServerPlayer)) ways.put(e, new Vec3[]{e.position(), to});
-            Arts.fx(sp, Show.KNEEL, e, e.position(), mid, KNEEL, 0);
+            Arts.fx(sp, Show.KNEEL, e, e.position(), mid, KNEEL, i);
         }
         Arts.run(sp, new Arts.Work() {
             @Override

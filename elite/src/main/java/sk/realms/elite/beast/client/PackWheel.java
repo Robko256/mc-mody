@@ -75,7 +75,7 @@ public final class PackWheel extends Wheel {
     @Override
     protected void done(int i) {
         if (i == count) BeastClient.send(BeastNetwork.Action.OPEN, 0);
-        else BeastClient.send(BeastNetwork.Action.SELECT, i);
+        else sk.realms.elite.arts.client.ArtsClient.power(i);
     }
 
     @Override
