@@ -611,6 +611,7 @@ public final class GovService {
             case PEACE -> r.number() < 0 || r.number() % 10 >= War.Peace.values().length ? Realm.Refusal.NOT_FOUND : realm.peace(s, who, r.number() / 10, War.Peace.values()[r.number() % 10], env(server, s));
             case ANSWER_PEACE -> realm.answerPeace(s, who, r.number(), r.text().equals("yes"), env(server, s));
             case SEAT -> StateHouse.plan(sp, s);
+            case RAZE_SEAT -> StateHouse.raze(sp, s);
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         });
         boolean waits = switch (action) {

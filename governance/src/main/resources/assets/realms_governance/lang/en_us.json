@@ -1531,6 +1531,10 @@
   "realms_governance.refusal.treasury": "The state treasury cannot afford this.",
   "realms_governance.done.seat": "The State House plan is in your inventory. Click the ground with it.",
   "realms_governance.record.seat": "The state has its State House.",
+  "realms_governance.seat.raze": "Demolish the State House",
+  "realms_governance.seat.raze_sure": "Demolish, no refund",
+  "realms_governance.done.raze_seat": "The State House is coming down. You can build it elsewhere.",
+  "realms_governance.record.seat_razed": "The state had its State House demolished.",
   "realms_governance.guide.seat": "Build a State House",
   "realms_governance.guide.seat.text": "Click Build a State House in the state window. You get a plan: click the ground to see the outline, click inside it to pay from the treasury. It holds the court, ballots, archive, map and alarm bell.",
   "realms_governance.guide.seat.where": "Right-click the State desk."

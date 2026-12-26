@@ -304,6 +304,9 @@ public class GovScreen extends StateScreen {
         if (head() && view().seat == 0) {
             row(g, LX0 - 2, y + 65, PW + 4, 12, false, () -> send(Action.SEAT, 0, ""));
             left(g, tr("seat.build"), money(view().seatCost), y + 66, Ui.STAMP);
+        } else if (head() && view().seat == 2) {
+            row(g, LX0 - 2, y + 65, PW + 4, 12, false, this::razeSeat);
+            left(g, tr(confirm ? "seat.raze_sure" : "seat.raze"), text(confirm ? "sure" : "seat.2"), y + 66, confirm ? Ui.RED : Ui.STAMP);
         } else left(g, tr("seat"), text("seat." + view().seat), y + 66, Ui.INK);
 
         int top = head() ? advice(g, s) : Ui.RTOP;
@@ -320,6 +323,9 @@ public class GovScreen extends StateScreen {
             Ui.text(g, font, tr(i >= 0 ? "older" : "newest"), RX0, bottom, PW, Ui.STAMP);
         }
     }
+
+    /** Prvý klik sa spýta, druhý dom zbúra. */
+    public void razeSeat() { confirmed(() -> send(Action.RAZE_SEAT, 0, "")); }
 
     /** Rada pre hlavu štátu: čo dnes najviac horí a kam kliknúť. */
     private record Advice(String key, Object[] args, @org.jspecify.annotations.Nullable Window to, int tab) {

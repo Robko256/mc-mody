@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Governance: zbúranie Štátneho domu (modernizácia, 11. časť)
+- **Stav**: hlava štátu zbúra Štátny dom v okne štátu na dva kliky (`StateHouse.raze`, `docs/governance/12`), peniaze sa nevracajú, udalosť je v kronike.
+- **Testy**: GameTest `gov_state_house`, snímky `REVIEW_SCENE=dom`.
+- **Neoverené**: hranie rukou, viac hráčov.
+- **Ďalší krok**: sídla ostatných členov Elity po dokončení zakladateľa.
+
 ## 2026-12-26 – Okná všetkých modov na úzkej obrazovke (modernizácia, 10. časť)
 - **Stav**: okná Economy, Civilization, Governance, Religion a kolesá Elity prezreté na obrazovke 16 : 10 (1152 × 720) po anglicky, časť Economy aj po slovensky. Opravených asi 30 orezaných textov, nečitateľná vybraná právna forma pri založení firmy, prekrytie rady a hlásenia pri emisiách, prázdne číslo terminálu. Holuby sa dopĺňajú až po načítaní okolia. Stavebná sada je spísaná v skille `realms-stavby`.
 - **Nástroje**: `REVIEW_SIZE=1152x720` pre snímky, scéna `okna` (Economy bez blokov), ukážkové dáta scén `firmy` a `m5` opravené po prepočte cien.

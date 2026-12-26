@@ -231,6 +231,10 @@ public final class ReviewCapture {
             sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), StateHouse.PLAN, StateHouse.builder(s), s.name, player(srv).getUUID().toString(), o, net.minecraft.core.Direction.SOUTH);
         });
         waitTicks(60);
+        open(DESK);
+        client("zbúrať", mc -> screen(mc).razeSeat());
+        guiShot("dom_zburat", "Okno štátu: zbúranie Štátneho domu sa pýta na potvrdenie");
+        close();
         view("zvonka", o, 17, 9, 32, 0, 9, 3);
         view("vchod", o, 0, 3, 21, 0, 4, 8);
         view("hala", o, 0, 3.4, 6.5, 0, 1.5, -5);

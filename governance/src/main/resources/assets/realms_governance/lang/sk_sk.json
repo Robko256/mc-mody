@@ -1531,6 +1531,10 @@
   "realms_governance.refusal.treasury": "V štátnej pokladnici na to nie je dosť peňazí.",
   "realms_governance.done.seat": "Plán Štátneho domu máš v inventári. Klikni ním na zem.",
   "realms_governance.record.seat": "Štát má svoj Štátny dom.",
+  "realms_governance.seat.raze": "Zbúrať Štátny dom",
+  "realms_governance.seat.raze_sure": "Zbúrať bez náhrady",
+  "realms_governance.done.raze_seat": "Štátny dom sa búra. Potom ho môžeš postaviť inde.",
+  "realms_governance.record.seat_razed": "Štátny dom dal štát zbúrať.",
   "realms_governance.guide.seat": "Postav Štátny dom",
   "realms_governance.guide.seat.text": "V okne štátu klikni na Postaviť Štátny dom. Dostaneš plán: klik na zem ukáže obrys, klik do obrysu stavbu zaplatí z pokladnice. Vnútri je súd, voľby, archív, mapa aj poplašný zvon.",
   "realms_governance.guide.seat.where": "Pravým klikni na Štátny stôl."
