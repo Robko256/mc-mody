@@ -18,10 +18,10 @@ public final class Wardrobe {
     private static final int[] HAIRS = {0x2A201C, 0x43301F, 0x5E4026, 0x7C5430, 0xA6743C, 0xD2A858, 0xE8CE8C, 0xA84A26};
     /** Odvážne farbené vlasy malej časti mladých. */
     private static final int[] DYES = {0xD8326A, 0x3F6FD0, 0x8A4AD0, 0xE0602A, 0xB02838};
-    private static final int[] EYES = {0x4A2E1A, 0x3E6E9C, 0x4E7A46, 0x6E6A60};
-    private static final int[] DARK = {0x22242C, 0x2F3A57, 0x3A2028, 0x24403E, 0x3E2E4E, 0x4A3222, 0x5A1C28, 0x2E3E2C};
-    private static final int[] RICH = {0xB3202F, 0x1F6F86, 0xD8A03C, 0x7A3A8A, 0xC8622A, 0x3F6FB0, 0xD8506A, 0x4F7A4A, 0x9A3A4E, 0x2F8F8A, 0xB87A3A, 0x5F5FA8};
-    private static final int[] LIGHT = {0xF2EDE0, 0xE8D0B8, 0xE8A0B8, 0xAFC8E0, 0xF0D890, 0xD8C8E4, 0xC8DCC8, 0xF0C0A0};
+    private static final int[] EYES = {0x4A2E1A, 0x3E6E9C, 0x5A7A8A, 0x6E6A60};
+    private static final int[] DARK = {0x22242C, 0x2F3A57, 0x3A2028, 0x2A3444, 0x3E2E4E, 0x4A3222, 0x5A1C28, 0x3E3A34};
+    private static final int[] RICH = {0xB3202F, 0x2A5F96, 0xD8A03C, 0x7A3A8A, 0xC8622A, 0x3F6FB0, 0xD8506A, 0x8A6A4A, 0x9A3A4E, 0x3A7AA8, 0xB87A3A, 0x5F5FA8};
+    private static final int[] LIGHT = {0xF2EDE0, 0xE8D0B8, 0xE8A0B8, 0xAFC8E0, 0xF0D890, 0xD8C8E4, 0xD8D0C0, 0xF0C0A0};
 
     /** Odevy ľudí bez práce podľa obdobia života ({@link Life.Phase}): muži a ženy. Batoľa, dieťa, dospievajúci, mladý, dospelý, zrelý, senior, starec. */
     static final String[][] MEN = {{"batola", "batola", "tunika"}, {"chlapec", "chlapec", "skolak", "tunika", "ucnik", "pastierik", "kapucniak"}, {"skolak", "ucnik", "ucnik", "student", "student", "kapucniak", "pastierik", "tunika"},
@@ -156,7 +156,7 @@ public final class Wardrobe {
         }
         List<PersonMesh.Part> face = new ArrayList<>();
         face.add(mesh.part("hlava_lebka"));
-        face.add(mesh.part("hlava_oboc" + Look.brow(look)));
+        face.add(mesh.part("hlava_oboc" + (female ? 2 : Look.brow(look))));
         if (female) face.add(mesh.part("hlava_riasy"));
         if (female && grown && Look.trait(look, 41, 2)) face.add(mesh.part("hlava_pery" + Look.roll(look, 42, 3)));
         else face.add(mesh.part("hlava_usta" + Look.mouth(look)));

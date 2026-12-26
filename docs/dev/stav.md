@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Ľudia v jednoduchom štýle (modernizácia, 17. časť)
+- **Stav**: zakladateľ podrobné modely ľudí zamietol. Všetkých 71 odevov, účesy, tváre a veci do rúk sú prekreslené v štýle Vládcu svorky (`tools/art/ludia/ludia.py`, `docs/civilization/33`); 6 042 plôch namiesto 23 426. Vek a kolobeh ostali.
+- **Testy**: JUnit (nový `people_stay_simple`), snímky `REVIEW_SCENE=vek`, `odevy`.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji.
+- **Ďalší krok**: rozhodnutie zakladateľa, či rovnako prerobiť aj postavy kultu v krypte.
+
 ## 2026-12-26 – Vek ľudí a kolobeh života (modernizácia, 16. časť)
 - **Stav**: telo každého človeka zodpovedá veku v okne, ľudia mesta aj osady postupne starnú, zomierajú a prichádzajú noví (`docs/civilization/36`). 12 odevov, 16 účesov a 3 brady navyše.
 - **Testy**: JUnit všetkých modov (nový `LifeTest`, 200-ročná simulácia osady), GameTest `mind_body`, snímky `REVIEW_SCENE=vek`.

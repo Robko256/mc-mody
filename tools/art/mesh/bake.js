@@ -1,5 +1,5 @@
 // Beží v prehliadači: plochy telies -> ostrovy s vlastným kusom textúry a zapečeným tieňom, skryté plochy vypadnú.
-// Spoločné pre ľudí kultu (tools/art/religion/mesh.cjs) a ľudí mesta (tools/art/ludia/ludia.cjs).
+// Pre ľudí kultu (tools/art/religion/mesh.cjs).
 // face = { p: [{ p, s, t }], N, bone, stiff, c(s, t), lit, mesh, slot }; tris = vrcholy všetkého, čo vrhá tieň; DENS = body textúry na jednotku.
 function bake(T, faces, tris, DENS) {
   const V = (x, y, z) => new T.Vector3(x, y, z);

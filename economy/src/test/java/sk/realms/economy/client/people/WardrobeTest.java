@@ -27,6 +27,15 @@ class WardrobeTest {
         for (var e : mesh.parts().entrySet()) if (e.getKey().startsWith("odev_")) assertTrue(e.getValue().bones().keySet().containsAll(Set.of("body", "arm_r", "arm_l")), e.getKey());
     }
 
+    /** Zakladateľ podrobné modely ľudí zamietol: odev je zopár veľkých kvádrov, drobnosti patria do textúry. */
+    @Test
+    void people_stay_simple() {
+        for (PersonMesh.Part p : PersonMesh.get().parts().values()) {
+            int quads = p.bones().values().stream().mapToInt(PersonMesh.Quads::count).sum();
+            assertTrue(quads <= (p.name().startsWith("odev_") ? 110 : 60), p.name() + " má " + quads + " plôch");
+        }
+    }
+
     @Test
     void every_job_dresses_everyone() {
         Random rng = new Random(4);
