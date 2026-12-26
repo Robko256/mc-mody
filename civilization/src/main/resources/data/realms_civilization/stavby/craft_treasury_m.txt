@@ -64,8 +64,8 @@ P realms_civilization:town_cornice[facing=east]
 P realms_civilization:town_mosaic[facing=south]
 P realms_civilization:town_marble_slab[type=bottom]
 P realms_civilization:town_marble_slab[type=top]
-P minecraft:waxed_oxidized_cut_copper_slab[type=bottom]
-P minecraft:waxed_oxidized_cut_copper_slab[type=top]
+P minecraft:waxed_cut_copper_slab[type=bottom]
+P minecraft:waxed_cut_copper_slab[type=top]
 B -9 -1 -14 19 0
 B -9 -1 -13 19 0
 B -9 -1 -12 19 0

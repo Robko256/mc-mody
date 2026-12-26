@@ -11,10 +11,12 @@ from mesto import LOOK, Mesto, T
 from detaily import save
 from zariadenie import Dom
 
-COPPER = "waxed_oxidized_cut_copper"
+COPPER = "waxed_cut_copper"
 WOOD = {"craft": "spruce", "trade": "oak", "finance": "dark_oak", "university": "birch", "harbor": "spruce", "industry": "dark_oak"}      # nábytok, ako v zariadenie.py
 C = "realms_civilization:"
 LIFT = "realms_economy:lift"
+SHARED = ("baths", "arena")                                                # nové druhy, starý plán nenahrádzajú
+TILED = ("tavern", "bakery", "kitchen", "brewery", "smithy", "sawmill", "masonry", "builder", "warehouse", "farm", "forester", "mine", "port", "shipyard")      # škridla podľa zamerania, ostatné majú meď
 
 
 class Stavba(Mesto):
@@ -26,7 +28,7 @@ class Stavba(Mesto):
         if self.rug == "orange": self.rug = "red"                          # oranžový koberec na podlahe vyzerá ako láva
 
     def c(self, part):
-        return {"tile": COPPER, "tile_stairs": COPPER + "_stairs", "tile_slab": COPPER + "_slab"}.get(part) or super().c(part) if self.kind != "tavern" else super().c(part)
+        return {"tile": COPPER, "tile_stairs": COPPER + "_stairs", "tile_slab": COPPER + "_slab"}.get(part) or super().c(part) if self.kind not in TILED else super().c(part)
 
     # ---- spoločné kusy
     def box(self, x0, z0, x1, z1, y0, y1, wall, corner=T + "marble"):
@@ -116,7 +118,7 @@ class Stavba(Mesto):
                 if (x, z) not in solid and h < 60: self.put(x, 0, z, self.flowers[h % 3] if h < 30 else "short_grass" if h < 45 else self.hedge + "[persistent=true]")
 
     def save(self, door):
-        self.fit(); pid = f"{self.focus}_{self.kind}" + ("_m" if self.kind in ("town_hall", "treasury", "tavern") else "")
+        self.fit(); pid = f"{self.focus}_{self.kind}" + ("" if self.kind in SHARED else "_m")
         before = dict(self.B); R = kontrola.audit(self.B, True)
         for c, s in list(self.B.items()):
             if s == LIFT and before.get(c) != LIFT:                         # výťah má len veža radnice
@@ -128,7 +130,7 @@ class Stavba(Mesto):
                 else: self.B.pop(c)
         B = {c: s if ":" in s.split("[")[0] else "minecraft:" + s for c, s in self.B.items()}
         save(pid, B); X, Y, Z = zip(*B)
-        if self.focus != "capital":
+        if self.focus != "capital" and self.kind != "cemetery":
             room = Dom(pid, self.focus, self.kind, (min(X), min(Z), max(X), max(Z)), own=True)
             for note in room.run(): print("!", pid, note)
             save(pid, room.B)
@@ -428,13 +430,10 @@ def arena(focus):
 
 KINDS = {"town_hall": radnica, "treasury": banka, "tavern": kaviaren, "baths": kupele, "arena": arena}
 
-if __name__ == "__main__":
-    rows = {}
-    for kind in sys.argv[1:] or KINDS:
-        for focus in list(LOOK) + (["capital"] if kind in ("baths", "arena") else []):
-            d, door = KINDS[kind](focus); pid, row = d.save(door); rows[pid] = row
+
+def write(rows):
+    """Nový plán zaberie v zozname miesto starého, poradie ostatných sa nemení; starý ostane pre staré svety."""
     lst, stare = RES / "stavby.txt", RES / "stare.txt"
-    # Nový plán zaberie v zozname miesto starého, poradie ostatných sa nemení.
     out, gone = [], []
     for l in lst.read_text().splitlines():
         pid = l.split(" ")[0]
@@ -442,3 +441,11 @@ if __name__ == "__main__":
         elif l.strip(): out.append(rows.pop(pid, l))
     if gone: stare.write_text(stare.read_text().rstrip("\n") + "\n" + "\n".join(gone) + "\n")
     lst.write_text("\n".join(out + list(rows.values())) + "\n")
+
+
+if __name__ == "__main__":
+    rows = {}
+    for kind in sys.argv[1:] or KINDS:
+        for focus in list(LOOK) + (["capital"] if kind in SHARED else []):
+            d, door = KINDS[kind](focus); pid, row = d.save(door); rows[pid] = row
+    write(rows)
