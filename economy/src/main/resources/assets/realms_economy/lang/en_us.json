@@ -5269,7 +5269,7 @@
   "realms_economy.casino.plain.dare": "They get back %s € more from 1,000 €.",
   "realms_economy.casino.plain.dare_beer": "Like one extra beer. They notice Dare, not the number.",
   "realms_economy.casino.plain.dare_much": "You will feel it in the profit. Much less is enough.",
-  "realms_economy.casino.plain.cover": "The till covers the biggest win at %s %%.",
+  "realms_economy.casino.plain.cover": "The till covers wins at %s %%.",
   "realms_economy.casino.plain.cover_two": "It survives even two such wins at once.",
   "realms_economy.casino.plain.cover_one": "You can pay one, a second would hurt.",
   "realms_economy.casino.plain.cover_no": "You could not pay it. Fill the till or lower the stakes.",

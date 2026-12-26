@@ -296,15 +296,15 @@ final class CasinoOwnerScreen extends CasinoScreen {
         Ui.big(g, font, money(v.till), RX0, 34, PW, v.till < v.biggest ? Ui.RED : Ui.INK);
         say(g, Plain.cover(v.till, v.biggest), RX0, 55, PW);
         List<Evening> week = s.evenings.subList(Math.max(0, s.evenings.size() - 7), s.evenings.size());
-        label(g, tr("week", signed(week.stream().mapToLong(x -> x.profit).sum())), RX0, 84);
+        label(g, tr("week", signed(week.stream().mapToLong(x -> x.profit).sum())), RX0, 90);
         long top = Math.max(1, week.stream().mapToLong(x -> Math.abs(x.profit)).max().orElse(1));
         for (int i = 0; i < week.size(); i++) {
             long p = week.get(i).profit;
             int h = (int) Math.max(1, Math.round(Math.abs(p) * (p < 0 ? 8.0 : 20.0) / top)), x = RX0 + i * 25;
-            g.fill(x, p >= 0 ? 117 - h : 118, x + 21, p >= 0 ? 117 : 118 + h, p < 0 ? Ui.RED : week.get(i).dare ? 0xFFAE8CF0 : GOLD);
+            g.fill(x, p >= 0 ? 123 - h : 124, x + 21, p >= 0 ? 123 : 124 + h, p < 0 ? Ui.RED : week.get(i).dare ? 0xFFAE8CF0 : GOLD);
         }
-        g.fill(RX0, 117, RX1, 118, Ui.RULE);
-        label(g, tr("style"), RX0, 138);
+        g.fill(RX0, 123, RX1, 124, Ui.RULE);
+        label(g, tr("style"), RX0, 139);
     }
 
     private void line(GuiGraphicsExtractor g, Component name, long v, int y) { left(g, name, signed(v), y, v > 0 ? GOLD : v < 0 ? Ui.RED : Ui.INK_SOFT); }
