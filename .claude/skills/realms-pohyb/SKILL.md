@@ -20,6 +20,8 @@ Moc bez pohybu, zvuku a viditeľného dopadu nie je hotová. Poradie: príprava 
 ## Bytosti
 - Zložitejší tvor: GeckoLib (kosti, animácie z Blockbenchu, vzor `civilization` tanec). Malý tvor z kociek: `VoxelModel` s pohybom v kóde.
 - Kocky s kĺbmi → GeckoLib: kostra v `tools/art/elite/vox/beast.mjs` (`KOSTRY`), `geo.py` spraví geo.json, textúru a `_glowmask`, `tools/art/motion/tvory.py` pohyby; vzor vykreslenia `beast/client/WildRenderer`. Kosti a pohyby musia sedieť (`MovesTest`).
+- Zložitá postava so skosenými plochami, rúchom alebo plášťom: `elite/client/mesh` (`MeshModel.get` v `GeoModel.getBakedModel`). GeckoLib v súbore pozná len kocky, tu má kosť ľubovoľné plochy a látka sa ohýba (`bends`). Vzor: `tools/art/religion/{mesh.cjs,mesh.py}`, `tools/art/motion/kult.py`, `religion/client/CultistRenderer`. Koncept v Three.js už neštiep na drobné kocky, použi priamo jeho plochy.
+- Vec držaná oboma rukami: hýb len ramenami a obomi rovnako. Palica opretá o zem sa dvíha posunom ruky, nie otočením.
 - Útok zvieraťa sa hýbe len vtedy, keď jeho `aiStep` volá `updateSwingTime()`.
 - Každý tvor má aspoň pokoj, chôdzu, útok alebo prejav a reakciu; krídla z radov pier, nie z dosiek.
 

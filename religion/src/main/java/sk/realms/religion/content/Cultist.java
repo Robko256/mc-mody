@@ -1,5 +1,11 @@
 package sk.realms.religion.content;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 import java.util.UUID;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,7 +22,7 @@ import sk.realms.religion.core.God;
 import sk.realms.religion.world.CultService;
 
 /** Podoba člena kultu v krypte. Pravda je v {@link sk.realms.religion.core.Cult}; telo sa neukladá a objaví sa, keď je niekto blízko. */
-public class Cultist extends Mob {
+public class Cultist extends Mob implements GeoEntity {
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(Cultist.class, EntityDataSerializers.INT);
     /** Komu slúži, poradie v {@link God}. */
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Cultist.class, EntityDataSerializers.INT);
@@ -79,6 +85,30 @@ public class Cultist extends Mob {
     public boolean birth() { return entityData.get(BIRTH); }
 
     public void birth(boolean on) { entityData.set(BIRTH, on); }
+
+    /** Pohyby každej postavy píše tools/art/motion/kult.py; gesto trvá presne toľko tikov. */
+    private static final RawAnimation STAND = RawAnimation.begin().thenLoop("stoj"), GESTURE = RawAnimation.begin().thenPlay("gesto").thenLoop("stoj"), WALK = RawAnimation.begin().thenLoop("chod"),
+            KNEELING = RawAnimation.begin().thenLoop("klak"), BOWING = RawAnimation.begin().thenLoop("uklon"), BORN = RawAnimation.begin().thenPlay("zrod").thenLoop("stoj");
+    public static final int GESTURE_TICKS = 120;
+    private final AnimatableInstanceCache moves = GeckoLibUtil.createInstanceCache(this);
+    /** Kam sa práve díva jeho hlava (len na obrazovke, dobieha pomaly) a ako hlboko už kľačí. */
+    public float look, nod, settle;
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return moves; }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<Cultist>("pohyb", 12, test -> {
+            RawAnimation a = birth() ? BORN : kneels() ? KNEELING : bows() ? BOWING : position().distanceToSqr(xOld, yOld, zOld) > 1e-4 ? WALK : gestures() ? GESTURE : STAND;
+            // Každý dýcha trochu inak rýchlo, inak by celá sieň kývala naraz.
+            test.setControllerSpeed(a == GESTURE || a == BORN ? 1 : .88F + Math.floorMod(getUUID().hashCode(), 25) / 100F);
+            return test.setAndContinue(a);
+        }));
+    }
+
+    /** Raz za čas spraví gesto svojej hodnosti; každý v inej chvíli. */
+    public boolean gestures() { return Math.floorMod(tickCount + Math.floorMod(getUUID().hashCode(), 4000), 300 + role() * 30) < GESTURE_TICKS; }
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
