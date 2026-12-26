@@ -777,18 +777,20 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     /** Podniky: hore firmy s ich budovou, dole všetko, čo sa dá s vybranou robiť. */
     private void firms(GuiGraphicsExtractor g, View v) {
         Firm on = firm();
-        int n = v.firms.size() + 1, cols = n > 3 ? 4 : 3, w = (x1 - x0 - (cols - 1) * GAP) / cols, h = Math.min(66, Math.max(44, (floor() - top) * 3 / 10));
+        int lead = v.firms.isEmpty() ? 0 : 1, n = v.firms.size() + 1 + lead, cols = n > 3 ? 4 : 3, w = (x1 - x0 - (cols - 1) * GAP) / cols, h = Math.min(66, Math.max(44, (floor() - top) * 3 / 10));
         firmScroll = Math.min(firmScroll, Math.max(0, n - cols));
         for (int i = 0; i < cols && i + firmScroll < n; i++) {
             int x = x0 + i * (w + GAP);
-            if (i + firmScroll == v.firms.size()) {
-                boolean hot = zone(x, top, w, h, loud(() -> go(Target.OPEN, "", 0, s -> { })));
+            int at = i + firmScroll - lead;
+            if (at < 0 || at == v.firms.size()) {
+                // Prvé políčko sú všetky podniky naraz, posledné nový podnik.
+                boolean empire = at < 0, hot = zone(x, top, w, h, loud(() -> go(empire ? Target.EMPIRE : Target.OPEN, "", 0, s -> { })));
                 g.fill(x, top, x + w, top + h, hot ? 0x3CFFFFFF : 0x1CFFFFFF);
-                pic(g, HubPages.icon("plus"), x + w / 2 - 8, top + h / 2 - 15, 16, 16);
-                Ui.snug(g, font, tr("found").getString(), x + w / 2, top + h / 2 + 5, w - 8, Ui.INK, Ui.BOLD);
+                pic(g, HubPages.icon(empire ? "crown" : "plus"), x + w / 2 - 8, top + h / 2 - 15, 16, 16);
+                Ui.snug(g, font, tr(empire ? "empire" : "found").getString(), x + w / 2, top + h / 2 + 5, w - 8, Ui.INK, Ui.BOLD);
                 continue;
             }
-            Firm f = v.firms.get(i + firmScroll);
+            Firm f = v.firms.get(at);
             boolean here = f == on, hot = zone(x, top, w, h, loud(() -> {
                 firm = f.id();
                 rebuildWidgets();
@@ -806,7 +808,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
             if (here) g.fill(x, top + h - 2, x + w, top + h, skin().accent());
             boolean bad = !f.alert().isEmpty();
             Ui.tight(g, font, f.name(), x + 6, top + h - 26, w - 10, Ui.INK, Ui.BOLD);
-            Ui.tight(g, font, bad ? tr("alert." + f.alert() + ".short").getString() : money(f.balance()), x + 6, top + h - 14, w - 10, bad || f.balance() < 0 ? Ui.RED : 0xFFC9CCD2, Ui.BODY);
+            Ui.tight(g, font, bad ? tr("alert." + f.alert() + ".short").getString() : tr("week", signed(f.week())).getString(), x + 6, top + h - 14, w - 10, bad || f.week() < 0 ? Ui.RED : 0xFFC9CCD2, Ui.BODY);
         }
         if (on == null) {
             Ui.wrap(g, font, tr("no_firm"), x0, top + h + 10, x1 - x0, Ui.INK_SOFT, 6);

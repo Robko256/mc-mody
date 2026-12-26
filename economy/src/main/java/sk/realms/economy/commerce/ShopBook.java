@@ -116,6 +116,8 @@ public final class ShopBook {
         /** Prečo odišli bez nákupu: drahé, vypredané. */
         public int leftPrice;
         public int leftStock;
+        /** Z nich tí, čo nedočkali v rade. */
+        public int leftQueue;
         /** Zmena dobrého mena za posledný deň. */
         public double nameChange;
         public long lastDay = -1;
@@ -467,6 +469,7 @@ public final class ShopBook {
             s.refillCost = live.spoiledCost;
             s.leftPrice = live.leftPrice;
             s.leftStock = live.leftStock + live.leftQueue;
+            s.leftQueue = live.leftQueue;
             for (Line l : s.lines) {
                 l.sold = l.nowSold;
                 l.missed = l.nowMissed;
@@ -494,6 +497,7 @@ public final class ShopBook {
             }
             l.missed += missed;
             s.leftStock += missed;
+            if (l.stock > 0) s.leftQueue += missed;
             // Lepšie suroviny platí firma z každého predaného kusu.
             s.materialsCost += material(r, s, l, f.sold());
         }

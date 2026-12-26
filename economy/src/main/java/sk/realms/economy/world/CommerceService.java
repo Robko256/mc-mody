@@ -18,6 +18,7 @@ import sk.realms.economy.commerce.Commerce.Refusal;
 import sk.realms.economy.commerce.Commerce.Result;
 import sk.realms.economy.commerce.CommerceRules;
 import sk.realms.economy.commerce.CommerceState;
+import sk.realms.economy.commerce.DirectorBook;
 import sk.realms.economy.commerce.DealBook;
 import sk.realms.economy.commerce.Evening;
 import sk.realms.economy.commerce.ForwardBook;
@@ -210,6 +211,66 @@ public final class CommerceService {
         shop.triedDay = card.day();
         shop.triedProfit = card.days().stream().filter(d -> d.company().equals(i.company())).mapToLong(Evening.Day::profit).findFirst().orElse(0);
         return new EconomyService.Outcome(true, "realms_economy.commerce.msg.tried", 0, 0);
+    }
+
+    // ---------------------------------------------------------------- impérium a riaditelia
+
+    private static EconomyService.Outcome direct(ServerPlayer p, CommerceRequest r) {
+        MinecraftServer server = p.level().getServer();
+        if (CompanyService.owned(p, r.id()).filter(Company::active).isEmpty()) return no(Refusal.NOT_OWNER);
+        DirectorBook book = state(server).directors;
+        DirectorBook.Director d = book.of(r.id());
+        if (r.a() == 0) {
+            if (d == null) return no(Refusal.NOT_FOUND);
+            book.directors.remove(r.id());
+            return done(Result.ok(0), "director_gone", 0);
+        }
+        if (r.a() > DirectorBook.Goal.values().length) return no(Refusal.NOT_FOUND);
+        DirectorBook.Goal goal = DirectorBook.Goal.values()[r.a() - 1];
+        if (d != null) {
+            d.goal = goal;
+            return done(Result.ok(0), "director_goal", 0);
+        }
+        var rnd = server.overworld().getRandom();
+        book.hire(r.id(), sk.realms.economy.people.Calendar.at(rnd.nextBoolean(), rnd.nextInt(10_000)), goal, EconomyService.day(server));
+        return done(Result.ok(0), "director", 0);
+    }
+
+    private static EconomyService.Outcome grant(ServerPlayer p, String company) {
+        MinecraftServer server = p.level().getServer();
+        CommerceState s = state(server);
+        DirectorBook.Director d = s.directors.of(company);
+        if (d == null || CompanyService.owned(p, company).isEmpty()) return no(Refusal.NOT_OWNER);
+        if (d.wish != DirectorBook.Wish.TERMINAL) return done(s.directors.grant(FinanceService.ctx(server), CommerceConfig.rules(), s, company, p.getUUID().toString()), "granted", 0);
+        ShopBook.Shop shop = s.shops.shops.get(company);
+        EconomyService.Outcome out = shop == null ? no(Refusal.NOT_FOUND) : terminal(p, shop);
+        if (out.ok()) d.wish = DirectorBook.Wish.NONE;
+        return out;
+    }
+
+    private static void empire(CommerceSnapshot.View v, Ctx c, ServerPlayer p) {
+        CommerceState s = state(p.level().getServer());
+        for (Company co : CompanyService.companiesOf(p)) {
+            if (!co.active()) continue;
+            DirectorBook.Director d = s.directors.of(co.id());
+            ShopBook.Shop shop = s.shops.shops.get(co.id());
+            long week = DirectorBook.week(c, s, co.id());
+            String trouble = HubService.alert(co, shop, c.ledger().balance(co.accountId()));
+            if (trouble == null && !ShopBook.sectors(co.type()).isEmpty() && (shop == null || shop.places.isEmpty())) trouble = "closed";
+            if (trouble == null && co.type() == CompanyType.BANK && lowReserves(c, co)) trouble = "reserves";
+            // Riaditeľ volá, až keď si s tým nevie rady; majiteľ vidí stratu hneď.
+            if (trouble == null && (d == null ? week < 0 : d.losing >= 3)) trouble = "loss";
+            v.empire.add(new CommerceSnapshot.Realm(co.id(), co.name(), co.type().name(), week, d == null ? "" : d.name, d == null ? -1 : d.goal.ordinal(),
+                    trouble == null ? "" : trouble, d == null ? 0 : d.wish.ordinal(), d == null ? 0 : d.wishCost));
+        }
+        v.empire.sort(java.util.Comparator.comparingLong(x -> -x.week()));
+    }
+
+    private static boolean lowReserves(Ctx c, Company co) {
+        for (sk.realms.economy.npc.NpcBank b : c.npc().banks()) {
+            if (b.active() && co.id().equals(b.companyId())) return c.ledger().balance(b.accountId()) < c.npc().requiredReserves(c.ledger(), c.npcRules(), b.id());
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- otvorenie a vylepšenia podniku
@@ -407,6 +468,7 @@ public final class CommerceService {
             case SHOP -> r.action() == CommerceRequest.FOUND ? found(p, menu, r) : r.action() <= CommerceRequest.DROP ? shop(p, menu, r) : null;
             case OPEN -> r.action() == CommerceRequest.FOUND ? found(p, menu, r) : null;
             case EVENING -> r.action() == CommerceRequest.TRY ? attempt(p, r.a()) : null;
+            case EMPIRE -> r.action() == CommerceRequest.DIRECT ? direct(p, r) : r.action() == CommerceRequest.GRANT ? grant(p, r.id()) : null;
             case MARKETPLACE -> r.action() >= CommerceRequest.OPEN_PLACE && r.action() <= CommerceRequest.INVITE ? place(p, menu, r) : null;
             case FORWARD -> r.action() >= CommerceRequest.POST && r.action() <= CommerceRequest.DELIVER ? forward(p, r) : null;
             case DEAL -> r.action() >= CommerceRequest.MONEY ? deal(p, menu, r) : null;
@@ -551,6 +613,7 @@ public final class CommerceService {
             case DEAL -> deal(v, c, p, menu.where());
             case OPEN -> openable(server, v);
             case EVENING -> v.evening = card(p);
+            case EMPIRE -> empire(v, c, p);
         }
         if (outcome != null) {
             v.message = outcome.messageKey();

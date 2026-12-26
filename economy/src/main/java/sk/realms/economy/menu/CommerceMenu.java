@@ -22,7 +22,9 @@ public class CommerceMenu extends AbstractContainerMenu {
     public enum Kind {
         SHOP, MARKETPLACE, FORWARD, DEAL,
         /** Výber podniku bez pultu a večerná karta; otvárajú sa odkiaľkoľvek. */
-        OPEN, EVENING;
+        OPEN, EVENING,
+        /** Všetky podniky a ich riaditelia. */
+        EMPIRE;
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
     }
@@ -89,6 +91,10 @@ public class CommerceMenu extends AbstractContainerMenu {
 
     public void handle(ServerPlayer sp, CommerceRequest r) {
         if (!stillValid(sp)) return;
+        if (kind == Kind.EMPIRE && r.action() == CommerceRequest.GO) {
+            sk.realms.economy.world.HubService.openMain(sp, r.id());
+            return;
+        }
         lastOutcome = CommerceService.handle(sp, this, r);
         if (r.action() == CommerceRequest.LEAVE || (r.action() == CommerceRequest.CLOSE || kind == Kind.OPEN && r.action() == CommerceRequest.FOUND) && lastOutcome != null && lastOutcome.ok()) sp.closeContainer();
         else if (sp.containerMenu == this) sendSnapshot(sp);

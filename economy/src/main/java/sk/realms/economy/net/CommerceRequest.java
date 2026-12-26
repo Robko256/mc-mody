@@ -17,6 +17,8 @@ public record CommerceRequest(int containerId, int action, String id, int a, int
     public static final int DAILY = 10, STAFF = 11, ACCOUNTANT = 12, TERMINAL = 13, BRANCH = 14, WAY = 15, CLOSE = 16, OFFER = 17, DROP = 18, AUDIT = 19;
     // otvorenie podniku ({@code a} = typ, {@code id} = meno) a pokus z večernej karty ({@code a} = poradie)
     public static final int FOUND = 50, TRY = 51;
+    /** Impérium: riaditeľ s cieľom ({@code a} = cieľ + 1, 0 = prepustiť), povolenie toho, čo si vypýtal, a otvorenie podniku. */
+    public static final int DIRECT = 52, GRANT = 53, GO = 54;
     // trhovisko
     public static final int OPEN_PLACE = 20, FEE = 21, RENT = 22, STORAGE = 23, ACCESS = 24, INVITE = 25;
     // dodávka vopred
@@ -37,7 +39,7 @@ public record CommerceRequest(int containerId, int action, String id, int a, int
             },
             buf -> new CommerceRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(96), buf.readVarInt(), buf.readVarInt(), buf.readVarLong()));
 
-    public boolean valid() { return action >= 0 && action <= TRY && a >= 0 && b >= 0 && amount >= 0 && amount <= AmountRequest.MAX; }
+    public boolean valid() { return action >= 0 && action <= GO && a >= 0 && b >= 0 && amount >= 0 && amount <= AmountRequest.MAX; }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -82,6 +82,24 @@ public final class Evening {
                 t.visitors[0] + t.visitors[1] + t.visitors[2], t.leftPrice, t.leftStock, t.leftQueue, t.spoiled);
     }
 
+    /** Nápady z celého včerajška, od najlepšieho; pre riaditeľa, ktorý pracuje až ráno po uzávierke. */
+    static List<Idea> yesterday(Finance.Ctx c, CommerceRules r, ShopLive live, Company co, Shop s) {
+        Today now = s.now, was = new Today();
+        was.leftQueue = s.leftQueue;
+        was.leftStock = s.leftStock - s.leftQueue;
+        s.now = was;
+        for (Line l : s.lines) {
+            l.nowSold = l.sold;
+            l.nowMissed = l.missed;
+        }
+        List<Idea> out = new ArrayList<>();
+        ideas(c, r, live, co, s, out);
+        s.now = now;
+        for (Line l : s.lines) l.nowSold = l.nowMissed = 0;
+        out.sort(Comparator.comparingLong(i -> -i.gain));
+        return out;
+    }
+
     // ---------------------------------------------------------------- čo skúsiť zajtra
 
     private static void ideas(Finance.Ctx c, CommerceRules r, ShopLive live, Company co, Shop s, List<Idea> out) {

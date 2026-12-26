@@ -25,6 +25,7 @@ public final class CommerceState {
     public DealBook deals = new DealBook();
     public MarketEvents events = new MarketEvents();
     public ShopLive live = new ShopLive();
+    public DirectorBook directors = new DirectorBook();
     /** Posledná večerná karta každého hráča. */
     public Map<String, Evening.Card> evenings = new LinkedHashMap<>();
     public FairPrice fair = new FairPrice();
@@ -70,6 +71,7 @@ public final class CommerceState {
         shops.onNewDay(c, r);
         live.begin(c.day());
         places.onNewDay(c, r);
+        directors.onNewDay(c, r, this);
         forwards.onNewDay(c, r);
         events.onNewDay(c.events(), c.random(), c.day(), r.eventBps());
         deals.onNewDay(c.day());

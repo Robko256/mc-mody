@@ -44,6 +44,12 @@ public record CommerceSnapshot(int containerId, View view) implements CustomPack
     public record Seat(String name, long money, List<Item> items, boolean sealed) { }
     public record FirmFacts(String id, long balance, long debt, long lastProfit, int workers) { }
 
+    /**
+     * Podnik v impériu. {@code week} = zisk za týždeň, {@code director} prázdne = vedie ho majiteľ, {@code trouble} = kľúč pod
+     * {@code realms_economy.empire.trouble.}, {@code wish} a {@code cost} = čo si riaditeľ vypýtal.
+     */
+    public record Realm(String id, String name, String type, long week, String director, int goal, String trouble, int wish, long cost) { }
+
     public static final class View {
         public long day;
         public long balance;
@@ -62,6 +68,7 @@ public record CommerceSnapshot(int containerId, View view) implements CustomPack
         public List<More> more = new ArrayList<>();
         public List<Open> open = new ArrayList<>();
         public sk.realms.economy.commerce.Evening.Card evening;
+        public List<Realm> empire = new ArrayList<>();
         public List<Integer> materialsBps = new ArrayList<>();
         public List<Long> advertCost = new ArrayList<>();
 

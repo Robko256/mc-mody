@@ -25,6 +25,7 @@ public abstract class CommerceScreen extends PageScreen<CommerceMenu> {
             case DEAL -> new DealScreen(menu, inventory, title);
             case OPEN -> new OpenScreen(menu, inventory, title);
             case EVENING -> new EveningScreen(menu, inventory, title);
+            case EMPIRE -> new EmpireScreen(menu, inventory, title);
         };
     }
 

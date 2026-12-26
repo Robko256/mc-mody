@@ -46,7 +46,9 @@ public final class HubService {
         /** Fondy investičnej spoločnosti na jednom okne. */
         FUNDS,
         /** Appka centrálnej banky; id = čo sa v nej kliklo. */
-        CENTRAL;
+        CENTRAL,
+        /** Všetky podniky na jednom okne a ich riaditelia. */
+        EMPIRE;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -149,7 +151,7 @@ public final class HubService {
             if (!co.active()) continue;
             long balance = EconomyService.state(server).ledger().balance(co.accountId());
             String alert = alert(co, CommerceService.state(server).shops.shops.get(co.id()), balance);
-            v.firms.add(new HubSnapshot.Firm(co.id(), co.name(), co.type().translationKey(), balance, links(server, co, bank), alert == null ? "" : alert, site(server, co), !VenueSite.offers(co.type()).isEmpty()));
+            v.firms.add(new HubSnapshot.Firm(co.id(), co.name(), co.type().translationKey(), sk.realms.economy.commerce.DirectorBook.week(FinanceService.ctx(server), CommerceService.state(server), co.id()), links(server, co, bank), alert == null ? "" : alert, site(server, co), !VenueSite.offers(co.type()).isEmpty()));
             notes(server, co, v);
         }
         v.firms.sort(Comparator.comparing(HubSnapshot.Firm::name, String.CASE_INSENSITIVE_ORDER));
@@ -270,8 +272,8 @@ public final class HubService {
             CentralBankService.app(p, id);
             return;
         }
-        if (t == Target.OPEN || t == Target.EVENING || t == Target.FIRM && id.isEmpty()) {
-            CommerceMenu.open(p, t == Target.EVENING ? CommerceMenu.Kind.EVENING : CommerceMenu.Kind.OPEN);
+        if (t == Target.OPEN || t == Target.EVENING || t == Target.EMPIRE || t == Target.FIRM && id.isEmpty()) {
+            CommerceMenu.open(p, t == Target.EVENING ? CommerceMenu.Kind.EVENING : t == Target.EMPIRE ? CommerceMenu.Kind.EMPIRE : CommerceMenu.Kind.OPEN);
             return;
         }
         if (t == Target.BUILDING) {

@@ -232,6 +232,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("imperium")) {
+            empireScript();
+            finish();
+            return;
+        }
         if (scene.equals("cb_app")) {
             centralScript();
             finish();
@@ -1807,7 +1812,8 @@ public final class ReviewCapture {
     /** Podnik podľa docs/economy/59: otvorenie, okno, zákazníci naživo a večerná karta. */
     private void businessScript() {
         java.util.Map<String, String[]> views = sceneFile();
-        command("time set 1000", "execute as @a run pretoc 3");
+        command("time set 1000");
+        days(3);
         waitTicks(60);
         BlockPos at = new BlockPos(5, -60, -2);
         server(srv -> sk.realms.economy.world.GuideTrack.hide(srv.getPlayerList().getPlayers().getFirst(), true));
@@ -3169,6 +3175,70 @@ public final class ReviewCapture {
 
     /** Fáza 2, míľnik 1: blok Burza, 36 dní mesta, akcie, fondy, portfólio, vstup firmy na burzu, vlastné fondy, zmena formy. */
     /** Appka centrálnej banky (docs/economy/59): predaj diamantov, bankovky a schránka bez budovy. */
+    private void empireScript() {
+        command("time set 1000");
+        days(3);
+        waitTicks(60);
+        List<sk.realms.economy.core.company.CompanyType> types = List.of(sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.CompanyType.RESTAURANT,
+                sk.realms.economy.core.company.CompanyType.HOTEL, sk.realms.economy.core.company.CompanyType.BANK, sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY,
+                sk.realms.economy.core.company.CompanyType.CLINIC);
+        List<String> names = List.of("Zlatá kôrka", "U Starej brány", "Zlatý kľúč", "Zlatý dukát", "Horizont", "Biely plášť");
+        openEmpire();
+        guiShot("imperium", "prazdne", "Impérium bez podniku", null, null);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            sk.realms.economy.world.GuideTrack.hide(p, true);
+            EconomyService.state(srv).ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, EconomyService.account(p).id(), 400_000, "", "", 0, 0);
+            var c = sk.realms.economy.world.FinanceService.ctx(srv);
+            var s = commerce(srv);
+            for (int i = 0; i < types.size(); i++) {
+                var r = sk.realms.economy.world.CompanyService.open(p, names.get(i), types.get(i), true, "imperium" + i);
+                if (r == null || !r.ok()) throw new IllegalStateException("Podnik " + names.get(i) + ": " + (r == null ? "zákaz" : r.refusal()));
+                String id = r.company().id();
+                if (!sk.realms.economy.commerce.ShopBook.sectors(types.get(i)).isEmpty()) {
+                    s.shops.open(c, id, "minecraft:overworld|" + (200 + i * 20) + "|-60|0");
+                    s.shops.stockUp(c, sk.realms.economy.config.CommerceConfig.rules(), s.shops.shops.get(id), s.live);
+                }
+                if (i != 2) s.directors.hire(id, sk.realms.economy.people.Calendar.at(i % 2 == 0, i * 13 + 5), sk.realms.economy.commerce.DirectorBook.Goal.values()[i % 3], c.day());
+            }
+        });
+        for (int k = 0; k < 3; k++) {
+            days(7);
+            waitTicks(80);
+            server(srv -> {
+                var s = commerce(srv);
+                var c = sk.realms.economy.world.FinanceService.ctx(srv);
+                for (var co : sk.realms.economy.world.CompanyService.companiesOf(srv.getPlayerList().getPlayers().getFirst())) {
+                    var shop = s.shops.shops.get(co.id());
+                    RealmsEconomy.LOGGER.info("[review] imperium deň {} {} týždeň {} € ľudia {} dni {}", c.day(), co.name(), sk.realms.economy.commerce.DirectorBook.week(c, s, co.id()),
+                            sk.realms.economy.commerce.ShopBook.workers(c.companies(), co.id()), shop == null ? "" : shop.profits);
+                }
+            });
+        }
+        openEmpire();
+        waitTicks(40);
+        guiShot("imperium", "okno", "Impérium: šesť podnikov po troch týždňoch", null, "Hráč klikne v menu „Impérium“");
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            client("výber", mc -> ((sk.realms.economy.client.EmpireScreen) mc.screen).choose(n));
+            waitTicks(4);
+            guiShot("imperium", "vyber" + i, "Zvolený podnik " + (i + 1), null, null);
+        }
+        client("cieľ", mc -> ((sk.realms.economy.client.EmpireScreen) mc.screen).direct(3));
+        waitTicks(10);
+        guiShot("imperium", "ciel", "Nový cieľ riaditeľa", null, "Hráč klikne „Zničiť súpera“");
+        client("zavrieť", mc -> mc.player.closeContainer());
+        hubOpen();
+        hub(x -> x.open("firms"));
+        guiShot("imperium", "menu", "Menu: impérium medzi podnikmi", null, null);
+    }
+
+    private void openEmpire() {
+        server(srv -> sk.realms.economy.menu.CommerceMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.CommerceMenu.Kind.EMPIRE));
+        until("impérium", mc -> mc.screen instanceof sk.realms.economy.client.EmpireScreen s && s.getMenu().view() != null);
+        waitTicks(15);
+    }
+
     private void centralScript() {
         command("clear @a", "give @a minecraft:diamond 20", "give @a minecraft:emerald 5");
         long[] had = {0};
@@ -3623,6 +3693,12 @@ public final class ReviewCapture {
             server.execute(() -> action.accept(server));
         });
         waitTicks(5);
+    }
+
+    /** Príkaz „pretoc“ smie len hráč, preto ide priamo od neho. */
+    private void days(int n) {
+        server(srv -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "pretoc " + n));
+        waitTicks(n * 5);
     }
 
     private void command(String... commands) {
