@@ -104,6 +104,7 @@ public class AmokRenderer<T extends FormEntity & GeoEntity> extends GeoEntityRen
         state.model = name.apply(e);
         state.turn = Morphs.turn(e.getId());
         super.extractRenderState(e, state, partial);
+        if (e instanceof sk.realms.elite.reign.AmokEntity a) state.scale *= a.grown(partial);
         state.hands = null;
         if (e instanceof sk.realms.elite.reign.AmokEntity a && a.look() > 0 && a.model().endsWith("theatre")) {
             state.veil = a.veil(partial);

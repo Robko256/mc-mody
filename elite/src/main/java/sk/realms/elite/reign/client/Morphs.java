@@ -49,7 +49,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Koža stúpa, telo sa mení, koža sa sťahuje (tiky). Server mení podobu v 17. tiku, keď pôvodné telo nevidno (EliteService). */
     private static final float COVER = 9, TURN = 9, BARE = 25, LENGTH = 34;
     private static final int MOTHS = 18;
-    private static final Identifier SKIN = id("textures/svetlo/tma.png"), RIM = id("textures/svetlo/obrys.png"), MOTH = id("textures/svetlo/mora.png"), PLAIN = id("textures/svetlo/koza.png"), LINE = id("textures/gate/white.png");
+    private static final Identifier SKIN = id("textures/svetlo/tma.png"), RIM = id("textures/svetlo/obrys.png"), RED_SKIN = id("textures/svetlo/tma_cervena.png"), RED_RIM = id("textures/svetlo/obrys_cervena.png"), RED_MOTH = id("textures/svetlo/mora_cervena.png"), MOTH = id("textures/svetlo/mora.png"), PLAIN = id("textures/svetlo/koza.png"), LINE = id("textures/gate/white.png");
     private static final ContextKey<Turn> TURNING = new ContextKey<>(id("turning"));
     private static final ContextKey<LivingEntityRenderState> SHAPE = new ContextKey<>(id("shape"));
     private static final Map<UUID, Form> WORN = new HashMap<>();
@@ -57,6 +57,11 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Zánik: kým koža telo zakryje, a kým sa celé rozpadne (tiky). */
     private static final float WRAP = 6, CRUMBLE = 24;
     private static final List<Gone> GONE = new ArrayList<>();
+    /** Kto sa má z hmoty zložiť späť, len čo ho server pošle: číslo tela, kto ho púšťa a odkedy sa čaká. */
+    private static final Map<Integer, float[]> COMING = new HashMap<>();
+    private static final ContextKey<Boolean> HIDDEN = new ContextKey<>(id("hidden"));
+    /** Hmota Red Moona je červená. */
+    private static boolean red;
     private static boolean drawing;
     /** Farba kože člena, ktorého premena sa práve kreslí; 0 = Argosova. */
     private static int dye;
@@ -67,7 +72,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     }
 
     /** Telo, ktoré práve zaniká; vo svete už nie je. {@code to} = kto si jeho hmotu berie. */
-    private record Gone(LivingEntity body, Vec3 at, int to, float since, Flesh.Memory memory) {
+    private record Gone(LivingEntity body, Vec3 at, int to, float since, Flesh.Memory memory, boolean red, boolean back) {
     }
 
     /** Jedna premena: podoby sú buď bytosti, alebo číslo podoby hráča (client/Looks), −1 = obyčajný hráč. */
@@ -95,6 +100,7 @@ public final class Morphs extends AvatarRenderStateModifier {
 
     static void clear() {
         GONE.clear();
+        COMING.clear();
         WORN.clear();
         TURNS.clear();
         camera = null;
@@ -174,23 +180,58 @@ public final class Morphs extends AvatarRenderStateModifier {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(entity) instanceof LivingEntity body) || body == mc.player || !fleshy(body)) return;
         if (GONE.size() >= 24) GONE.removeFirst();
-        GONE.add(new Gone(body, body.position(), to, Visions.now(), new Flesh.Memory()));
+        GONE.add(new Gone(body, body.position(), to, Visions.now(), new Flesh.Memory(), moon(to), false));
     }
 
-    static boolean dying() { return !GONE.isEmpty(); }
+    private static boolean moon(int entity) {
+        var level = Minecraft.getInstance().level;
+        return level != null && (level.dimension() == sk.realms.elite.reign.Abyss.MOON || level.getEntity(entity) instanceof sk.realms.elite.reign.AmokEntity a && a.model().endsWith("/red_moon"));
+    }
+
+    /** Koho Red Moon alebo Devourer pustí, ten sa z tej istej hmoty zloží naspäť. */
+    static void back(int entity, int from) { COMING.put(entity, new float[] {from, Visions.now()}); }
+
+    private static void arrive() {
+        var level = Minecraft.getInstance().level;
+        COMING.entrySet().removeIf(c -> {
+            if (Visions.now() - c.getValue()[1] > 20 || level == null) return true;
+            if (!(level.getEntity(c.getKey()) instanceof LivingEntity body)) return false;
+            if (GONE.size() < 24 && fleshy(body)) GONE.add(new Gone(body, body.position(), (int) c.getValue()[0], Visions.now(), new Flesh.Memory(), moon((int) c.getValue()[0]), true));
+            return true;
+        });
+    }
+
+    /** Skutočné telo nevidno, kým ho skladá hmota. */
+    public static <E extends Entity> void hide(E e, net.minecraft.client.renderer.entity.state.EntityRenderState s) {
+        if (drawing || GONE.isEmpty() && COMING.isEmpty()) return;
+        if (COMING.containsKey(e.getId()) || GONE.stream().anyMatch(g -> g.back && g.body == e)) s.setRenderData(HIDDEN, true);
+    }
+
+    static void hidden(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?, ?> e) { if (!drawing && e.getRenderState().getRenderData(HIDDEN) != null) e.setCanceled(true); }
+
+    static boolean dying() { return !GONE.isEmpty() || !COMING.isEmpty(); }
 
     static void vanish(PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
         float now = Visions.now();
-        GONE.removeIf(g -> now - g.since > WRAP + CRUMBLE);
+        arrive();
+        GONE.removeIf(g -> !g.back && now - g.since > WRAP + CRUMBLE);
         for (Gone g : GONE) {
-            float age = now - g.since;
-            g.body.setPos(g.at);
-            g.body.setOldPosAndRot();
+            // Návrat je ten istý obraz odzadu.
+            float age = g.back ? Math.max(0, WRAP + CRUMBLE - (now - g.since)) : now - g.since;
+            red = g.red;
+            if (!g.back) {
+                g.body.setPos(g.at);
+                g.body.setOldPosAndRot();
+            }
+            boolean was = drawing;
+            drawing = true;
             LivingEntityRenderState s = (LivingEntityRenderState) Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(g.body, 1);
+            drawing = was;
+            Vec3 at = g.back ? g.body.position() : g.at;
             s.nameTag = null;
             s.shadowPieces.clear();
             pose.pushPose();
-            pose.translate(g.at.x - cam.pos.x, g.at.y - cam.pos.y, g.at.z - cam.pos.z);
+            pose.translate(at.x - cam.pos.x, at.y - cam.pos.y, at.z - cam.pos.z);
             List<Box> boxes = take(s, g.memory);
             float tall = top(boxes);
             if (age < WRAP) {
@@ -199,6 +240,9 @@ public final class Morphs extends AvatarRenderStateModifier {
             } else crumble(g, boxes, tall, age - WRAP, pose, out, cam);
             pose.popPose();
         }
+        red = false;
+        // Kto sa vrátil, dokreslí sa ešte v snímke, v ktorej je jeho skutočné telo skryté, inak by bliklo.
+        GONE.removeIf(g -> g.back && now - g.since > WRAP + CRUMBLE);
     }
 
     /** Telo z pár veľkých kvádrov sa rozpadne na drobné kúsky, inak by odletela celá ruka naraz. */
@@ -223,7 +267,7 @@ public final class Morphs extends AvatarRenderStateModifier {
 
     private static void crumble(Gone g, List<Box> whole, float tall, float age, PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
         Entity to = g.to < 0 || Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(g.to);
-        Vec3 goal = to == null ? null : to.getBoundingBox().getCenter().subtract(g.at);
+        Vec3 goal = to == null ? null : to.getBoundingBox().getCenter().subtract(g.back ? g.body.position() : g.at);
         List<Box> boxes = chips(whole), left = new ArrayList<>();
         List<float[]> wings = new ArrayList<>();
         for (int i = 0; i < boxes.size(); i++) {
@@ -240,8 +284,8 @@ public final class Morphs extends AvatarRenderStateModifier {
             if (i % 11 == 0 && k > 0.3F && wings.size() < 12) wings.add(new float[] {at.x, at.y + 0.1F, at.z, k, i});
         }
         if (!left.isEmpty()) skin(left, pose, out, 0.01F, Float.MAX_VALUE, Float.MAX_VALUE, age);
-        if (!wings.isEmpty()) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(MOTH), (p, v) -> {
-            for (float[] w : wings) Visions.moth(p, v, cam.orientation, w[0], w[1], w[2], 0.11F, age * 1.3F + w[4], (int) (255 * Math.min(1, (1 - w[3]) * 3)) << 24 | 0xB57BFF);
+        if (!wings.isEmpty()) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(red ? RED_MOTH : MOTH), (p, v) -> {
+            for (float[] w : wings) Visions.moth(p, v, cam.orientation, w[0], w[1], w[2], 0.11F, age * 1.3F + w[4], (int) (255 * Math.min(1, (1 - w[3]) * 3)) << 24 | (g.red ? 0xFF7060 : 0xB57BFF));
         });
     }
 
@@ -477,16 +521,16 @@ public final class Morphs extends AvatarRenderStateModifier {
     private static void skin(List<Box> boxes, PoseStack pose, SubmitNodeCollector out, float thick, float below, float above, float age) {
         float low = above == Float.MAX_VALUE ? -Float.MAX_VALUE : above;
         int body = dye == 0 ? -1 : dye, edge = dye == 0 ? -1 : dye;
-        out.submitCustomGeometry(pose, RenderTypes.entityCutout(dye == 0 ? SKIN : PLAIN), (at, b) -> {
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(dye == 0 ? red ? RED_SKIN : SKIN : PLAIN), (at, b) -> {
             for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick, low, below, false, body);
         });
         // Obrys: väčšie kvádre, z ktorých vidno len odvrátené steny. Drobné diely ho majú tenší, inak by postava napuchla.
-        out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(dye == 0 ? RIM : LINE), (at, b) -> {
+        out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(dye == 0 ? red ? RED_RIM : RIM : LINE), (at, b) -> {
             for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick + Math.min(0.02F, 0.008F + 0.08F * Math.min(x.half().x, Math.min(x.half().y, x.half().z))), low, below, true, edge);
         });
         if (below == Float.MAX_VALUE && low == -Float.MAX_VALUE) return;
         float line = below != Float.MAX_VALUE ? below : low;
-        out.submitCustomGeometry(pose, RenderTypes.entityCutout(dye == 0 ? RIM : LINE), (at, b) -> {
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(dye == 0 ? red ? RED_RIM : RIM : LINE), (at, b) -> {
             for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick + 0.012F, line - 0.035F, line + 0.035F, false, edge);
         });
     }

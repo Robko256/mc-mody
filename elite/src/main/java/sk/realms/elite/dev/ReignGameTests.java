@@ -575,6 +575,11 @@ public final class ReignGameTests {
         look(f, herd.get(2));
         SentiTrials.snap(f, Mights.SNAP);
         helper.assertTrue(herd.get(2).isRemoved() && moon.holds() == 2, "druhé lusknutie hneď po prvom nefunguje: " + herd.get(2).isRemoved() + moon.holds() + " " + SentiTrials.plan(f) + " " + Possession.target(f, 64) + moon.rest[0] + moon.count);
+        SentiTrials.snap(f, Mights.MERCY);
+        helper.assertTrue(moon.holds() == 0 && r.servants.contains(moon) && !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, new AABB(f.blockPosition()).inflate(16)).isEmpty(), "lusknutie v zakrádaní tvory z mesiaca nepustilo");
+        Mob gone = zombie(helper, f.position().add(4, 0, 1));
+        look(f, gone);
+        SentiTrials.snap(f, Mights.SNAP);
         SentiTrials.erase(server, moon);
         helper.assertTrue(moon.holds() == 0, "zadržané tvory nezanikli");
         Mob back = zombie(helper, f.position().add(4, 0, 1));
@@ -582,6 +587,14 @@ public final class ReignGameTests {
         SentiTrials.snap(f, Mights.SNAP);
         ReignService.end(server, moon, Map.of());
         helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, new AABB(f.blockPosition()).inflate(8)).isEmpty(), "po konci mesiaca sa zombík nevrátil");
+        sweep(helper, f);
+        Reign.Servant dog = amok(helper, f, Senti.BEHEMOTH);
+        SentiTrials.snap(f, Mights.SNAP_HOLD);
+        helper.assertTrue(dog.count > 0 && dog.grown > 0, "podržané lusknutie z Behemotha obra nespravilo: " + SentiTrials.plan(f));
+        java.util.Arrays.fill(dog.rest, 0);
+        SentiTrials.snap(f, Mights.SNAP_HOLD);
+        helper.assertTrue(dog.count == 0 && dog.grown == 0, "druhé podržanie obra neupokojilo");
+        ReignService.end(server, dog, Map.of());
         sweep(helper, f);
         Mob ride = sheep(helper, f.position().add(3, 0, 0));
         look(f, ride);

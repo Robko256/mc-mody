@@ -98,6 +98,7 @@ public final class Visions {
             case PlumeNetwork.TALK -> talk = now() + f.ticks();
             case PlumeNetwork.HOST -> Morphs.host(f.entity(), f.ticks());
             case PlumeNetwork.VANISH -> Morphs.vanish(f.entity(), f.ticks() - 1);
+            case PlumeNetwork.RETURN -> Morphs.back(f.entity(), f.ticks() - 1);
             case PlumeNetwork.GROW -> Morphs.grow(f.entity());
             case PlumeNetwork.HIT -> HIT.put(f.entity(), now());
             case PlumeNetwork.SNAP_FX -> GUST.put(f.entity(), now());

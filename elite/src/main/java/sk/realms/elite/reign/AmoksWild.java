@@ -239,14 +239,35 @@ final class AmoksWild {
             if (c.body == null || by == null) return;
             if (c.s.count == 0) {
                 c.report("behemoth.fury");
-                c.sound(SoundEvents.RAVAGER_ROAR, 3, 0.5F);
-                c.feel(c.near(48), Emotion.FEAR, 85, 3);
-                c.s.count = FURY;
-                c.grow(GIANT);
-                c.body.show(1, 0);
-                c.body.setHealth(c.body.getMaxHealth());
+                rage(c);
             }
             WAY.put(c.s.id, by.position());
+        }
+
+        private static void rage(Here c) {
+            c.sound(SoundEvents.RAVAGER_ROAR, 3, 0.5F);
+            c.feel(c.near(48), Emotion.FEAR, 85, 3);
+            c.s.count = FURY;
+            c.grow(GIANT);
+            c.body.show(1, 0);
+            c.body.setHealth(c.body.getMaxHealth());
+        }
+
+        private static void calm(Here c) {
+            c.s.count = 0;
+            WAY.remove(c.s.id);
+            c.grow(0);
+            if (c.body != null) c.body.show(0, 0);
+            c.report("behemoth.calm");
+        }
+
+        /** Podržané lusknutie z neho spraví obra bez jedinej rany a druhé ho zase upokojí. */
+        @Override
+        Refusal reckon(Here c) {
+            if (c.body == null) return Refusal.NO_PLACE;
+            if (c.s.count > 0) calm(c);
+            else rage(c);
+            return Refusal.NONE;
         }
 
         @Override boolean moves(Servant s) { return s.count > 0 || s.told.equals(BITE); }
@@ -254,10 +275,7 @@ final class AmoksWild {
         @Override
         void second(Here c) {
             if (c.s.count <= 0 || --c.s.count > 0) return;
-            WAY.remove(c.s.id);
-            c.grow(0);
-            if (c.body != null) c.body.show(0, 0);
-            c.report("behemoth.calm");
+            calm(c);
         }
 
         /** Obor beží rovno cez steny za tým, kto ho udrel, potom za kýmkoľvek ďalším. */

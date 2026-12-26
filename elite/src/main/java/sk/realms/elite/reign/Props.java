@@ -143,12 +143,4 @@ final class Props {
         ServerLevel level = ReignService.level(c.server, n.level);
         if (level != null) thing(level, c.s, Prop.SUITCASE, new Vec3(n.x, n.y, n.z));
     }
-
-    static void scene(ServerLevel level, int kind, Vec3 at, float yaw) {
-        Prop p = ReignContent.PROP.get().create(level, EntitySpawnReason.TRIGGERED);
-        if (p == null) return;
-        p.kind(kind);
-        p.snapTo(at.x, at.y, at.z, yaw, 0);
-        level.addFreshEntity(p);
-    }
 }

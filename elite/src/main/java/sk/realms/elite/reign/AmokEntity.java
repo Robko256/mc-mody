@@ -26,7 +26,7 @@ public class AmokEntity extends FormEntity implements GeoEntity {
         noPhysics = kind == Senti.RED_MOON || kind == Senti.DOOMSDAY;
     }
 
-    private float veil, before;
+    private float veil, before, size, sizeBefore;
 
     @Override protected void registerGoals() { if (kind() == null || !kind().rooted()) super.registerGoals(); }
 
@@ -49,12 +49,21 @@ public class AmokEntity extends FormEntity implements GeoEntity {
     /** Počas predstavenia sa cez veľké divadlo dá vyjsť na javisko a udrieť herca. */
     @Override public boolean isPickable() { return (kind() != Senti.THEATRE || look() == 0) && super.isPickable(); }
 
+    /** Len u hráča: akú časť svojej veľkosti práve má. */
+    public float grown(float partial) { return size == 0 ? 1 : net.minecraft.util.Mth.lerp(partial, sizeBefore, size) / getScale(); }
+
     /** Len u hráča: opona divadla od 0 (hore) po 1 (dole). */
     public float veil(float partial) { return net.minecraft.util.Mth.lerp(partial, before, veil); }
 
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide()) {
+            // Nová veľkosť príde naraz; oko ju vidí asi sekundu narastať alebo klesať.
+            float now = getScale();
+            sizeBefore = size == 0 ? now : size;
+            size = size == 0 || Math.abs(now - size) < 0.01F * now ? now : size + (now - size) * 0.18F;
+        }
         if (!level().isClientSide() || kind != Senti.THEATRE) return;
         before = veil;
         veil = net.minecraft.util.Mth.clamp(veil + (look() == 2 ? 0.05F : -0.04F), 0, 1);
