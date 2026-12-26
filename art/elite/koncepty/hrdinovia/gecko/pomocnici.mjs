@@ -1,29 +1,29 @@
-// Pomocníci dvojice: Psyché, Erínye, Nemesis; na konci Kronos. Skladá sa za hrd.mjs (go.sh).
+// Pomocníci dvojice: Eris, Erínye, Nemesis; na konci Kronos. Skladá sa za hrd.mjs (go.sh).
 /** Telo, ktoré sa nehýbe trhane: spoločný pohyb rúcha z ľudia.mjs (sk_f, sk_b). */
 const ruch = (t, k = 3) => ({ sk_f: { r: S(t, s => [s * k, 0, 0]) }, sk_b: { r: S(t, (s, c) => [c * k, 0, 0]) } });
 
-// PSYCHÉ: slonovina, medené zlato a štyri motýlie krídla v marhuľovej farbe.
-const PK = { o: E('#ffe2a8'), z: '#a8482a', k: E('#fff2d8'), p: '#e8895a', b: '#5a2032', e: E('#ffffff') }, PK2 = { ...PK, p: '#f0b48a', z: '#c4683e' };
-const psyche = (name, o = {}) => { const SK = o.skin ?? '#d9a07c', HA = o.hair ?? '#5a2a1c', I = '#f3e6d2', I2 = '#d8c2a4', T2 = '#b04a34';
-  const m = human(name, { L: 15, T: 11, aw: 3, al: 12, skin: SK,
-    fn: (u, v) => v == 3 ? (u == 3 || u == 4 ? AU : I) : v == 4 ? (u == 1 || u == 2 || u == 5 || u == 6 ? E('#ffb060') : I) : v == 5 && (u < 3 || u > 4) ? (u == 0 || u == 7 ? I : I2) : v == 6 && u > 2 && u < 5 ? '#a8483c' : SK,
-    coat: p => { const x = Math.abs(p.x - 3.5); if (p.y > 9) return SK; if (p.y < 2) return p.y ? AL : AD; if (p.f == 'north' && x < p.y - 7) return SK; if (p.f == 'north' && x < p.y - 5.4) return AU; return (p.x + (p.y >> 2)) % 3 ? I : I2; },
-    sleeve: SK, glove: p => p.y == 5 || p.y == 1 ? AU : p.y < 5 ? I : SK, gh: 6,
-    gown: p => p.y < 1 ? AD : p.y < 2 ? AL : p.y == 3 || p.y == 4 && (p.x + p.z) % 2 ? T2 : p.y == 6 && (p.x + p.z) % 4 == 1 ? '#e8895a' : (p.x + p.z) % 3 ? I : I2, flare: 11,
-    hair: hair(HA, { fr: 1, sd: 5, bk: 8 }),
-    body: (L, n) => [[-4.9, L - .4, -3.4, 9.8, 1.8, 6.8, p => p.y ? AL : AD], [-1.6, L - 1, -4, 3.2, 3.2, .7, kvt('#e8895a', AL, '#ffffff'), { q: 3 }]],
-    arm: (s, x, n) => [[x - .5, n - 1.4, -2.5, 4, 1.2, 5, AU]],
-    head: n => [[-4.5, n + 5.8, -4.6, 9, .8, 9.2, AU], [-2.4, n + 7.4, 1, 4.8, 4, 4.6, p => mix(HA, hsh(p.x, 2, p.z) > .5 ? '#ffffff' : '#000000', .1)], [-2.7, n + 7.2, .8, 5.4, .8, 5, AL],
-      // tykadlá
-      ...[1, -1].flatMap(s => [[s * 1.6 - .3, n + 6, -4.4, .6, 6, .6, AU, { r: [-14, 0, s * -24], p: [s * 1.6, n + 6, -4.4] }], [s * 4.3 - .7, n + 11, -6.2, 1.4, 1.4, 1.4, E('#ffe2a8')]])],
-    more: (m, L, n) => {
-      for (const s of [1, -1]) { const N = s > 0 ? 'r' : 'l', kr = (nm, y, c, a, z, q) => { const w = 26 / q, h = 48 / q; m.b(nm + N, 'body', [s * 1.2, n - 3, 2.6], [[s > 0 ? .8 : -.8 - w, y - h, z, w, h, .5, p => p.f == 'north' || p.f == 'south' ? wpx(Math.floor(s > 0 ? p.x : p.w - 1 - p.x), p.h - 1 - p.y, c) : null, { q }]], [0, s * a, 0]); };
-        kr('kh_', n + 16, PK, 16, 3, 1.5); kr('kd_', n + 2, PK2, 24, 3.8, 1.95);
-        m.b('sat_' + N, 'body', [s * 3.6, n - 2, 1], [[s > 0 ? 3 : -5, n - 15, 1.6, 2, 14, .6, p => p.y < 2 ? AU : I]], [6, 0, s * 7]); }
-    } });
-  const k = (t, a, b) => Object.fromEntries([1, -1].flatMap(s => { const N = s > 0 ? 'r' : 'l'; return [['kh_' + N, { r: S(t, q => [0, s * (a + q * b), 0]) }], ['kd_' + N, { r: S(t, (q, c) => [0, s * (a + c * b), 0]) }]]; }));
-  m.a('pokoj', 4, { body: { r: S(4, s => [s * .7, 0, 0]) }, head: { r: S(4, (s, c) => [c, -5 + s * 2, 0]) }, arm_r: { r: S(4, s => [20, 0, 20 + s * 2]) }, arm_l: { r: S(4, s => [20, 0, -20 - s * 2]) }, ...k(4, 6, 7), ...ruch(4) });
-  m.a('upokojí', 4, { body: { r: st4(4, [7, 0, 0]) }, head: { r: st4(4, [10, 0, 0]) }, arm_r: { r: S(4, s => [78 + s * 2, 0, -4]) }, arm_l: { r: S(4, s => [70 + s * 3, 0, -34]) }, ...k(4, -4, 5), ...ruch(4) }); return reg(m, 1.06); };
+// ERIS: bohyňa sváru. Nebeská modrá so zlatými trhlinami, maska aj koruna prasknuté napoly, nad dlaňou zlaté jablko.
+const EB = '#4aaee0', EM = '#2a7cb4', EK = '#174a72', EL = '#bfe8ff', ZL = E('#ffd23a'), ZT = E('#fff2b0');
+const eris = (name, o = {}) => { const SK = o.skin ?? '#e8c4ac', HA = o.hair ?? '#f0ece0', bl = (x, y) => (x + (y >> 1) * 3) % 7 == 0 && y % 4 < 2;
+  const m = human(name, { L: 16, T: 11, aw: 3, al: 12, skin: SK,
+    // ľavá polovica masky sa smeje, pravá mračí, medzi nimi zlatá trhlina
+    fn: (u, v) => u == 3 + (v % 2) && v < 7 ? ZL : v == 3 && (u == 1 || u == 2) || v == 4 && u == 0 || v == 4 && (u == 5 || u == 6) || v == 5 && u == 7 ? '#0c2438' : v == 7 && u > 1 && u < 6 ? SK : u < 4 ? '#f4fbff' : EL,
+    coat: p => { const x = p.x - 3.5; if (p.y > 9) return p.f == 'north' && Math.abs(x) < 2 ? SK : EK; if (p.y < 1) return AU; if (p.f == 'north' && Math.abs(x - Math.sin(p.y * 1.4) * 1.1) < .8) return ZL; return x > 0 ? EB : EM; },
+    sleeve: (p) => p.y > 9 ? EK : SK, glove: p => p.y == 6 ? AL : p.y < 6 ? (p.x + p.y) % 4 == 0 ? EB : EK : SK, gh: 7,
+    hair: hair(HA, { fr: 1, sd: 3, bk: 8 }),
+    body: (L, n) => [[-4.6, L - .5, -3, 9.2, 1.8, 6, p => p.y ? AL : AD], [-4.4, n - 1.6, -2.6, 3.6, 2.2, 5.2, EB, { r: [0, 0, 9] }], [.8, n - 1.6, -2.6, 3.6, 2.2, 5.2, EM, { r: [0, 0, -9] }]],
+    arm: (s, x, n) => [0, 1, 2].map(i => [x + (s > 0 ? .6 + i * .9 : -.4 - i * .9), n - 1.6 - i * .4, -2 + i * .3, 2.8 - i * .5, 5.4 - i * .8, 4 - i * .6, p => p.y > p.h - 2 ? EL : i % 2 ? EM : EB, { r: [0, 0, s * (-28 - i * 22)], q: 2 }]),
+    head: n => [-1, 1].flatMap(s => [[s > 0 ? .8 : -5.2, n + 6 + (s > 0 ? 1 : 0), -5, 4.4, 1.2, 9.8, p => p.f == 'up' || p.f == 'down' ? null : AU, { r: [0, 0, s * -9] }], ...[1.2, 2.8, 4.4].map((x, i) => [s * x - .6 + (s > 0 ? .3 : -.3), n + 7, -4.9 + i * .4, 1.2, [8, 5.6, 4][i], .9, p => p.y > p.h * .7 ? ZT : AU, { q: 2, r: [0, 0, s * (-10 - i * 12)] }])]),
+    more: (m, L, n) => { // sukňa z ostrých cípov, každý iný
+      m.b('sukna', 'body', [0, L + .4, 0], [[-4, L - 7, -2.6, 8, 7.4, 5.2, EK], [-4.8, L - 12, -3.4, 9.6, 5.6, 6.8, EK]]); for (const s of [1, -1]) m.b('nz' + (s > 0 ? 'r' : 'l'), 'root', [s * 2, L, 0], [[s > 0 ? .3 : -3.7, 0, -1.8, 3.4, L - 6, 3.6, p => p.y < 5 ? (p.y == 4 ? AL : EK) : SK]]);
+      const cip = (a, c) => p => { if (p.f != 'north' && p.f != 'south') return null; const t = 1 - (p.y + .5) / p.h, x = (p.x + .5) / p.w, k = t < .45 ? 1 : (1 - t) / .55; if (Math.abs(x - .5 - (t - .45) * .2) > k / 2) return null; const e = Math.abs(x - .5 - (t - .45) * .2) > k / 2 - 1.4 / p.w; return e ? c : Math.abs(x - .5 + Math.sin(p.y * .7) * .12) < .06 ? ZL : a; };
+      for (let i = 0; i < 12; i++) { const h = [15, 10, 13, 8, 14, 11, 15.4, 9, 12, 14, 9, 12][i], a = i * 30; m.b('c' + i + 'o', 'sukna', [0, L, 0], [], [0, a, 0]).b('c' + i, 'c' + i + 'o', [0, L, -2.4], [[-2.6, L + .6 - h, -3 - (i % 2) * .5, 5.2, h, .5, cip(i % 2 ? EB : EM, i % 2 ? EL : AL), { q: 2 }]], [16 + (i % 3) * 5, 0, 0]); }
+      const vl = p => (p.x + (p.y >> 2)) % 3 ? HA : '#cfc4ac'; m.b('vlasy1', 'head', [0, n + 5, 4], [[-4.4, n - 6, 3, 8.8, 13, 2, vl]], [-6, 0, 0]).b('vlasy2', 'vlasy1', [0, n - 6, 4], [[-3.6, n - 13, 3.1, 3, 7.4, 1.6, vl], [.8, n - 11, 3.1, 2.8, 5.4, 1.6, vl]], [-8, 0, 0]);
+      // zlaté jablko nad ľavou dlaňou
+      const X = -5.4, Y0 = n - 13; m.b('jablko', 'arm_l', [X, Y0, 0], [...oval('', X, Y0 - 5, 0, 5, 5, 5, p => (p.x == 1 && p.y > 1) ? ZT : ZL), [X - .4, Y0 - 9, -.4, .8, 2, .8, AD]]); } });
+  const c = (t, k) => ({ ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['c' + i, { r: S(t, (s, q) => [(i % 2 ? s : q) * k, 0, 0]) }])), vlasy1: { r: S(t, (s, q) => [-q * k * .5, 0, 0]) }, vlasy2: { r: S(t, s => [-s * k, 0, s]) }, jablko: { r: S(t, s => [0, s * 40, 0]) } });
+  m.a('pokoj', 4, { body: { r: S(4, s => [s * .6, 0, 0]) }, head: { r: S(4, (s, q) => [q, -8 + s * 3, -7]) }, arm_r: { r: S(4, s => [-16, 0, 30 + s * 2]) }, arm_l: { r: S(4, s => [88 + s * 2, 0, -22]) }, ...c(4, 3) });
+  m.a('rozoštve', 3, { body: { r: st4(3, [-6, 12, 0]) }, head: { r: st4(3, [4, 8, -10]) }, arm_r: { r: S(3, s => [30, 0, 84 + s * 4]) }, arm_l: { r: S(3, s => [130 + s * 3, 0, -34]) }, ...c(3, 8), jablko: { s: st4(3, [0, 0, 0]) } }); return reg(m, 1.06); };
 
 // ERÍNYE: tri sestry v popolavých zdrapoch, hady vo vlasoch, sírové oči cez závoj. Bez krídel.
 const SY1 = E('#ffe24a'), SY2 = '#c8a02c', PP = '#8f8a94', PD = '#4c4754', PK3 = '#26222e', KZ = '#cfc6c8', HD = '#6a5a2a';
@@ -42,6 +42,7 @@ const erinya = (name, vec, o = {}) => { const zd = p => { const c = hsh((p.x + p
       if (vec == 'puta') m.b('vec', 'arm_r', [X, Y0, 0], [...Array.from({ length: 9 }, (_, i) => [X - (i % 2 ? .4 : 1), Y0 - 1 - i * 1.9, i % 2 ? -1 : -.4, i % 2 ? .8 : 2, 2.2, i % 2 ? 2 : .8, i % 3 ? '#77717e' : SY2]), ...[0, 1, 2, 3].map(q => [X + [-2.4, 1.6, -2.4, -2.4][q], Y0 - 22 + [0, 0, 0, 3.4][q], -.6, q < 2 ? .9 : 4.9, q < 2 ? 4.2 : .9, 1.2, q == 1 ? SY1 : '#77717e'])]); } });
   const hd = (t, k = 7) => ({ ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['had' + i + 'b', { r: S(t, (s, c) => [0, 0, (i % 2 ? s : c) * k]) }])), ...ruch(t, 4) });
   m.a('pokoj', 4, { body: { r: S(4, s => [4 + s * .6, 0, 0]) }, head: { r: S(4, (s, c) => [2 + c, (o.i - 1) * 6 + s * 3, (o.i - 1) * 3]) }, arm_r: { r: S(4, s => [vec == 'fakla' ? 60 : 24, 0, 12 + s]) }, vec: { r: st4(4, [vec == 'fakla' ? -60 : -24, 0, -12]) }, arm_l: { r: S(4, s => [10, 0, -10 - s * 2]) }, ...hd(4) });
+  m.a('drží kruh', 3, { body: { r: S(3, s => [10 + s, 0, 0]) }, head: { r: S(3, s => [-4, s * 3, 0]) }, arm_r: { r: S(3, s => [vec == 'fakla' ? 150 + s * 4 : 92 + s * 3, 0, vec == 'fakla' ? 14 : 4]) }, vec: { r: st4(3, vec == 'fakla' ? [-110, 0, 0] : [0, 0, 0]), ...(vec == 'fakla' ? {} : { s: st4(3, [.01, .01, .01]) }) }, arm_l: { r: S(3, s => [vec == 'fakla' ? 60 : 80 - s * 3, 0, -24]) }, ...hd(3, 14) });
   m.a('ženie', 1.6, { body: { r: st4(1.6, [24, 0, 0]) }, head: { r: st4(1.6, [-18, 0, 0]) }, arm_r: { r: S(1.6, s => [vec == 'fakla' ? 118 : 96 + s * 5, 0, 10]) }, vec: { r: st4(1.6, [vec == 'fakla' ? -100 : -100, 0, 0]) }, arm_l: { r: S(1.6, s => [88 + s * 5, 0, -14]) }, sk_f: { r: S(1.6, s => [-16 + s * 8, 0, 0]) }, sk_b: { r: S(1.6, s => [-34 + s * 6, 0, 0]) }, sk_c: { r: st4(1.6, [-24, 0, 0]) }, ...Object.fromEntries(Object.entries(hd(1.6, 14)).filter(([k]) => !k.startsWith('sk_'))) }); return reg(m, 1.08); };
 
 // KRONOS: titan z čadiča a kosti, popraskaný svetlom piesku. V hrudi presýpacie hodiny so siedmym zrnkom, v ruke srp.
@@ -81,4 +82,4 @@ const nemesis = (name, o = {}) => { const SK = o.skin ?? '#9c6a50', lt = p => hs
   const kl = t => ({ koleso: { r: Object.fromEntries([0, .5, 1].map(q => [q * t, [0, 0, q * 45]])) } });
   m.a('pokoj', 6, { body: { r: S(6, s => [s * .5, 0, 0]) }, head: { r: S(6, (s, c) => [c, s * 3, 0]) }, arm_r: { r: S(6, s => [10, 0, 10 + s]) }, mec: { r: st4(6, [-10, 0, -4]) }, arm_l: { r: S(6, s => [0, 0, -72 - s]) }, vahy: { r: S(6, s => [0, 0, 72 + s * 4]) }, ...kl(6), ...ruch(6, 2) });
   m.a('vracia úder', 3, { body: { r: st4(3, [4, 10, 0]) }, head: { r: st4(3, [-6, 8, 0]) }, arm_r: { r: S(3, s => [96 + s, 0, 8]) }, mec: { r: st4(3, [66, 0, 0]) }, arm_l: { r: st4(3, [0, 0, -84]) }, vahy: { r: S(3, s => [0, 0, 74 + s * 6]) }, ...kl(3), ...ruch(3, 5) }); return reg(m, 1.1); };
-psyche('psyche'); erinya('alekto', 'fakla', { i: 0 }); erinya('megaira', 'bic', { i: 1 }); erinya('tisifona', 'puta', { i: 2 }); kronos('kronos'); nemesis('nemesis');
+eris('eris'); erinya('alekto', 'fakla', { i: 0 }); erinya('megaira', 'bic', { i: 1 }); erinya('tisifona', 'puta', { i: 2 }); kronos('kronos'); nemesis('nemesis');

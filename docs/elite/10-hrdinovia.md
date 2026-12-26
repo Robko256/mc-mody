@@ -15,6 +15,7 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 - **Učia sa a stále sa vyvíjajú** (16:09), hoci sú to NPC bez AI.
 - **Podoba dvojice, sedem zrniek a učenie schválené** (16:26). K dvojici sa majú pridávať **ďalší hrdinovia**, aby ich neporážal prirýchlo. Artemis, Hermes a Dionýzos zamietnutí (16:32, „iných použi“).
 - **Nemesis áno, Proteus nie, namiesto neho Erínye** (16:42). Po siedmej dvojici príde **finálny boss s mocou nad časom** a až jeho porážka dá siedme zrnko.
+- **Zakladateľ ostáva vo svojej základni** (16:51). Bojujú jeho akumovia a amoky, on zasiahne, až keď zlyhávajú. Erínye ho nemajú prenasledovať, ich boj má byť zaujímavejší. **Psyché vymeniť.**
 - Zakladateľ sa kreslí len v platnom kostýme (palica a vejár, moci-hlbka/verzia5), nie v starom.
 
 ## Návrh: porovnanie dvojíc (vybraná je pravá)
@@ -38,9 +39,11 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 Zrnko nedávajú, porazený na čas vypadne a boh vyberie iného človeka. Modely `gecko/pomocnici.mjs`.
 | Po zrnku | Boh | Moc | Slabina |
 |---|---|---|---|
-| 2. | Psyché, duša | upokojí človeka, mora sa nemá čoho chytiť | musí stáť pri ňom, stráži len jedného |
-| 4. | Erínye, tri sestry trestajúce vinu | idú po stope každej jeho škody, kým ho nenájdu | vina sa dá hodiť na niekoho iného |
+| 2. | Eris, svár | zlaté jablko, o ktoré sa akumovia pobijú medzi sebou | na jedného bojovníka neplatí |
+| 4. | Erínye, tri sestry trestajúce vinu | ohnivý kruh okolo bojovníka: bič drží zbraň, reťaz nohy, pochodeň lieta; zraniteľná je len tá, čo ju drží, každé prehodenie kruh zúži | zachytiť pochodeň v lete |
 | 6. | Nemesis, odplata | koleso vráti úder tomu, kto ho dal | len jeden úder, potom sa koleso dotáča |
+
+**Zásah zakladateľa:** boj vidí v sieni. Keď bojovník zlyháva: druhý cit (ultrakuma), prevzatie tela, alebo osobný príchod. Pri osobnom sa hrdinovia učia priamo jeho ťahy. Kronos zastaví akumov aj amoky v čase, preto je jediný boj, kde zakladateľ musí bojovať sám.
 
 **Kronos (boss, výklad želania „mal by čas“):** titan, ktorého po vojne uväznili a neskôr prepustili, preto sedí k „po všetkých vojnách“. Zrnko má v hodinách na hrudi, zdedil pamäť všetkých dvojíc. Keď prehráva, vráti boj na začiatok; trikrát, potom mu dôjde piesok. Starý postup už druhý raz nezaberie. Odlíšiť od Overtime (ten berie ľuďom roky) a od Kosy Nekromanta (Kronos má srp).
 
