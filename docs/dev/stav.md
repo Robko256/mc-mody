@@ -4,6 +4,12 @@
 - **Mesto** (`civ_town_stewards`): keď správca stavieb v prvý deň ochorel, nikto nestaval, osada nemala sklad, ľudia nemali z čoho jesť a do pár dní odišli. Chorého správcu teraz zastúpi iný správca; test chorobu vynucuje.
 - **Kult** (`cult_town`): pád „nikto sa nepohol“ sa nepodarilo zopakovať, príčina nie je známa. Test čaká dlhšie a pri páde vypíše stav postáv.
 
+## 2026-12-26 – Elite: Argos sám (2. z 5 častí prerábky)
+- **Stav**: `docs/elite/11-argos.md`. Morfing zo živých tiel, osem mocí v dvoch podobách, kĺzanie s pávím chvostom, kupola z vejára, let akumy (cíti ľudí so silným citom), Argus, Possession a rozhovor v Intrusion, pávie koleso, lusknutie, tvár nad mestom, meno Argos v hre, nové kroky sprievodcu.
+- **Testy**: JUnit, GameTesty (nové `reign_mights`, `reign_shape`, `reign_flight`, `reign_intrusion`, prerobený `reign_drive`), videá `REVIEW_SCENE=argos`.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji, viac hráčov naraz.
+- **Ďalší krok**: 3. časť (17 amokov; do veci v ruke, ovláda ju ten, kto ju má v inventári).
+
 ## 2026-12-26 – Svedkovia a reakcie ľudí (živí ľudia, 1. míľnik)
 - **Stav**: `docs/civilization/38`. Ľudia na ulici kývajú, cúvajú alebo hrozia; krádež a bitka majú svedkov, tí bežia za strážou, dajú sa uplatiť alebo zastrašiť; plagát a stráž vedia len to, čo svedkovia videli.
 - **Testy**: JUnit (nový `LawTest`), GameTesty Economy a Civilization (nové `civ_law_*`), snímky `REVIEW_SCENE=svedkovia`.

@@ -31,18 +31,20 @@ public final class EliteGuide {
                 Guide.tip("look"),
                 Guide.step("astral", mine(m -> m.astral)).opens(EliteMenu::open),
                 Guide.step("meet", mine(m -> m.met)),
+                Guide.step("glide", reign(r -> r.glided)),
                 Guide.step("offer", reign(r -> r.offered)).opens(ReignMenu::open),
                 Guide.step("order", reign(r -> r.ordered)).opens(ReignMenu::open),
                 Guide.step("drive", reign(r -> r.driven)).opens(ReignMenu::open),
                 Guide.step("might", reign(r -> r.flock.used)),
+                Guide.step("fly", reign(r -> r.flown)),
                 Guide.step("fan", reign(r -> r.flock.warded)),
                 Guide.step("senti", reign(r -> r.created)),
+                Guide.step("snap", reign(r -> r.flock.snapped)),
+                Guide.step("wheel", reign(r -> r.flock.wheeled)),
                 Guide.step("step", reign(r -> r.stepped)),
                 Guide.step("project", reign(r -> r.projected)).opens(ReignMenu::open),
                 Guide.tip("anchor"),
                 Guide.tip("ruins"),
-                Guide.step("egg", reign(r -> r.flock.white)),
-                Guide.step("larva", reign(r -> r.flock.fed)),
                 Guide.step("manor", p -> EliteService.founder(p) && EliteService.order(p.level().getServer()).manor != null).opens(EliteMenu::open),
                 Guide.step("world", mine(m -> m.swayed > 0)).opens(EliteMenu::open),
                 Guide.step("press", mine(m -> m.inked)).opens(EliteMenu::open),
@@ -56,7 +58,7 @@ public final class EliteGuide {
         HubService.notes((p, notes) -> {
             if (!EliteService.founder(p)) return;
             var r = sk.realms.elite.reign.ReignService.reign(p.level().getServer());
-            notes.put("realms_elite.hub#realms_elite.screen.tab.cane", "realms_elite.hub.note.moths|" + EliteService.member(p).cane.size() + "|" + r.feathers());
+            notes.put("realms_elite.hub#realms_elite.screen.tab.cane", "realms_elite.hub.note.moths|" + EliteService.member(p).cane.size());
             notes.put("realms_elite.hub.reign#realms_elite.reign.tab.servants", "realms_elite.hub.note.agents|" + r.servants.stream().filter(s -> s.senti == 0).count());
             notes.put("realms_elite.hub.reign#realms_elite.reign.tab.senti", "realms_elite.hub.note.agents|" + r.servants.stream().filter(s -> s.senti > 0).count());
         });

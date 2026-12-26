@@ -35,7 +35,6 @@ GeckoLib a Player Animation Library si nekonkurujú: prvá hýbe bytosťami, dru
 | Oblasť | Kandidát | Licencia | Kedy |
 |---|---|---|---|
 | Šperky mimo batohu | Curios 15.0.1 | LGPL-3 | šperky zakladateľa |
-| Premena na tvora s jeho telom | Woodwalkers 8.2, ReMorphed 8.0 | MIT, LGPL-3 | premena zakladateľa na čokoľvek; zo šiestich členov ju nepotrebuje nikto |
 | Rozum bytostí | SmartBrainLib 2.0.3 | MPL-2 | keď bude mať svorka alebo osada zložitejšie správanie, dnes stačia ciele hry |
 | Generovanie sveta | Lithostitched 1.8.1, TerraBlender beta, Moog's Structure Lib 4.1.1, YUNG's API 6.1.3 | MIT, LGPL-3 | modul World |
 | Brnenie s vlastným tvarom | Armor Model API 1.1.2 | MIT | keď pribudne nosené brnenie |
@@ -44,6 +43,8 @@ GeckoLib a Player Animation Library si nekonkurujú: prvá hýbe bytosťami, dru
 | Stavanie | WorldEdit 7.4.3 | GPL-3 | len pri vývoji |
 
 ## Zamietnuté
+
+**Mody na premenu tela** (26. 12.): Woodwalkers 8.2 (MIT) a ReMorphed 8.0 (LGPL-3) telo len vymenia, premena sa nedeje; Morph (LGPL-3.0) ju má, ale nie pre 26.1.2. Argos má vlastný morfing `elite/reign/client/Morphs` + `Flesh`.
 
 | Mod | Dôvod |
 |---|---|

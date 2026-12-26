@@ -39,7 +39,10 @@ public class AgentRenderer extends MobRenderer<FormEntity, AvatarRenderState, Pl
 
     private static int look(FormEntity entity) { return Looks.AGENT + Math.clamp(entity.look(), 0, 11); }
 
-    static void modify(FormEntity entity, AvatarRenderState state) { state.setRenderData(Looks.LOOK, look(entity)); }
+    static void modify(FormEntity entity, AvatarRenderState state) {
+        state.setRenderData(Looks.LOOK, look(entity));
+        Morphs.agent(entity.getId(), state);
+    }
 
     @Override
     public Identifier getTextureLocation(AvatarRenderState state) { return EMPTY; }

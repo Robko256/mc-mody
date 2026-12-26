@@ -16,7 +16,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -70,7 +69,7 @@ public final class EliteClient {
     }
 
     public static void init(IEventBus modBus) {
-        EliteNetwork.onSwarm = Swarm::play;
+        EliteNetwork.onSwarm = sk.realms.elite.reign.client.Morphs::change;
         EliteNetwork.onLook = Looks::set;
         EliteNetwork.onShift = Metamorph::ready;
         sk.realms.economy.client.motion.Motions.stance(Poise::of);
@@ -112,24 +111,13 @@ public final class EliteClient {
             VoxelLayer.arm(e.getPoseStack(), e.getSubmitNodeCollector(), e.getPackedLight(), look, e.getArm());
             e.setCanceled(true);
         });
-        modBus.addListener(net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent.class, e -> e.registerSkyboxRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), new AstralSky()));
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent.class, e -> {
+            AstralSky sky = new AstralSky();
+            e.registerSkyboxRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), sky);
+            e.registerCloudRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), sky);
+        });
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(KEY_CHANGE));
         modBus.addListener(RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Looks()));
-        // Častice kŕdľa vytvára Swarm sám; tu si len vezme ich obrázky.
-        modBus.addListener(RegisterParticleProvidersEvent.class, e -> {
-            e.registerSpriteSet(EliteContent.SWARM_MOTH.get(), sprites -> {
-                Swarm.moths = sprites;
-                return (options, level, x, y, z, xa, ya, za, random) -> null;
-            });
-            e.registerSpriteSet(EliteContent.SWARM_BUTTERFLY.get(), sprites -> {
-                Swarm.butterflies = sprites;
-                return (options, level, x, y, z, xa, ya, za, random) -> null;
-            });
-            e.registerSpriteSet(EliteContent.SWARM_FX.get(), sprites -> {
-                Swarm.fx = sprites;
-                return (options, level, x, y, z, xa, ya, za, random) -> null;
-            });
-        });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             while (KEY_CHANGE.consumeClick()) if (Minecraft.getInstance().screen == null) ClientPacketDistributor.sendToServer(EliteNetwork.Request.of(-1, EliteNetwork.Action.CHANGE, 0));
         });

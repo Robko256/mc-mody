@@ -33,7 +33,7 @@ import sk.realms.elite.phantom.Phantom;
 import sk.realms.elite.phantom.PhantomNetwork.Mask;
 
 /** Cudzie tváre. Namiesto hráča sa nakreslí človek REALMS s jeho pohybom; skrytý hráč sa nenakreslí vôbec. */
-final class Masks extends AvatarRenderStateModifier {
+public final class Masks extends AvatarRenderStateModifier {
     private static final Map<UUID, Mask> WORN = new ConcurrentHashMap<>();
     static final ContextKey<LivingEntityRenderState> FACE = new ContextKey<>(PhantomClient.id("phantom_face"));
     static final ContextKey<Boolean> HIDDEN = new ContextKey<>(PhantomClient.id("phantom_hidden"));
@@ -83,7 +83,7 @@ final class Masks extends AvatarRenderStateModifier {
     }
 
     /** Prenesie miesto, pohyb a svetlo z jedného tela na druhé. */
-    static void move(LivingEntityRenderState from, LivingEntityRenderState to) {
+    public static void move(LivingEntityRenderState from, LivingEntityRenderState to) {
         to.x = from.x;
         to.y = from.y;
         to.z = from.z;

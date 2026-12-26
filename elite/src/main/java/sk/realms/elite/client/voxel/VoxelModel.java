@@ -29,8 +29,8 @@ public final class VoxelModel {
     /** Vrchol: x, y, z (vzhľadom na kĺb, v kockách, osi modelu hráča), u, v. */
     private static final int STRIDE = 5;
 
-    /** px, py, pz = kĺb v kockách (chodidlá 0, tvár do +z); normals = smery šiestich plôch (časť môže byť zapečená šikmo). */
-    public record Part(String name, String bone, float px, float py, float pz, float[] all, byte[] faces, float[] lit, byte[] litFaces, Vector3f[] normals) {
+    /** px, py, pz = kĺb v kockách (chodidlá 0, tvár do +z); normals = smery šiestich plôch (časť môže byť zapečená šikmo); seg = poradie článku látky od tela. */
+    public record Part(String name, String bone, int seg, float px, float py, float pz, float[] all, byte[] faces, float[] lit, byte[] litFaces, Vector3f[] normals) {
     }
 
     public final List<Part> parts = new ArrayList<>();
@@ -42,6 +42,12 @@ public final class VoxelModel {
 
     /** Načíta model assets/(mod)/voxel/(cesta).json; po prvý raz z disku, potom z pamäte. Volať z vykresľovacieho vlákna. */
     public static VoxelModel get(Identifier id) { return LOADED.computeIfAbsent(id, VoxelModel::new); }
+
+    /** Článok {@code seg} tej istej látky; nultý visí na tele. */
+    public Part link(String bone, int seg) {
+        for (Part p : parts) if (p.seg == seg && p.bone.equals(bone)) return p;
+        throw new IllegalStateException(texture + ": chýba článok " + bone + seg);
+    }
 
     /** Po výmene balíka textúr sa modely načítajú znova. */
     public static void clear() { LOADED.clear(); }
@@ -72,7 +78,7 @@ public final class VoxelModel {
                 for (int i = 8; i < q.length; i += 9) lit += q[i];
                 byte[] faces = new byte[q.length / 9], litFaces = new byte[lit];
                 float[] all = vertices(q, at, turn, w, h, false, faces), glowing = vertices(q, at, turn, w, h, true, litFaces);
-                parts.add(new Part(p.get("name").getAsString(), p.get("bone").getAsString(), at[0], at[1], at[2], all, faces, glowing, litFaces, normals(turn)));
+                parts.add(new Part(p.get("name").getAsString(), p.get("bone").getAsString(), p.has("seg") ? p.get("seg").getAsInt() : 0, at[0], at[1], at[2], all, faces, glowing, litFaces, normals(turn)));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

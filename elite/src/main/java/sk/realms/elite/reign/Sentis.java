@@ -283,6 +283,7 @@ public final class Sentis {
         FormEntity b = ReignService.body(s);
         if (b != null) {
             ReignService.shape(b, s);
+            blame(server, s, b);
             b.setTarget(null);
             if (b.level() instanceof ServerLevel l) {
                 l.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.2F), b.getX(), b.getY() + 1, b.getZ(), 50, 0.5, 0.8, 0.5, 0.02);
@@ -291,6 +292,27 @@ public final class Sentis {
         }
         ReignService.report(server, s, "halted", Component.translatable("realms_elite.senti." + s.monster().key() + ".weak"));
         ReignService.dirty(server);
+    }
+
+    /** Kto ho zastavil: posledný, kto ho udrel, inak najbližší cudzí hráč. */
+    private static void blame(MinecraftServer server, Servant s, FormEntity b) {
+        LivingEntity by = b.getLastHurtByMob();
+        if (by == null || !by.isAlive() || Arcana.protectedFrom(server, by)) by = ((ServerLevel) b.level()).getNearestPlayer(b.getX(), b.getY(), b.getZ(), 24, p -> p instanceof LivingEntity l && !p.isSpectator() && !Arcana.protectedFrom(server, l));
+        UUID who = by == null ? null : by instanceof ServerPlayer || Folk.of(by) == null ? by.getUUID() : Folk.of(by);
+        s.foe = who == null ? "" : who.toString();
+        s.foeName = by == null ? "" : by.getDisplayName().getString();
+    }
+
+    /** Lusknutie: jeho moc sa spustí hneď tam, kde je. */
+    static Refusal decree(MinecraftServer server, Servant s, @Nullable LivingEntity at) {
+        if (s.halted) return Refusal.HALTED;
+        FormEntity b = ReignService.body(s);
+        String was = s.target;
+        s.target = at == null ? "" : (at instanceof ServerPlayer || Folk.of(at) == null ? at.getUUID() : Folk.of(at)).toString();
+        Refusal r = use(server, s, b, at == null ? null : new ReignService.Aim((ServerLevel) at.level(), at.position(), at));
+        s.target = was;
+        if (b != null) b.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        return r;
     }
 
     /** Zakladateľ ho zobudí. */

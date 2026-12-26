@@ -131,6 +131,14 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
             rightArm.y += 0.5F * old;
             leftArm.y += 0.5F * old;
         }
+        if (state.kneel > 0) {
+            float k = state.kneel;
+            rightLeg.xRot = rightLeg.xRot * (1 - k) + 1.42F * k;
+            leftLeg.xRot = leftLeg.xRot * (1 - k) + 1.42F * k;
+            head.xRot += 0.45F * k;
+            rightArm.xRot += (-0.35F - rightArm.xRot) * k;
+            leftArm.xRot += (-0.35F - leftArm.xRot) * k;
+        }
         bend = new PersonMesh.Bend(rightLeg.xRot, leftLeg.xRot, state.isPassenger);
         prop.visible = dress.prop() != null && up && !state.isUsingItem && !state.isCrouching && state.attackTime <= 0 && state.rightHandItemState.isEmpty() && (!dress.prop().both() || state.leftHandItemState.isEmpty());
         if (prop.visible) hold(dress.prop());

@@ -104,10 +104,6 @@ final class PlumeScene {
         r.client("pusti", mc -> mc.options.keyUse.setDown(false));
         r.waitTicks(10);
         r.shot("zakladatel/hud", "Zvolená moc, pierka, mory a kukly", "world", null, null);
-        r.server(srv -> Plumes.use(ReviewCapture.player(srv), Flock.Might.OCI));
-        view(r, CameraType.THIRD_PERSON_BACK, 45, false);
-        r.waitTicks(30);
-        r.shot("moci/oci", "Sto očí na plášti", "world", null, null);
     }
 
     private static void creatures(ReviewCapture r) {
@@ -148,10 +144,10 @@ final class PlumeScene {
     private static void windows(ReviewCapture r) {
         r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 0 0");
         view(r, CameraType.FIRST_PERSON, 70, true);
-        for (boolean feathers : new boolean[] {false, true}) {
-            r.client("koleso", mc -> mc.setScreen(new PlumeWheel(feathers)));
+        for (PlumeWheel.Kind kind : PlumeWheel.Kind.values()) {
+            r.client("koleso", mc -> mc.setScreen(new PlumeWheel(kind)));
             r.waitTicks(8);
-            r.shot("gui/koleso" + (feathers ? "_15" : ""), feathers ? "Z jedného pierka ktorékoľvek z pätnástich" : "Osem mocí na jednom kolese", "gui", null, null);
+            r.shot("gui/koleso_" + kind.name().toLowerCase(java.util.Locale.ROOT), "Koleso " + kind, "gui", null, null);
         }
         r.client("zavri koleso", mc -> mc.setScreen(null));
         r.server(srv -> {
@@ -179,37 +175,8 @@ final class PlumeScene {
     }
 
     private static void mights(ReviewCapture r) {
-        r.command("time set 6000", "tp @a " + at(0.5, 0, -20) + " 180 4");
-        for (double x : new double[] {-1.4, 0.8, 2.6}) r.command("summon minecraft:husk " + at(x, 0, -26) + " {NoAI:0b,PersistenceRequired:1b}");
-        view(r, CameraType.THIRD_PERSON_BACK, 60, false);
-        r.waitTicks(15);
-        r.server(srv -> {
-            java.util.Arrays.fill(Plumes.flock(srv).rest, 0);
-            if (Plumes.use(ReviewCapture.player(srv), Flock.Might.KRDEL) != Reign.Refusal.NONE) throw new IllegalStateException("kŕdeľ nič nenašiel");
-        });
-        r.waitTicks(14);
-        r.shot("moci/krdel", "Kŕdeľ zdvihne troch naraz", "world", null, null);
-        r.command("kill @e[type=minecraft:husk]");
-        r.server(srv -> {
-            ServerPlayer p = ReviewCapture.player(srv);
-            var who = ReignScene.person(p, 0.5, -24);
-            Minds.impose(srv, who, Emotion.ANGER, 90, "", "", 5);
-            Reign.Refusal no = Plumes.use(p, Flock.Might.KUKLA);
-            if (no != Reign.Refusal.NONE) throw new IllegalStateException("kukla: " + no);
-        });
-        r.command("gamemode spectator @a");
-        ReignScene.camera(r, at(1.8, 0.2, -20.5) + " 155 8", 50);
-        r.waitTicks(20);
-        r.shot("moci/kukla", "Človek zatvorený v kukle", "world", null, null);
-        r.server(srv -> Plumes.uncage(srv));
         ruins(r);
         r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 180 -4");
-        view(r, CameraType.THIRD_PERSON_BACK, 70, false);
-        r.server(srv -> sk.realms.elite.reign.PlumeNetwork.send(ReviewCapture.player(srv), new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.NIGHT, 0, 1200)));
-        r.waitTicks(30);
-        r.shot("moci/noc", "Noc môr: nebo sčervenie", "world", null, null);
-        r.client("po noci", mc -> { });
-        r.server(srv -> sk.realms.elite.reign.PlumeNetwork.send(ReviewCapture.player(srv), new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.NIGHT, 0, 0)));
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
             senti(srv, Senti.STITONOS, 40, 0, -26, 0);

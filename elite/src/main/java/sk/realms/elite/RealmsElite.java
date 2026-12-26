@@ -76,6 +76,7 @@ public final class RealmsElite {
         sk.realms.elite.beast.BeastEvents.register();
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
+        sk.realms.economy.mind.Minds.addGuise(sk.realms.elite.reign.Shape::guise);
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.elite.compat.GovernanceLink.init();
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.elite.client.EliteClient.init(modBus);

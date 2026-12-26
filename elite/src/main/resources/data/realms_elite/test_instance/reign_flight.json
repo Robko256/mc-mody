@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_elite:reign_flight",
+  "function": "realms_elite:reign_flight",
+  "max_ticks": 600,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_elite:plot"
+}

@@ -42,6 +42,48 @@ public class FormEntity extends PathfinderMob implements Person {
     /** Záznam, ku ktorému telo patrí; 0 = prelud alebo bublina, ktoré zaniknú samy. */
     int servant;
     int fades = -1;
+    /** Pohyb, ktorým telo vedie Argos; {@code null} = žije po svojom. */
+    private @Nullable Steer steer;
+
+    /** Smer pohľadu, pohyb voči nemu (x doľava, z dopredu), skok a beh. */
+    record Steer(float yaw, float pitch, net.minecraft.world.phys.Vec3 move, boolean jump, boolean run) {
+        Steer turned(float yaw, float pitch) { return new Steer(yaw, pitch, move, jump, run); }
+    }
+
+    void steer(@Nullable Steer s) {
+        steer = s;
+        if (s == null) {
+            setSpeed(0);
+            zza = xxa = yya = 0;
+        }
+    }
+
+    public boolean steered() { return steer != null; }
+
+    net.minecraft.world.phys.Vec3 sight() { return steer == null ? getViewVector(1) : calculateViewVector(steer.pitch, steer.yaw); }
+
+    @Override
+    public void travel(net.minecraft.world.phys.Vec3 input) {
+        Steer s = steer;
+        if (s == null || level().isClientSide() || down()) {
+            super.travel(input);
+            return;
+        }
+        setYRot(s.yaw);
+        setXRot(s.pitch);
+        setYBodyRot(s.yaw);
+        setYHeadRot(s.yaw);
+        float speed = (float) getAttributeValue(Attributes.MOVEMENT_SPEED) * (s.run ? 1.35F : 1);
+        setSpeed(speed);
+        if (isNoGravity()) {
+            var go = calculateViewVector(s.pitch, s.yaw).scale(s.move.z).add(calculateViewVector(0, s.yaw - 90).scale(s.move.x)).add(0, s.jump ? 0.8 : 0, 0);
+            setDeltaMovement(getDeltaMovement().scale(0.8).add(go.scale(speed * 0.35)));
+            super.travel(net.minecraft.world.phys.Vec3.ZERO);
+            return;
+        }
+        if (s.jump && onGround()) jumpFromGround();
+        super.travel(s.move);
+    }
 
     public FormEntity(EntityType<? extends FormEntity> type, Level level) {
         super(type, level);

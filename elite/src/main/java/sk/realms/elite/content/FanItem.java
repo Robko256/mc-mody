@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import sk.realms.elite.reign.Flight;
 import sk.realms.elite.reign.Plumes;
 
 /** Vejár z pávích pierok: kým ho drží otvorený pred sebou, zastaví, čo príde spredu ({@link Plumes}). Pierka v ňom sú záznam, nie predmety. */
@@ -16,8 +17,16 @@ public class FanItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (player.isShiftKeyDown()) {
+            // V zakrádaní sa za chrbtom roztvorí pávie koleso.
+            if (player instanceof ServerPlayer sp) Plumes.wheel(sp);
+            return InteractionResult.SUCCESS;
+        }
         player.startUsingItem(hand);
-        if (player instanceof ServerPlayer sp) Plumes.opened(sp);
+        if (player instanceof ServerPlayer sp) {
+            Flight.glide(sp, false);
+            Plumes.opened(sp);
+        }
         return InteractionResult.CONSUME;
     }
 

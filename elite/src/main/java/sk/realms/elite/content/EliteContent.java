@@ -40,11 +40,6 @@ public final class EliteContent {
     public static final DeferredItem<net.minecraft.world.item.Item> RING = ITEMS.registerItem("ring", net.minecraft.world.item.Item::new, p -> p.stacksTo(1).rarity(Rarity.RARE));
     public static final DeferredItem<KeepsakeItem> KEEPSAKE = ITEMS.registerItem("keepsake", KeepsakeItem::new, p -> p.stacksTo(1));
     public static final DeferredHolder<MenuType<?>, MenuType<EliteMenu>> MENU = MENUS.register("founder", () -> new MenuType<>((id, inv) -> new EliteMenu(id), FeatureFlags.VANILLA_SET));
-    /** Častice kŕdľa pri premene; ich pohyb riadi klient (client/Swarm). */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTH = PARTICLES.register("swarm_moth", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_BUTTERFLY = PARTICLES.register("swarm_butterfly", () -> new SimpleParticleType(true));
-    /** Žiara, iskry, závoj a znak na zemi pri premene. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_FX = PARTICLES.register("swarm_fx", () -> new SimpleParticleType(true));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("elite", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.realms_elite.elite")).icon(() -> CANE.get().getDefaultInstance())
             .displayItems((params, out) -> {

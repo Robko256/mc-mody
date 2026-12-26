@@ -64,7 +64,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
     @Override
     protected Component subtitle() {
         ReignMenu.View v = menu.view();
-        return v == null ? tr("title") : tr("stock", v.moths, v.feathers);
+        return v == null ? tr("title") : tr("stock", v.moths);
     }
 
     @Override
@@ -524,7 +524,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         y = part(g, null, Component.translatable(key + ".text"), y);
         y = part(g, tr("senti.fate"), Component.translatable(key + ".fate"), y);
         part(g, tr("senti.weak"), Component.translatable(key + ".weak"), y);
-        Ui.wrap(g, font, tr("senti.stock", v.peacocks, v.living, v.feathers), Ui.RX0, 194, PW, S.inkSoft(), 2);
+        Ui.wrap(g, font, tr("senti.stock", v.living, Senti.values().length), Ui.RX0, 194, PW, S.inkSoft(), 2);
     }
 
     private int part(GuiGraphicsExtractor g, @Nullable Component label, Component text, int y) {

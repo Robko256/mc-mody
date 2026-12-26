@@ -16,12 +16,15 @@ import net.minecraft.world.entity.HumanoidArm;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 import sk.realms.elite.client.Looks;
+import sk.realms.elite.RealmsElite;
 import sk.realms.elite.client.Metamorph;
+import sk.realms.elite.reign.client.Visions;
 
 /** Magická podoba namiesto skinu: časti modelu z drobných kociek na kostiach hráča, látka sa hýbe s krokom a vetrom. */
 public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     /** Výška bokov postavy s vlastnými proporciami v kockách. */
     private static final float HIP = 23;
+    private static final Identifier MOTH = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "letka"), WHEEL = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "koleso");
 
     public VoxelLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
 
@@ -45,7 +48,10 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             Fan.hand(pose, out, fan.open(), hand.yRot, LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 8), LightCoordsUtil.sky(light)), OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
-        if (Looks.NAMES[look].equals("mask")) eyes(state, getParentModel(), pose, out);
+        if (!Looks.NAMES[look].equals("mask")) return;
+        if (fan != null) dome(state, Fan.dome(fan.open()), pose, out);
+        wheel(state, light, pose, out);
+        tail(state, light, pose, out);
     }
 
     private void draw(int look, VoxelModel.@Nullable Warp warp, PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state) {
@@ -54,37 +60,101 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         PlayerModel body = getParentModel();
         int overlay = OverlayTexture.pack(0, state.hasRedOverlay);
         VoxelModel model = VoxelModel.get(Looks.model(look));
+        if (Looks.model(look).equals(MOTH)) {
+            moth(model, pose, out, state);
+            return;
+        }
+        boolean astral = Looks.NAMES[look].startsWith("astral");
+        // Astrálne telo nestojí, vznáša sa.
+        float float0 = astral ? (7 + Mth.sin(state.ageInTicks * 0.0785F) * 2.4F) * model.cube : 0;
         for (VoxelModel.Part part : model.parts) {
             pose.pushPose();
             body.root().translateAndRotate(pose);
+            pose.translate(0, -float0, 0);
             if (model.free) own(model, part, body, state, pose);
-            else attach(model, part, body, state, pose);
+            else attach(model, part, body, state, astral, pose);
             if (warp == null) model.submit(part, pose, out, model.cube, light, overlay);
             else model.submit(part, pose, out, model.cube, light, overlay, warp);
             pose.popPose();
         }
     }
 
-    /** Sto očí: na plášti zo pierok sa otvoria svietiace oči a jedno za druhým žmurkajú. */
-    private static void eyes(AvatarRenderState state, PlayerModel body, PoseStack pose, SubmitNodeCollector out) {
-        float open = sk.realms.elite.reign.client.PlumeClient.eyes(state.id);
-        if (open <= 0) return;
-        VoxelModel eye = VoxelModel.get(net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "oko"));
-        for (int row = 0; row < 5; row++) for (int i = 0; i < 3 + row % 2; i++) {
-            float x = (i - (2 + row % 2) / 2F) * 0.25F, blink = Mth.clamp(Math.abs(Mth.sin(state.ageInTicks * 0.06F + row * 1.7F + i * 2.3F)) * 4, 0.1F, 1) * open;
+    /** Akuma, ktorou Argos letí: telo hráča nevidno, len moru, ktorá máva krídlami a nakláňa sa do smeru letu. */
+    private static void moth(VoxelModel model, PoseStack pose, SubmitNodeCollector out, AvatarRenderState state) {
+        float t = state.ageInTicks, beat = Mth.sin(t * 0.95F), cube = 1 / 17F;
+        pose.pushPose();
+        // Letí nižšie než stred obrazu, aby bolo vidieť, kam letí; máva krídlami okolo tela a v zákrute sa kladie nabok.
+        pose.translate(Mth.sin(t * 0.11F) * 0.12F, 1.7F - beat * 0.09F, 0);
+        pose.mulPose(Axis.ZP.rotation(Visions.bank(state.id) * 1.5F));
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.clamp(state.xRot, -70, 70) * 0.7F + 44));
+        for (VoxelModel.Part part : model.parts) {
             pose.pushPose();
-            body.root().translateAndRotate(pose);
-            body.body.translateAndRotate(pose);
-            pose.translate(x, 0.16F + row * 0.23F, 0.36F + row * 0.05F);
-            pose.mulPose(Axis.YP.rotationDegrees(180));
-            pose.scale(1, blink, 1);
-            for (VoxelModel.Part part : eye.parts) {
-                pose.pushPose();
-                float cube = 1 / 110F;
-                pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
-                eye.submit(part, pose, out, cube, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-                pose.popPose();
-            }
+            pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
+            float side = part.name().equals("wing_r") ? 1 : part.name().equals("wing_l") ? -1 : 0;
+            pose.mulPose(Axis.ZP.rotation(side * (0.22F + beat * 0.62F)));
+            model.submit(part, pose, out, cube, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    /** Kupola z rebier vejára stojí pred telom, nie v ruke: ruka sa hýbe, štít nie. */
+    private void dome(AvatarRenderState state, float open, PoseStack pose, SubmitNodeCollector out) {
+        if (open <= 0) return;
+        float hit = Visions.hit(state.id, state.ageInTicks), size = (62 + hit * 3) / 48;
+        pose.pushPose();
+        getParentModel().root().translateAndRotate(pose);
+        pose.translate(0, 26 / 48F, -(4 + open * 10) / 48);
+        pose.mulPose(Axis.XP.rotationDegrees(180));
+        pose.scale(size, size, size);
+        Dome.submit(pose, out, open, hit, false);
+        pose.popPose();
+    }
+
+    /** Pávie koleso za chrbtom: dva rady pier sa roztvoria od stredu do strán. */
+    private void wheel(AvatarRenderState state, int light, PoseStack pose, SubmitNodeCollector out) {
+        float t = Visions.wheel(state.id), left = Visions.wheelLeft(state.id);
+        if (t <= 0 || left <= 0) return;
+        VoxelModel m = VoxelModel.get(WHEEL);
+        float all = Math.min(1, t / 0.2F) * Math.min(1, left / 0.3F), w = state.ageInTicks * 0.0785F, close = Mth.clamp((left - 0.1F) / 0.7F, 0, 1);
+        light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 12), LightCoordsUtil.sky(light));
+        for (VoxelModel.Part part : m.parts) {
+            int row = part.name().charAt(1) - '0', i = Integer.parseInt(part.name().substring(3)), n = row == 0 ? 15 : 12;
+            float p = (i - (n - 1) / 2F) / ((n - 1) / 2F), u = Dome.back((t - Math.abs(p) * 0.35F - row * 0.15F) / 0.9F) * close * close * (3 - 2 * close);
+            float z = -p * (row == 0 ? 1.75F : 1.5F) * u - (p < 0 ? -1 : 1) * Mth.PI * (1 - u) + Mth.sin(w * 1.6F - i * 0.5F) * 0.012F, size = Math.max(0.001F, 0.25F + 0.75F * u) * all;
+            pose.pushPose();
+            getParentModel().root().translateAndRotate(pose);
+            getParentModel().body.translateAndRotate(pose);
+            pose.translate(0, 28 / 48F, (19 - (i % 2 == 1 ? -1.5F : 0) - row * 4 + Math.abs(p) * 2) / 48);
+            pose.mulPose(Axis.XP.rotation(-0.1F + Mth.sin(w * 1.2F + i) * 0.02F * u));
+            pose.mulPose(Axis.ZP.rotation(-z));
+            pose.scale(size, size, size);
+            m.submit(part, pose, out, 1 / 48F, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
+    /** Kĺzanie: z pása sa za telom roztvorí dlhý páví chvost, perá sa vlnia vo vetre a v zákrute zaostávajú. */
+    private void tail(AvatarRenderState state, int light, PoseStack pose, SubmitNodeCollector out) {
+        float glide = Visions.glide(state.id, state.ageInTicks);
+        if (glide <= 0.01F) return;
+        VoxelModel m = VoxelModel.get(WHEEL);
+        float t = state.ageInTicks / 20, bank = Visions.bank(state.id);
+        light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 11), LightCoordsUtil.sky(light));
+        for (VoxelModel.Part part : m.parts) {
+            if (part.name().charAt(0) != 'k') continue;
+            int row = part.name().charAt(1) - '0', i = Integer.parseInt(part.name().substring(3)), n = row == 0 ? 15 : 12;
+            float p = (i - (n - 1) / 2F) / ((n - 1) / 2F), u = Mth.clamp(Dome.back(Mth.clamp(glide * 1.5F - Math.abs(p) * 0.4F, 0, 1)), 0, 1.1F);
+            float wave = Mth.sin(t * 5.2F - Math.abs(p) * 2.2F - row) * 0.045F, spread = p * (row == 0 ? 1.12F : 0.95F) * u - bank * 0.5F * (1 - Math.abs(p) * 0.4F), size = (row == 0 ? 1.72F : 1.5F) * (1 - p * p * 0.16F) * (0.3F + 0.7F * u);
+            pose.pushPose();
+            getParentModel().root().translateAndRotate(pose);
+            getParentModel().body.translateAndRotate(pose);
+            pose.translate(0, 30 / 48F, (11 - row * 2 + (i % 2) * 0.8F) / 48);
+            // Od pása dozadu a hore, kraje klesajú nižšie ako stred.
+            pose.mulPose(Axis.XP.rotation((0.5F + row * 0.1F - p * p * 0.2F + wave) * u + 0.05F));
+            pose.mulPose(Axis.ZP.rotation(Mth.PI + spread));
+            pose.scale(size, size, size);
+            m.submit(part, pose, out, 1 / 48F, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
     }
@@ -128,7 +198,7 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         pose.mulPose(Axis.ZP.rotation(left ? out : -out));
     }
 
-    private static void attach(VoxelModel model, VoxelModel.Part part, PlayerModel body, AvatarRenderState state, PoseStack pose) {
+    private static void attach(VoxelModel model, VoxelModel.Part part, PlayerModel body, AvatarRenderState state, boolean astral, PoseStack pose) {
         ModelPart bone = switch (part.bone()) {
             case "head" -> body.head;
             case "right_arm" -> body.rightArm;
@@ -139,35 +209,30 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         };
         bone.translateAndRotate(pose);
         if (bone != body.body || part.bone().equals("body")) return;
+        switch (part.bone()) {
+            case "cape", "skirt_r", "skirt_l", "ribbon_r", "ribbon_l" -> {
+                Cloth.hang(model, part, body, state, astral, pose);
+                return;
+            }
+            default -> { }
+        }
         // Voľné diely visia na trupe (kĺb trupu je krk).
         pose.translate(part.px() * model.cube, (model.neck - part.py()) * model.cube, -part.pz() * model.cube);
-        float wind = Mth.sin(state.ageInTicks * 0.055F + part.px()) * 0.025F, lean = Math.max(0, state.capeLean) * Mth.DEG_TO_RAD, rise = state.capeFlap * Mth.DEG_TO_RAD;
+        float wind = Mth.sin(state.ageInTicks * 0.055F + part.px()) * 0.025F, lean = Math.max(0, state.capeLean) * Mth.DEG_TO_RAD, rise = state.capeFlap * Mth.DEG_TO_RAD, t = state.ageInTicks / 20;
         switch (part.bone()) {
-            case "cape" -> {
-                pose.mulPose(Axis.XP.rotation(Math.min(1.5F, 0.04F + lean * 0.55F + rise * 0.6F + wind + (state.isCrouching ? 0.25F : 0))));
-                pose.mulPose(Axis.ZP.rotation(state.capeLean2 * 0.5F * Mth.DEG_TO_RAD));
-            }
-            case "skirt_r", "skirt_l" -> {
-                ModelPart leg = part.bone().equals("skirt_r") ? body.rightLeg : body.leftLeg;
-                float follow = state.isPassenger ? 0.9F : 0.55F;
-                pose.mulPose(Axis.XP.rotation(leg.xRot * follow + wind - (state.isCrouching ? body.body.xRot : 0)));
-                pose.mulPose(Axis.ZP.rotation((part.bone().equals("skirt_r") ? 1 : -1) * (0.02F + Math.abs(leg.xRot) * 0.08F) + (state.isPassenger ? leg.zRot : 0)));
-            }
             // Rúcho bez nôh: dolná časť sa hýbe vcelku ako zvon, len jemne za krokom.
             case "robe" -> {
                 float step = body.rightLeg.xRot * 0.1F;
                 pose.mulPose(Axis.XP.rotation(state.isPassenger ? -0.9F : lean * 0.3F + rise * 0.15F + wind * 0.6F + Math.abs(step) * 0.6F - (state.isCrouching ? body.body.xRot : 0)));
                 pose.mulPose(Axis.ZP.rotation(step * 0.7F + state.capeLean2 * 0.2F * Mth.DEG_TO_RAD));
             }
-            // Oblúky a črepy okolo hlavy sa vznášajú, stuhy vejú aj bez pohybu.
+            // Hvezdárov prstenec sa točí ako ciferník, prstenec hmloviny obieha okolo tela.
             case "halo" -> {
-                pose.translate(0, Mth.sin(state.ageInTicks * 0.05F) * 0.035F, 0);
-                pose.mulPose(Axis.ZP.rotation(Mth.sin(state.ageInTicks * 0.031F) * 0.045F));
-            }
-            case "ribbon_r", "ribbon_l" -> {
-                float side = part.bone().equals("ribbon_r") ? 1 : -1;
-                pose.mulPose(Axis.ZP.rotation(side * (Mth.sin(state.ageInTicks * 0.06F + side) * 0.07F + lean * 0.25F)));
-                pose.mulPose(Axis.XP.rotation(Math.min(1.2F, lean * 0.6F + Mth.cos(state.ageInTicks * 0.045F + side) * 0.06F)));
+                if (part.pz() == -10) pose.mulPose(Axis.ZP.rotation(-t * 0.22F));
+                else {
+                    pose.translate(0, -Mth.sin(t * 2.04F) * 2 * model.cube, 0);
+                    pose.mulPose(Axis.YP.rotation(-t * 0.5F));
+                }
             }
             case "mantle" -> {
                 pose.mulPose(Axis.ZP.rotation(body.rightArm.zRot * 0.7F));
