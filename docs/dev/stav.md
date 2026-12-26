@@ -1,7 +1,7 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-26 – Religion: ľudia kultu cez GeckoLib (modernizácia, 12. časť)
-- **Stav**: všetkých 35 postáv kultu (7 hodností × 5 bohov) má nové hladké modely s kĺbmi, ohybným rúchom a plášťom a vlastné pohyby: pokoj, gesto hodnosti, chôdza, kľak, úklon, zrod (`elite/client/mesh`, `docs/religion/05` časť Kód). Nové podobenky v okne kultu. Druhý koncept ľudí a ulice (moderný stredovek a antika bez telefónov, `docs/civilization/33`) čaká na rozhodnutie zakladateľa, v kóde nie je.
+- **Stav**: všetkých 35 postáv kultu (7 hodností × 5 bohov) má nové hladké modely s kĺbmi, ohybným rúchom a plášťom a vlastné pohyby: pokoj, gesto hodnosti, chôdza, kľak, úklon, zrod (`elite/client/mesh`, `docs/religion/05` časť Kód). Nové podobenky v okne kultu. Len mužské páry a vzdelanejší gayovia sú v kóde (`docs/civilization/31`; 199 GameTestov Civilization prešlo). Koncept ľudí, ulice a desiatich domov (moderný stredovek a antika bez telefónov, `docs/civilization/33`) čaká na rozhodnutie zakladateľa, v kóde nie je.
 - **Testy**: JUnit (nový `PeopleModelTest`), GameTesty Religion, snímky `REVIEW_SCENE=postavy` a `sudca`.
 - **Neoverené**: hranie rukou, výkon na cieľovom stroji.
 - **Ďalší krok**: kuriéri kultu a ďalšie zložité postavy okrem zakladateľa tou istou cestou; ľudia a domy mesta po odpovedi zakladateľa.
