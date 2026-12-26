@@ -12,8 +12,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import sk.realms.elite.RealmsElite;
@@ -33,11 +33,8 @@ public final class NecroClient {
         NecroNetwork.onTaken = id -> Souls.gone(id, true);
         NecroNetwork.onLost = id -> Souls.gone(id, false);
         NecroNetwork.onHud = ScytheHud::accept;
+        ScytheHud.side();
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(NecroContent.MENU.get(), NecroScreen::new));
-        modBus.addListener(RegisterParticleProvidersEvent.class, e -> e.registerSpriteSet(NecroContent.SOUL.get(), sprites -> {
-            Souls.sprites = sprites;
-            return (options, level, x, y, z, xa, ya, za, random) -> null;
-        }));
         modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> KINDS.forEach((type, name) -> {
             if (e.getRenderer(type) instanceof LivingEntityRenderer<?, ?, ?> r) UnitLook.attach(r, name);
         }));
@@ -47,7 +44,11 @@ public final class NecroClient {
         bus.addListener(RenderLivingEvent.Pre.class, UnitLook::before);
         bus.addListener(RenderLivingEvent.Post.class, UnitLook::after);
         bus.addListener(InputEvent.InteractionKeyMappingTriggered.class, ScytheHud::press);
-        bus.addListener(ClientTickEvent.Post.class, e -> ScytheHud.tick());
+        bus.addListener(ClientTickEvent.Post.class, e -> {
+            ScytheHud.tick();
+            if (!net.minecraft.client.Minecraft.getInstance().isPaused()) Souls.tick();
+        });
+        bus.addListener(SubmitCustomGeometryEvent.class, Souls::submit);
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             Souls.clear();
             ScytheHud.clear();

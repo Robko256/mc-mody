@@ -26,7 +26,6 @@ final class UnitLook<S extends LivingEntityRenderState, M extends EntityModel<S>
     private static final ContextKey<Integer> COLOR = new ContextKey<>(id("army_color"));
     /** O koľko blokov je telo ešte pod zemou. */
     private static final ContextKey<Float> SUNK = new ContextKey<>(id("army_sunk"));
-    private static final Set<LivingEntity> SEEN = Collections.newSetFromMap(new WeakHashMap<>());
     private final Identifier[] glow = new Identifier[ScytheItem.COLORS.length];
 
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, path); }
@@ -45,7 +44,6 @@ final class UnitLook<S extends LivingEntityRenderState, M extends EntityModel<S>
         state.setRenderData(COLOR, Math.floorMod(b.color(), ScytheItem.COLORS.length));
         float t = (e.level().getGameTime() - b.born() + state.partialTick) / Bond.RISE;
         if (t < 0 || t >= 1) return;
-        if (SEEN.add(e)) Souls.rise(e, Math.floorMod(b.color(), ScytheItem.COLORS.length));
         float up = t * t * (3 - 2 * t);
         state.setRenderData(SUNK, (1 - up) * (e.getBbHeight() + 0.15F));
         // Kým sa hrabe von, trhá sebou a pozerá hore.

@@ -93,8 +93,6 @@ public final class JudgeGameTests {
         Judge j = judge(h);
         j.oaths.clear();
         j.marks.clear();
-        j.days.clear();
-        j.echoes.clear();
         j.pending.clear();
         j.rules = 1;
         j.used = 0;
@@ -260,7 +258,7 @@ public final class JudgeGameTests {
         Minds.release(server, v.person, null);
         Minds.happen(server, v.person, Happening.OATH_KEPT, p.getUUID().toString(), "Sudca");
         h.assertTrue(use(p, Power.WARD, false) == Refusal.NONE && judge(h).ward(v.person.toString()) != null, "ochrana sa neprijala: " + JudgeService.reason);
-        h.assertTrue(use(p, Power.WARD, false) == Refusal.TOMORROW, "ochrana je raz za deň");
+        h.assertTrue(use(p, Power.WARD, false) == Refusal.COOLDOWN, "ochrana chvíľu odpočíva");
         Mob husk = h.spawn(EntityType.HUSK, new BlockPos(6, 1, 5));
         husk.setNoAi(true);
         float before = husk.getHealth();

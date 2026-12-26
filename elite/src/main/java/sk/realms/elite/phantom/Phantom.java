@@ -18,12 +18,14 @@ public final class Phantom {
 
     /** Začiatok odevu ukradnutej tváre obyčajného dedinčana: villager|povolanie|kraj. */
     public static final String VILLAGER = "villager|";
+    /** Tvár obyčajného tvora: za čiarou je jeho druh. */
+    public static final String MOB = "mob|";
 
-    public enum Refusal { NONE, ALREADY, TAKEN, EMPTY, NOT_YOURS, COOLDOWN, TOMORROW, NO_ROOM, NO_TARGET, BUSY, NO_FACE, FULL, PLAYER, CHILD, UNKNOWN }
+    public enum Refusal { NONE, ALREADY, TAKEN, EMPTY, NOT_YOURS, COOLDOWN, NO_ROOM, NO_TARGET, BUSY, NO_FACE, FULL, PLAYER, CHILD, UNKNOWN }
 
     /** Klamy v poradí kolesa. Čísla: čakanie a trvanie v sekundách, dosah v blokoch; čakanie 0 = raz za herný deň (docs/magic/elite/phantom-1.md). */
     public enum Power {
-        FACE(3, 0, 0), STEAL(10, 0, 8), DECOYS(40, 20, 0), WALL(30, 60, 8), ARMY(0, 60, 14), DEATH(0, 10, 0);
+        FACE(3, 0, 0), STEAL(10, 0, 8), DECOYS(12, 20, 0), WALL(15, 60, 8), ARMY(30, 60, 14), DEATH(20, 10, 0);
 
         public final int wait, lasts, reach;
 
@@ -32,8 +34,6 @@ public final class Phantom {
             this.lasts = lasts;
             this.reach = reach;
         }
-
-        public boolean daily() { return wait == 0; }
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
 
@@ -66,7 +66,6 @@ public final class Phantom {
     /** ID vybranej a práve nasadenej tváre; 0 = žiadna. */
     public int chosen, worn;
     /** Denný klam → deň, keď ho použil. */
-    public Map<String, Long> days = new HashMap<>();
     /** Ktoré klamy už použil (bity) a či pod cudzou tvárou s niekým hovoril; kroky sprievodcu. */
     public int used;
     public boolean spoke;
@@ -89,7 +88,6 @@ public final class Phantom {
         }
         if (face(worn) == null) worn = 0;
         if (face(chosen) == null) chosen = faces.isEmpty() ? 0 : faces.getFirst().id;
-        if (days == null) days = new HashMap<>();
         return this;
     }
 
@@ -194,10 +192,4 @@ public final class Phantom {
 
     /** Tá istá osoba s inou tvárou: pohlavie, pleť a vlasy z {@code seed}. */
     public static int another(long seed, boolean female) { return Look.random(new java.util.Random(seed), female); }
-
-    // ------------------------------------------------------------------ denné klamy
-
-    public boolean spent(Power p, long day) { return p.daily() && days.getOrDefault(p.name(), -1L) >= day; }
-
-    public void spend(Power p, long day) { if (p.daily()) days.put(p.name(), day); }
 }

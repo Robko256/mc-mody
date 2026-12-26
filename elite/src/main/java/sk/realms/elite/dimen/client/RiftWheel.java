@@ -54,6 +54,6 @@ public final class RiftWheel extends Wheel {
     @Override
     protected void done(int i) {
         if (i == count) DimenClient.send(DimenNetwork.Action.OPEN, 0);
-        else DimenClient.send(DimenNetwork.Action.SELECT, i);
+        else sk.realms.elite.arts.client.ArtsClient.power(i);
     }
 }

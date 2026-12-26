@@ -14,13 +14,13 @@ import sk.realms.elite.necro.NecroNetwork;
 /** Koleso rozkazov Nekromanta v kruhu kostí: štyri rozkazy a návrat do Podsvetia. V strede je okno Kosy. */
 public final class WheelScreen extends Wheel {
     /** Štyri rozkazy v poradí {@link Necro.Command}, potom návrat do Podsvetia a okno Nekromanta. */
-    private static final String[] NAMES = {"command.follow", "command.defend", "command.guard", "command.free", "wheel.recall", "wheel.open"};
-    private static final ItemStack[] ICONS = {new ItemStack(Items.LEAD), new ItemStack(Items.SHIELD), new ItemStack(Items.IRON_BARS), new ItemStack(Items.BONE), new ItemStack(Items.SOUL_SAND), new ItemStack(Items.WRITABLE_BOOK)};
+    static final String[] NAMES = {"command.follow", "command.defend", "command.guard", "command.free", "wheel.recall", "wheel.open"};
+    static final ItemStack[] ICONS = {new ItemStack(Items.LEAD), new ItemStack(Items.SHIELD), new ItemStack(Items.IRON_BARS), new ItemStack(Items.BONE), new ItemStack(Items.SOUL_SAND), new ItemStack(Items.WRITABLE_BOOK)};
 
-    public WheelScreen(NecroNetwork.Hud hud) { this(hud, ScytheHud.skin(hud.color())); }
+    public WheelScreen(NecroNetwork.Hud hud, net.minecraft.client.KeyMapping key) { this(hud, key, ScytheHud.skin(hud.color())); }
 
-    private WheelScreen(NecroNetwork.Hud hud, Skin skin) {
-        super(tr("wheel"), Minecraft.getInstance().options.keyUse, skin, new Paint(0xFF100B0E, 0xFF4A4148, skin.accent(), 0xFFF4ECE4, 0xFF231B20, 0xFF4A2A32, skin.ink()), NAMES.length - 1, hud.command());
+    private WheelScreen(NecroNetwork.Hud hud, net.minecraft.client.KeyMapping key, Skin skin) {
+        super(tr("wheel"), key, skin, new Paint(0xFF100B0E, 0xFF4A4148, skin.accent(), 0xFFF4ECE4, 0xFF231B20, 0xFF4A2A32, skin.ink()), NAMES.length - 1, hud.command());
     }
 
     private static Component tr(String key) { return Component.translatable("realms_elite.necro." + key); }

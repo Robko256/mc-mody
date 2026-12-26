@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: prerábka šiestich členov
+- **Stav**: `docs/elite/15-clenovia.md`. Každý člen má úder, moc na dav, úder do konca a pohyb na spoločných klávesoch, nápovedu na obrazovke a premenu morfingom; všetky moci účinkujú na obyčajné tvory a bez častíc.
+- **Testy**: JUnit, GameTesty Elity (nové `arts_*`), videá `REVIEW_SCENE=prerabka`.
+- **Opravené popri tom**: pád hry, keď sa rana vrátila vybuchujúcemu creeperovi (aj Argosov štít).
+- **Neoverené**: hranie rukou, dvaja hráči proti sebe, výkon na cieľovom stroji.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-26 – Elite: Argos funguje aj bez ľudí
 - **Stav**: `docs/elite/14-bez-ludi.md`. Všetky moci, 17 amokov a 28 akumov účinkujú na obyčajné tvory v prázdnom svete, Red Moon bez čakania, priame klávesy (Z zánik, Alt + 1 až 8 moci), nápis, čo klávesy práve robia, zánik morfingom, miesto „Okolo teba“ v okne Svet, väčší Argos na tróne.
 - **Testy**: 183 GameTestov Elity a Economy (nové `reign_wild`, `reign_wild_akumas`, `reign_wild_mights`), snímky a videá `REVIEW_SCENE=argos_volne`.

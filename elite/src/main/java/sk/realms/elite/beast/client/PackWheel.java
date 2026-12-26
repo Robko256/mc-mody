@@ -69,13 +69,13 @@ public final class PackWheel extends Wheel {
     protected int full(int i, boolean lasting) {
         Power p = Power.of(i);
         if (lasting) return p == Power.BORDER ? Beastlord.BORDER_LASTS : p.lasts * 20;
-        return (p.wait + (p == Power.GATE ? 0 : p.lasts)) * 20;
+        return p.wait * 20;
     }
 
     @Override
     protected void done(int i) {
         if (i == count) BeastClient.send(BeastNetwork.Action.OPEN, 0);
-        else BeastClient.send(BeastNetwork.Action.SELECT, i);
+        else sk.realms.elite.arts.client.ArtsClient.power(i);
     }
 
     @Override

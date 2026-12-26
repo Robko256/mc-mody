@@ -13,8 +13,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -28,6 +26,8 @@ import sk.realms.elite.architect.ArchitectNetwork.Effect;
 import sk.realms.elite.architect.ArchitectNetwork.Fx;
 import sk.realms.elite.architect.ArchitectNetwork.Seen;
 import sk.realms.elite.architect.ArchitectNetwork.Signs;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.client.voxel.VoxelModel;
 
 /**
@@ -36,7 +36,6 @@ import sk.realms.elite.client.voxel.VoxelModel;
  */
 final class Thoughts {
     private static final int LIT = 0xF000F0;
-    private static final ParticleOptions TEAL = new DustParticleOptions(0x35DCD6, 0.9F), PALE = new DustParticleOptions(0xD8FFFB, 0.7F);
     private static final Identifier DOME = ArchitectClient.id("textures/architect/dome.png"), WAVE = ArchitectClient.id("textures/architect/wave.png"), THREAD = ArchitectClient.id("textures/architect/thread.png");
 
     private static final class Live {
@@ -75,23 +74,12 @@ final class Thoughts {
         if (level == null || fx.effect() < 0 || fx.effect() >= Effect.values().length) return;
         Live l = new Live(fx);
         LIVE.add(l);
-        RandomSource r = level.getRandom();
-        Entity e = level.getEntity(fx.entity());
-        Vec3 at = e == null ? fx.at().add(0, 1.8, 0) : e.position().add(0, e.getBbHeight(), 0);
-        if (l.effect == Effect.FREE) for (int i = 0; i < 18; i++) level.addParticle(i % 3 == 0 ? PALE : TEAL, at.x + r.nextGaussian() * 0.35, at.y + 0.4 + r.nextGaussian() * 0.15, at.z + r.nextGaussian() * 0.35, 0, -0.03, 0);
-        if (l.effect == Effect.STRIKE) for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI / 24;
-            level.addParticle(PALE, fx.at().x + Math.cos(a), fx.at().y + 1.4, fx.at().z + Math.sin(a), Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
-        }
+        if (l.effect == Effect.FREE) ArtsClient.emblem(Emblem.EYE, level.getEntity(fx.entity()), fx.at(), true);
+        if (l.effect == Effect.STRIKE) ArtsClient.wave(fx.at(), Power.STRIKE.reach, 0x3FA7A2);
     }
 
     static void tick(ClientLevel level) {
         LIVE.removeIf(l -> ++l.age > l.fx.ticks());
-        RandomSource r = level.getRandom();
-        for (var s : signs.entrySet()) {
-            Entity e = (s.getValue() & Signs.ASLEEP) == 0 || r.nextInt(4) != 0 ? null : level.getEntity(s.getKey());
-            if (e != null && !e.isInvisible()) level.addParticle(PALE, e.getX() + r.nextGaussian() * 0.3, e.getY() + 0.4, e.getZ() + r.nextGaussian() * 0.3, 0, 0.04, 0);
-        }
     }
 
     // ------------------------------------------------------------------ stavebnica

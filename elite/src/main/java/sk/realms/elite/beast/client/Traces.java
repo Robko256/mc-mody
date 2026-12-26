@@ -12,10 +12,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -27,6 +23,7 @@ import sk.realms.elite.beast.BeastNetwork;
 import sk.realms.elite.beast.BeastNetwork.Effect;
 import sk.realms.elite.beast.BeastNetwork.Fx;
 import sk.realms.elite.beast.BeastNetwork.Print;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.beast.Beastlord;
 import sk.realms.elite.beast.Beastlord.Power;
 import sk.realms.elite.client.voxel.VoxelModel;
@@ -34,7 +31,6 @@ import sk.realms.elite.client.voxel.VoxelModel;
 /** Čo po Vládcovi vidno vo svete: brána z parohov, vlna revu, stopy, ktoré cíti len on, a kraj divočiny s lebkami. */
 final class Traces {
     private static final int LIT = 0xF000F0, SIDES = 96, POSTS = 12, FAR = 56;
-    private static final ParticleOptions EMBER = new DustParticleOptions(0xFF7A22, 1), BONE = new DustParticleOptions(0xEFE2C6, 0.8F);
     private static final Identifier PRINT = BeastClient.id("textures/beast/print.png"), WAVE = BeastClient.id("textures/beast/wave.png"), EDGE = BeastClient.id("textures/beast/edge.png");
     private static final Identifier GATE = BeastClient.id("svorka_brana"), POST = BeastClient.id("svorka_znak");
 
@@ -65,24 +61,11 @@ final class Traces {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || fx.effect() < 0 || fx.effect() >= Effect.values().length) return;
         LIVE.add(new Live(fx));
-        RandomSource r = level.getRandom();
-        if (fx.effect() == Effect.ROAR.ordinal()) for (int i = 0; i < 40; i++) {
-            double a = i * Math.PI / 20;
-            level.addParticle(i % 4 == 0 ? BONE : EMBER, fx.at().x + Math.cos(a), fx.at().y + 1.6 + r.nextDouble() * 0.4, fx.at().z + Math.sin(a), Math.cos(a) * 0.6, 0.02, Math.sin(a) * 0.6);
-        }
+        if (fx.effect() == Effect.ROAR.ordinal()) ArtsClient.wave(fx.at(), 9, 0xC9641E);
     }
 
     static void tick(ClientLevel level) {
         LIVE.removeIf(l -> ++l.age > l.fx.ticks());
-        RandomSource r = level.getRandom();
-        for (Live l : LIVE) {
-            if (l.fx.effect() != Effect.GATE.ordinal()) continue;
-            // Z oblúka padá lístie a pri zemi tlie.
-            Vec3 at = l.fx.at(), side = Vec3.directionFromRotation(0, l.fx.yaw() + 90);
-            double k = (r.nextDouble() - 0.5) * 3, h = l.age < 24 ? r.nextDouble() * l.age / 7 : 3.4;
-            level.addParticle(new BlockParticleOption(ParticleTypes.FALLING_DUST, net.minecraft.world.level.block.Blocks.ORANGE_CONCRETE.defaultBlockState()), at.x + side.x * k, at.y + h, at.z + side.z * k, 0, 0, 0);
-            if (l.age % 2 == 0) level.addParticle(ParticleTypes.SMALL_FLAME, at.x + side.x * k, at.y + 0.1, at.z + side.z * k, 0, 0.03, 0);
-        }
         if (edge != null && (measured != edge || level.getGameTime() % 20 == 0)) {
             measured = edge;
             for (int i = 0; i < SIDES; i++) {

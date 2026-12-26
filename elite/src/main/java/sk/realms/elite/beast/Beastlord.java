@@ -21,7 +21,7 @@ public final class Beastlord {
 
     /** Moci v poradí kolesa; čakanie a trvanie v sekundách, dosah v blokoch (docs/magic/elite/beastlord-1.md). */
     public enum Power {
-        ALPHA(10, 0, 24), BOND(0, 0, 12), ORDER(0, 0, 40), EYES(90, 60, 64), TRAIL(120, 60, 12), ASPECT(300, 180, 0), BORDER(30, 0, 0), GATE(30, 8, 0);
+        ALPHA(5, 0, 24), BOND(0, 0, 12), ORDER(0, 0, 40), EYES(10, 60, 64), TRAIL(10, 60, 12), ASPECT(20, 180, 0), BORDER(30, 0, 0), GATE(20, 8, 0);
 
         public final int wait, lasts, reach;
 

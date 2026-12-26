@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Judge {
     /** Naraz živých prísah, najdlhšia prísaha (herný rok), zverencov naraz, odrazov za deň, dní so znakom a pravidiel tribunálu. */
-    public static final int OATHS = 24, LONGEST = 56, WARDS = 3, ECHOES = 5, MARK_DAYS = 7, RULES = 4;
+    public static final int OATHS = 24, LONGEST = 56, WARDS = 3, MARK_DAYS = 7, RULES = 4;
     /** Koľko skončených prísah ostane v archíve. */
     static final int ARCHIVE = 24;
     /** Polomer zakázaného miesta v blokoch a najväčšie množstvo v jednej dodávke. */
@@ -22,13 +22,13 @@ public final class Judge {
     public static final long MONEY = 1_000_000;
 
     public enum Refusal {
-        NONE, ALREADY, TAKEN, EMPTY, NOT_YOURS, COOLDOWN, TOMORROW, NO_TARGET, BUSY, FULL, UNKNOWN, SAME, NOT_PLAYER, NO_OFFICE, NO_ITEM, AMOUNT, NO_MONEY, BOUND, CHILD,
+        NONE, ALREADY, TAKEN, EMPTY, NOT_YOURS, COOLDOWN, NO_TARGET, BUSY, FULL, UNKNOWN, SAME, NOT_PLAYER, NO_OFFICE, NO_ITEM, AMOUNT, NO_MONEY, BOUND, CHILD,
         REFUSED, WAITING, FAR, NOTHING, NO_BREACH, WARDS, DECLINED, GONE
     }
 
-    /** Moci v poradí kolesa. Čísla: čakanie a trvanie v sekundách, dosah alebo polomer v blokoch; čakanie 0 = raz za {@link #days} herných dní. */
+    /** Moci v poradí kolesa. Čísla: čakanie a trvanie v sekundách, dosah alebo polomer v blokoch; sekundy, nikdy dni (zakladateľ 26. 12.). */
     public enum Power {
-        OATH(2, 0, 16), MARK(10, 0, 16), WARD(0, 0, 16), DUEL(0, 300, 8), VOW(300, 60, 3), TRIBUNAL(0, 120, 12);
+        OATH(2, 0, 16), MARK(8, 15, 16), WARD(15, 30, 16), DUEL(10, 300, 8), VOW(45, 60, 3), TRIBUNAL(45, 120, 12);
 
         public final int wait, lasts, reach;
 
@@ -37,11 +37,6 @@ public final class Judge {
             this.lasts = lasts;
             this.reach = reach;
         }
-
-        public boolean daily() { return wait == 0; }
-
-        /** Po koľkých herných dňoch sa dá použiť znova. */
-        public int days() { return this == TRIBUNAL ? 3 : 1; }
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
 
@@ -148,9 +143,6 @@ public final class Judge {
     public List<Oath> oaths = new ArrayList<>();
     /** Znak porušenia: ID → deň, keď zmizne. */
     public Map<String, Long> marks = new HashMap<>();
-    public Map<String, Long> days = new HashMap<>();
-    /** Odrazené rany zverenca dnes: ID → {deň, počet}. */
-    public Map<String, long[]> echoes = new HashMap<>();
     /** Následky, ktoré čakajú, kým sa hráč prihlási: ID → trest. */
     public Map<String, Penalty> pending = new HashMap<>();
     /** Vybrané pravidlá tribunálu (bity). */
@@ -170,8 +162,6 @@ public final class Judge {
             next = Math.max(next, o.id + 1);
         }
         if (marks == null) marks = new HashMap<>();
-        if (days == null) days = new HashMap<>();
-        if (echoes == null) echoes = new HashMap<>();
         if (pending == null) pending = new HashMap<>();
         return this;
     }
@@ -289,15 +279,6 @@ public final class Judge {
         return last;
     }
 
-    /** Minie jeden odraz; {@code false} = na dnes už žiadny neostal. */
-    public boolean echo(String who, long today) {
-        long[] e = echoes.get(who);
-        if (e == null || e[0] != today) echoes.put(who, e = new long[]{today, 0});
-        if (e[1] >= ECHOES) return false;
-        e[1]++;
-        return true;
-    }
-
     // ------------------------------------------------------------------ tribunál a čakanie
 
     public boolean rule(Rule r) { return (rules & 1 << r.ordinal()) != 0; }
@@ -308,9 +289,4 @@ public final class Judge {
         rules ^= 1 << r.ordinal();
         return Refusal.NONE;
     }
-
-    /** Koľko herných dní ešte moc odpočíva; 0 = dá sa použiť. */
-    public int rest(Power p, long day) { return p.daily() ? (int) Math.max(0, days.getOrDefault(p.name(), Long.MIN_VALUE / 2) + p.days() - day) : 0; }
-
-    public void spend(Power p, long day) { if (p.daily()) days.put(p.name(), day); }
 }

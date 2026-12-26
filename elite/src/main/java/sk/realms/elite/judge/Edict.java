@@ -30,6 +30,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.motion.Gesture;
 import sk.realms.economy.motion.Motion;
+import sk.realms.elite.arts.Arts;
 import sk.realms.elite.judge.Judge.Kind;
 import sk.realms.elite.judge.Judge.Oath;
 import sk.realms.elite.judge.Judge.Party;
@@ -45,7 +46,6 @@ import sk.realms.elite.judge.JudgeNetwork.Ring;
  * a nemení bloky. Dočasné veci žijú len tu; pri odpojení, smrti alebo vypnutí skončia.
  */
 public final class Edict {
-    private static final int TOMORROW = -1;
     /** Koľko zranenia vráti zverencov ochranca, o koľko tlmí vlastný záväzok a koľko sa strelcovi vráti v tribunáli. */
     static final float ECHO = 0.25F, VOW = 0.6F, BACK = 0.5F;
     /** Mier, ktorý porazený v súboji dlhuje víťazovi (dni). */
@@ -80,6 +80,9 @@ public final class Edict {
     /** Tribunál: kto koho už udrel ako prvý a kedy kto naposledy zranil (pre pravidlo Pokoj). */
     private static final Set<String> FIRST = new HashSet<>();
     private static final Map<UUID, Integer> ANGRY = new HashMap<>();
+    /** Obvinené tvory a zvieratá pod ochranou: dokedy. */
+    private static final Map<UUID, Integer> ACCUSED = new HashMap<>(), SWORN = new HashMap<>();
+    private static final float GUILTY = 1.5F, SHELTER = 0.5F;
     /** Porazený a tik, v ktorom súboj skončil: tá istá rana už nesmie porušiť mier, ktorý z nej vznikol. */
     private static @Nullable UUID fallen;
     private static int fell;
@@ -94,6 +97,8 @@ public final class Edict {
         duel = vow = tribunal = null;
         FIRST.clear();
         ANGRY.clear();
+        ACCUSED.clear();
+        SWORN.clear();
     }
 
     /** Ukončí kruhy; prísahy ostávajú. */
@@ -118,8 +123,7 @@ public final class Edict {
         MinecraftServer server = sp.level().getServer();
         List<Integer> out = new ArrayList<>();
         for (Power p : Power.values()) {
-            int days = sp.getAbilities().instabuild ? 0 : JudgeService.judge(server).rest(p, JudgeService.day(server));
-            out.add(days > 0 ? TOMORROW * days : Math.max(0, READY.getOrDefault(p, 0) - server.getTickCount()));
+            out.add(Math.max(0, READY.getOrDefault(p, 0) - server.getTickCount()));
         }
         return out;
     }
@@ -165,8 +169,6 @@ public final class Edict {
             JudgeMenu.write(sp, aim(sp, p.reach));
             return Refusal.NONE;
         }
-        boolean free = sp.getAbilities().instabuild;
-        if (!free && j.rest(p, JudgeService.day(server)) > 0) return JudgeService.refuse(sp, Refusal.TOMORROW);
         if (READY.getOrDefault(p, 0) > server.getTickCount()) return JudgeService.refuse(sp, Refusal.COOLDOWN);
         Refusal r = switch (p) {
             case MARK -> mark(sp, aim(sp, p.reach), sneaking);
@@ -193,10 +195,7 @@ public final class Edict {
         MinecraftServer server = sp.level().getServer();
         Judge j = JudgeService.judge(server);
         j.used |= 1 << p.ordinal();
-        if (!sp.getAbilities().instabuild) {
-            if (p.daily()) j.spend(p, JudgeService.day(server));
-            else READY.put(p, server.getTickCount() + p.wait * 20);
-        }
+        if (!sp.getAbilities().instabuild) READY.put(p, server.getTickCount() + p.wait * 20);
         JudgeService.dirty(server);
     }
 
@@ -210,9 +209,18 @@ public final class Edict {
     // ------------------------------------------------------------------ znak a zverenec
 
     static Refusal mark(ServerPlayer sp, @Nullable LivingEntity at, boolean pardon) {
-        Party p = at == null ? null : JudgeService.party(at);
-        if (p == null) return Refusal.NO_TARGET;
+        if (at == null) return Refusal.NO_TARGET;
+        Party p = JudgeService.party(at);
         MinecraftServer server = sp.level().getServer();
+        // Tvor nikdy nič neprisahal, Sudca ho preto len obviní: svieti a každá rana mu ublíži viac.
+        if (p == null) {
+            if (pardon) return ACCUSED.remove(at.getUUID()) == null ? Refusal.NO_BREACH : Refusal.NONE;
+            ACCUSED.put(at.getUUID(), server.getTickCount() + Power.MARK.lasts * 20);
+            at.addEffect(new MobEffectInstance(MobEffects.GLOWING, Power.MARK.lasts * 20, 0, false, false));
+            JudgeService.fx(at, Fx.on(Effect.BREAK, at, 70));
+            sound(sp, SoundEvents.ANVIL_LAND, 0.5F, 0.6F);
+            return Refusal.NONE;
+        }
         if (pardon) return JudgeService.pardon(server, p.id);
         Judge j = JudgeService.judge(server);
         Oath o = j.breach(p.id, JudgeService.day(server));
@@ -226,8 +234,18 @@ public final class Edict {
     }
 
     static Refusal ward(ServerPlayer sp, @Nullable LivingEntity at) {
-        Party p = at == null ? null : JudgeService.party(at);
-        if (p == null) return Refusal.NO_TARGET;
+        if (at == null) return Refusal.NO_TARGET;
+        Party p = JudgeService.party(at);
+        // Príšera musí Sudcovi na chvíľu slúžiť; pokojný tvor je pod ochranou a rany sa vracajú útočníkovi.
+        if (p == null) {
+            if (!(at instanceof Mob m)) return Refusal.NO_TARGET;
+            int ticks = Power.WARD.lasts * 20;
+            if (m instanceof net.minecraft.world.entity.monster.Enemy) sk.realms.elite.arts.Brawl.puppet(sp, m, ticks);
+            else SWORN.put(m.getUUID(), sp.level().getServer().getTickCount() + ticks * 10);
+            JudgeService.fx(m, Fx.on(Effect.WARD, m, 40));
+            sound(sp, SoundEvents.CHAIN_PLACE, 1, 0.6F);
+            return Refusal.NONE;
+        }
         Oath o = new Oath();
         o.kind = Kind.WARD;
         o.a = p;
@@ -238,7 +256,7 @@ public final class Edict {
 
     // ------------------------------------------------------------------ súboj
 
-    /** Hráč musí súhlasiť; príšera súhlasí vždy. Človek z osady sa so Sudcom nebije. */
+    /** Hráč musí súhlasiť; tvor súhlasí vždy. Človek z osady sa so Sudcom nebije. */
     static Refusal challenge(ServerPlayer sp, @Nullable LivingEntity at) {
         if (duel != null) return Refusal.BUSY;
         if (at == null) return Refusal.NO_TARGET;
@@ -249,7 +267,7 @@ public final class Edict {
             o.b = JudgeService.party(sp);
             return JudgeService.propose(sp, o);
         }
-        if (!(at instanceof Mob m) || !(at instanceof net.minecraft.world.entity.monster.Enemy)) return Refusal.NO_TARGET;
+        if (!(at instanceof Mob m) || JudgeService.party(m) != null) return Refusal.NO_TARGET;
         Refusal r = duel(sp, m);
         if (r == Refusal.NONE) m.setTarget(sp);
         return r;
@@ -352,6 +370,13 @@ public final class Edict {
             if (by instanceof ServerPlayer p) JudgeService.say(p, "duel.closed");
             return;
         }
+        int now = victim.level().getServer().getTickCount();
+        if (by != null && ACCUSED.getOrDefault(victim.getUUID(), 0) > now) e.setAmount(e.getAmount() * GUILTY);
+        if (by instanceof LivingEntity who && who != victim && SWORN.getOrDefault(victim.getUUID(), 0) > now && victim.level() instanceof ServerLevel l) {
+            float back = e.getAmount();
+            e.setAmount(back * SHELTER);
+            Arts.back(who, () -> quiet(() -> who.hurtServer(l, l.damageSources().thorns(victim), back)));
+        }
         if (vow != null && victim.getUUID().equals(vow.owner) && vow.holds(victim)) e.setAmount(e.getAmount() * VOW);
     }
 
@@ -364,11 +389,11 @@ public final class Edict {
         String a = JudgeService.who(by), v = JudgeService.who(victim);
         if (v != null && !dueling(v)) {
             Oath w = j.ward(v);
-            if (w != null && j.echo(v, JudgeService.day(server))) {
+            if (w != null) {
                 JudgeService.dirty(server);
                 JudgeNetwork.around(level, victim.position(), Fx.between(Effect.WARD, victim, by, 24));
                 level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2F, 0.6F);
-                quiet(() -> by.hurtServer(level, level.damageSources().thorns(victim), damage * ECHO));
+                Arts.back(by, () -> quiet(() -> by.hurtServer(level, level.damageSources().thorns(victim), damage * ECHO)));
             }
         }
         if (a != null && v != null) JudgeService.struck(server, a, v);
@@ -380,11 +405,11 @@ public final class Edict {
             caught(by, Rule.FIRST);
         }
         if (judged(Rule.SHOOT, by) && source.getDirectEntity() instanceof Projectile) {
-            quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK));
+            Arts.back(by, () -> quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK)));
             caught(by, Rule.SHOOT);
         }
         if (judged(Rule.WEAKER, by) && victim.getHealth() < victim.getMaxHealth() / 2 && by.getHealth() / by.getMaxHealth() > (victim.getHealth() + damage) / victim.getMaxHealth()) {
-            quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK));
+            Arts.back(by, () -> quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK)));
             caught(by, Rule.WEAKER);
         }
     }
@@ -393,6 +418,7 @@ public final class Edict {
 
     static void tick(MinecraftServer server) {
         int now = server.getTickCount();
+        if (now % 100 == 0) for (Map<UUID, Integer> m : List.of(ACCUSED, SWORN)) m.values().removeIf(t -> t <= now);
         if (duel != null) {
             Entity a = duel.level.getEntity(duel.owner), b = duel.level.getEntity(duel.foe);
             // Kto z kruhu utečie, prehral; kto zmizol zo sveta, tiež.

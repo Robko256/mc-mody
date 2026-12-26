@@ -48,7 +48,7 @@ public final class NecroService {
     private static final Identifier POWER = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "scythe");
 
     /** Voľná duša vo svete. Nie je bytosť a neukladá sa. */
-    public record Loose(int id, ServerLevel level, Vec3 at, String name, boolean rare, Necro.@Nullable Kind kind, int until) {
+    public record Loose(int id, ServerLevel level, Vec3 at, String name, boolean rare, Necro.@Nullable Kind kind, String type, int until) {
     }
 
     private static final List<Loose> SOULS = new ArrayList<>();
@@ -258,7 +258,10 @@ public final class NecroService {
         if (t == EntityType.DROWNED) return Necro.Kind.DROWNED;
         if (t == EntityType.SKELETON_HORSE) return Necro.Kind.SKELETON_HORSE;
         if (t == EntityType.PHANTOM) return Necro.Kind.PHANTOM;
-        return t == EntityType.WITHER_SKELETON ? Necro.Kind.WITHER_SKELETON : null;
+        if (t == EntityType.WITHER_SKELETON) return Necro.Kind.WITHER_SKELETON;
+        // Dedinčan a človek vstanú ako zombík, všetko ostatné vo vlastnom tele.
+        if (t == EntityType.VILLAGER || t == EntityType.WANDERING_TRADER || BuiltInRegistries.ENTITY_TYPE.getKey(t).getNamespace().startsWith("realms")) return Necro.Kind.ZOMBIE;
+        return t == EntityType.PLAYER || t == EntityType.WITHER || t == EntityType.ENDER_DRAGON || t == EntityType.WARDEN || t == EntityType.ELDER_GUARDIAN ? null : Necro.Kind.OTHER;
     }
 
     /** Vzácne sú duše hráčov, obyvateľov, bossov a pomenovaných bytostí. */
@@ -273,9 +276,24 @@ public final class NecroService {
         if (!(e.level() instanceof ServerLevel level) || e instanceof ArmorStand || Bond.of(e) != null) return;
         ServerPlayer sp = player(level.getServer());
         if (sp == null || sp == e || sp.level() != level || sp.distanceToSqr(e) > SOUL_SIGHT * SOUL_SIGHT || SOULS.size() >= MAX_LOOSE) return;
-        Loose s = new Loose(nextSoul++, level, e.position().add(0, Math.min(1.1, e.getBbHeight() * 0.6), 0), e.getDisplayName().getString(), rare(e), raisable(e.getType()), level.getServer().getTickCount() + SOUL_TICKS);
+        Loose s = new Loose(nextSoul++, level, e.position().add(0, Math.min(1.1, e.getBbHeight() * 0.6), 0), e.getDisplayName().getString(), rare(e), e instanceof net.minecraft.world.entity.Mob ? raisable(e.getType()) : null, EntityType.getKey(e.getType()).toString(), level.getServer().getTickCount() + SOUL_TICKS);
         SOULS.add(s);
         NecroNetwork.send(sp, new NecroNetwork.Soul(s.id, s.at.x, s.at.y, s.at.z, s.rare, s.kind == null ? -1 : s.kind.ordinal(), SOUL_TICKS, necro(level.getServer()).color));
+    }
+
+    /** Padlý pod Kosou vstane hneď, bez duše vo svete; {@code true} = má nové telo alebo miesto v zálohe. */
+    public static boolean reap(ServerPlayer sp, LivingEntity fallen) {
+        MinecraftServer server = sp.level().getServer();
+        Necro.Kind kind = fallen instanceof net.minecraft.world.entity.Mob ? raisable(fallen.getType()) : null;
+        if (kind == null || rare(fallen) || Bond.of(fallen) != null) return false;
+        Necro n = necro(server);
+        Necro.Unit u = n.raise(kind, kind == Necro.Kind.OTHER ? EntityType.getKey(fallen.getType()).toString() : "", EconomyService.time(server));
+        if (u == null) return false;
+        SOULS.stream().filter(s -> s.at.distanceToSqr(fallen.position()) < 4 && !s.rare).findFirst().ifPresent(s -> gone(sp, s, true));
+        if (NecroArmy.room(server, kind) == Refusal.NONE) NecroArmy.embody(sp, u, fallen.position(), true);
+        dirty(server);
+        hud(sp);
+        return true;
     }
 
     public static List<Loose> souls() { return List.copyOf(SOULS); }
@@ -334,7 +352,7 @@ public final class NecroService {
         }
         long time = EconomyService.time(server);
         Necro n = necro(server);
-        Necro.Unit u = n.raise(s.kind, time);
+        Necro.Unit u = n.raise(s.kind, s.kind == Necro.Kind.OTHER ? s.type : "", time);
         if (u == null) return refuse(sp, Refusal.FULL);
         dirty(server);
         Motion.play(sp, Gesture.ZDVIH);

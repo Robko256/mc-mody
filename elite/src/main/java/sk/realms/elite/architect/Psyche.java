@@ -47,7 +47,11 @@ import sk.realms.elite.architect.ArchitectNetwork.Signs;
 public final class Psyche {
     /** Najviac koľko ľudí naraz: príkaz, uspatie, mentálny zrak. */
     static final int ORDERED = 3, ASLEEP = 6, SEEN = 8;
-    private static final int SIGHT = 30 * 20, SIGHT_RANGE = 20, STUN = 40, IMMUNE = 200, CROWD = 6;
+    private static final int SIGHT = 30 * 20, SIGHT_RANGE = 20, STUN = 40, IMMUNE = 200, CROWD = 6, PUPPET = 20 * 20, NIGHTMARE = 10;
+    private static final float BLOW = 5;
+    /** Koho práve zožiera nočná mora a kto ju poslal. */
+    private static final Map<UUID, UUID> HAUNTED = new HashMap<>();
+    private static boolean gnawing;
     private static final List<Holder<MobEffect>> CLOUDS = List.of(MobEffects.DARKNESS, MobEffects.BLINDNESS, MobEffects.NAUSEA, MobEffects.MINING_FATIGUE);
 
     private enum State { ORDERED, ASLEEP, DAZED }
@@ -82,6 +86,7 @@ public final class Psyche {
         READY.clear();
         HELD.clear();
         SAFE.clear();
+        HAUNTED.clear();
         shieldUntil = sightUntil = 0;
         signed = false;
     }
@@ -187,7 +192,7 @@ public final class Psyche {
     private static Refusal open(@Nullable LivingEntity at) {
         if (at == null) return Refusal.NO_TARGET;
         if (ArchitectService.founder(at)) return Refusal.FOUNDER;
-        if (at instanceof ServerPlayer) return Refusal.PLAYER;
+        if (at instanceof ServerPlayer p) return p.isCreative() || p.isSpectator() || SAFE.getOrDefault(p.getUUID(), 0) > p.level().getServer().getTickCount() ? Refusal.PLAYER : Refusal.NONE;
         UUID id = ArchitectService.person(at);
         if (id != null) return ArchitectService.owned(at.level().getServer(), id) ? Refusal.OWNED : Refusal.NONE;
         return ArchitectService.instinct(at) < 0 ? Refusal.NO_MIND : Refusal.NONE;
@@ -199,6 +204,16 @@ public final class Psyche {
         if (at == null) return Refusal.NO_TARGET;
         if (ArchitectService.founder(at)) return Refusal.FOUNDER;
         if (at instanceof ServerPlayer) return Refusal.PLAYER;
+        // Tvor bez príbehu nemá čo čítať, jeho hlavu teda Architekt rovno obsadí a tvor bojuje zaňho.
+        if (ArchitectService.person(at) == null) {
+            Refusal r = open(at);
+            if (r != Refusal.NONE) return r;
+            if (ArchitectService.resistance(at) >= Architect.FIRM || !(at instanceof Mob m)) return Refusal.FIRM;
+            sk.realms.elite.arts.Brawl.puppet(sp, m, PUPPET);
+            ArchitectNetwork.around(sp.level(), at.position(), Fx.on(Effect.ENTER, at, sp, 50));
+            sound(sp, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.7F, 0.7F);
+            return Refusal.NONE;
+        }
         // Čítať smie aj myseľ, ktorú drží niekto iný; meniť ju nie.
         UUID id = ArchitectService.person(at);
         if (id == null) return Refusal.NO_MIND;
@@ -214,7 +229,15 @@ public final class Psyche {
         Refusal r = open(at);
         if (r != Refusal.NONE) return r;
         UUID id = ArchitectService.person(at);
-        if (id == null) return Refusal.NO_MIND;
+        if (id == null) {
+            // Obyčajný tvor zaspí hneď a nočná mora ho zožiera zvnútra.
+            int ticks = Architect.holds(NIGHTMARE, ArchitectService.resistance(at));
+            if (ticks == 0 || !hold(at, State.ASLEEP, Command.STOP, ticks)) return Refusal.FIRM;
+            HAUNTED.put(at.getUUID(), sp.getUUID());
+            ArchitectNetwork.around(sp.level(), at.position(), Fx.on(Effect.DREAM, at, sp, ticks));
+            sound(sp, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 0.6F);
+            return Refusal.NONE;
+        }
         r = ArchitectService.lay(sp, id, Dream.of(ArchitectService.architect(sp.level().getServer()).draft));
         if (r != Refusal.NONE) return r;
         ArchitectNetwork.around(sp.level(), at.position(), Fx.on(Effect.DREAM, at, sp, 80));
@@ -247,7 +270,7 @@ public final class Psyche {
         return n > 0 ? Refusal.NONE : Refusal.FIRM;
     }
 
-    /** Zlomí sústredenie každému naokolo, kto má čo sústrediť. Nemŕtvi a stroje nič necítia, telu sa nič nestane. */
+    /** Zlomí sústredenie každému naokolo a tlak v hlave ho aj zraní; platí na hráča, zviera aj nemŕtveho. */
     static Refusal strike(ServerPlayer sp) {
         ServerLevel level = sp.level();
         int now = level.getServer().getTickCount(), r = Power.STRIKE.reach;
@@ -255,11 +278,13 @@ public final class Psyche {
             if (e instanceof ServerPlayer p) {
                 if (ArchitectService.founder(p) || p.isCreative() || p.isSpectator() || !sp.canHarmPlayer(p) || SAFE.getOrDefault(p.getUUID(), 0) > now) continue;
                 SAFE.put(p.getUUID(), now + IMMUNE);
+                p.hurtServer(level, level.damageSources().indirectMagic(sp, sp), BLOW);
                 p.stopUsingItem();
                 p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, STUN, 3, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, STUN, 4, false, false));
-            } else if (e instanceof Mob m && !m.is(net.minecraft.tags.EntityTypeTags.UNDEAD) && !(m instanceof net.minecraft.world.entity.animal.golem.AbstractGolem) && !(m instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) {
-                hold(m, State.DAZED, Command.STOP, Power.STRIKE.lasts * 20);
+            } else if (e instanceof Mob m && sk.realms.elite.arts.Arts.prey(sp, m)) {
+                m.hurtServer(level, level.damageSources().indirectMagic(sp, sp), BLOW);
+                if (ArchitectService.resistance(m) < Architect.FIRM) hold(m, State.DAZED, Command.STOP, Power.STRIKE.lasts * 20);
             }
         }
         ArchitectNetwork.around(level, sp.position(), Fx.on(Effect.STRIKE, sp, sp, 30));
@@ -292,6 +317,15 @@ public final class Psyche {
     // ------------------------------------------------------------------ zastavené mysle
 
     private static boolean hold(LivingEntity e, State s, Command c, int ticks) {
+        if (e instanceof ServerPlayer p) {
+            // Hráčovi server telo nezastaví, preto mu oťažejú nohy; chvíľu potom je odolný.
+            int t = Math.min(ticks, 60);
+            SAFE.put(p.getUUID(), p.level().getServer().getTickCount() + t + IMMUNE);
+            p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, t, 6, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, t, 4, false, false));
+            if (s == State.ASLEEP) p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, t, 0, false, false));
+            return true;
+        }
         Held old = HELD.get(e.getUUID());
         // Úder nezruší spánok ani príkaz, ktorý už drží.
         if (old != null && s == State.DAZED) return false;
@@ -309,6 +343,7 @@ public final class Psyche {
 
     private static void free(UUID id, boolean show) {
         Held h = HELD.remove(id);
+        HAUNTED.remove(id);
         if (h == null || h.who.isRemoved()) return;
         if (h.state == State.ASLEEP) h.who.setPose(Pose.STANDING);
         if (show && h.who.level() instanceof ServerLevel l) ArchitectNetwork.around(l, h.who.position(), Fx.on(Effect.FREE, h.who, h.who, 24));
@@ -332,7 +367,7 @@ public final class Psyche {
     /** Rana prebudí aj zlomí príkaz; po údere ostáva omráčený až do konca. */
     static void hurt(Entity e) {
         Held h = HELD.get(e.getUUID());
-        if (h != null && h.state != State.DAZED) {
+        if (h != null && h.state != State.DAZED && !gnawing) {
             free(e.getUUID(), true);
             signs(e.level().getServer());
         }
@@ -355,6 +390,16 @@ public final class Psyche {
                 continue;
             }
             changed = true;
+        }
+        if (now % 20 == 0 && !HAUNTED.isEmpty()) {
+            gnawing = true;
+            for (Map.Entry<UUID, UUID> n : new ArrayList<>(HAUNTED.entrySet())) {
+                Held h = HELD.get(n.getKey());
+                ServerPlayer by = server.getPlayerList().getPlayer(n.getValue());
+                if (h == null || by == null || !(h.who.level() instanceof ServerLevel l)) HAUNTED.remove(n.getKey());
+                else h.who.hurtServer(l, l.damageSources().indirectMagic(by, by), 3);
+            }
+            gnawing = false;
         }
         ServerPlayer sp = now % 10 == 0 || changed ? ArchitectService.player(server) : null;
         if (now % 20 == 0) {
@@ -384,7 +429,7 @@ public final class Psyche {
     /** V kruhu štítu sa rozplynie všetko, čo zahmlieva myseľ hráčov aj ľudí. */
     private static void clear(ServerPlayer sp) {
         int r = Power.SHIELD.reach;
-        for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(r), x -> x instanceof ServerPlayer || ArchitectService.person(x) != null))
+        for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(r), x -> true))
             if (e.distanceToSqr(sp) <= r * r) for (Holder<MobEffect> c : CLOUDS) e.removeEffect(c);
     }
 
@@ -394,7 +439,7 @@ public final class Psyche {
         if (aim != null && ArchitectService.resistance(aim) < 0) aim = null;
         List<LivingEntity> list = new ArrayList<>();
         if (aim != null) list.add(aim);
-        if (sightUntil > now) for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(SIGHT_RANGE), x -> x != sp && x.isAlive() && ArchitectService.person(x) != null)
+        if (sightUntil > now) for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(SIGHT_RANGE), x -> x != sp && x.isAlive() && ArchitectService.resistance(x) >= 0)
                 .stream().sorted(Comparator.comparingDouble(sp::distanceToSqr)).limit(SEEN).toList()) if (e != aim) list.add(e);
         List<Seen> out = new ArrayList<>();
         for (LivingEntity e : list) out.add(seen(e));
@@ -431,4 +476,7 @@ public final class Psyche {
     }
 
     private static void sound(ServerPlayer sp, SoundEvent s, float volume, float pitch) { sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), s, SoundSource.PLAYERS, volume, pitch); }
+
+    /** Zruší čakanie mocí (skúšky). */
+    static void rested() { READY.clear(); }
 }

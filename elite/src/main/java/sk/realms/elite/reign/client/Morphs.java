@@ -49,7 +49,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Koža stúpa, telo sa mení, koža sa sťahuje (tiky). Server mení podobu v 17. tiku, keď pôvodné telo nevidno (EliteService). */
     private static final float COVER = 9, TURN = 9, BARE = 25, LENGTH = 34;
     private static final int MOTHS = 18;
-    private static final Identifier SKIN = id("textures/svetlo/tma.png"), RIM = id("textures/svetlo/obrys.png"), MOTH = id("textures/svetlo/mora.png");
+    private static final Identifier SKIN = id("textures/svetlo/tma.png"), RIM = id("textures/svetlo/obrys.png"), MOTH = id("textures/svetlo/mora.png"), PLAIN = id("textures/svetlo/koza.png"), LINE = id("textures/gate/white.png");
     private static final ContextKey<Turn> TURNING = new ContextKey<>(id("turning"));
     private static final ContextKey<LivingEntityRenderState> SHAPE = new ContextKey<>(id("shape"));
     private static final Map<UUID, Form> WORN = new HashMap<>();
@@ -58,6 +58,8 @@ public final class Morphs extends AvatarRenderStateModifier {
     private static final float WRAP = 6, CRUMBLE = 24;
     private static final List<Gone> GONE = new ArrayList<>();
     private static boolean drawing;
+    /** Farba kože člena, ktorého premena sa práve kreslí; 0 = Argosova. */
+    private static int dye;
     private static @Nullable CameraType camera;
     private static float back;
 
@@ -73,6 +75,7 @@ public final class Morphs extends AvatarRenderStateModifier {
         private final float start;
         private final @Nullable LivingEntity from, to;
         private final int looks, lookTo;
+        private int dye;
         private int @Nullable [][] pairs;
         private int a, b;
         private final Flesh.Memory old = new Flesh.Memory(), fresh = new Flesh.Memory();
@@ -125,13 +128,26 @@ public final class Morphs extends AvatarRenderStateModifier {
             int look = Looks.of(p.getUUID());
             TURNS.put(entity, new Turn(Visions.now(), null, null, look, look >= 0 ? -1 : 0));
             Motions.play(p, id("argos_premena"));
-            // Svoju premenu má vidieť aj ten, kto sa mení: kamera sa naňho na chvíľu otočí.
-            if (p == mc.player && mc.options.getCameraType().isFirstPerson() && mc.screen == null) {
-                camera = mc.options.getCameraType();
-                back = Visions.now() + LENGTH + 4;
-                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            }
+            watch(p);
         } else if (e != null) TURNS.putIfAbsent(entity, new Turn(Visions.now() - TURN, null, null, -1, -1));
+    }
+
+    /** Premena iného člena Elity medzi podobami {@code from} a {@code to} (−1 = civil): koža má jeho farbu a pohyb je jeho. */
+    public static void member(Player p, int from, int to, int color, Identifier move) {
+        Turn t = new Turn(Visions.now(), null, null, from, to);
+        t.dye = 0xFF000000 | color;
+        TURNS.put(p.getId(), t);
+        Motions.play(p, move);
+        watch(p);
+    }
+
+    /** Svoju premenu má vidieť aj ten, kto sa mení: kamera sa naňho na chvíľu otočí. */
+    private static void watch(Player p) {
+        Minecraft mc = Minecraft.getInstance();
+        if (p != mc.player || !mc.options.getCameraType().isFirstPerson() || mc.screen != null) return;
+        camera = mc.options.getCameraType();
+        back = Visions.now() + LENGTH + 4;
+        mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
     }
 
     /** Z človeka alebo tvora {@code was} vyrastie akuma {@code entity}; staré telo si klient podrží, aj keď ho server už odstránil. */
@@ -305,6 +321,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     static boolean play(@Nullable Turn t, LivingEntityRenderState s, PoseStack pose, SubmitNodeCollector out) {
         if (t == null || drawing) return false;
         float age = t.age();
+        dye = t.dye;
         LivingEntityRenderState from = state(t, true, s), to = state(t, false, s);
         List<Box> old = age < BARE ? take(from, t.old) : List.of(), fresh = age >= COVER ? take(to, t.fresh) : List.of();
         if (age < COVER) {
@@ -316,7 +333,8 @@ public final class Morphs extends AvatarRenderStateModifier {
             submit(to, pose, out);
             skin(fresh, pose, out, 0.02F, Float.MAX_VALUE, smooth(BARE, LENGTH, age) * (top(fresh) + 0.15F), age);
         }
-        moths(t, Math.max(s.boundingBoxHeight, 1), age, pose, out);
+        if (dye == 0) moths(t, Math.max(s.boundingBoxHeight, 1), age, pose, out);
+        dye = 0;
         return true;
     }
 
@@ -452,17 +470,18 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Koža na kvádroch medzi výškami {@code above} (dolná hranica) a {@code below}; na hranici svieti. {@code above} MAX = bez dolnej hranice. */
     private static void skin(List<Box> boxes, PoseStack pose, SubmitNodeCollector out, float thick, float below, float above, float age) {
         float low = above == Float.MAX_VALUE ? -Float.MAX_VALUE : above;
-        out.submitCustomGeometry(pose, RenderTypes.entityCutout(SKIN), (at, b) -> {
-            for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick, low, below, false);
+        int body = dye == 0 ? -1 : dye, edge = dye == 0 ? -1 : dye;
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(dye == 0 ? SKIN : PLAIN), (at, b) -> {
+            for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick, low, below, false, body);
         });
         // Obrys: väčšie kvádre, z ktorých vidno len odvrátené steny. Drobné diely ho majú tenší, inak by postava napuchla.
-        out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(RIM), (at, b) -> {
-            for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick + Math.min(0.02F, 0.008F + 0.08F * Math.min(x.half().x, Math.min(x.half().y, x.half().z))), low, below, true);
+        out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(dye == 0 ? RIM : LINE), (at, b) -> {
+            for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick + Math.min(0.02F, 0.008F + 0.08F * Math.min(x.half().x, Math.min(x.half().y, x.half().z))), low, below, true, edge);
         });
         if (below == Float.MAX_VALUE && low == -Float.MAX_VALUE) return;
         float line = below != Float.MAX_VALUE ? below : low;
-        out.submitCustomGeometry(pose, RenderTypes.entityCutout(RIM), (at, b) -> {
-            for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick + 0.012F, line - 0.035F, line + 0.035F, false);
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(dye == 0 ? RIM : LINE), (at, b) -> {
+            for (Box x : boxes) emit(x, at, b, LightCoordsUtil.FULL_BRIGHT, thick + 0.012F, line - 0.035F, line + 0.035F, false, edge);
         });
     }
 
@@ -471,7 +490,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Hranica nie je rovná čiara: dýcha a po obvode sa vlní. */
     private static float wave(Vector3f p) { return Mth.sin(p.x * 11 + Visions.now() * 0.5F) * 0.03F + Mth.cos(p.z * 13 - Visions.now() * 0.4F) * 0.03F; }
 
-    private static void emit(Box box, PoseStack.Pose at, VertexConsumer out, int light, float thick, float low, float high, boolean inside) {
+    private static void emit(Box box, PoseStack.Pose at, VertexConsumer out, int light, float thick, float low, float high, boolean inside, int color) {
         Vector3f h = new Vector3f(box.half()).add(thick, thick, thick), n = new Vector3f();
         Vector3f[] c = new Vector3f[8];
         // Žily pomaly stúpajú.
@@ -495,7 +514,7 @@ public final class Morphs extends AvatarRenderStateModifier {
                 float[][] quad = {face[0], face[k], face[k + 1], last};
                 for (int q = 0; q < 4; q++) {
                     float[] p = quad[inside ? 3 - q : q];
-                    out.addVertex(at, p[0], p[1], p[2]).setColor(-1).setUv(p[3], p[4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, n.x, n.y, n.z);
+                    out.addVertex(at, p[0], p[1], p[2]).setColor(color).setUv(p[3], p[4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, n.x, n.y, n.z);
                 }
             }
         }

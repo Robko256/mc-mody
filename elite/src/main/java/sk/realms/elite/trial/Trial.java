@@ -119,8 +119,7 @@ public final class Trial {
         else leave(server, o.trial);
         Order.Refusal r = o.tryOn(sp.getUUID(), seat);
         Member m = MEMBERS.get(seat);
-        // Do svojej podoby sa zakladateľ vracia po starom, do podoby člena premenou.
-        if (seat > 0) EliteNetwork.shift(sp);
+        EliteNetwork.shift(sp);
         if (seat > 0 && m != null && !m.enter(sp)) {
             o.tryOn(sp.getUUID(), 0);
             r = Order.Refusal.BUSY;
@@ -128,7 +127,7 @@ public final class Trial {
         if (seat > 0 && r == Order.Refusal.NONE) o.member(sp.getUUID()).tried = true;
         EliteService.dirty(server);
         EliteService.restore(sp);
-        if (o.trial == 0) burst(sp, Seat.of(0));
+        if (o.trial == 0) sound(sp);
         return r;
     }
 
@@ -277,12 +276,6 @@ public final class Trial {
 
     public static void open(ServerPlayer sp) { TrialMenu.open(sp); }
 
-    /** Stĺp svetla a prachu vo farbe člena, v ktorom sa podoba vymení. */
-    private static void burst(ServerPlayer sp, Seat seat) {
-        var level = sp.level();
-        // Podoba sa zmení vo výbuchu úlomkov, z ktorých sa rozletia mory a perá.
-        sk.realms.elite.reign.Arcana.burst(level, sk.realms.elite.reign.Act.CREPINA, sp.getX(), sp.getY() + 1, sp.getZ(), 8, 0.4);
-        sk.realms.elite.reign.Arcana.burst(level, sk.realms.elite.reign.Act.MORA, sp.getX(), sp.getY() + 1.2, sp.getZ(), 5, 0.5);
-        level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7F, 1);
-    }
+    /** Zvuk, s ktorým sa podoba vymení; to, čo vidno, je premena tela. */
+    private static void sound(ServerPlayer sp) { sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7F, 1); }
 }

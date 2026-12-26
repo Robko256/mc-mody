@@ -42,8 +42,8 @@ public final class PhantomNetwork {
         public static final Type<Mask> TYPE = new Type<>(id("phantom_mask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Mask> CODEC = StreamCodec.of((b, m) -> {
             UUIDUtil.STREAM_CODEC.encode(b, m.who);
-            b.writeVarInt(m.flags).writeUtf(m.name, 256).writeVarInt(m.look).writeVarInt(m.stage).writeUtf(m.garb, 64);
-        }, b -> new Mask(UUIDUtil.STREAM_CODEC.decode(b), b.readVarInt(), b.readUtf(256), b.readVarInt(), b.readVarInt(), b.readUtf(64)));
+            b.writeVarInt(m.flags).writeUtf(m.name, 256).writeVarInt(m.look).writeVarInt(m.stage).writeUtf(m.garb, 128);
+        }, b -> new Mask(UUIDUtil.STREAM_CODEC.decode(b), b.readVarInt(), b.readUtf(256), b.readVarInt(), b.readVarInt(), b.readUtf(128)));
 
         public boolean face() { return (flags & FACE) != 0; }
 

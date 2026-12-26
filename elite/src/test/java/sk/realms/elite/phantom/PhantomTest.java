@@ -43,13 +43,8 @@ class PhantomTest {
     }
 
     @Test
-    void greatLiesOncePerDay() {
-        Phantom p = fresh();
-        p.spend(Power.ARMY, 4);
-        p.spend(Power.WALL, 4);
-        assertTrue(p.spent(Power.ARMY, 4));
-        assertFalse(p.spent(Power.ARMY, 5));
-        assertFalse(p.spent(Power.WALL, 4));
+    void liesRestForSeconds() {
+        for (Power p : Power.values()) assertTrue(p.wait > 0 && p.wait <= 60, p + " má čakať sekundy");
     }
 
     @Test
@@ -57,7 +52,6 @@ class PhantomTest {
         Phantom p = fresh();
         p.worn = 99;
         p.faces = null;
-        p.days = null;
         p.sane();
         assertEquals(0, p.worn);
         assertNull(p.worn());

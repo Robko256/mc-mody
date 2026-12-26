@@ -1,6 +1,7 @@
 package sk.realms.elite.beast.client;
 
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,20 +27,24 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.beast.BeastContent;
 import sk.realms.elite.beast.BeastNetwork;
+import sk.realms.elite.beast.Beastlord.Power;
 import sk.realms.elite.beast.Kin;
 import sk.realms.elite.dimen.client.DimenClient;
+import sk.realms.elite.trial.Seat;
 
 /** Klientska časť Vládcu svorky: kláves spoločný s ostatnými členmi, pohľad očami zvieraťa a obrysy toho, čo zviera cíti. */
 public final class BeastClient {
     public static final KeyMapping KEY = DimenClient.KEY;
-    private static final int HOLD = 6, SENSE = 40, PEOPLE = 0xFFFF8A3C, WILD = 0xFFEFE2C6;
+    private static final int SENSE = 40, PEOPLE = 0xFFFF8A3C, WILD = 0xFFEFE2C6;
     /** Čo o sebe vie Vládca; {@code null} = hráč ním nie je. */
     static BeastNetwork.@Nullable Hud now;
     private static long since;
-    private static int held = -1, sight, steer;
+    private static int sight, steer;
     /** Kam sa hráč pozeral, než si požičal cudzie oči. */
     private static float yaw, pitch;
     private static boolean armed;
@@ -57,6 +62,30 @@ public final class BeastClient {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void init(IEventBus modBus) {
+        ArtsClient.side(Seat.PACK_LORD, new ArtsClient.Side() {
+            @Override public Skin skin() { return Skin.PACK; }
+            @Override public int powers() { return Power.values().length; }
+            @Override public IntUnaryOperator rest() { return BeastClient::wait; }
+            @Override public IntUnaryOperator lasts() { return BeastClient::lasts; }
+            @Override public Component name(int i) { return tr("power." + Power.of(i).key()); }
+
+            @Override
+            public void icon(GuiGraphicsExtractor g, int i, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, BeastClient.icon(Power.of(i) == Power.ASPECT && now != null ? sk.realms.elite.beast.Beastlord.Aspect.of(now.aspect()).key() : Power.of(i).key()), x, y, 0, 0, size, size, 96, 96, 96, 96, tint); }
+
+            @Override
+            public void use(int i, boolean sneaking) {
+                send(BeastNetwork.Action.SELECT, i);
+                send(BeastNetwork.Action.USE, sneaking ? 1 : 0);
+            }
+
+            @Override
+            public void wheel(Minecraft mc) {
+                if (now != null) mc.setScreen(new PackWheel(now));
+            }
+
+            @Override
+            public boolean away() { return sight != 0; }
+        });
         BeastNetwork.onFx = Traces::accept;
         BeastNetwork.onPrints = p -> Traces.prints = p.all();
         BeastNetwork.onEdge = e -> Traces.edge = e.world().isEmpty() ? null : e;
@@ -90,7 +119,6 @@ public final class BeastClient {
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             now = null;
             sight = 0;
-            held = -1;
             Traces.clear();
         });
     }
@@ -163,22 +191,7 @@ public final class BeastClient {
                 int y = Math.floorMod(Math.round(mc.player.getYRot() * 1024 / 360), 1024), x = Math.clamp(Math.round(mc.player.getXRot()) + 90, 0, 180);
                 send(BeastNetwork.Action.STEER, y | x << 10 | (mc.options.keyUp.isDown() && mc.screen == null ? 1 << 18 : 0));
             }
-            held = -1;
             return;
-        }
-        if (now == null) {
-            held = -1;
-            return;
-        }
-        while (KEY.consumeClick()) if (held < 0 && mc.screen == null) held = 0;
-        if (held < 0) return;
-        if (mc.screen != null || mc.player == null) held = -1;
-        else if (!KEY.isDown()) {
-            held = -1;
-            send(BeastNetwork.Action.USE, mc.player.isShiftKeyDown() ? 1 : 0);
-        } else if (++held >= HOLD) {
-            held = -1;
-            mc.setScreen(new PackWheel(now));
         }
     }
 }

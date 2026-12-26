@@ -27,7 +27,7 @@ public final class Architect {
 
     /** Moci v poradí kolesa; čakanie a trvanie v sekundách, dosah v blokoch (docs/magic/elite/architect-1.md). */
     public enum Power {
-        HEAD(60, 0, 8), ORDER(90, 20, 16), STRIKE(45, 4, 8), SLEEP(300, 30, 12), SHIELD(120, 60, 10), DREAM(20, 0, 12);
+        HEAD(12, 0, 12), ORDER(10, 20, 16), STRIKE(6, 4, 8), SLEEP(15, 30, 16), SHIELD(45, 60, 10), DREAM(12, 0, 16);
 
         public final int wait, lasts, reach;
 

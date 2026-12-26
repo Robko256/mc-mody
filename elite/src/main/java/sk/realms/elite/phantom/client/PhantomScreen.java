@@ -222,7 +222,7 @@ public class PhantomScreen extends FramedScreen<PhantomMenu> {
             g.blit(RenderPipelines.GUI_TEXTURED, PhantomClient.icon(p.key()), x + 4, y + 6, 0, 0, 32, 32, 32, 32);
             Ui.bold(g, font, tr("power." + p.key()), x + 41, y + 6, PW - 99, 0xFFFFFFFF);
             Ui.wrap(g, font, tr("power." + p.key() + ".text"), x + 41, y + 18, PW - 45, S.ink(), 3);
-            Component wait = p.daily() ? tr("powers.daily") : tr("powers.wait", p.wait);
+            Component wait = tr("powers.wait", p.wait);
             Ui.label(g, font, p.lasts > 0 ? tr("powers.lasts", p.lasts, wait) : wait, x + 41, y + CARD - 10, PW - 45, S.inkSoft());
         }
     }

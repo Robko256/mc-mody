@@ -97,9 +97,6 @@ def radial(size, fn):
     return im
 
 
-save(radial(128, lambda x, y: max(0, 1 - math.hypot(x, y)) ** 2.6 * 0.8), 'particle/fx_glow.png')
-save(radial(32, lambda x, y: max(max(0, 1 - abs(x)) ** 3 * max(0, 1 - abs(y) * 9), max(0, 1 - abs(y)) ** 3 * max(0, 1 - abs(x) * 9), max(0, 1 - math.hypot(x, y) * 3.2))), 'particle/fx_spark.png')
-save(radial(96, lambda x, y: max(0, 1 - math.hypot(x, y)) ** 1.2 * (0.55 + 0.45 * math.sin(x * 7 + math.cos(y * 5) * 2) * math.cos(y * 6 + x * 3))), 'particle/fx_veil.png')
 
 
 def rune(size=128):
@@ -132,5 +129,4 @@ def rune(size=128):
     return out
 
 
-save(rune(), 'particle/fx_rune.png')
 

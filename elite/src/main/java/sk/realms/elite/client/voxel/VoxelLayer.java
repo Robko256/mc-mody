@@ -17,7 +17,6 @@ import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 import sk.realms.elite.client.Looks;
 import sk.realms.elite.RealmsElite;
-import sk.realms.elite.client.Metamorph;
 import sk.realms.elite.reign.client.Visions;
 
 /** Magická podoba namiesto skinu: časti modelu z drobných kociek na kostiach hráča, látka sa hýbe s krokom a vetrom. */
@@ -31,14 +30,8 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state, float yRot, float xRot) {
         Integer look = state.getRenderData(Looks.LOOK);
-        Metamorph.Shift shift = state.getRenderData(Looks.SHIFT);
-        if (shift != null && !state.isInvisible) {
-            if (shift.from >= 0) draw(shift.from, shift.drawn(state.ageInTicks, true), pose, out, light, state);
-            if (shift.to >= 0) draw(shift.to, shift.drawn(state.ageInTicks, false), pose, out, light, state);
-            return;
-        }
         if (look == null || state.isInvisible) return;
-        draw(look, null, pose, out, light, state);
+        draw(look, pose, out, light, state);
         Fan.Held fan = state.getRenderData(Fan.HELD);
         if (fan != null) {
             pose.pushPose();
@@ -54,7 +47,7 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         tail(state, light, pose, out);
     }
 
-    private void draw(int look, VoxelModel.@Nullable Warp warp, PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state) {
+    private void draw(int look, PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state) {
         // Vlastná žiara: aj v úplnej tme ostane postava čitateľná.
         light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 8), LightCoordsUtil.sky(light));
         PlayerModel body = getParentModel();
@@ -73,8 +66,7 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             pose.translate(0, -float0, 0);
             if (model.free) own(model, part, body, state, pose);
             else attach(model, part, body, state, astral, pose);
-            if (warp == null) model.submit(part, pose, out, model.cube, light, overlay);
-            else model.submit(part, pose, out, model.cube, light, overlay, warp);
+            model.submit(part, pose, out, model.cube, light, overlay);
             pose.popPose();
         }
     }
