@@ -6032,5 +6032,12 @@
   "realms_economy.sound.casino.gulka": "Ball rolls",
   "realms_economy.sound.casino.vyhra": "Coins jingle",
   "realms_economy.sound.casino.jackpot": "Jackpot",
-  "realms_economy.sound.casino.zetony": "Chips click"
+  "realms_economy.sound.casino.zetony": "Chips click",
+  "realms_economy.mind.plea": "What will you do",
+  "realms_economy.mind.memory.robbed": "Being robbed",
+  "realms_economy.mind.memory.beaten": "A beating",
+  "realms_economy.mind.memory.saw_crime": "A crime I saw",
+  "realms_economy.mind.memory.threatened": "A threat",
+  "realms_economy.mind.memory.bribed": "Hush money",
+  "realms_economy.mind.memory.amends": "An apology"
 }

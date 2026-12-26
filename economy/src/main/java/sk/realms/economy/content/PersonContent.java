@@ -48,7 +48,9 @@ public final class PersonContent {
                     Runnable book = PersonMenu.book(sp, payload.person());
                     if (book != null) book.run();
                 }
-                default -> { }
+                default -> {
+                    if (payload.action() >= PersonRequest.CHOICE) PersonMenu.choose(sp, payload.person(), payload.action() - PersonRequest.CHOICE);
+                }
             }
         });
     }

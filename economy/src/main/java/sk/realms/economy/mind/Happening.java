@@ -39,6 +39,13 @@ public enum Happening {
     CASINO_WON(30, 4, Map.of(Emotion.CONTENT, 30, Emotion.AMBITION, 15)),
     CASINO_LOST(-22, -4, Map.of(Emotion.FRUSTRATION, 25, Emotion.SADNESS, 10)),
     CASINO_HOME(-70, -25, Map.of(Emotion.SADNESS, 40, Emotion.ANGER, 30, Emotion.ENVY, 15)),
+    /** Ulica (docs/civilization/38): okradli ho, zbili ho, videl zločin, vyhrážali sa mu, vzal úplatok, vinník sa ospravedlnil a zaplatil. */
+    ROBBED(-40, -35, Map.of(Emotion.ANGER, 45, Emotion.INJUSTICE, 30)),
+    BEATEN(-60, -45, Map.of(Emotion.FEAR, 50, Emotion.ANGER, 25, Emotion.REVENGE, 20)),
+    SAW_CRIME(-20, -20, Map.of(Emotion.FEAR, 15, Emotion.ANGER, 20)),
+    THREATENED(-45, -30, Map.of(Emotion.FEAR, 65)),
+    BRIBED(12, -2, Map.of(Emotion.CONTENT, 10)),
+    AMENDS(18, 18, Map.of(Emotion.CONTENT, 15)),
     POWER_LOST(-50, 0, Map.of(Emotion.SADNESS, 25, Emotion.FEAR, 15));
 
     public final int weight, trust;

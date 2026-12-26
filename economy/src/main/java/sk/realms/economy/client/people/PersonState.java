@@ -9,5 +9,7 @@ public class PersonState extends HumanoidRenderState {
     public sk.realms.economy.content.@org.jspecify.annotations.Nullable Gesture gesture;
     /** Koľko z gesta už prešlo, 0–1. */
     public float gestureTime;
+    /** Značka nad hlavou ({@link sk.realms.economy.people.Person#mark}). */
+    public int mark;
     public Outfit outfit = Outfit.PLAIN;
 }

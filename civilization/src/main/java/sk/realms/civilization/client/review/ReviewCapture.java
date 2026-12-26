@@ -198,6 +198,8 @@ public final class ReviewCapture {
         if (scene.equals("tvare")) populationScript();
         if (scene.equals("vek")) ageScript();
         if (scene.equals("ulica")) streetScript();
+        // svedkovia = reakcie ľudí na ulici, krádež, svedok na ceste za strážou, stráž a plagáty (docs/civilization/38).
+        if (scene.equals("svedkovia")) lawScript();
         if (scene.equals("hry")) gamesScript();
         if (scene.equals("odevy")) outfitScript();
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
@@ -684,6 +686,166 @@ public final class ReviewCapture {
     }
 
     /** Mesto v štýle moderný stredovek a antika (docs/civilization/34): ulica s domami všetkých podôb, ľudia, vlajočky a večer. */
+    private void lawScript() {
+        BlockPos hall = new BlockPos(24, -60, 18);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 4000");
+        waitTicks(80);
+        command("setblock 24 -60 18 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.TRADE);
+            s.setMigration(MigrationMode.CLOSED);
+            for (Material m : Material.values()) sklad(s, m.item(), 40_000);
+        });
+        Object[][] lots = {{"trade_town_hall_m", 0, -2, Direction.SOUTH}, {"trade_house_a", -7, 16, Direction.EAST}, {"trade_large_house_c", -7, 30, Direction.EAST}, {"trade_guardhouse_m", 7, 22, Direction.WEST}, {"trade_house_c", 7, 40, Direction.WEST}};
+        for (Object[] x : lots) {
+            BlockPos front = new BlockPos((int) x[1], -60, (int) x[2]);
+            command("tp @a " + front.getX() + " -30 " + front.getZ());
+            waitTicks(20);
+            order((String) x[0], front, (Direction) x[3]);
+            rush((String) x[0], Integer.MAX_VALUE);
+        }
+        List<Citizen> people = new ArrayList<>();
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+            MoneyService.open(srv, s);
+            var ledger = sk.realms.economy.world.EconomyService.state(srv).ledger();
+            var kto = sk.realms.economy.world.EconomyService.account(player(srv)).id();
+            for (String a : new String[] {sk.realms.civilization.core.Purses.treasury(s), kto})
+                ledger.post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, a, 20_000)), "test", null, 0, 0);
+            java.util.Random rng = new java.util.Random(9);
+            for (int i = 0; i < 9; i++) {
+                Citizen c = clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), 22 + rng.nextInt(30));
+                sk.realms.civilization.core.Purses.gain(MoneyService.bank(srv), s, c, sk.realms.civilization.core.Purses.treasury(s), sk.realms.economy.core.TxType.TRANSFER, 900, "test");
+                people.add(c);
+            }
+            for (int i = 7; i < 9; i++) if (!WorkService.choose(CivilizationService.state(srv), s, people.get(i), Job.GUARD)) errors.add("Stráž nemá miesto");
+            String me = player(srv).getUUID().toString();
+            long day = sk.realms.economy.mind.Minds.day(srv);
+            sk.realms.economy.mind.Minds.edit(srv, people.get(0).id()).bond(me, "Hráč", 60, 40, day);
+            sk.realms.economy.mind.Minds.happen(srv, people.get(1).id(), sk.realms.economy.mind.Happening.THREATENED, me, "Hráč");
+            sk.realms.economy.mind.Minds.edit(srv, people.get(1).id()).setTrait(sk.realms.economy.mind.Trait.COURAGE, 20);
+            sk.realms.economy.mind.Minds.edit(srv, people.get(2).id()).setTrait(sk.realms.economy.mind.Trait.COURAGE, 90);
+            sk.realms.economy.mind.Minds.happen(srv, people.get(2).id(), sk.realms.economy.mind.Happening.ROBBED, me, "Hráč");
+            for (int i = 3; i < 9; i++) sk.realms.economy.mind.Minds.edit(srv, people.get(i).id()).setTrait(sk.realms.economy.mind.Trait.HONESTY, i == 4 ? 85 : 30);
+        });
+        // Reakcie: každý stojí sám pred hráčom a zareaguje podľa toho, čo si o ňom myslí.
+        String[] what = {"zakyva", "cuvne", "pohrozi"};
+        for (int i = 0; i < 3; i++) {
+            int n = i;
+            look(new Vec3(.5, -58.38, 8.5), new Vec3(.5, -58.9, 12));
+            waitTicks(20);
+            server(srv -> {
+                for (Citizen c : people) stand(srv, c, -30 - people.indexOf(c), 60, 0, true);
+                stand(srv, people.get(n), .5, 11.6, 180, false);
+            });
+            waitTicks(n == 1 ? 12 : 18);
+            shot("svet/reakcia_" + what[i], "Reakcia: " + what[i], "world", null, null);
+            waitTicks(20);
+        }
+        // Krádež: okradnutý a svedok vidia tvár, vzdialený len kabát, ďalší je otočený a len počul.
+        look(new Vec3(.5, -58.38, 8.5), new Vec3(.5, -58.7, 14));
+        waitTicks(20);
+        server(srv -> {
+            for (Citizen c : people) stand(srv, c, -30 - people.indexOf(c), 60, 0, true);
+            stand(srv, people.get(3), .2, 10.9, 180, true);
+            stand(srv, people.get(4), 2.6, 13.4, 160, true);
+            stand(srv, people.get(5), -1.9, 23.4, 180, true);
+            stand(srv, people.get(6), -2.6, 12.2, 0, true);
+        });
+        waitTicks(8);
+        server(srv -> sk.realms.civilization.world.LawService.pocket(player(srv), (sk.realms.civilization.world.CitizenEntity) telo(srv, people.get(3)), true));
+        waitTicks(12);
+        shot("svet/kradez_znacky", "Krádež a svedkovia so značkami", "world", null, null);
+        server(srv -> sk.realms.economy.menu.PersonMenu.open(player(srv), people.get(4).id()));
+        waitTicks(15);
+        guiShot("svedok", "Rozhovor so svedkom");
+        server(srv -> sk.realms.economy.menu.PersonMenu.choose(player(srv), people.get(4).id(), 1));
+        waitTicks(12);
+        guiShot("svedok_odmietol", "Poctivý svedok úplatok odmietol");
+        close();
+        // Svedkovia bežia za strážou.
+        server(srv -> {
+            for (int i = 3; i < 7; i++) if (telo(srv, people.get(i)) instanceof net.minecraft.world.entity.Mob m) m.setNoAi(false);
+            stand(srv, people.get(7), 1.5, 50, 0, true);
+            stand(srv, people.get(8), -1.5, 53, 0, true);
+        });
+        look(new Vec3(-2.8, -57.2, 12.5), new Vec3(.8, -59, 24));
+        waitTicks(4);
+        film("svedok_bezi", 60);
+        shot("svet/svedok_bezi", "Svedok beží za strážou", "world", null, null);
+        until("prípad", mc -> !sk.realms.civilization.world.LawService.cases(mc.getSingleplayerServer()).isEmpty());
+        waitTicks(10);
+        close();
+        // Stráž hráča spozná a príde si po pokutu.
+        look(new Vec3(.5, -58.38, 24), new Vec3(.5, -58.8, 34));
+        client("ukázať HUD", mc -> mc.options.hideGui = false);
+        waitTicks(5);
+        server(srv -> {
+            for (int i = 3; i < 7; i++) stand(srv, people.get(i), -30 - i, 60, 0, true);
+            stand(srv, people.get(8), -40, 60, 0, true);
+            stand(srv, people.get(7), .5, 36, 180, false);
+        });
+        waitTicks(14);
+        shot("svet/straz_ide", "Stráž spoznala hráča", "world", null, null);
+        until("stráž dobehla", mc -> mc.screen instanceof sk.realms.economy.client.PersonScreen);
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        waitTicks(20);
+        guiShot("straz", "Stráž pýta pokutu");
+        close();
+        poster("tvar");
+        // Druhý zločin so zakrytou tvárou: na plagáte je len kabát.
+        server(srv -> {
+            for (var c : List.copyOf(sk.realms.civilization.world.LawService.cases(srv))) if (c.poster != null) srv.overworld().removeBlock(BlockPos.of(c.poster), false);
+            sk.realms.civilization.world.LawService.cases(srv).clear();
+            sk.realms.civilization.world.LawService.reset();
+            ItemStack coat = new ItemStack(Items.LEATHER_CHESTPLATE);
+            coat.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0x8E2430));
+            player(srv).setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, coat);
+            player(srv).setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.CHAINMAIL_HELMET));
+            stand(srv, people.get(7), -40, 60, 0, true);
+            stand(srv, people.get(5), .5, 27, 180, true);
+            player(srv).teleportTo(.5, -60, 24);
+            sk.realms.civilization.world.LawService.struck(player(srv), (sk.realms.civilization.world.CitizenEntity) telo(srv, people.get(5)));
+        });
+        until("druhý prípad", mc -> !sk.realms.civilization.world.LawService.cases(mc.getSingleplayerServer()).isEmpty());
+        poster("kabat");
+    }
+
+    /** Postaví telo na miesto; {@code still} = nehýbe sa. */
+    private static void stand(MinecraftServer srv, Citizen c, double x, double z, float yaw, boolean still) {
+        if (!(telo(srv, c) instanceof net.minecraft.world.entity.Mob m)) return;
+        m.getNavigation().stop();
+        m.snapTo(x, -60, z, yaw, 0);
+        m.setYBodyRot(yaw);
+        m.setYHeadRot(yaw);
+        m.setNoAi(still);
+    }
+
+    private void poster(String name) {
+        waitTicks(10);
+        command("gamemode spectator @a");
+        server(srv -> {
+            var c = sk.realms.civilization.world.LawService.cases(srv).getFirst();
+            if (c.poster == null) {
+                errors.add("Plagát nevisí");
+                return;
+            }
+            BlockPos at = BlockPos.of(c.poster);
+            Direction d = srv.overworld().getBlockState(at).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+            Vec3 mid = Vec3.atCenterOf(at);
+            lookNow(srv, mid.add(d.getStepX() * 1.1 + d.getStepZ() * .35, .05, d.getStepZ() * 1.1 - d.getStepX() * .35), mid);
+        });
+        waitTicks(40);
+        shot("svet/plagat_" + name, "Plagát: " + name, "world", null, null);
+        command("gamemode creative @a");
+        waitTicks(5);
+    }
+
     private void streetScript() {
         BlockPos hall = new BlockPos(24, -60, 18);
         command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 4000");

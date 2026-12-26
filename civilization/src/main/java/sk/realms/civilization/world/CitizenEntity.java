@@ -60,6 +60,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     /** Vek tela v rokoch. */
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** Značka nad hlavou svedka alebo stráže ({@link LawService}). */
+    private static final EntityDataAccessor<Integer> MARK = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
     static final int HOME_TIMEOUT = 20 * 40;
@@ -81,6 +83,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ACT, 0);
+        builder.define(MARK, 0);
         builder.define(SKIN, 0);
         builder.define(LOOKS, 0);
         builder.define(AGE, 28);
@@ -89,6 +92,9 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new WitnessGoal(this));
+        goalSelector.addGoal(0, new ArrestGoal(this));
+        goalSelector.addGoal(1, new BackOffGoal(this));
         goalSelector.addGoal(1, new GoHomeGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new GuardGoal(this));
@@ -130,6 +136,41 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     @Override public int age() { return entityData.get(AGE); }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
     public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
+
+    @Override public int mark() { return entityData.get(MARK); }
+    void mark(int mark) { entityData.set(MARK, mark); }
+
+    /** Len klient: posledné gesto a vek bytosti, keď sa začalo. */
+    private sk.realms.economy.content.@org.jspecify.annotations.Nullable Gesture gesture;
+    private int gestureAt;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        var g = sk.realms.economy.content.Gesture.of(id);
+        if (g == null) {
+            super.handleEntityEvent(id);
+            return;
+        }
+        gesture = g;
+        gestureAt = tickCount;
+    }
+
+    @Override public sk.realms.economy.content.@org.jspecify.annotations.Nullable Gesture gesture() { return gesture; }
+    @Override public int gestureAt() { return gestureAt; }
+
+    /** Koho si naposledy všimol na ulici. */
+    private final sk.realms.economy.mind.Reactions.Seen seen = new sk.realms.economy.mind.Reactions.Seen();
+
+    /** Reakcie na okoloidúceho hráča a rada, keď mu hráč siaha do vrecka. */
+    private void street(ServerLevel level) {
+        if (citizenId == null || isSleeping() || act() != sk.realms.civilization.core.Act.NONE) return;
+        for (var p : level.players()) {
+            if (p.tickCount % 10 >= 5 || !LawService.reaching(p, this)) continue;
+            Vec3 way = getBoundingBox().getCenter().subtract(p.getEyePosition());
+            if (p.getLookAngle().dot(way.normalize()) > .9) p.sendOverlayMessage(Component.translatable("realms_civilization.law.reach", LawService.notice(p, this)));
+        }
+        if (mark() == 0 && !sitting()) sk.realms.economy.mind.Reactions.look(level, this, citizenId, seen);
+    }
 
     /** Čo postava v paláci práve predvádza. */
     public sk.realms.civilization.core.Act act() { return sk.realms.civilization.core.Act.values()[Math.floorMod(entityData.get(ACT), sk.realms.civilization.core.Act.values().length)]; }
@@ -197,6 +238,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (tickCount % 5 == 0) street(level);
         if (tickCount % 10 != 0) return;
         var ground = getBlockStateOn();
         double speed = !sk.realms.civilization.build.RoadService.surface(ground) ? 0.5 : ground.is(net.minecraft.world.level.block.Blocks.DIRT_PATH) || ground.is(net.minecraft.world.level.block.Blocks.GRAVEL) || ground.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT) ? 0.55 : 0.625;
@@ -259,6 +301,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level() instanceof ServerLevel sl) {
             Citizen c = citizen();
+            if (player instanceof net.minecraft.server.level.ServerPlayer thief && LawService.errand(citizenId) == null && LawService.reaching(thief, this)) {
+                LawService.pocket(thief, this);
+                return InteractionResult.SUCCESS_SERVER;
+            }
             // Najprv človek: pozdraví a dá sa s ním hovoriť. Práca a bývanie sú o jeden klik ďalej (PersonMenu.addBook).
             if (c != null && !(player instanceof net.minecraft.server.level.ServerPlayer sp && (sk.realms.economy.menu.PersonMenu.open(sp, c.id()) || CivilizationService.openCitizen(sp, c)))) {
                 long time = CivilizationService.time(sl.getServer());
@@ -282,6 +328,119 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     public void tick() {
         super.tick();
         if (!level().isClientSide() && isSleeping() && level().isBrightOutside() && !(tickCount % 20 != 0 || resting())) stopSleeping();
+    }
+
+    /** Svedok: zľakne sa, beží za strážou a hráč ho môže zastaviť rozhovorom. Kto sa s hráčom práve rozpráva, neodchádza. */
+    static final class WitnessGoal extends Goal {
+        private final CitizenEntity mob;
+        private int ticks;
+
+        WitnessGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() { return mob.citizenId != null && !mob.isSleeping() && (LawService.errand(mob.citizenId) != null || !mob.sitting() && mob.act() == sk.realms.civilization.core.Act.NONE && LawService.talking(mob) != null); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            mob.getNavigation().stop();
+            mob.hold(ItemStack.EMPTY);
+        }
+
+        @Override
+        public void tick() {
+            ticks++;
+            var p = LawService.talking(mob);
+            if (p != null) {
+                mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(p, 30, 30);
+                return;
+            }
+            if (ticks % 10 != 0) return;
+            BlockPos to = LawService.refuge(mob);
+            if (to != null && mob.blockPosition().distSqr(to) > 6) mob.getNavigation().moveTo(to.getX() + .5, to.getY(), to.getZ() + .5, 1.05);
+        }
+
+        @Override
+        public void stop() { mob.getNavigation().stop(); }
+    }
+
+    /** Stráž, ktorá spoznala hľadaného, ide po ňom; keď niekto len počul krik, ide sa pozrieť na miesto. */
+    static final class ArrestGoal extends Goal {
+        private final CitizenEntity mob;
+        private net.minecraft.server.level.ServerPlayer prey;
+        private BlockPos alarm;
+
+        ArrestGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean find() {
+            if (mob.citizenId == null || mob.job() != Job.GUARD.ordinal() || mob.isSleeping() || LawService.errand(mob.citizenId) != null) return false;
+            prey = LawService.hunt(mob);
+            alarm = prey == null ? LawService.alarm(mob) : null;
+            return prey != null || alarm != null;
+        }
+
+        @Override
+        public boolean canUse() { return mob.tickCount % 10 == mob.getId() % 10 && find(); }
+
+        @Override
+        public boolean canContinueToUse() { return find(); }
+
+        @Override
+        public void start() { mob.hold(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)); }
+
+        @Override
+        public void tick() {
+            if (prey != null) {
+                mob.getLookControl().setLookAt(prey, 40, 30);
+                if (mob.distanceToSqr(prey) < 5) mob.getNavigation().stop();
+                else mob.getNavigation().moveTo(prey, 1.15);
+            } else if (alarm != null) {
+                if (mob.blockPosition().distSqr(alarm) > 9) mob.getNavigation().moveTo(alarm.getX() + .5, alarm.getY(), alarm.getZ() + .5, .95);
+                else mob.getLookControl().setLookAt(mob.getX() + Math.cos(mob.tickCount / 14.0) * 4, mob.getEyeY(), mob.getZ() + Math.sin(mob.tickCount / 14.0) * 4);
+            }
+        }
+
+        @Override
+        public void stop() {
+            prey = null;
+            mob.getNavigation().stop();
+            mob.hold(ItemStack.EMPTY);
+        }
+    }
+
+    /** Kto sa hráča bojí, na chvíľu od neho cúvne. */
+    static final class BackOffGoal extends Goal {
+        private final CitizenEntity mob;
+
+        BackOffGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() { return mob.seen.from != null && mob.seen.until > mob.level().getGameTime() && !mob.sitting() && !mob.isSleeping(); }
+
+        @Override
+        public void start() {
+            Vec3 to = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(mob, 7, 4, mob.seen.from.position());
+            if (to != null) mob.getNavigation().moveTo(to.x, to.y, to.z, .8);
+        }
+
+        @Override
+        public void stop() {
+            mob.seen.from = null;
+            mob.getNavigation().stop();
+        }
     }
 
     /** Domov na noc: dôjde k vlastnej posteli a ľahne si. Ak sa tam dlho nevie dostať, presunie sa k nej bezpečne. */

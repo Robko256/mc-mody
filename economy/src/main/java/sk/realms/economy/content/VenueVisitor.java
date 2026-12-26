@@ -25,6 +25,7 @@ public class VenueVisitor extends Villager implements Person {
 
     /** Kto to je ({@link sk.realms.economy.mind.Townsfolk}); len na serveri. */
     public java.util.@Nullable UUID person;
+    private final sk.realms.economy.mind.Reactions.Seen seen = new sk.realms.economy.mind.Reactions.Seen();
     /** Koho telo práve ukazuje. */
     private java.util.@Nullable UUID shown;
 
@@ -56,6 +57,7 @@ public class VenueVisitor extends Villager implements Person {
     @Override
     public void tick() {
         if (!level().isClientSide() && tickCount % 40 == 0) refresh();
+        if (person != null && !seated() && level() instanceof ServerLevel sl && tickCount % 20 == 7) sk.realms.economy.mind.Reactions.look(sl, this, person, seen);
         super.tick();
     }
 

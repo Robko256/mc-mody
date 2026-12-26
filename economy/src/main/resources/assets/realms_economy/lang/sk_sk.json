@@ -6032,5 +6032,12 @@
   "realms_economy.sound.casino.gulka": "Beží guľôčka",
   "realms_economy.sound.casino.vyhra": "Cinkajú mince",
   "realms_economy.sound.casino.jackpot": "Hlavná výhra",
-  "realms_economy.sound.casino.zetony": "Cvakajú žetóny"
+  "realms_economy.sound.casino.zetony": "Cvakajú žetóny",
+  "realms_economy.mind.plea": "Čo urobíš",
+  "realms_economy.mind.memory.robbed": "Okradnutie",
+  "realms_economy.mind.memory.beaten": "Bitka",
+  "realms_economy.mind.memory.saw_crime": "Videný zločin",
+  "realms_economy.mind.memory.threatened": "Vyhrážka",
+  "realms_economy.mind.memory.bribed": "Peniaze za mlčanie",
+  "realms_economy.mind.memory.amends": "Ospravedlnenie"
 }
