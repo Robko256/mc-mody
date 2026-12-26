@@ -1450,6 +1450,14 @@ public final class ReviewCapture {
         command("tick rate 20", "gamemode creative @a", "effect clear @a");
         casinoPlay(o, sk.realms.economy.content.CasinoBlock.Piece.SLOTS_GRAPE, sk.realms.economy.menu.CasinoMenu.Kind.SLOTS, "hrac_automat", 70);
         casinoPlay(o, sk.realms.economy.content.CasinoBlock.Piece.WHEEL, sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, "hrac_koleso", 170);
+        // Dare sedí a vidí, ako hráč dohral: privíta ho a zareaguje na výsledok.
+        server(srv -> sk.realms.economy.world.DareService.perform(sk.realms.economy.content.DareEntity.Act.SEDI));
+        casinoPlay(o, sk.realms.economy.content.CasinoBlock.Piece.WHEEL, sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, "hrac_koleso_2", 20);
+        client("oči", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        look(1.6, o.getY() + 60 - 7.6, 4.2, 14f, 4f);
+        command("tick rate 8");
+        film("dare_reaguje", 190);
+        command("tick rate 20");
         server(srv -> {
             ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
             p.stopRiding();
