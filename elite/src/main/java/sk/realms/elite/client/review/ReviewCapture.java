@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: opravy (brána, portál, sedenie, B, vejár), opravy_vejar (len vejár), hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, akumovia (podoby a okno; akumovia_ikony, akumovia_svety, akumovia_pohyb, akumovia_moc), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami), argos (Argos sám; časti argos_premena, argos_plast, argos_moci, argos_okna); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: opravy (brána, portál, sedenie, B, vejár), opravy_vejar (len vejár), hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, akumovia (podoby a okno; akumovia_ikony, akumovia_svety, akumovia_pohyb, akumovia_moc), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami), argos (Argos sám; časti argos_premena, argos_plast, argos_moci, argos_okna, argos_volne); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();

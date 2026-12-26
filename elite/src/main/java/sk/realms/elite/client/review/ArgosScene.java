@@ -66,6 +66,7 @@ final class ArgosScene {
         r.waitTicks(50);
         if (only.isEmpty() || only.equals("plast")) cloak(r);
         if (only.isEmpty() || only.equals("moci")) mights(r);
+        if (only.equals("volne")) free(r);
         if (only.equals("tvar")) face(r);
         if (only.equals("telo")) for (int i = 0; i < 2; i++) possession(r);
         if (only.isEmpty() || only.equals("okna")) windows(r);
@@ -277,5 +278,78 @@ final class ArgosScene {
             }
         }
         r.client("zavri", mc -> mc.setScreen(null));
+    }
+
+    private static void herd(ReviewCapture r) { r.command("summon minecraft:zombie " + at(0.5, 0, -27) + " {PersistenceRequired:1b,NoAI:1b}", "summon minecraft:cow " + at(-2.5, 0, -28) + " {NoAI:1b}", "summon minecraft:creeper " + at(3.5, 0, -28) + " {NoAI:1b}", "summon minecraft:spider " + at(-5.5, 0, -30) + " {NoAI:1b}"); }
+
+    /** Prázdny svet s obyčajnými tvormi: zánik, Red Moon, Ripper, Devourer, strach okolo seba, trón a tvár. */
+    private static void free(ReviewCapture r) {
+        hands(r);
+        herd(r);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 6");
+        view(r, CameraType.FIRST_PERSON, 70, true);
+        r.waitTicks(30);
+        r.shot("volne/klavesy", "Čo robia klávesy", "gui", null, null);
+        slow(r, true);
+        ask(r, PlumeNetwork.DOOM, 0);
+        r.film("zanik", 34);
+        slow(r, false);
+        herd(r);
+        r.server(srv -> {
+            java.util.Arrays.fill(Plumes.flock(srv).rest, 0);
+            Plumes.summon(ReviewCapture.player(srv), sk.realms.elite.core.Senti.RED_MOON.ordinal());
+        });
+        r.waitTicks(50);
+        r.shot("volne/mesiac", "Red Moon a klávesy", "gui", null, null);
+        slow(r, true);
+        ask(r, PlumeNetwork.SNAP, 0);
+        r.film("mesiac_jeden", 34);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 -20");
+        r.waitTicks(10);
+        ask(r, PlumeNetwork.SNAP, 0);
+        r.film("mesiac_vsetci", 44);
+        slow(r, false);
+        ask(r, PlumeNetwork.DOOM, 1);
+        r.until("mesiac", mc -> mc.level != null && !mc.level.dimension().identifier().getPath().equals("overworld") && mc.screen == null);
+        r.waitTicks(80);
+        r.shot("volne/na_mesiaci", "Tvory na mesiaci", "gui", null, null);
+        ask(r, PlumeNetwork.SNAP, 0);
+        r.until("späť", mc -> mc.level != null && mc.level.dimension().identifier().getPath().equals("overworld") && mc.screen == null);
+        r.server(srv -> { for (Reign.Servant s : List.copyOf(ReignService.reign(srv).servants)) ReignService.end(srv, s, Map.of()); });
+        r.waitTicks(20);
+        for (var k : List.of(sk.realms.elite.core.Senti.RIPPER, sk.realms.elite.core.Senti.DEVOURER)) {
+            r.command("kill @e[type=!player]", "tp @a " + at(0.5, 0, -18) + " 180 6");
+            herd(r);
+            r.server(srv -> {
+                java.util.Arrays.fill(Plumes.flock(srv).rest, 0);
+                Plumes.summon(ReviewCapture.player(srv), k.ordinal());
+            });
+            r.waitTicks(40);
+            r.shot("volne/" + k.key(), k.key(), "gui", null, null);
+            ask(r, PlumeNetwork.SNAP, 0);
+            r.film("volne_" + k.key(), 80);
+            r.server(srv -> { for (Reign.Servant s : List.copyOf(ReignService.reign(srv).servants)) ReignService.end(srv, s, Map.of()); });
+            r.waitTicks(20);
+        }
+        herd(r);
+        might(r, Flock.Might.MOTHFALL, false);
+        r.film("mothfall", 30);
+        r.server(srv -> sk.realms.elite.menu.EliteMenu.open(ReviewCapture.player(srv)));
+        r.waitTicks(20);
+        r.client("svet", mc -> ((sk.realms.elite.client.EliteScreen) mc.screen).selectTab(sk.realms.elite.client.EliteScreen.TAB_WORLD));
+        r.waitTicks(20);
+        r.shot("volne/svet", "Pokoj a strach okolo", "gui", null, null);
+        r.client("zavri", mc -> { if (mc.player != null) mc.player.closeContainer(); });
+        r.waitTicks(5);
+        face(r);
+        // Trón.
+        r.command("execute in realms_elite:astral run tp @a 0.5 111 -55 180 0");
+        r.until("Dvor", mc -> mc.level != null && mc.level.dimension().identifier().getPath().equals("astral") && mc.screen == null);
+        r.waitTicks(60);
+        view(r, CameraType.THIRD_PERSON_FRONT, 60, false);
+        r.server(srv -> sk.realms.elite.astral.AstralService.review(ReviewCapture.player(srv), true));
+        r.film("tron", 40);
+        r.waitTicks(20);
+        r.shot("volne/tron", "Argos na tróne", "world", null, null);
     }
 }

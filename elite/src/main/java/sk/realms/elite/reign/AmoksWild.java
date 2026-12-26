@@ -46,6 +46,12 @@ final class AmoksWild {
                 && net.neoforged.neoforge.common.CommonHooks.canEntityDestroy(level, p, b) && !sk.realms.economy.world.VaultService.shielded(level, p);
     }
 
+    /** Nad miestom nestojí nič, čo by sa dalo ohlodať. */
+    static boolean empty(ServerLevel level, FormEntity b, BlockPos spot, int r) {
+        for (BlockPos p : BlockPos.betweenClosed(spot.offset(-r - 1, 0, -r - 1), spot.offset(r + 1, r * 2, r + 1))) if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty() && breakable(level, b, p)) return false;
+        return true;
+    }
+
     /** Zbroj prinúti víťaza raz za päť sekúnd udrieť toho, kto je najbližšie. */
     static void armour(MinecraftServer server) {
         int now = server.getTickCount();
@@ -65,6 +71,9 @@ final class AmoksWild {
         }
     }
 
+    /** Pustí sa do ukázaného a neprestane, kým žije. */
+    static Refusal attack(Amok.Here c, LivingEntity e) { return ReignService.order(c.server, c.s, Reign.Order.ATTACK, e.getUUID().toString(), e instanceof ServerPlayer p ? p.getGameProfile().name() : Beasts.name(e)); }
+
     /** Prázdna zbroj vyzve na súboj. Kto prehrá, je mŕtvy; kto vyhrá, zbroj oblečie. Prázdnou rukou sa z nej dá strhnúť prilba. */
     static final class Slayer extends Amok {
         static final int BRAVE = 75;
@@ -79,9 +88,10 @@ final class AmoksWild {
                 return Refusal.NONE;
             }
             if (a.who() != null) return duel(c, a.who());
-            if (a.body() == null || !Sentis.beast(a.body())) return Refusal.NO_TARGET;
-            a.body().hurtServer(c.level, c.level.damageSources().mobAttack(c.body), 60);
-            return Refusal.NONE;
+            if (!Beasts.is(a.body())) return Refusal.NO_TARGET;
+            // S tvorom sa bije naozaj, až kým jeden nepadne.
+            a.body().hurtServer(c.level, c.level.damageSources().mobAttack(c.body), 14);
+            return a.body().isAlive() ? attack(c, a.body()) : Refusal.NONE;
         }
 
         private Refusal duel(Here c, UUID who) {
@@ -138,7 +148,16 @@ final class AmoksWild {
         @Override
         Refusal use(Here c, Aimed a) {
             if (c.body == null) return Refusal.NO_PLACE;
-            if (c.s.count > 0) return Refusal.BUSY;
+            if (c.s.count > 0) {
+                // Obrovi sa rozkazuje len smer.
+                if (a.body() == null) return Refusal.BUSY;
+                WAY.put(c.s.id, a.body().position());
+                return Refusal.NONE;
+            }
+            if (a.body() != null) {
+                c.sound(SoundEvents.FOX_BITE, 1.4F, 0.7F);
+                return attack(c, a.body());
+            }
             // Ukázaný dom môže byť aj na druhom konci ulice: najprv k nemu dobehne.
             if (c.s.spot == null || !spots(c)) {
                 BlockPos near = meal(c, BlockPos.containing(c.at), 8);
@@ -157,11 +176,17 @@ final class AmoksWild {
 
         /** Najbližší kus stavby okolo miesta. */
         private static @Nullable BlockPos meal(Here c, BlockPos at, int r) {
+            BlockPos best = meal(c, at, r, true);
+            // Kde nestojí dom, ohlodá strom, kríky alebo skalu.
+            return best != null ? best : meal(c, at, r, false);
+        }
+
+        private static @Nullable BlockPos meal(Here c, BlockPos at, int r, boolean built) {
             BlockPos best = null;
             double far = 1e9;
-            for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -1, -r), at.offset(r, 3, r))) {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, built ? -1 : 0, -r), at.offset(r, built ? 3 : 5, r))) {
                 double d = p.distSqr(at);
-                if (d >= far || !built(c.level.getBlockState(p)) || !breakable(c.level, c.body, p)) continue;
+                if (d >= far || !(built ? built(c.level.getBlockState(p)) : !c.level.getBlockState(p).getCollisionShape(c.level, p).isEmpty()) || !breakable(c.level, c.body, p)) continue;
                 far = d;
                 best = p.immutable();
             }
@@ -289,16 +314,26 @@ final class AmoksWild {
             c.s.count = 0;
         }
 
-        @Override int rest() { return 6; }
+        @Override boolean spots() { return true; }
+        @Override boolean alone() { return true; }
+        @Override int rest() { return 1; }
     }
 
     /** Lovec v plášti: prvé lusknutie vyberie obeť a začne lov, druhé ho ukončí. Milosť ho odvolá, svetlo ho spomalí a lampáš zastaví. */
     static final class Ripper extends Amok {
+        /** Koľko sekúnd ide po tvorovi, kým udrie. */
+        private static final int STALK = 2;
+
         @Override
         Refusal use(Here c, Aimed a) {
             if (a.player() == null && a.who() == null) {
-                if (a.body() == null || !Sentis.beast(a.body())) return Refusal.NO_TARGET;
-                a.body().hurtServer(c.level, c.level.damageSources().magic(), 60);
+                if (!Beasts.is(a.body())) return Refusal.NO_TARGET;
+                // Zákazka: vyberie si ju, objaví sa jej za chrbtom a skončí to sám.
+                c.s.told = a.body().getUUID().toString();
+                c.s.toldName = Beasts.name(a.body());
+                c.s.count = 0;
+                c.report("ripper.hunt", Folk.name(c.s.toldName));
+                c.sound(SoundEvents.WARDEN_NEARBY_CLOSEST, 1.4F, 0.6F);
                 return Refusal.NONE;
             }
             String id = (a.player() != null ? a.player().getUUID() : a.who()).toString();
@@ -320,6 +355,8 @@ final class AmoksWild {
             c.s.told = c.s.toldName = "";
             c.s.count = 0;
             c.dirty();
+            net.minecraft.world.entity.Mob m = Beasts.find(c.server, id);
+            if (m != null) return slay(c, m);
             ServerPlayer p = c.server.getPlayerList().getPlayer(id);
             if (p != null) {
                 if (c.body != null) ReignService.hop(c.body, p.level(), p.position());
@@ -338,9 +375,42 @@ final class AmoksWild {
             return Refusal.NONE;
         }
 
+        /** Vystúpi zo tmy za chrbtom, sekne a obeť sa rozpadne. Príšery potom berie ďalej, kým je nejaká nablízku. */
+        private static Refusal slay(Here c, net.minecraft.world.entity.Mob m) {
+            ServerLevel level = (ServerLevel) m.level();
+            if (c.body != null && c.body.level() == level) {
+                Vec3 back = m.position().subtract(Vec3.directionFromRotation(0, m.getYRot()).scale(1.6));
+                if (level.noCollision(c.body, c.body.getDimensions(c.body.getPose()).makeBoundingBox(back))) {
+                    Arcana.burst(level, 0x8A0F1C, c.body.getX(), c.body.getY() + 1, c.body.getZ(), 30, 0.4);
+                    c.body.getNavigation().stop();
+                    c.body.teleportTo(back.x, back.y, back.z);
+                } else ReignService.hop(c.body, level, m.position());
+                c.body.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, m.getEyePosition());
+            }
+            c.swing();
+            blood(level, m.position());
+            String name = Beasts.name(m);
+            boolean monster = m instanceof net.minecraft.world.entity.monster.Enemy;
+            Vec3 at = m.position();
+            Beasts.wipe(m, null);
+            c.report("ripper.cut", Folk.name(name));
+            if (m.isAlive() && !m.isRemoved()) next(c, m);
+            else if (monster) for (net.minecraft.world.entity.Mob x : Beasts.near(level, at, 24)) if (x != m && x instanceof net.minecraft.world.entity.monster.Enemy) {
+                next(c, x);
+                break;
+            }
+            return Refusal.NONE;
+        }
+
+        private static void next(Here c, net.minecraft.world.entity.Mob m) {
+            c.s.told = m.getUUID().toString();
+            c.s.toldName = Beasts.name(m);
+            c.s.count = 0;
+        }
+
         private static void blood(ServerLevel level, Vec3 at) {
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 1, at.z, 3, 0.3, 0.5, 0.3, 0);
-            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0x8A0F1C, 1.4F), at.x, at.y + 1, at.z, 40, 0.4, 0.6, 0.4, 0.02);
+            Arcana.burst(level, 0x8A0F1C, at.x, at.y + 1, at.z, 40, 0.4);
             Arcana.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.6F, 0.5F);
         }
 
@@ -354,8 +424,13 @@ final class AmoksWild {
         @Override
         void second(Here c) {
             if (c.body != null && c.level.getMaxLocalRawBrightness(c.body.blockPosition()) >= 12) Arcana.effect(c.body, MobEffects.SLOWNESS, 2, 1);
-            if (c.s.told.isEmpty() || ++c.s.count % 10 != 0) return;
+            if (c.s.told.isEmpty()) return;
             UUID id = UUID.fromString(c.s.told);
+            if (Beasts.find(c.server, id) != null) {
+                if (++c.s.count >= STALK) cut(c);
+                return;
+            }
+            if (++c.s.count % 10 != 0) return;
             ServerPlayer p = c.server.getPlayerList().getPlayer(id);
             int turn = c.s.count / 10;
             if (p != null) {
@@ -375,6 +450,9 @@ final class AmoksWild {
         void fate(Here c) {
             if (c.s.told.isEmpty()) {
                 List<UUID> one = c.some(c.near(96), 1);
+                List<net.minecraft.world.entity.Mob> wild = one.isEmpty() ? c.beasts(64) : List.of();
+                if (!wild.isEmpty()) next(c, wild.getFirst());
+                if (!wild.isEmpty()) cut(c);
                 if (one.isEmpty()) return;
                 c.s.told = one.getFirst().toString();
                 c.s.toldName = c.name(one.getFirst());

@@ -90,7 +90,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                 if (p == null) return;
                 int half = PW / 2 - 2;
                 button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = p.kind != Order.BUTTERFLY;
-                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = p.kind != Order.MOTH && v.has(Order.MOTH);
+                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = p.kind != Order.MOTH && (v.has(Order.MOTH) || p.type.equals("area"));
                 for (int i = 0; i < p.votes.size() && i < 2; i++) {
                     EliteView.Vote t = p.votes.get(i);
                     int y = 152 + i * 34, number = p.id << 10 | t.id & 1023;
@@ -105,7 +105,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
 
     private static final int ROWS = 7;
 
-    private static Component named(EliteView.Place p) { return p.name.isEmpty() ? tr("world.unnamed") : Component.literal(p.name); }
+    private static Component named(EliteView.Place p) { return p.type.equals("area") ? tr("world.unnamed.area") : p.name.isEmpty() ? tr("world.unnamed") : Component.literal(p.name); }
 
     private int picked(EliteView v) {
         for (EliteView.Place p : v.places) if (p.id == pick) return pick;
@@ -304,7 +304,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             int y = Ui.TOP + 12 + i * 20;
             boolean on = p.id == picked(v);
             S.card(g, Ui.LX0, y, Ui.LX1, y + 18, on);
-            pic(g, "tab_" + p.type, Ui.LX0 + 5, y + 3, 12, 12);
+            pic(g, "tab_" + (p.type.equals("area") ? "people" : p.type), Ui.LX0 + 5, y + 3, 12, 12);
             if (p.kind >= 0) Skin.diamond(g, Ui.LX0 + 18, y + 4, 1, p.kind == Order.MOTH ? DREAD : CALM, 0xFFFFFFFF);
             Ui.bold(g, font, named(p), Ui.LX0 + 23, y + 5, PW - 50, S.ink());
             Ui.textRight(g, font, Integer.toString(p.people), Ui.LX1 - 5, y + 5, S.inkSoft());
@@ -312,11 +312,11 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         EliteView.Place p = place(v);
         if (p == null) return;
         S.card(g, Ui.RX1 - 32, Ui.RTOP, Ui.RX1, Ui.RTOP + 32, true);
-        pic(g, "tab_" + p.type, Ui.RX1 - 28, Ui.RTOP + 4, 24, 24);
+        pic(g, "tab_" + (p.type.equals("area") ? "people" : p.type), Ui.RX1 - 28, Ui.RTOP + 4, 24, 24);
         Ui.label(g, font, tr("world.type." + p.type), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
         if (Ui.width(font, named(p).getString()) > PW - 90) Ui.bold(g, font, named(p), Ui.RX0, Ui.RTOP + 14, PW - 38, S.ink());
         else Ui.title(g, font, named(p), Ui.RX0, Ui.RTOP + 11, PW - 38, S.ink());
-        Ui.text(g, font, tr("world.people", p.people), Ui.RX0, Ui.RTOP + 28, PW, S.inkSoft());
+        Ui.text(g, font, tr(p.type.equals("area") ? "world.around" : "world.people", p.people), Ui.RX0, Ui.RTOP + 28, PW, S.inkSoft());
         int y = Ui.RTOP + 42;
         Ui.text(g, font, tr("world.content"), Ui.RX0, y, 70, S.ink());
         meter(g, Ui.RX0 + 74, y + 2, 70, p.content, CALM);
@@ -324,7 +324,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         Ui.text(g, font, tr("world.dread"), Ui.RX0, y + 12, 70, S.ink());
         meter(g, Ui.RX0 + 74, y + 14, 70, p.fear, DREAD);
         Ui.textRight(g, font, p.fear + " %", Ui.RX1, y + 12, S.ink());
-        Ui.text(g, font, p.kind < 0 ? tr("world.free") : tr(p.kind == Order.MOTH ? "world.held.fear" : "world.held.calm", p.days), Ui.RX0, 92, PW, p.kind < 0 ? S.inkSoft() : p.kind == Order.MOTH ? DREAD : CALM);
+        Ui.text(g, font, p.type.equals("area") ? tr("world.now") : p.kind < 0 ? tr("world.free") : tr(p.kind == Order.MOTH ? "world.held.fear" : "world.held.calm", p.days), Ui.RX0, 92, PW, p.kind < 0 ? S.inkSoft() : p.kind == Order.MOTH ? DREAD : CALM);
         if (p.votes.isEmpty()) {
             Ui.wrap(g, font, tr(p.type.equals("state") ? "world.no_votes" : "world.how." + p.type), Ui.RX0, 128, PW, S.inkSoft(), 5);
             return;

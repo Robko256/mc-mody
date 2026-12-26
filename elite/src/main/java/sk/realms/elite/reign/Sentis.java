@@ -5,14 +5,12 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +34,7 @@ public final class Sentis {
 
     static void reset() {
         AmoksWild.reset();
+        Beasts.reset();
         Curses.reset();
     }
 
@@ -60,7 +59,7 @@ public final class Sentis {
         ReignService.embody(server, s);
         ServerLevel level = sp.level();
         for (int i = 0; i < 4; i++) Arcana.ring(level, at.add(0, i * k.height / 4, 0), ReignService.BLUE, 1.6 + k.width / 2 - i * 0.3);
-        level.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.5F), at.x, at.y + 1, at.z, 60, 0.6, 1, 0.6, 0.04);
+        Arcana.burst(level, ReignService.BLUE, at.x, at.y + 1, at.z, 60, 0.6);
         Arcana.sound(level, at, SoundEvents.EVOKER_PREPARE_SUMMON, 1, 1.3F);
         ReignService.dirty(server);
         return s;
@@ -186,7 +185,7 @@ public final class Sentis {
             Folk.Person p = who == null ? null : Folk.find(server, who);
             return ReignService.order(server, s, Reign.Order.USE, (who == null ? at.getUUID() : who).toString(), at instanceof ServerPlayer x ? x.getGameProfile().name() : p != null ? p.name() : "#" + at.getType().getDescriptionId());
         }
-        if (!s.kind().aims() || spot != null && Amok.of(s).spots()) {
+        if (!s.kind().aims() || spot != null && Amok.of(s).spots() || at == null && spot == null && Amok.of(s).alone()) {
             ReignService.reign(server).ordered = true;
             return use(server, s, Amok.Aimed.NOBODY);
         }
@@ -199,10 +198,17 @@ public final class Sentis {
         return r;
     }
 
+    /** Akuma neostane pri jednej moci: s tvorom, ktorého mu Argos ukázal, sa aj bije. Koho si podmanil, toho nechá. */
+    private static void fight(Servant s, @Nullable LivingEntity at) {
+        FormEntity b = ReignService.body(s);
+        if (s.akuma > 0 && b != null && at instanceof net.minecraft.world.entity.Mob m && Beasts.is(m) && Beasts.of(m) == null) b.setTarget(m);
+    }
+
     /** Došiel k cieľu. */
     static void fulfil(MinecraftServer server, Servant s, ReignService.@Nullable Aim aim) {
         Refusal r = use(server, s, aimed(server, s.target, aim == null ? null : aim.body()));
         if (s.command() == Reign.Order.USE) ReignService.fulfilled(server, s, r == Refusal.NONE ? "used" : "lost");
+        if (r == Refusal.NONE && aim != null) fight(s, aim.body());
     }
 
     private static Amok.Aimed aimed(MinecraftServer server, String target, @Nullable LivingEntity body) {
@@ -223,12 +229,18 @@ public final class Sentis {
         if (a.who() != null && Minds.of(server, a.who()).grip != null && s.note(a.who().toString()) == null) return Refusal.TAKEN;
         Amok.Here c = Amok.Here.of(server, s);
         if (c == null) return Refusal.NO_PLACE;
-        if (a.nobody() && s.kind().aims() && !(s.spot != null && Amok.of(s).spots())) return Refusal.NO_TARGET;
+        if (a.nobody() && s.kind().aims() && !Amok.of(s).alone() && !(s.spot != null && Amok.of(s).spots())) return Refusal.NO_TARGET;
         if (c.body != null && a.body() != null) c.body.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, a.body().getEyePosition());
         Refusal r = Amok.of(s).use(c, a);
+        // Na tvora a vo svete bez ľudí musí mať každá moc tiež svoj účinok.
+        boolean lonely = Beasts.lonely(r) || s.is(sk.realms.elite.core.Akuma.BLACKOUT);
+        if (lonely && Beasts.is(a.body()) && Beasts.use(c, (net.minecraft.world.entity.Mob) a.body())) r = Refusal.NONE;
+        else if ((lonely || r == Refusal.NONE) && !s.kind().aims() && Beasts.area(c) > 0) r = Refusal.NONE;
         if (r == Refusal.NONE) {
+            fight(s, a.body());
             c.swing();
-            s.rest[0] = Amok.of(s).rest();
+            // Amok poslúcha hneď, akuma si medzi mocami oddýchne, aby sa mu hrdina vedel ubrániť.
+            s.rest[0] = s.senti > 0 ? Math.min(2, Amok.of(s).rest()) : Amok.of(s).rest();
             ReignService.dirty(server);
         }
         return r;
@@ -244,10 +256,11 @@ public final class Sentis {
         Amok.Here c = Amok.Here.of(server, s);
         if (c == null) return Refusal.NO_PLACE;
         Refusal r = Amok.of(s).reckon(c);
+        if (!s.is(Senti.RED_MOON)) Beasts.fate(c, s);
         if (r != Refusal.NONE) return r;
         if (s.akuma > 0) c.grand();
         else c.swing();
-        s.rest[1] = 60;
+        s.rest[1] = s.is(Senti.RED_MOON) ? 0 : s.senti > 0 ? 5 : 60;
         ReignService.dirty(server);
         ServerPlayer sp = ReignService.founder(server);
         if (sp != null) Plumes.say(sp, "reckoning", ReignService.name(s));
@@ -275,6 +288,7 @@ public final class Sentis {
         Amok.Here c = Amok.Here.of(server, s);
         if (c == null) return;
         Amok.of(s).fate(c);
+        Beasts.fate(c, s);
         ReignService.dirty(server);
     }
 
@@ -304,8 +318,7 @@ public final class Sentis {
             s.halted = true;
             FormEntity b = ReignService.body(s);
             if (b != null && b.level() instanceof ServerLevel l) {
-                l.sendParticles(new DustParticleOptions(0x8A3FF0, 1.4F), b.getX(), b.getY() + 1, b.getZ(), 90, 0.6, 1, 0.6, 0.06);
-                l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, b.getX(), b.getY() + 1.2, b.getZ(), 24, 0.4, 0.8, 0.4, 0.05);
+                Arcana.burst(l, 0x8A3FF0, b.getX(), b.getY() + 1, b.getZ(), 90, 0.6);
                 Arcana.sound(l, b.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6F, 0.7F);
                 // Kto je pri tom, vidí, čím ho hrdina porazil.
                 for (ServerPlayer p : l.players()) if (p.distanceToSqr(b) < 48 * 48) p.sendOverlayMessage(Component.translatable("realms_elite.akuma.cured", ReignService.name(s)));
@@ -328,7 +341,7 @@ public final class Sentis {
             blame(server, s, b);
             b.setTarget(null);
             if (b.level() instanceof ServerLevel l) {
-                l.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.2F), b.getX(), b.getY() + 1, b.getZ(), 50, 0.5, 0.8, 0.5, 0.02);
+                Arcana.burst(l, ReignService.BLUE, b.getX(), b.getY() + 1, b.getZ(), 50, 0.5);
                 Arcana.sound(l, b.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4F, 0.5F);
             }
         }
@@ -368,7 +381,10 @@ public final class Sentis {
             while (s.clock < day && !s.halted) {
                 s.clock++;
                 Amok.of(s).day(c);
-                if (s.purpose && !s.halted) Amok.of(s).fate(c);
+                if (s.purpose && !s.halted) {
+                    Amok.of(s).fate(c);
+                    if (!s.halted) Beasts.fate(c, s);
+                }
             }
             ReignService.dirty(server);
         }
@@ -378,6 +394,7 @@ public final class Sentis {
     }
 
     static void tick(MinecraftServer server) {
+        Beasts.tick(server);
         for (Servant s : List.copyOf(ReignService.reign(server).servants)) {
             FormEntity b = !s.ruled() || s.halted ? null : ReignService.body(s);
             if (b != null && !s.driven) Amok.of(s).tick(new Amok.Here(server, s, b, (ServerLevel) b.level()));
@@ -513,5 +530,4 @@ public final class Sentis {
         return s != null && !s.halted && s.level.equals(ReignService.id(sp.level())) && sp.distanceToSqr(s.x, sp.getY(), s.z) < 48 * 48 ? s : null;
     }
 
-    static boolean beast(LivingEntity e) { return e instanceof Mob && !(e instanceof FormEntity) && Folk.of(e) == null; }
 }

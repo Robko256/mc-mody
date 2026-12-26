@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -152,7 +151,7 @@ public final class Ruins {
             placed.add(p);
             last = p;
             if (n % 3 == 0) {
-                level.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.2F), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 4, 0.35, 0.35, 0.35, 0.02);
+                Arcana.burst(level, ReignService.BLUE, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 4, 0.35);
                 level.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0.4, 0.4, 0.4, 0.03);
             }
         }

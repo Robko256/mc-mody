@@ -63,5 +63,5 @@ public enum Senti implements Kind {
     @Override public boolean distant() { return this != DEVOURER && this != SLAYER && this != BEHEMOTH; }
 
     /** Rozkaz naň potrebuje ukázaného človeka, hráča alebo tvora. */
-    @Override public boolean aims() { return this == SENTIDOUBLE || this == DEVOURER || this == MUSE || this == MIDAS || this == SLAYER || this == LODGER || this == RIPPER; }
+    @Override public boolean aims() { return this == SENTIDOUBLE || this == DEVOURER || this == MUSE || this == MIDAS || this == SLAYER || this == LODGER || this == RIPPER || this == BEHEMOTH || this == RED_MOON; }
 }

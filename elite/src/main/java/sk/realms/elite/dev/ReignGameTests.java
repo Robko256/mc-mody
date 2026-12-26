@@ -55,6 +55,9 @@ public final class ReignGameTests {
         TESTS.register("reign_order", () -> ReignGameTests::order);
         TESTS.register("reign_akumas", () -> ReignGameTests::akumas);
         TESTS.register("reign_medicine", () -> ReignGameTests::medicine);
+        TESTS.register("reign_wild", () -> ReignGameTests::wild);
+        TESTS.register("reign_wild_akumas", () -> ReignGameTests::wildAkumas);
+        TESTS.register("reign_wild_mights", () -> ReignGameTests::wildMights);
         TESTS.register("reign_drive", () -> ReignGameTests::drive);
         TESTS.register("reign_create", () -> ReignGameTests::create);
         TESTS.register("reign_amoks", () -> ReignGameTests::seventeen);
@@ -408,6 +411,143 @@ public final class ReignGameTests {
         helper.getLevel().setBlock(f.blockPosition().offset(1, 0, 1), Blocks.AIR.defaultBlockState(), 3);
         f.getInventory().clearContent();
         r.flock = new Flock().sane();
+        EliteGameTests.done(helper);
+    }
+
+    private static Mob sheep(GameTestHelper helper, Vec3 at) {
+        Mob m = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        m.snapTo(at.x, at.y, at.z, 0, 0);
+        helper.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    /** Ovca a dve príšery, žiadny človek široko-ďaleko. */
+    private static List<Mob> herd(GameTestHelper helper, ServerPlayer f) {
+        List<Mob> out = new java.util.ArrayList<>();
+        out.add(sheep(helper, f.position().add(3, 0, 1)));
+        out.add(zombie(helper, f.position().add(4, 0, -1)));
+        out.add(zombie(helper, f.position().add(4, 0, 2)));
+        for (Mob m : out) m.setNoAi(false);
+        helper.assertTrue(!touched(out), "skúšobné tvory už niečo majú");
+        return out;
+    }
+
+    /** Stalo sa niektorému z nich niečo, čo je vidieť? */
+    private static boolean touched(List<Mob> all) {
+        for (Mob m : all) if (m.isRemoved() || !m.isAlive() || m.getHealth() < m.getMaxHealth() || !SentiTrials.mood(m).isEmpty() || !m.getActiveEffects().isEmpty() || m.isNoAi() || m.entityTags().size() > 0) return true;
+        return false;
+    }
+
+    private static void deserted(GameTestHelper helper, ServerPlayer f) {
+        MinecraftServer server = server(helper);
+        for (UUID id : List.copyOf(Folk.all(server).keySet())) {
+            // Telá, ktoré ostali po iných skúškach.
+            if (Folk.where(server, id) instanceof Folk.Where x && x.body() != null && !(x.body() instanceof ServerPlayer)) x.body().discard();
+            Folk.Where w = Folk.where(server, id);
+            helper.assertTrue(w == null || w.level() != helper.getLevel().dimension() || w.pos().distToCenterSqr(f.position()) > 96 * 96, "v prázdnom svete je človek");
+        }
+    }
+
+    /** Svet bez jediného človeka: každý zo sedemnástich amokov musí obyčajným tvorom niečo urobiť, na rozkaz aj sám od seba. */
+    private static void wild(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        deserted(helper, f);
+        StringBuilder bad = new StringBuilder();
+        for (Senti k : Senti.values()) {
+            Reign.Servant s = amok(helper, f, k);
+            List<Mob> herd = herd(helper, f);
+            Reign.Refusal on = Sentis.trial(server, s, herd.getFirst());
+            SentiTrials.seconds(server, s, 5);
+            if (on != Reign.Refusal.NONE || !touched(herd) && !(s.command() == Reign.Order.ATTACK && s.target.equals(herd.getFirst().getUUID().toString()))) bad.append(k).append(" rozkaz: ").append(on).append("; ");
+            for (Mob m : herd) m.discard();
+            java.util.Arrays.fill(s.rest, 0);
+            herd = herd(helper, f);
+            Sentis.fate(server, s);
+            SentiTrials.seconds(server, s, 5);
+            if (k != Senti.BEHEMOTH && k != Senti.SLAYER && !touched(herd)) bad.append(k).append(" údel nič; ");
+            ReignService.end(server, s, Map.of());
+            sweep(helper, f);
+        }
+        helper.assertTrue(bad.isEmpty(), bad.toString());
+        EliteGameTests.done(helper);
+    }
+
+    /** To isté akumovia: z obyčajného tvora vznikne ktorýkoľvek z nich a na obyčajných tvorov aj účinkuje. */
+    private static void wildAkumas(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign r = ReignService.reign(server);
+        deserted(helper, f);
+        StringBuilder bad = new StringBuilder();
+        for (Akuma k : Akuma.values()) {
+            f.setHealth(f.getMaxHealth());
+            EliteService.order(server).store(f.getUUID(), Order.piece(Order.MOTH, 0));
+            Mob host = zombie(helper, f.position().add(-2, 0, 0));
+            Reign.Refusal made = ReignService.offer(f, host, k, false);
+            helper.assertTrue(made == Reign.Refusal.NONE && host.isRemoved(), k + " z tvora nevznikol: " + made);
+            Reign.Servant s = r.of(k);
+            List<Mob> herd = herd(helper, f);
+            java.util.Arrays.fill(s.rest, 0);
+            Reign.Refusal on = Sentis.trial(server, s, herd.getFirst());
+            SentiTrials.seconds(server, s, 5);
+            if (k != Akuma.PAV && k != Akuma.BASTION && (on != Reign.Refusal.NONE || !touched(herd) && ReignService.body(s).getTarget() != herd.getFirst())) bad.append(k).append(" rozkaz: ").append(on).append("; ");
+            ReignService.end(server, s, Map.of());
+            helper.assertTrue(!r.servants.contains(s), k + " neskončil");
+            sweep(helper, f);
+        }
+        helper.assertTrue(bad.isEmpty(), bad.toString());
+        EliteGameTests.done(helper);
+    }
+
+    /** Lusknutie, zánik, mesiac a moci samotného Argosa bez jediného človeka. */
+    private static void wildMights(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign r = ReignService.reign(server);
+        r.flock = new Flock().sane();
+        List<Mob> herd = herd(helper, f);
+        look(f, herd.getFirst());
+        Reign.Refusal hollow = Mights.use(f, Flock.Might.HOLLOW, false);
+        helper.assertTrue(hollow == Reign.Refusal.NONE && r.flock.pulled > 0, "Hollow z tvora nič nevytiahol: " + hollow);
+        helper.assertTrue(Mights.use(f, Flock.Might.NOCTURNE, false) == Reign.Refusal.NONE && r.flock.sleepers.size() == 1, "mora v tvorovi nezaspala");
+        helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, false) == Reign.Refusal.NONE && r.servants.size() == 1 && r.servants.getFirst().being, "spiaca mora z tvora akumu nespravila");
+        ReignService.end(server, r.servants.getFirst(), Map.of());
+        sweep(helper, f);
+        herd = herd(helper, f);
+        java.util.Arrays.fill(r.flock.rest, 0);
+        helper.assertTrue(SentiTrials.plan(f).equals("RAGE") || SentiTrials.plan(f).equals("HEAD"), "lusknutie bez amokov nerobí nič: " + SentiTrials.plan(f));
+        helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, false) == Reign.Refusal.NONE && SentiTrials.mood(herd.get(1)).equals("RAGE"), "Mothfall tvory nerozzúril");
+        helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, true) == Reign.Refusal.NONE && SentiTrials.mood(herd.get(1)).equals("STILL"), "Curtain Call tvory nezastavil");
+        look(f, herd.getFirst());
+        SentiTrials.doom(f);
+        helper.assertTrue(herd.getFirst().isRemoved(), "zánik ovcu nezrušil");
+        Reign.Servant moon = amok(helper, f, Senti.RED_MOON);
+        look(f, herd.get(1));
+        SentiTrials.snap(f, Mights.SNAP);
+        helper.assertTrue(herd.get(1).isRemoved() && moon.holds() == 1, "lusknutie zombíka na mesiac nevzalo: " + SentiTrials.plan(f));
+        look(f, herd.get(2));
+        SentiTrials.snap(f, Mights.SNAP);
+        helper.assertTrue(herd.get(2).isRemoved() && moon.holds() == 2, "druhé lusknutie hneď po prvom nefunguje: " + herd.get(2).isRemoved() + moon.holds() + " " + SentiTrials.plan(f) + " " + Possession.target(f, 64) + moon.rest[0] + moon.count);
+        SentiTrials.erase(server, moon);
+        helper.assertTrue(moon.holds() == 0, "zadržané tvory nezanikli");
+        Mob back = zombie(helper, f.position().add(4, 0, 1));
+        look(f, back);
+        SentiTrials.snap(f, Mights.SNAP);
+        ReignService.end(server, moon, Map.of());
+        helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, new AABB(f.blockPosition()).inflate(8)).isEmpty(), "po konci mesiaca sa zombík nevrátil");
+        sweep(helper, f);
+        Mob ride = sheep(helper, f.position().add(3, 0, 0));
+        look(f, ride);
+        helper.assertTrue(Mights.use(f, Flock.Might.ARGUS, true) == Reign.Refusal.NONE && Shape.on(f) && ride.isRemoved(), "do tela ovce sa nedá vojsť");
+        Shape.shed(f);
+        helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class, new AABB(f.blockPosition()).inflate(8)).isEmpty(), "ovca sa po zložení podoby nevrátila");
+        sweep(helper, f);
+        List<Mob> flee = herd(helper, f);
+        helper.assertTrue(sk.realms.elite.world.Influence.near(f, Order.MOTH) == sk.realms.elite.world.Influence.Refusal.NONE && SentiTrials.mood(flee.get(1)).equals("FEAR"), "strach okolo seba nefunguje na tvory");
+        sweep(helper, f);
+        r.flock = new Flock().sane();
+        f.getInventory().clearContent();
         EliteGameTests.done(helper);
     }
 

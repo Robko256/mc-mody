@@ -1,0 +1,29 @@
+# Argos bez ľudí: tvory, klávesy a zánik (26. 12.)
+
+## Dohodnuté (zakladateľ, 26. 12., 22:16 a 22:20)
+- Kĺzanie, premena a štít sú schválené.
+- Každá moc, amok aj akuma musí fungovať na obyčajné tvory v prázdnom svete, bez Civilization a bez ľudí, „len tak for fun“.
+- Red Moon bez čakania, luská sa, ako chce, aj na tvory; dá sa doň vojsť. Rušenie má vlastný kláves.
+- Hra má stále ukazovať, čo klávesy práve robia.
+- Obete zanikajú morfingom, nie časticami. Všeobecne animácie namiesto častíc.
+- Pokoj a strach v meste (E5) bol nezrozumiteľný; na tróne má byť Argos väčší (E8); tvár nad mestom (E22) nefungovala.
+- Neskôr: zvláštny útok vejára, odveta štítu, rýchlosť a super skok na spustenie.
+
+## Ako to je v kóde
+- `reign/Beasts`: čo pravidlo robí s mysľou človeka, má tvor ako náladu (zúrivosť, strach, oddanosť, nehybnosť, pokoj). Nálady sa neukladajú. `Sentis.use` ju použije vždy, keď pravidlo druhu nenašlo človeka; nový druh bez vlastného účinku na tvora patrí do `Beasts.use` alebo `Beasts.area`.
+- Zadržaný tvor (mesiac, brucho, portrét) je celý v `Reign.Note.beast`; v cudzom svete stojí len jeho podoba. Bossovia sa nezadržiavajú, len zrania.
+- Zánik: `Beasts.vanish` pošle obraz, `client/Morphs.vanish` telo zakryje kožou a rozloží. Nikdy nerob zánik obláčikom.
+- `Mights.plan` rozhoduje o lusknutí a z toho istého rozhodnutia sa píše nápis na obrazovke (`PlumeNetwork.Hints`). Nové správanie lusknutia patrí tam, inak by nápis klamal.
+- Klávesy: C lusknutie, Z zánik (so zakrádaním vojsť dnu), Alt + 1 až 8 moci (podržať = hlbšia podoba), R a koleso ostávajú. Všetko sa dá prekliknúť v nastaveniach.
+- Krátke obrazy namiesto prachu: `Arcana.burst`, `ring`, `line` s farbou → `client/Sparks`.
+- Do tela tvora sa vchádza cez Possession: Argos sa ním stane a tvor sa vráti, keď podobu zloží (`Flock.worn`).
+- Okno Svet má prvé miesto „Okolo teba“: pokoj a strach do 48 blokov, hneď a zadarmo.
+- Trón: `AstralService.enthrone`, o 70 % väčší, kým sedí.
+
+## Predpoklady (môj výklad)
+- Z obyčajného tvora vznikne náhodný akuma, ktorého Argos ešte nemá; zviera s vlastným druhom (líška, vlk, kôň…) má svojho.
+- Zánik človeka jedným klávesom ide len s Red Moonom, hráča nezruší nikdy.
+- Tvár na oblohe čaká už len 10 sekúnd.
+
+## Testy
+`reign_wild`, `reign_wild_akumas`, `reign_wild_mights` (svet bez jediného človeka), snímky `REVIEW_SCENE=argos_volne`.

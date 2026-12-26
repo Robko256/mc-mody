@@ -123,7 +123,7 @@ public class EliteMenu extends AbstractContainerMenu {
             ServerPlayer who = seat.isEmpty() ? null : server.getPlayerList().getPlayer(java.util.UUID.fromString(seat));
             v.seats.add(seat.isEmpty() ? "" : who == null ? "?" : who.getGameProfile().name());
         }
-        for (Influence.Place p : Influence.places(server)) {
+        for (Influence.Place p : Influence.places(sp)) {
             EliteView.Place x = new EliteView.Place();
             x.id = Influence.hash(p.key());
             x.type = p.type();

@@ -9,7 +9,6 @@ import java.util.Random;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -88,6 +87,8 @@ public final class Arcana {
         STILL.merge(e, server.getTickCount() + seconds * 20, Math::max);
     }
 
+    static void unstill(LivingEntity e) { if (STILL.remove(e) != null) hold(e, false); }
+
     public static boolean held(Entity e) { return e instanceof LivingEntity l && STILL.containsKey(l); }
 
     private static void hold(LivingEntity e, boolean on) {
@@ -116,17 +117,23 @@ public final class Arcana {
     // ------------------------------------------------------------------ obraz a zvuk
 
     static void ring(ServerLevel level, Vec3 at, int color, double r) {
-        ParticleOptions dust = new DustParticleOptions(color, 1.4F);
-        for (int i = 0; i < 48; i++) {
-            double a = Math.PI * 2 * i / 48;
-            level.sendParticles(dust, at.x + Math.cos(a) * r, at.y + 0.3, at.z + Math.sin(a) * r, 2, 0.05, 0.3, 0.05, 0);
-        }
+        show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.RING, at.x, at.y + 0.1, at.z, (float) r, 0, 0, color, 1));
     }
 
-    static void cloud(ServerLevel level, Vec3 at, int color, double r, int n) { level.sendParticles(new DustParticleOptions(color, 2.2F), at.x, at.y + 1.2, at.z, n, r / 2, 0.8, r / 2, 0.02); }
+    static void cloud(ServerLevel level, Vec3 at, int color, double r, int n) { burst(level, color, at.x, at.y + 1.2, at.z, n, r / 2); }
+
+    /** Kŕdeľ môr, ktorý sa z miesta rozletí. Namiesto prachu: pár tvarov, ktoré sa hýbu, nie stovky bodiek (docs/elite/14). */
+    static void burst(net.minecraft.world.level.Level level, int color, double x, double y, double z, int n, double spread) {
+        if (level instanceof ServerLevel l) show(l, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.MOTHS, x, y, z, (float) spread, 0, 0, color, Math.clamp(n / 6, 1, 10)));
+    }
+
+    /** Vlákno, ktoré z jedného miesta šľahne do druhého. */
+    static void line(ServerLevel level, Vec3 a, Vec3 b, int color) { show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.THREAD, a.x, a.y, a.z, (float) (b.x - a.x), (float) (b.y - a.y), (float) (b.z - a.z), color, 1)); }
+
+    private static void show(ServerLevel level, PlumeNetwork.Glimpse g) { for (ServerPlayer p : level.players()) if (p.distanceToSqr(g.x(), g.y(), g.z()) < 80 * 80) PlumeNetwork.send(p, g); }
 
     static void line(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions p) {
-        int n = (int) (a.distanceTo(b) * 3) + 1;
+        int n = (int) a.distanceTo(b) + 1;
         for (int i = 0; i <= n; i++) level.sendParticles(p, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n + Math.sin(Math.PI * i / n), a.z + (b.z - a.z) * i / n, 1, 0.04, 0.04, 0.04, 0);
     }
 
