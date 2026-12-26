@@ -72,11 +72,11 @@ P minecraft:dark_oak_trapdoor[facing=west,half=bottom,open=true,powered=false]
 P minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]
 P minecraft:dark_oak_trapdoor[facing=east,half=bottom,open=true,powered=false]
 P minecraft:dark_oak_trapdoor[facing=south,half=bottom,open=true,powered=false]
-P minecraft:waxed_oxidized_cut_copper
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=south,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=east,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=west,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=north,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper
+P minecraft:waxed_cut_copper_stairs[facing=south,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=west,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=north,half=bottom,shape=straight]
 P minecraft:end_rod[facing=up]
 B -8 -1 -15 17 0
 B -8 -1 -14 17 0

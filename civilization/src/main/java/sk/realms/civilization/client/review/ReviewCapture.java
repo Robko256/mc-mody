@@ -173,7 +173,7 @@ public final class ReviewCapture {
         // verejne = radnica, banka, kaviareň, kúpele a aréna do katalógu, verejne_trade = len jedno zameranie aj zvnútra.
         if (scene.startsWith("verejne")) catalogScript(b -> isPublic(b.kind()) && (scene.equals("verejne") ? b.focus() != Focus.CAPITAL || b.kind().institution() : b.id().startsWith(scene.substring(8) + "_")));
         // nove = ostatné budovy v novom vzhľade do katalógu, nove_trade = jedno zameranie aj zvnútra, nove_church = jeden druh.
-        if (scene.startsWith("nove")) catalogScript(b -> b.id().endsWith("_m") && !isPublic(b.kind()) && (scene.equals("nove") || b.id().startsWith(scene.substring(5) + "_") || scene.contains("_" + b.kind().key().replace("_", "")) && b.focus() == Focus.TRADE));
+        if (scene.startsWith("nove")) catalogScript(b -> b.id().endsWith("_m") && !isPublic(b.kind()) && (scene.equals("nove") || b.id().startsWith(scene.substring(5) + "_") || java.util.List.of(scene.split("_")).contains(b.kind().key()) && b.focus() == Focus.TRADE));
         if (scene.equals("zariadenie")) furnishedScript();
         if (scene.equals("domy")) catalogScript(b -> b.kind().home());
         if (scene.equals("podniky") || scene.equals("c3")) catalogScript(b -> b.kind().workplace());

@@ -68,13 +68,13 @@ P realms_civilization:town_cornice[facing=south]
 P realms_civilization:town_pedestal[facing=north]
 P realms_civilization:town_balustrade[facing=north]
 P realms_civilization:town_balustrade[facing=west]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=south,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=south,half=bottom,shape=straight]
 P realms_civilization:town_balustrade[facing=east]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=east,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=west,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=north,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=west,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=north,half=bottom,shape=straight]
 P realms_civilization:town_balustrade[facing=south]
-P minecraft:waxed_oxidized_cut_copper
+P minecraft:waxed_cut_copper
 P realms_economy:city_craft_ashlar_wall
 B -7 -1 -13 15 0
 B -7 -1 -12 1 0

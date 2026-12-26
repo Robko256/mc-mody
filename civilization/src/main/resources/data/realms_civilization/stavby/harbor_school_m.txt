@@ -73,15 +73,15 @@ P realms_civilization:town_cornice[facing=east]
 P realms_civilization:town_cornice[facing=south]
 P realms_civilization:town_marble_slab[type=bottom]
 P realms_civilization:town_marble_slab[type=top]
-P minecraft:waxed_oxidized_cut_copper_slab[type=bottom]
-P minecraft:waxed_oxidized_cut_copper_slab[type=top]
+P minecraft:waxed_cut_copper_slab[type=bottom]
+P minecraft:waxed_cut_copper_slab[type=top]
 P realms_civilization:town_clock[facing=south]
 P minecraft:bell[attachment=ceiling,facing=north,powered=false]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=south,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=east,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=west,half=bottom,shape=straight]
-P minecraft:waxed_oxidized_cut_copper_stairs[facing=north,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=south,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper
+P minecraft:waxed_cut_copper_stairs[facing=west,half=bottom,shape=straight]
+P minecraft:waxed_cut_copper_stairs[facing=north,half=bottom,shape=straight]
 B -11 -1 -13 23 0
 B -11 -1 -12 1 0
 B -10 -1 -12 1 1

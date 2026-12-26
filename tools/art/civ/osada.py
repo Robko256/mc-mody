@@ -459,8 +459,8 @@ def pivovar(focus):
     # vežička na hrebeni
     d.box(-1, -8, 1, -6, ridge, ridge + 2, d.floor + "_planks", d.log()); d.fill(0, ridge + 1, -8, 0, ridge + 1, -6, d.trap("south")); d.put(0, ridge + 1, -7, None)
     for (x, z) in ((0, -8), (0, -6), (-1, -7), (1, -7)): d.put(x, ridge + 1, z, d.fence())
-    d.B.update({(x, ridge + 3, z): "waxed_oxidized_cut_copper" for x in (-1, 0, 1) for z in (-8, -7, -6)}); d.put(0, ridge + 4, -7, "waxed_oxidized_cut_copper"); d.put(0, ridge + 5, -7, "end_rod[facing=up]")
-    for f, (dx, dz) in D.items(): d.put(dx, ridge + 4, -7 + dz, d.st("waxed_oxidized_cut_copper", OPP[f]))
+    d.B.update({(x, ridge + 3, z): "waxed_cut_copper" for x in (-1, 0, 1) for z in (-8, -7, -6)}); d.put(0, ridge + 4, -7, "waxed_cut_copper"); d.put(0, ridge + 5, -7, "end_rod[facing=up]")
+    for f, (dx, dz) in D.items(): d.put(dx, ridge + 4, -7 + dz, d.st("waxed_cut_copper", OPP[f]))
     # kade
     for z in (-11, -8, -5): d.stamp("brew_vat", -5, 0, z, "east"); d.stamp("brew_vat", 5, 0, z, "west")
     for z in (-10, -6): d.put(-5, 0, z, BARREL); d.put(5, 0, z, BARREL); d.put(-5, 1, z, BARREL)

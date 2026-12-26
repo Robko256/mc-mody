@@ -11,7 +11,7 @@ from mesto import LOOK, Mesto, T
 from detaily import save
 from zariadenie import Dom
 
-COPPER = "waxed_oxidized_cut_copper"
+COPPER = "waxed_cut_copper"
 WOOD = {"craft": "spruce", "trade": "oak", "finance": "dark_oak", "university": "birch", "harbor": "spruce", "industry": "dark_oak"}      # nábytok, ako v zariadenie.py
 C = "realms_civilization:"
 LIFT = "realms_economy:lift"
