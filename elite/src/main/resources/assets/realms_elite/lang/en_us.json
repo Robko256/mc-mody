@@ -63,6 +63,7 @@
   "realms_elite.screen.cane.free": "free slot",
   "realms_elite.screen.moth": "Akuma: fear",
   "realms_elite.screen.butterfly": "Moth: calm",
+  "realms_elite.screen.cane.how": "The cane holds up to three insects. Strength is how surely it forces the emotion, days are how long it lasts.",
   "realms_elite.screen.cane.call": "Summon the cane",
   "realms_elite.screen.cane.release": "Release one",
   "realms_elite.screen.cane.changed": "Transformed: %s",
@@ -1835,5 +1836,10 @@
   "realms_elite.sound.premena.prizrak": "Glass forms a face",
   "realms_elite.sound.premena.architekt": "Thoughts resonate",
   "realms_elite.sound.premena.sudca": "Gavel and bell",
-  "realms_elite.sound.premena.svorka": "The Alpha roars"
+  "realms_elite.sound.premena.svorka": "The Alpha roars",
+  "realms_elite.guide.goal": "Rule the Elite",
+  "realms_elite.hub.part": "Elite",
+  "realms_elite.trial.guide.goal": "Try the members",
+  "realms_elite.hub.note.agents": "count: %s",
+  "realms_elite.hub.note.moths": "moths: %s, feathers: %s"
 }

@@ -27,6 +27,9 @@ base {
 // Mojang ships Java 25 to end users in 26.1.2, so mods should target Java 25.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+// Hlavné menu so všetkými modmi naraz sa fotí odtiaľto: REVIEW_SCENE=menu tools/review/capture.sh religion sk_sk
+def allMods = System.getenv('REVIEW_SCENE') == 'menu'
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -109,6 +112,10 @@ neoForge {
         realms_elite {
             sourceSet(project(':elite').sourceSets.main)
         }
+        if (allMods) {
+            realms_civilization { sourceSet(project(':civilization').sourceSets.main) }
+            realms_governance { sourceSet(project(':governance').sourceSets.main) }
+        }
     }
 
     // JUnit testy s Minecraft/NeoForge triedami na classpath (ModDevGradle unitTest)
@@ -165,6 +172,13 @@ idea {
 dependencies {
     implementation project(':economy')
     implementation project(':elite')
+    // Len pre snímky menu so všetkými modmi (client/review/MenuScene), kult ich nepotrebuje.
+    compileOnly project(':civilization')
+    compileOnly project(':governance')
+    if (allMods) {
+        localRuntime project(':civilization')
+        localRuntime project(':governance')
+    }
     // GeckoLib pribaľuje Elite, tu ho treba len na preklad.
     compileOnly("maven.modrinth:geckolib:${geckolib_version}")
     testCompileOnly("maven.modrinth:geckolib:${geckolib_version}")

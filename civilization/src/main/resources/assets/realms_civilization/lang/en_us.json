@@ -1637,5 +1637,8 @@
   "block.realms_civilization.town_pedestal": "Flower Pedestal",
   "block.realms_civilization.town_clock": "Town Clock",
   "block.realms_civilization.town_medallion": "Golden Medallion",
-  "block.realms_civilization.town_garland": "Garland"
+  "block.realms_civilization.town_garland": "Garland",
+  "realms_civilization.guide.goal": "Build a town",
+  "realms_civilization.hub.part": "Settlement",
+  "realms_civilization.hub.note.people": "count: %s"
 }

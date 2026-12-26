@@ -813,7 +813,8 @@ public final class ReviewCapture {
         until("menu", mc -> mc.screen instanceof sk.realms.economy.client.HubScreen h && h.getMenu().view() != null);
         waitTicks(8);
         guiShot("cesta", "02_menu", "Kláves B: čo ďalej", null, null);
-        client("zamknutá cesta", mc -> ((sk.realms.economy.client.HubScreen) mc.screen).pickPath(3));
+        client("zamknutá cesta", mc -> ((sk.realms.economy.client.HubScreen) mc.screen).open("guide"));
+        client("pokročilá cesta", mc -> ((sk.realms.economy.client.HubScreen) mc.screen).pickPath("realms_economy.guide.big"));
         waitTicks(6);
         guiShot("cesta", "03_zamknute", "Pokročilé cesty sa odomknú neskôr", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
@@ -1144,7 +1145,7 @@ public final class ReviewCapture {
         command("tp @a 400 -60 400 0 0", "gamemode creative @a");
         waitTicks(40);
         hubOpen();
-        hub(s -> s.pickFirm(0));
+        hub(s -> { s.open("firms"); s.pickFirm(0); });
         guiShot("hub", "bank", "Zápisník: moje firmy, vybraná banka", null, "Hráč stlačí B kdekoľvek vo svete");
         for (int i = 0; i < 4; i++) {
             int n = i;
@@ -1154,17 +1155,14 @@ public final class ReviewCapture {
             });
         }
         guiShot("hub", "bakery", "Zápisník: pekáreň s predajňou", null, "Hráč klikne na pekáreň");
-        hub(s -> s.selectTab(sk.realms.economy.client.HubScreen.TAB_MONEY));
+        hub(s -> s.open("money"));
         guiShot("hub", "money", "Zápisník: moje peniaze", null, "Hráč klikne na záložku Moje peniaze");
-        hub(s -> s.selectTab(sk.realms.economy.client.HubScreen.TAB_MARKET));
+        hub(s -> s.pickTrend(0, 0));
         guiShot("hub", "market_city", "Trh: vývoj mesta (cenová hladina, sadzba, práca)", null, "Hráč klikne na záložku Trh");
         hub(s -> s.pickTrend(1, 0));
         guiShot("hub", "market_goods", "Trh: vývoj ceny tovaru", null, "Hráč klikne „Tovar“");
         hub(s -> s.pickTrend(2, 0));
         guiShot("hub", "market_stocks", "Trh: vývoj akcií", null, "Hráč klikne „Akcie“");
-        hub(s -> s.selectTab(sk.realms.economy.client.HubScreen.TAB_MONEY));
-        hub(s -> s.pickService(3));
-        guiShot("hub", "locked", "Zápisník: burza bez maklérskej knihy", null, "Hráč klikne na Burzu");
         client("otvoriť firmu", mc -> sk.realms.economy.client.HubScreen.send(sk.realms.economy.world.HubService.Target.FIRM, ((sk.realms.economy.client.HubScreen) mc.screen).getMenu().view().firms.getFirst().id()));
         until("karta firmy", mc -> mc.screen instanceof sk.realms.economy.client.CompanyScreen s && s.getMenu().snapshot() != null && s.getMenu().snapshot().detail() != null);
         waitTicks(15);
@@ -2930,7 +2928,7 @@ public final class ReviewCapture {
         waitTicks(40);
         shot("gui/kontrola/13b_po_tyzdni", "Po pretočení 7 dní: správy v chate", "gui", "realms_economy:kontrola", null);
         hubOpen();
-        hub(x -> x.pickFirm(0));
+        hub(x -> { x.open("firms"); x.pickFirm(0); });
         guiShot("kontrola", "13c_zapisnik", "Zápisník 400 blokov od predajne", null, null);
         client("otvoriť predajňu", mc -> sk.realms.economy.client.HubScreen.send(sk.realms.economy.world.HubService.Target.SHOP, ((sk.realms.economy.client.HubScreen) mc.screen).getMenu().view().firms.getFirst().id()));
         until("predajňa", mc -> mc.screen instanceof sk.realms.economy.client.CommerceScreen x && x.getMenu().view() != null);
@@ -3002,7 +3000,7 @@ public final class ReviewCapture {
         sealTour("pecat");
         client("zavrieť", mc -> mc.setScreen(null));
         hubOpen();
-        hub(x -> x.selectTab(sk.realms.economy.client.HubScreen.TAB_ADVICE));
+        hub(x -> x.page(sk.realms.economy.client.HubScreen.ADVICE));
         guiShot("pecat", "menu_rady", "Hlavné menu: rady pre môj podnik", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
     }

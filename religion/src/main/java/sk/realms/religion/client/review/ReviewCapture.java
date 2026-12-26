@@ -128,6 +128,7 @@ public final class ReviewCapture {
                 "Pohľad od oltára", "Fanatici pri dverách", "Veriaci medzi lavicami", "Archív tajomstiev", "Dvojník vo svojom kabinete", "Sieň zasadnutí", "Režisér na čele stola",
                 "V meste: maskéreň", "Predajňa", "Za závesom sedí biskup", "Keď príde Prízrak", "Prízrak na zrkadlovom tróne", "Režisér", "List prinesie straka",
                 "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
+        else if (scene().equals("menu")) new MenuScene(this).script();
         else if (scene().startsWith("postavy")) people(scene().substring(7).replace("_", ""));
         else crypt();
         finish();
@@ -731,7 +732,7 @@ public final class ReviewCapture {
         }
     }
 
-    private static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
+    static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
 
     private void view(String name, String title, double x, double y, double z, double ax, double ay, double az) {
         look(spot(x, y, z), spot(ax, ay, az));
@@ -797,6 +798,8 @@ public final class ReviewCapture {
             return true;
         });
     }
+
+    void guiMenu(String name, String title) { shot("menu/" + name, title, "gui", null, null); }
 
     void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
         client("snímka " + name, mc -> {

@@ -44,6 +44,8 @@ public class PhantomScreen extends FramedScreen<PhantomMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.faces"), tr("tab.powers"), tr("tab.how")); }
 

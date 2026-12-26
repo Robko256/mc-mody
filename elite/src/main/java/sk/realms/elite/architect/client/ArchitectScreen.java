@@ -50,6 +50,8 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.head"), tr("tab.memories"), tr("tab.dreams"), tr("tab.powers"), tr("tab.how")); }
 

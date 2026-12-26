@@ -14,10 +14,11 @@ import sk.realms.economy.net.GuideHud;
 
 /**
  * Ďalší krok hráča: jeden krok sprievodcu, ktorý má stále pred očami (pás na obrazovke, značka vo svete, prvá strana zápisníka).
- * Hra sleduje cestu, ktorú si hráč zvolil; bez voľby prvú odomknutú s nesplneným krokom. Uložené je len meno cesty a vypnutie pásu.
+ * Hra sleduje cestu, ktorú si hráč zvolil (aj takú, ktorú by mu sama ešte neponúkla); bez voľby prvú odomknutú s nesplneným krokom.
+ * Uložené je meno cesty, vypnutie pásu a kroky, ktoré si hráč odškrtol sám.
  */
 public final class GuideTrack {
-    private static final String TRACK = "realms_guide_track", HIDE = "realms_guide_hide";
+    private static final String TRACK = "realms_guide_track", HIDE = "realms_guide_hide", MARKS = "realms_guide_marks";
     /** Ako často sa stav hráča prepočíta (tiky). */
     public static final int EVERY = 40;
     private static final Map<UUID, GuideHud> SENT = new HashMap<>();
@@ -29,9 +30,9 @@ public final class GuideTrack {
     private GuideTrack() {
     }
 
-    private static CompoundTag kept(ServerPlayer p) { return p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG); }
+    static CompoundTag kept(ServerPlayer p) { return p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG); }
 
-    private static void keep(ServerPlayer p, java.util.function.Consumer<CompoundTag> change) {
+    static void keep(ServerPlayer p, java.util.function.Consumer<CompoundTag> change) {
         CompoundTag t = kept(p);
         change.accept(t);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, t);
@@ -44,9 +45,33 @@ public final class GuideTrack {
 
     public static void choose(ServerPlayer p, String chapter) {
         Guide.Chapter c = Guide.chapter(chapter);
-        if (c != null && !Guide.unlocked(c, p)) return;
+        if (c != null && !visible(c, p)) return;
         keep(p, t -> t.putString(TRACK, c == null ? "" : chapter));
         tick(p);
+    }
+
+    /** Tajnú kapitolu (Elita, kult) nevidí ten, komu nepatrí. */
+    private static boolean visible(Guide.Chapter c, ServerPlayer p) { return Guide.chapters(p).contains(c); }
+
+    /** Či si hráč krok odškrtol sám. */
+    public static boolean marked(ServerPlayer p, Guide.Chapter c, Guide.Step s) { return kept(p).getCompoundOrEmpty(MARKS).contains(c.key() + "." + s.key()); }
+
+    /** Hráč si krok odškrtne, keď ho spravil inak, než hra čaká; druhý raz odškrtnutie zruší. {@code id} = „kapitola|krok“. */
+    public static void mark(ServerPlayer p, String id) {
+        int cut = id.indexOf('|');
+        Guide.Chapter c = cut < 0 ? null : Guide.chapter(id.substring(0, cut));
+        if (c == null || !visible(c, p)) return;
+        for (Guide.Step s : c.steps()) {
+            if (!s.key().equals(id.substring(cut + 1)) || s.done() == null) continue;
+            String key = c.key() + "." + s.key();
+            keep(p, t -> {
+                CompoundTag marks = t.getCompoundOrEmpty(MARKS);
+                if (marks.contains(key)) marks.remove(key);
+                else marks.putBoolean(key, true);
+                t.put(MARKS, marks);
+            });
+            tick(p);
+        }
     }
 
     public static void hide(ServerPlayer p, boolean hide) {
@@ -58,7 +83,7 @@ public final class GuideTrack {
         int done = 0, all = 0;
         Guide.Step next = null;
         for (Guide.Step s : c.steps()) {
-            int state = Guide.state(s, p);
+            int state = Guide.state(c, s, p);
             if (state == Guide.INFO) continue;
             all++;
             if (state == Guide.DONE) done++;
@@ -70,7 +95,7 @@ public final class GuideTrack {
     /** Krok, ktorý má hráč práve pred sebou; {@code null}, keď je všetko odomknuté hotové. */
     public static @Nullable Now now(ServerPlayer p) {
         Guide.Chapter mine = Guide.chapter(chosen(p));
-        if (mine != null && Guide.unlocked(mine, p)) {
+        if (mine != null && visible(mine, p)) {
             Now n = of(mine, p);
             if (n.step() != null) return n;
         }
@@ -82,11 +107,12 @@ public final class GuideTrack {
         return null;
     }
 
-    /** Otvorí okno, v ktorom sa robí ďalší krok danej cesty. */
-    public static void act(ServerPlayer p, String chapter) {
-        Guide.Chapter c = Guide.chapter(chapter);
-        if (c == null || !Guide.unlocked(c, p)) return;
-        Guide.Step s = Guide.next(c, p);
+    /** Otvorí okno, v ktorom sa robí ďalší krok danej cesty; {@code id} = „kapitola“ alebo „kapitola|krok“. */
+    public static void act(ServerPlayer p, String id) {
+        int cut = id.indexOf('|');
+        Guide.Chapter c = Guide.chapter(cut < 0 ? id : id.substring(0, cut));
+        if (c == null || !visible(c, p)) return;
+        Guide.Step s = cut < 0 ? Guide.next(c, p) : c.steps().stream().filter(x -> x.key().equals(id.substring(cut + 1))).findFirst().orElse(null);
         if (s != null && s.open() != null) s.open().accept(p);
     }
 

@@ -46,6 +46,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Trezor, prepážky a jeden obrys** (25. 12., docs/economy/54): trezorové dvere `world/VaultService` (miestnosť za nimi je chránená), nastavenie cez `BuildingMenu.Target`; nový väčší blok musí prejsť testom `big_blocks_drop_once`. Ovplyvňovanie volieb `docs/governance/11`; vojsko je odložené, len na mapovom stole.
 - **Nábytkové mody** (25. 12., docs/economy/55): keď sú nainštalované, stoličky a kreslá v budovách sú z nich (`world/GuestFurniture`, nepovinné, nepribaľujú sa). Snímky `REVIEW_SCENE=sedenie`.
 - **Opravy z hrania** (25. 12. večer, docs/economy/56): posuvné dvere `content/SlidingDoorBlock` (otvárajú sa samy), klik na obyvateľa = karta človeka (`PersonMenu.addBook`), plagát predajne na tabuli, budovy pre všetky typy firiem (`tools/art/podniky/remesla.py`, `VenuePlan.Info.kind` je zoznam). Snímky `REVIEW_SCENE=opravy`.
+- **Dlaždicové menu, pás hore a vlastný sprievodca** (26. 12., docs/economy/58): kláves B = `HubScreen` (vľavo časti, vpravo stránky na jeden klik, pravý klik pripne). Iný mod pridá časť a stránky cez `client/HubPages` a živé čísla cez `HubService.notes`; okno otvorené z dlaždice nemá záložky hore (`FramedScreen.arrive`). Peniaze sú stále hore (`PurseService`), krok sa dá ručne odškrtnúť (`GuideTrack.mark`). Nová stránka okna = nová dlaždica. Snímky so všetkými modmi `REVIEW_SCENE=menu` (religion). Zakladateľ nenávidí zelenú.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

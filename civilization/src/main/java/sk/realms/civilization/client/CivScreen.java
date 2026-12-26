@@ -174,6 +174,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         map.close();
     }
 
+    @Override protected boolean ready() { return built; }
+
     @Override
     protected List<Component> tabs() {
         if (menu.snapshot() == null) return List.of();
