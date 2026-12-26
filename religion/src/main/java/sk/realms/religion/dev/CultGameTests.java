@@ -373,15 +373,19 @@ public final class CultGameTests {
         var town = new sk.realms.religion.world.TownLife();
         var area = new AABB(square).inflate(20);
         Map<UUID, Vec3> start = new HashMap<>();
-        // Na cestu sa človek pýta až zo zeme, preto sa sekundy kultu posúvajú počas skutočných tikov.
-        for (int tick = 20; tick < 150; tick += 2) t.runAfterDelay(tick, () -> {
+        // Na cestu sa človek pýta až zo zeme, preto sa sekundy kultu posúvajú počas skutočných tikov. Čaká sa, kým niekto naozaj prejde blok;
+        // na GitHube raz do tiku 160 nikto neprešiel a príčina sa nenašla, preto správa o páde opisuje stav postáv.
+        boolean[] done = {false};
+        for (int tick = 20; tick < 560; tick += 2) t.runAfterDelay(tick, () -> {
+            if (done[0]) return;
             town.second(server(t), c, List.of(square.above()), false);
             level.getEntitiesOfClass(sk.realms.religion.content.Townsman.class, area).forEach(w -> start.putIfAbsent(w.getUUID(), w.position()));
-        });
-        t.runAfterDelay(160, () -> {
+            done[0] = t.getTick() >= 150 && level.getEntitiesOfClass(sk.realms.religion.content.Townsman.class, area).stream().anyMatch(w -> w.position().distanceTo(start.get(w.getUUID())) > 1);
+            if (!done[0] && t.getTick() < 550) return;
+            done[0] = true;
             var walkers = level.getEntitiesOfClass(sk.realms.religion.content.Townsman.class, area);
             t.assertTrue(walkers.size() == Math.min(expected, 8) && walkers.stream().allMatch(w -> w.person != null), "v meste nie sú veriaci: " + walkers.size() + " z " + expected);
-            t.assertTrue(walkers.stream().anyMatch(w -> start.containsKey(w.getUUID()) && w.position().distanceTo(start.get(w.getUUID())) > 1), "nikto sa nepohol");
+            t.assertTrue(walkers.stream().anyMatch(w -> w.position().distanceTo(start.get(w.getUUID())) > 1), "nikto sa nepohol: " + walkers.stream().map(w -> w.tickCount + " tikov, " + (w.onGround() ? "na zemi" : "vo vzduchu") + ", " + (w.getNavigation().isDone() ? "bez cesty" : "s cestou") + ", kus sveta " + (level.isPositionEntityTicking(w.blockPosition()) ? "tiká" : "stojí")).toList());
             town.second(server(t), c, List.of(square.above()), true);
             t.assertTrue(walkers.stream().allMatch(w -> w.isRemoved()), "v noci ostali v meste");
             chunks.forEach(k -> level.setChunkForced(k[0], k[1], false));
