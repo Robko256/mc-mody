@@ -253,6 +253,7 @@ public final class CasinoService {
         No shut = more ? No.NONE : book.enter(where, g, s.room(where).who == Room.RICH ? wealth(p, c, g) : 0, c.day());
         if (shut != No.NONE) return no(shut);
         if (!game(menu.kind()).contains(r.action())) return no(No.NOTHING);
+        CasinoState.Played before = latest(s, g);
         No n = switch (r.action()) {
             case CasinoRequest.SPIN, CasinoRequest.PULL -> {
                 boolean slots = r.action() == CasinoRequest.PULL;
@@ -264,8 +265,7 @@ public final class CasinoService {
                     last.stake = r.amount();
                     last.potWon = spin.pot();
                     if (slots) last.reels = List.of(spin.pull().a(), spin.pull().b(), spin.pull().c());
-                    p.level().playSound(null, p.blockPosition(), slots ? SoundEvents.CHAIN_PLACE : SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, .6F, slots ? 1.6F : .7F);
-                    CasinoShow.player(p.level(), menu.pos(), slots ? sk.realms.economy.content.CasinoEntity.reels(spin.pull()) : spin.n(), spin.won(), r.amount(), slots ? Game.SLOTS : Game.ROULETTE);
+                    CasinoShow.player(p, menu.pos(), slots ? sk.realms.economy.content.CasinoEntity.reels(spin.pull()) : spin.n(), slots);
                     if (spin.pot() > 0) tell(p.level().getServer(), "jackpot", p.getGameProfile().name(), spin.pot());
                 }
                 yield spin.no();
@@ -277,7 +277,15 @@ public final class CasinoService {
             default -> book.poker(c, g, r.a());
         };
         if (n == No.NONE && r.action() >= CasinoRequest.DEAL && r.action() != CasinoRequest.STAND) p.level().playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, .7F, 1.3F);
+        if (n == No.NONE && (r.action() == CasinoRequest.DEAL || r.action() == CasinoRequest.SIT)) CasinoShow.dealt(p, menu.pos());
+        CasinoState.Played now = latest(s, g);
+        if (n == No.NONE && now != null && now != before) CasinoShow.result(p, menu.pos(), now);
         return n == No.NONE ? null : no(n);
+    }
+
+    private static CasinoState.@Nullable Played latest(CasinoState s, Guest g) {
+        List<CasinoState.Played> all = s.played.get(g.id);
+        return all == null || all.isEmpty() ? null : all.getFirst();
     }
 
     private static Odds.Machine machine(ServerPlayer p, CasinoMenu menu) {

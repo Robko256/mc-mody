@@ -132,9 +132,9 @@ def shell():
         for z in range(-22, 12):
             for x in (-15, 15): put(x, y, z, WHITE)
     for lo, hi, colour in ((FLOOR + 1, UPPER - 1, "wine"), (UPPER, CEIL - 1, "plum")):
-        wall([(x, -21) for x in range(-14, 15)], lo, hi, colour, "south", posts=(-14, -10, -4, 4, 10, 14), sconce=lo + 3)
-        wall([(x, 10) for x in range(-14, 15)], lo, hi, colour, "north", posts=(-12, -8, -4, 0, 4, 8, 12), sconce=lo + 3)
-        for x, f in ((-14, "east"), (14, "west")): wall([(x, z) for z in range(-21, 11)], lo, hi, colour, f, posts=(-18, -12, -6, 0, 6), sconce=lo + (4 if lo > 5 else 3))
+        wall([(x, -21) for x in range(-14, 15)], lo, hi, colour, "south", posts=(-14, -4, 4, 14), sconce=lo + 3)
+        wall([(x, 10) for x in range(-14, 15)], lo, hi, colour, "north", posts=(-12, -4, 4, 12), sconce=lo + 3)
+        for x, f in ((-14, "east"), (14, "west")): wall([(x, z) for z in range(-21, 11)], lo, hi, colour, f, posts=(-18, -10, -2, 6), sconce=lo + (4 if lo > 5 else 3))
     for z in range(-22, 12, 3):                                                       # polostĺpy po bokoch
         for x in (-16, 16):
             put(x, FLOOR + 1, z, "chiseled_quartz_block")
@@ -261,14 +261,14 @@ def ground():
     for s in (-1, 1): wall([(s * x, 4) for x in range(3, 14)], 3, 8, "wine", posts=(s * 3, s * 8, s * 13))
     for x in range(-2, 3): deco("cornice_light", x, 8, 4)
     for s in (-1, 1): stairs(s * 2, 7, 4, "east" if s > 0 else "west", half="top")
-    # recepcia: pult vľavo, za ním regál záloh; vpravo schody hore
+    # recepcia: pult vľavo, za ním skrinky na zálohy; vpravo schody hore
     piece("desk", -8, 3, 7)
     clerks.append("E -8.5 3 6.5 0 librarian 5")
     clerks.append("E -6.5 3 6.5 0 librarian 4")
     for x in range(-12, -8):
-        for y in range(4, 7): put(x, y, 4, "chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_1_occupied=true,slot_2_occupied=true,slot_4_occupied=true,slot_5_occupied=true]")
+        for y in range(4, 7): deco("coffer_wood", x, y, 4)
     for x in range(-7, -3):
-        for y in range(4, 7): put(x, y, 4, "chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_2_occupied=true,slot_3_occupied=true,slot_4_occupied=true]")
+        for y in range(4, 7): deco("coffer_wood", x, y, 4)
     piece("sofa", -8, 3, 9, "north")
     for x in (-11, -5): piece("candelabra", x, 3, 9)
     for i in range(7):
@@ -317,7 +317,7 @@ def ground():
             piece("stool", s * 12, 3, z, f)
         for z in (-14, -10, -6, -2, 2): put(s * 10, 8, z, "lantern[hanging=true]")
     for x in (-10, -3, 3): put(x, 8, 8, "lantern[hanging=true]")
-    for x, z, y in ((0, -6, 12), (-4, -2, 14), (4, -2, 14), (-4, -10, 14), (4, -10, 14)): chandelier(x, z, y)
+    for z in (-1, -11): chandelier(0, z, 13)
 
 
 # ================================================================ poschodie: VIP galéria a súkromný salón
@@ -370,7 +370,7 @@ def upper():
     piece("blackjack", 12, y, -8, "west", "salon", dealer=True)
     piece("roulette", 12, y, -13, "west", "salon", dealer=True)
     for z in (-9, -7): piece("stool", 10, y, z, "west")
-    for x, z in ((-11, -4), (-11, -11), (11, -5), (11, -11), (-9, 8), (0, 7), (-5, -17), (5, -17)): chandelier(x, z, CEIL - 3)
+    for x, z in ((-11, -7), (11, -7), (0, 7), (0, -17)): chandelier(x, z, CEIL - 3)
 
 
 # ================================================================ suterén: ALL IN
@@ -389,7 +389,7 @@ def cellar():
     clear(-13, y, -20, 13, 8, -18)
     tile = K + "tile_dark"
     fill(-3, CELLAR, -20, 3, FLOOR, -18, tile)
-    wall([(x, -21) for x in range(-13, 14)], -6, 2, "plum", "south", posts=(-13, -9, -4, 4, 9, 13), sconce=0)
+    wall([(x, -21) for x in range(-13, 14)], -6, 2, "plum", "south", posts=(-13, -4, 4, 13), sconce=0)
     for s in (-1, 1):
         for i in range(8):
             x, k = s * (4 + i), FLOOR - i
@@ -397,7 +397,7 @@ def cellar():
                 fill(x, CELLAR, z, x, k - 1, z, tile)
                 stairs(x, k, z, "west" if s > 0 else "east", K + "stairs_dark")
         fill(s * 12, CELLAR, -20, s * 13, -6, -17, tile)
-    wall([(x, -17) for x in range(-13, 14)], y, FLOOR, "plum", "south", posts=(-9, -3, 3, 9), sconce=y + 6)
+    wall([(x, -17) for x in range(-13, 14)], y, FLOOR, "plum", "south", posts=(-9, 9), sconce=y + 6)
     for s in (-1, 1):
         clear(s * 12, -5, -17, s * 13, top, -17)
         for j in range(7):
@@ -408,7 +408,7 @@ def cellar():
             for h in range(y, k + 2): deco("cornice_dark" if h == k + 1 else "panel_plum", s * 11, h, z)
         # bočné steny: pilastre oproti stĺpom, medzi nimi závesy
         side = "west" if s > 0 else "east"
-        wall([(s * 14, z) for z in range(-20, 11)], y, top, "plum", side, posts=(-16, -10, -4, 2, 8), sconce=y + 5)
+        wall([(s * 14, z) for z in range(-20, 11)], y, top, "plum", side, posts=(-16, -10, -4, 2, 8), sconce=None)
         for z in (-7, -1, 5):
             for w in (z - 1, z, z + 1): drape(s * 13, y, top - 1, w, side, "plum")
         for z in (-10, -4, 2, 8):
@@ -445,13 +445,10 @@ def cellar():
     for s in (-1, 1):
         for x in (9, 10, 11, 12): drape(s * x, y, top - 1, 10, "north", "plum")
         piece("sofa_plum", s * 11, y, 9, "north")
-        piece("candelabra", s * 5, y + 1, 9)
         piece("candelabra", s * 7, y, 5)
         piece("candelabra", s * 7, y, -10)
         piece("chips", s * 4, y + 1, 7, "north")
-        piece("chips", s * 5, y + 1, 7, "north")
         piece("chips", s * 2, y + 2, 10, "north")
-        piece("chips", s * 9, y, 6, "north")
     for x, z in ((-5, -9), (5, -9), (-5, 1), (5, 1)): chandelier(x, z, -4, True)
 
 
@@ -461,7 +458,7 @@ def glow():
         if cells.get((x, y, z), "minecraft:air") == "minecraft:air": put(x, y, z, s)
     for x in range(-12, 13, 4):
         for z in range(-20, 10, 4):
-            for y, l in ((FLOOR + 3, 13), (UPPER + 3, 13), (CELLAR + 4, 13), (CELLAR + 8, 11)):
+            for y, l in ((FLOOR + 3, 13), (UPPER + 3, 13), (CELLAR + 4, 15), (CELLAR + 8, 15)):
                 if cells.get((x, y, z), "minecraft:air") == "minecraft:air": put(x, y, z, f"light[level={l}]")
 
 

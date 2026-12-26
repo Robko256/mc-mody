@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/stairs","textures":{"bottom":"realms_economy:block/casino/tile_dark","side":"realms_economy:block/casino/tile_dark","top":"realms_economy:block/casino/tile_dark"},"texture_size":[32,32]}
+{"parent":"minecraft:block/stairs","textures":{"bottom":"realms_economy:block/casino/tile_dark","side":"realms_economy:block/casino/tile_dark","top":"realms_economy:block/casino/tile_dark"},"texture_size":[16,16]}
