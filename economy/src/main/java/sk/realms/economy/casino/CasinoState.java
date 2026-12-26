@@ -94,6 +94,8 @@ public final class CasinoState {
 
     // ---- výhry (bázické body)
     public int[] returns = {9_730, 9_758, 500, 9_200};
+    /** Tri hotové nastavenia pre toho, kto nechce ladiť každú hru: hostia vyhrávajú málo, bežne, veľa. */
+    public static final int[][] STYLES = {{9_000, 9_300, 1_000, 8_000}, {9_730, 9_758, 500, 9_200}, {9_950, 9_950, 200, 9_700}};
     public int potCut = 500;
     public long potGoal = 50_000;
     /** Kto dostane hlavnú výhru; prázdne = náhoda. */
@@ -132,6 +134,14 @@ public final class CasinoState {
     public Map<String, List<Played>> played = new LinkedHashMap<>();
 
     public record Played(int game, long stake, long won, String note) { }
+
+    public void style(int n) { if (n >= 0 && n < STYLES.length) returns = STYLES[n].clone(); }
+
+    /** Ktoré hotové nastavenie platí; {@code -1} = vlastné. */
+    public int style() {
+        for (int i = 0; i < STYLES.length; i++) if (java.util.Arrays.equals(returns, STYLES[i])) return i;
+        return -1;
+    }
 
     public boolean dare(long day) { return day <= dareUntil; }
 

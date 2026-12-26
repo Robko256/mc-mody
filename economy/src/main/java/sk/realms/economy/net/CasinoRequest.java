@@ -11,7 +11,7 @@ public record CasinoRequest(int containerId, int action, String id, int a, long 
     // hry: {@code amount} = stávka, {@code a} = pole rulety alebo ťah v pokri
     public static final int SPIN = 0, PULL = 1, DEAL = 2, HIT = 3, STAND = 4, SIT = 5, MOVE = 6;
     // recepcia
-    public static final int BUY = 10, CASH = 11, PLEDGE = 12, REDEEM = 13, JOIN = 14, BORROW = 15, REPAY = 16;
+    public static final int PLEDGE = 12, REDEEM = 13, JOIN = 14, BORROW = 15, REPAY = 16;
     // zakladateľ: nastavenie {@code id} s poradím {@code a}
     public static final int PLAN = 20, RAZE = 21, FILL = 22, DRAW = 23, SET = 24, LEND = 25, BAN = 26, INVITE = 27, SELL = 28, DARE = 29;
 

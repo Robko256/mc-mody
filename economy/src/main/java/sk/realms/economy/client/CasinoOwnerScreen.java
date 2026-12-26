@@ -107,8 +107,12 @@ final class CasinoOwnerScreen extends CasinoScreen {
         switch (tab) {
             case OVERVIEW -> {
                 amountBox(RX0, 178, 74, 10);
-                box.setHint(Ui.hint(tr("sum")));
-                main = primary(86, tr("fill"), () -> send(CasinoRequest.FILL, "", 0, amount()));
+                box.setHint(Ui.hint(advised(v) > 0 ? Component.literal(money(advised(v))) : tr("sum")));
+                main = primary(86, tr("fill"), () -> send(CasinoRequest.FILL, "", 0, amount() > 0 ? amount() : advised(v)));
+                for (int i = 0; i < CasinoState.STYLES.length; i++) {
+                    int n = i;
+                    button(RX0 + i * 59, 150, 57, 16, tr("style." + i), s.style() == i ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> set("style", n, 1)).skin(skin());
+                }
                 second = button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("draw"), UiButton.Kind.SECONDARY, () -> send(CasinoRequest.DRAW, "", 0, amount()));
             }
             case RETURNS -> {
@@ -238,7 +242,10 @@ final class CasinoOwnerScreen extends CasinoScreen {
 
     @Override
     protected void refresh() {
-        if (tab() == OVERVIEW && main != null && second != null) main.active = second.active = amount() > 0;
+        if (tab() == OVERVIEW && main != null && second != null) {
+            main.active = amount() > 0 || advised(view()) > 0;
+            second.active = amount() > 0;
+        }
     }
 
     // ================================================================ kreslenie
@@ -264,6 +271,9 @@ final class CasinoOwnerScreen extends CasinoScreen {
         }
     }
 
+    /** Koľko do kasy chýba, aby pokryla dve najväčšie výhry; viac, ako máš na účte, hra neponúkne. */
+    private static long advised(View v) { return Math.max(0, Math.min(v.balance, v.biggest * 2 - v.till)); }
+
     private void overview(GuiGraphicsExtractor g, View v, CasinoState s) {
         Evening e = last(s);
         label(g, tr("earned"), LX0, 52);
@@ -284,18 +294,17 @@ final class CasinoOwnerScreen extends CasinoScreen {
         else Ui.wrap(g, font, tr("why.first"), LX0, y + 32, PW, Ui.INK_SOFT, 2);
         label(g, tr("till"), RX0, Ui.RTOP);
         Ui.big(g, font, money(v.till), RX0, 34, PW, v.till < v.biggest ? Ui.RED : Ui.INK);
-        kv(g, tr("biggest"), money(v.biggest), RX0, RX1, 55, Ui.INK);
-        Ui.bar(g, RX0, 67, PW, 4, v.biggest <= 0 ? 1 : v.till / (v.biggest * 2.0), v.till < v.biggest ? Ui.RED : GOLD);
-        say(g, Plain.cover(v.till, v.biggest), RX0, 77, PW);
+        say(g, Plain.cover(v.till, v.biggest), RX0, 55, PW);
         List<Evening> week = s.evenings.subList(Math.max(0, s.evenings.size() - 7), s.evenings.size());
-        label(g, tr("week", signed(week.stream().mapToLong(x -> x.profit).sum())), RX0, 116);
+        label(g, tr("week", signed(week.stream().mapToLong(x -> x.profit).sum())), RX0, 84);
         long top = Math.max(1, week.stream().mapToLong(x -> Math.abs(x.profit)).max().orElse(1));
         for (int i = 0; i < week.size(); i++) {
             long p = week.get(i).profit;
-            int h = (int) Math.max(1, Math.round(Math.abs(p) * 20.0 / top)), x = RX0 + i * 25;
-            g.fill(x, p >= 0 ? 149 - h : 150, x + 21, p >= 0 ? 149 : 150 + h, p < 0 ? Ui.RED : week.get(i).dare ? 0xFFAE8CF0 : GOLD);
+            int h = (int) Math.max(1, Math.round(Math.abs(p) * (p < 0 ? 8.0 : 20.0) / top)), x = RX0 + i * 25;
+            g.fill(x, p >= 0 ? 117 - h : 118, x + 21, p >= 0 ? 117 : 118 + h, p < 0 ? Ui.RED : week.get(i).dare ? 0xFFAE8CF0 : GOLD);
         }
-        g.fill(RX0, 149, RX1, 150, Ui.RULE);
+        g.fill(RX0, 117, RX1, 118, Ui.RULE);
+        label(g, tr("style"), RX0, 138);
     }
 
     private void line(GuiGraphicsExtractor g, Component name, long v, int y) { left(g, name, signed(v), y, v > 0 ? GOLD : v < 0 ? Ui.RED : Ui.INK_SOFT); }

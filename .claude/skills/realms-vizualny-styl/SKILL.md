@@ -14,6 +14,12 @@ Zakladateľ požaduje prepracovanú kvalitu porovnateľnú s profesionálne spra
 - Textúry musia byť zámerne navrhnuté ako pixel art: správne UV, konzistentný smer svetla, materiálová štruktúra, zmysluplný kontrast, ohraničené svetlé a tmavé plochy, lokálne opotrebenie a dekorácie. Žiadny automatický šum ako náhrada dizajnu, náhodné farby, fotky ani plochá jednofarebná textúra na komplexnom predmete.
 - Jednoduché bloky zostávajú vizuálne jednoduché, no kvalitné. Funkčné aktíva a unikátne predmety majú vyššie požiadavky. Model musí vyzerať ako konkrétna vec, nie generický stroj či hranol s iným názvom.
 
+## Postavy ľudí: jednoduchý štýl (zakladateľ 26. 12., má prednosť pred všetkým nižšie)
+Ľudia mesta, osady a budov vyzerajú ako Vládca svorky (Lovec), teda ako súčasť Minecraftu. Podrobné modely ľudí zakladateľ odmietol: „nechcem už nikdy takéto postavy“.
+- Proporcie hráča, jeden bod textúry na jeden bod modelu, 3 až 4 farby, jeden výrazný prvok (klobúk, plášť, zástera, plecia).
+- Drobnosti kresli do textúry, nemodeluj ich. Rozmanitosť rob farbami, účesmi a odevmi, nie počtom kociek.
+- Pred ukázaním porovnaj snímku s `svorka_lovec` a s hráčom vedľa postavy. Nástroj: `tools/art/ludia/ludia.py`.
+
 ## Úrovne detailu
 | Trieda | Použitie | Požiadavka |
 |---|---|---|

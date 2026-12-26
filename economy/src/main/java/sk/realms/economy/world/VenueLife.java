@@ -213,6 +213,11 @@ public final class VenueLife {
         if (open && --l.next <= 0 && l.lamp < 0) {
             l.next = 60 + r.nextInt(140);
             List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
+            // Keď je tu Dare, väčšina hostí ide rovno dolu do ALL IN.
+            if (s.company.equals(CasinoHouse.BUILDER) && CasinoService.dare(level.getServer()) && r.nextInt(3) > 0) {
+                List<VenueWalk.Spot> down = free.stream().filter(q -> q.cell().getY() < s.origin.getY()).toList();
+                if (!down.isEmpty()) free = down;
+            }
             if (!free.isEmpty() && l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, free.get(r.nextInt(free.size())), s.company.equals(CasinoHouse.BUILDER));
         }
         for (Iterator<Guest> it = l.guests.iterator(); it.hasNext(); ) {

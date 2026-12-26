@@ -65,6 +65,12 @@ public class CasinoMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
 
     @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (player instanceof ServerPlayer p && kind != Kind.OWNER) CasinoService.leave(p);
+    }
+
+    @Override
     public boolean stillValid(Player player) {
         if (kind == Kind.OWNER) return true;
         return pos != null && player.level().getBlockState(pos).getBlock() instanceof sk.realms.economy.content.CasinoBlock && player.isWithinBlockInteractionRange(pos, 5.0);

@@ -24,7 +24,7 @@
 - Rebríček najbohatších je strana v novinách. Samostatný magazín nie je.
 
 ## Magnáti
-- Traja: Barón Kráľ (agresívny), Eleonóra Zlatá (finančníčka), Ondrej Dunaj (obchodník). Majú skutočné účty, dlhy a akcie, môžu skrachovať a ich firmy idú do dražby.
+- Traja: Barón Kráľ (agresívny), Eleonóra Zlatá (finančníčka), Klement Dunaj (obchodník). Majú skutočné účty, dlhy a akcie, môžu skrachovať a ich firmy idú do dražby.
 - Každý deň v náhodnú hodinu hodí hra za každého kockou. Šanca závisí od povahy, peňazí a príležitosti: môže urobiť dva ťahy za deň, alebo dva týždne nič.
 - Vedia kupovať a predávať akcie, zlacniť pod cenu konkurencii, dať verejnú ponuku na firmu, poslať ponuku hráčovi a požičať mu.
 - Kto prekročí 30 % akcií, musí ponúknuť rovnakú cenu všetkým. Majiteľ má na obranu 7 dní: dokúpiť na 50,1 %, požiadať spojenca, vyplatiť dividendu, alebo predať. Firmu mimo burzy prevziať nemôžu, môžu ju len chcieť kúpiť.

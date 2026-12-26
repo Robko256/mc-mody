@@ -232,7 +232,7 @@ public final class CasinoService {
         Ctx c = ctx(server);
         book.open(c);
         Guest g = guest(p);
-        EconomyService.Outcome out = r.action() >= CasinoRequest.BUY ? menu.kind() == CasinoMenu.Kind.DESK ? desk(p, book, c, g, r) : no(No.NOTHING) : game(p, menu, book, c, g, r);
+        EconomyService.Outcome out = r.action() >= CasinoRequest.PLEDGE ? menu.kind() == CasinoMenu.Kind.DESK ? desk(p, book, c, g, r) : no(No.NOTHING) : game(p, menu, book, c, g, r);
         dirty(server);
         return out;
     }
@@ -272,6 +272,14 @@ public final class CasinoService {
         return n == No.NONE ? null : no(n);
     }
 
+    /** Hráč zavrel okno stola alebo recepcie: všetko je zas na jeho účte. */
+    public static void leave(ServerPlayer p) {
+        MinecraftServer server = p.level().getServer();
+        if (!state(server).founded) return;
+        book(server).leave(ctx(server), guest(p));
+        dirty(server);
+    }
+
     private static List<Integer> game(CasinoMenu.Kind k) {
         return switch (k) {
             case ROULETTE -> List.of(CasinoRequest.SPIN);
@@ -303,8 +311,6 @@ public final class CasinoService {
         CasinoState s = state(server);
         long sum = r.amount();
         switch (r.action()) {
-            case CasinoRequest.BUY: return done(book.buy(c, g, sum), "buy", sum);
-            case CasinoRequest.CASH: return done(book.cash(c, g, sum), "cash", sum);
             case CasinoRequest.JOIN: return done(book.member(c, g), "join", s.membership);
             case CasinoRequest.REPAY: return done(book.repay(c, g, sum), "repay", Math.min(sum, g.debt));
             case CasinoRequest.BORROW:
@@ -402,6 +408,7 @@ public final class CasinoService {
         switch (r.id()) {
             // Zakladateľ smie nastaviť aj škodlivé číslo; hra varuje, nezakazuje (docs/economy/51).
             case "returns" -> s.returns[Math.min(a, 3)] = (int) Math.min(v, a == Game.POKER.ordinal() ? 10_000 : 20_000);
+            case "style" -> s.style(a);
             case "pot_cut" -> s.potCut = (int) Math.min(v, 5_000);
             case "pot_goal" -> s.potGoal = v;
             case "pot_for" -> s.potFor = "";
@@ -513,7 +520,7 @@ public final class CasinoService {
         Guest g = guest(p);
         Section where = menu.section();
         v.luck = g.luck;
-        v.chips = c.ledger().balance(book.chips(c, g.id));
+        v.chips = c.ledger().balance(book.chips(c, g.id)) + c.ledger().balance(g.account);
         v.section = where.ordinal();
         v.min = s.min(where);
         v.max = s.max(where, c.day());

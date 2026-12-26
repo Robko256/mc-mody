@@ -13,14 +13,14 @@ import sk.realms.economy.net.CasinoRequest;
 import sk.realms.economy.net.CasinoSnapshot.Thing;
 import sk.realms.economy.net.CasinoSnapshot.View;
 
-/** Recepcia: žetóny za peniaze alebo za majetok, vrátenie žetónov, pôžička a členstvo. */
+/** Recepcia: majetok za peniaze do hry, pôžička a členstvo. Žetóny sa pri stole menia samy. */
 final class CasinoDeskScreen extends CasinoScreen {
     private int row;
 
     CasinoDeskScreen(CasinoMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
 
     @Override
-    protected List<Component> tabs() { return List.of(tr("tab.buy"), tr("tab.swap"), tr("tab.cash"), tr("tab.member")); }
+    protected List<Component> tabs() { return List.of(tr("tab.swap"), tr("tab.member")); }
 
     @Override
     protected List<Chip> chips() {
@@ -38,10 +38,6 @@ final class CasinoDeskScreen extends CasinoScreen {
         if (!v.shut.isEmpty()) return;
         switch (tab) {
             case 0 -> {
-                quick(new long[] {50, 200, 1_000}, 36);
-                main = primary(PW, tr("buy"), () -> send(CasinoRequest.BUY, "", 0, amount()));
-            }
-            case 1 -> {
                 Thing t = thing(v);
                 Pledge p = pledge(v);
                 if (t != null && v.takes) {
@@ -52,11 +48,6 @@ final class CasinoDeskScreen extends CasinoScreen {
                     }
                     main = primary(PW, tr("swap"), () -> confirmed(() -> send(CasinoRequest.PLEDGE, t.id(), t.kind(), count(t))));
                 } else if (p != null) main = primary(PW, tr("redeem", money(p.paid)), () -> send(CasinoRequest.REDEEM, Long.toString(p.id), 0, 0));
-            }
-            case 2 -> {
-                quick(new long[] {50, 200}, 36);
-                button(RX0 + 88, 36, 40, 16, tr("all"), UiButton.Kind.SECONDARY, () -> type(Long.toString(v.chips)));
-                main = primary(PW, tr("cash"), () -> send(CasinoRequest.CASH, "", 0, amount()));
             }
             default -> {
                 if (v.joins) button(LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr("join", money(v.membership)), UiButton.Kind.SECONDARY, () -> send(CasinoRequest.JOIN, "", 0, 0));
@@ -73,21 +64,13 @@ final class CasinoDeskScreen extends CasinoScreen {
         }
     }
 
-    private void quick(long[] some, int y) {
-        for (int i = 0; i < some.length; i++) {
-            long s = some[i];
-            button(RX0 + i * 44, y, 40, 16, Component.literal(money(s)), UiButton.Kind.SECONDARY, () -> type(Long.toString(s)));
-        }
-        amountBox(RX0 + 132, y, 44, 9);
-    }
-
     private long count(Thing t) { return t.count() == 1 ? 1 : Math.min(t.count(), amount()); }
 
     @Override
     protected void refresh() {
         if (main == null) return;
-        Thing t = tab() == 1 ? thing(view()) : null;
-        if (tab() != 1) main.active = amount() > 0;
+        Thing t = tab() == 0 ? thing(view()) : null;
+        if (tab() != 0) main.active = amount() > 0;
         else if (t != null) {
             main.active = count(t) > 0;
             main.setMessage(confirm ? tr("swap.sure") : tr("swap"));
@@ -100,19 +83,8 @@ final class CasinoDeskScreen extends CasinoScreen {
             Ui.wrap(g, font, Component.translatable(v.shut, ""), LX0, Ui.TOP, PW, Ui.INK, 4);
             return;
         }
-        switch (tab) {
-            case 1 -> swap(g, v);
-            case 3 -> member(g, v);
-            default -> {
-                left(g, tr("yours.account"), money(v.balance), Ui.TOP, Ui.INK);
-                left(g, tr("yours.chips"), money(v.chips), Ui.TOP + 13, GOLD);
-                Ui.wrap(g, font, tr(tab == 0 ? "buy.text" : "cash.text"), LX0, 92, PW, Ui.INK_SOFT, 6);
-                label(g, tr(tab == 0 ? "buy.how" : "cash.how"), RX0, Ui.RTOP);
-                label(g, tr(tab == 0 ? "buy.gets" : "cash.gets"), RX0, 70);
-                Ui.big(g, font, money(amount()), RX0, 81, PW, amount() > 0 ? GOLD : Ui.INK_SOFT);
-                Ui.wrap(g, font, tr("chips.text"), RX0, 106, PW, Ui.INK_SOFT, 4);
-            }
-        }
+        if (tab == 0) swap(g, v);
+        else member(g, v);
     }
 
     private void swap(GuiGraphicsExtractor g, View v) {

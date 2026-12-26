@@ -1375,8 +1375,13 @@ public final class ReviewCapture {
             Object[][] rooms = {{"recepcia", 3.5, 5., 9.2, 125f, 12f}, {"recepcia_schody", -5.5, 5., 9., -100f, 5f}, {"sala", .5, 6.5, 3.2, 180f, 12f}, {"sala_zhora", .5, 13., 3.8, 180f, 28f}, {"sala_spat", .5, 11.5, -14., 0f, 18f},
                     {"automaty", -9.2, 5., 2., 160f, 6f}, {"vip", -9.5, 12., 2.5, 150f, 14f}, {"bar", -2.5, 12., 5.5, 70f, 14f}, {"salon", 9.6, 12., 2.6, -150f, 14f}, {"brana", .5, 5., -10., 180f, 0f}};
             for (Object[] v : rooms) casinoLook(o, v);
+            // Večer s hosťami: ľudia prídu, keď je hráč pri budove.
+            look(.5, o.getY() + 66, 3.2, 180f, 12f);
+            waitTicks(1_200);
+            for (Object[] v : new Object[][] {{"vecer_sala", .5, 6.5, 3.2, 180f, 12f}, {"vecer_stol", -.5, 5.2, 2.6, 125f, 22f}, {"vecer_vip", -9.5, 12., 2.5, 150f, 14f}}) casinoLook(o, v);
             server(srv -> sk.realms.economy.api.CasinoApi.dare(srv, 3));
-            waitTicks(20);
+            look(.5, o.getY() + 57.5, -15.5, 0f, 16f);
+            waitTicks(900);
             for (Object[] v : new Object[][] {{"brana_otvorena", .5, 5., -10., 180f, 0f}, {"allin", .5, -2.5, -15.5, 0f, 16f}, {"allin_kut", 12.5, -2., 1.5, 125f, 15f}, {"allin_schody", 2.5, 4., -18.5, -90f, 25f}}) casinoLook(o, v);
             server(srv -> sk.realms.economy.dev.VenueAudit.run(srv.overworld(), sk.realms.economy.world.CasinoHouse.site(srv)).toString().lines().forEach(l -> RealmsEconomy.LOGGER.info("[review] kontrola {}", l)));
         }
@@ -1414,11 +1419,8 @@ public final class ReviewCapture {
         casinoTab("sekcie_vip", 2, 100, 53 + 27 + 8);
         casinoTab("podnikanie_majetok", 3, 100, 53 + 22 + 8);
         casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.DESK, 0, o);
-        casinoSend(sk.realms.economy.net.CasinoRequest.BUY, 0, 1_250);
-        casinoTab("recepcia_zetony", 0);
-        casinoTab("recepcia_majetok", 1);
-        casinoTab("recepcia_vratit", 2);
-        casinoTab("recepcia_pozicka", 3);
+        casinoTab("recepcia_majetok", 0);
+        casinoTab("recepcia_pozicka", 1);
         casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, 0, o);
         casinoTab("ruleta", 0);
         casinoSend(sk.realms.economy.net.CasinoRequest.SPIN, 39, 50);

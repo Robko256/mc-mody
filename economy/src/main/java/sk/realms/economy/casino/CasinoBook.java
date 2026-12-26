@@ -123,8 +123,20 @@ public final class CasinoBook {
     private No stake(Ctx c, Guest g, Section where, long stake, long worst) {
         if (stake < s.min(where)) return No.STAKE_LOW;
         if (stake > s.max(where, c.day)) return No.STAKE_HIGH;
-        if (c.of(chips(c, g.id)) < stake) return No.CHIPS;
-        return c.of(CasinoState.HOUSE) + stake < worst ? No.TILL : No.NONE;
+        if (c.of(CasinoState.HOUSE) + stake < worst) return No.TILL;
+        return change(c, g, stake);
+    }
+
+    /** Čo na stávku chýba v žetónoch, zamení sa samo z účtu; na recepciu kvôli tomu nikto chodiť nemusí. */
+    private No change(Ctx c, Guest g, long need) {
+        long miss = need - c.of(chips(c, g.id));
+        return miss <= 0 ? No.NONE : buy(c, g, miss);
+    }
+
+    /** Hosť vstal od stola: žetóny sa zmenia späť na peniaze. */
+    public void leave(Ctx c, Guest g) {
+        long left = c.of(chips(c, g.id));
+        if (left > 0) cash(c, g, left);
     }
 
     private void settle(Ctx c, Guest g, Game game, long stake, long won, String note) {
@@ -222,7 +234,8 @@ public final class CasinoBook {
         if (unit < s.min(where)) return No.STAKE_LOW;
         if (unit > s.max(where, c.day)) return No.STAKE_HIGH;
         long cap = unit * Poker.CAP;
-        if (c.of(chips(c, g.id)) < cap) return No.CHIPS;
+        No paid = change(c, g, cap);
+        if (paid != No.NONE) return paid;
         List<Poker.Seat> seats = new ArrayList<>();
         Poker.Seat me = new Poker.Seat();
         me.id = g.id;
