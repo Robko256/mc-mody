@@ -12,7 +12,7 @@ Všetko je v radnici: Prehľad → **Mesto** (Mapa, Správa, Stav).
 - **Údržbári** sú dve miesta v Dome staviteľa. Opravujú najhoršiu budovu surovinami zo skladu a vracajú bloky zničené výbuchom. Čo hráč prestaval alebo vybúral sám, neopravujú.
 - **Strážnica:** štyria strážnici, cez deň aj v noci je v službe časť z nich. Hliadkujú po meste a zabíjajú nestvory. Bezpečnosť v % = 40 + 40 podľa počtu stráží (1 na 15 ľudí) + 20 za hradby. Na náladu pôsobí od 20 obyvateľov.
 - **Vlastná budova:** hráč postaví dom sám, vyznačí ho a osada ho zapíše. Rozhodne pracovný stôl vnútri, bez neho je to dom podľa postelí. Treba dvere, strechu nad posteľou či stolom a voľné miesto. Zrušenie zápisu bloky nezbúra a vlastné budovy nechátrajú.
-- **Správcovia:** Mesto, Sklad a obchod, Stavby. Každý buď navrhuje, koná do denného limitu, alebo koná sám. Výdavok nad štvrtinu pokladnice schvaľuje vždy hráč. V režime „do limitu“ sa nestavia ani nerozširuje územie. Všetko je v denníku.
+- **Správcovia:** Mesto, Sklad a obchod, Stavby. Chorého správcu zastúpi zdravý správca iného úradu (26. 12.). Každý buď navrhuje, koná do denného limitu, alebo koná sám. Výdavok nad štvrtinu pokladnice schvaľuje vždy hráč. V režime „do limitu“ sa nestavia ani nerozširuje územie. Všetko je v denníku.
 
 ## Bloky a budovy
 Strážny pult a Strážnica v 7 štýloch, spolu 147 plánov. Hlavné mesto má vlastný návrh, ostatné sú upravené plány MineColonies (GPL-3.0).
