@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
+import sk.realms.elite.reign.AkumaEntity;
 import sk.realms.elite.reign.ReignContent;
 import sk.realms.elite.reign.ReignMenu;
 
@@ -27,14 +28,13 @@ public final class ReignClient {
             e.register(STEP);
         });
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(ReignContent.MENU.get(), ReignScreen::new));
-        modBus.addListener(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent.class, e -> e.registerEntityModifier(AgentRenderer.class, AgentRenderer::modify));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
-            e.registerEntityRenderer(ReignContent.AGENT.get(), AgentRenderer::new);
             e.registerEntityRenderer(ReignContent.HUMAN.get(), CreatedRenderer::new);
             e.registerEntityRenderer(ReignContent.GUARD.get(), c -> new BeastRenderer(c, "guard"));
             e.registerEntityRenderer(ReignContent.HOUND.get(), c -> new BeastRenderer(c, "hound"));
             e.registerEntityRenderer(ReignContent.RAVEN.get(), c -> new BeastRenderer(c, "raven"));
-            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer(c, k)));
+            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer<>(c, k, b -> "amok/" + b.model())));
+            ReignContent.AKUMA.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer<>(c, k, AkumaEntity::model)));
             e.registerEntityRenderer(ReignContent.ECHO.get(), EchoRenderer::new);
             e.registerEntityRenderer(ReignContent.PROP.get(), PropRenderer::new);
             e.registerEntityRenderer(ReignContent.PEAFOWL.get(), c -> new BeastRenderer(c, "pav"));

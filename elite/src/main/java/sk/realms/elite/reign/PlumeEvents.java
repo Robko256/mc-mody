@@ -97,7 +97,7 @@ final class PlumeEvents {
                 e.setCanceled(true);
                 return;
             }
-            Sentis.said(e.getPlayer(), e.getRawText());
+            if (Sentis.said(e.getPlayer(), e.getRawText())) e.setCanceled(true);
         });
         bus.addListener(CanPlayerSleepEvent.class, e -> {
             if (!Sentis.sleepless(e.getEntity())) return;
@@ -106,6 +106,7 @@ final class PlumeEvents {
         });
         bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
             var b = e.getPlacedBlock().getBlock();
+            if (e.getEntity() instanceof ServerPlayer sp) Sentis.placed(sp, e.getPos());
             if (e.getEntity() instanceof ServerPlayer sp && (b instanceof net.minecraft.world.level.block.VegetationBlock || b instanceof net.minecraft.world.level.block.BonemealableBlock && !(b instanceof net.minecraft.world.level.block.GrassBlock))) Sentis.planted(sp);
         });
     }

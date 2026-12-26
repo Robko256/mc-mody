@@ -61,7 +61,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     }
 
     /** Jedna premena: podoby sú buď bytosti, alebo číslo podoby hráča (client/Looks), −1 = obyčajný hráč. */
-    private static final class Turn {
+    static final class Turn {
         private final float start;
         private final @Nullable LivingEntity from, to;
         private final int looks, lookTo;
@@ -122,8 +122,17 @@ public final class Morphs extends AvatarRenderStateModifier {
                 back = Visions.now() + LENGTH + 4;
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
-        } else if (e != null) TURNS.put(entity, new Turn(Visions.now() - TURN, null, null, -1, -1));
+        } else if (e != null) TURNS.putIfAbsent(entity, new Turn(Visions.now() - TURN, null, null, -1, -1));
     }
+
+    /** Z človeka alebo tvora {@code was} vyrastie akuma {@code entity}; staré telo si klient podrží, aj keď ho server už odstránil. */
+    static void host(int entity, int was) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(was) instanceof LivingEntity body) TURNS.put(entity, new Turn(Visions.now(), body, null, -1, -1));
+    }
+
+    /** Premena, ktorou táto bytosť práve prechádza. */
+    static @Nullable Turn turn(int entity) { return TURNS.get(entity); }
 
     static void tick(Minecraft mc) {
         TURNS.values().removeIf(t -> t.age() > LENGTH);
@@ -147,12 +156,6 @@ public final class Morphs extends AvatarRenderStateModifier {
         s.nameTag = self || f.name.isEmpty() || state.distanceToCameraSq > 64 * 64 ? null : sk.realms.economy.mind.Folk.name(f.name);
         s.nameTagAttachment = state.nameTagAttachment;
         state.setRenderData(SHAPE, s);
-    }
-
-    /** Premenený človek je iná bytosť než hráč, jeho kreslič pridá premenu sám. */
-    static void agent(int entity, AvatarRenderState state) {
-        Turn t = TURNS.get(entity);
-        if (t != null) state.setRenderData(TURNING, t);
     }
 
     private static LivingEntityRenderState extract(LivingEntity body, @Nullable LivingEntity as, LivingEntityRenderState state) {
@@ -203,10 +206,14 @@ public final class Morphs extends AvatarRenderStateModifier {
             submit(shape, e.getPoseStack(), e.getSubmitNodeCollector());
             return;
         }
+        play(t, s, e.getPoseStack(), e.getSubmitNodeCollector());
+    }
+
+    /** Nakreslí okamih premeny namiesto tela; {@code false} = nič sa nemení, telo sa má nakresliť samo. */
+    static boolean play(@Nullable Turn t, LivingEntityRenderState s, PoseStack pose, SubmitNodeCollector out) {
+        if (t == null || drawing) return false;
         float age = t.age();
         LivingEntityRenderState from = state(t, true, s), to = state(t, false, s);
-        PoseStack pose = e.getPoseStack();
-        SubmitNodeCollector out = e.getSubmitNodeCollector();
         List<Box> old = age < BARE ? take(from, t.old) : List.of(), fresh = age >= COVER ? take(to, t.fresh) : List.of();
         if (age < COVER) {
             submit(from, pose, out);
@@ -218,15 +225,16 @@ public final class Morphs extends AvatarRenderStateModifier {
             skin(fresh, pose, out, 0.02F, Float.MAX_VALUE, smooth(BARE, LENGTH, age) * (top(fresh) + 0.15F), age);
         }
         moths(t, Math.max(s.boundingBoxHeight, 1), age, pose, out);
+        return true;
     }
 
     /** Stará alebo nová podoba s pohybom, ktorý má hráč práve teraz. */
-    private static LivingEntityRenderState state(Turn t, boolean from, AvatarRenderState s) {
+    private static LivingEntityRenderState state(Turn t, boolean from, LivingEntityRenderState s) {
         LivingEntity body = from ? t.from : t.to;
         if (body != null) return extract(body, null, s);
         int look = from ? t.looks : t.lookTo;
         if (t.looks == t.lookTo) return s;
-        Entity e = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(s.id);
+        Entity e = Minecraft.getInstance().level == null ? null : !(s instanceof AvatarRenderState a) ? null : Minecraft.getInstance().level.getEntity(a.id);
         if (!(e instanceof Player p) || look == Looks.of(p.getUUID())) return s;
         drawing = true;
         Looks.pretend = look;

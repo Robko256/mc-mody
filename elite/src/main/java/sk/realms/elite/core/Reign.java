@@ -13,34 +13,12 @@ public final class Reign {
     public static final int LIMIT = 40;
     /** Po strate alebo zničení ultrakumy ostáva toľko sekúnd (docs/elite/01, 12.21). */
     public static final int GRACE = 180;
-    /** Prvé číslo vzhľadu agentov (client/Looks.NAMES) a vzhľad, ktorý znamená „tento hráč ťa nevidí“. */
-    public static final int LOOK = 11, HIDDEN = -2, MOTH = 29;
+    /** Vzhľad, ktorý znamená „tento hráč ťa nevidí“, a číslo vzhľadu mory (client/Looks.NAMES). */
+    public static final int HIDDEN = -2, MOTH = 29;
+    /** Koľko prestávok si služobník pamätá. */
+    public static final int RESTS = 4;
     /** Koľko sekúnd porazený agent kľačí, kým sa pozbiera. */
     public static final int DOWN = 20;
-
-    /** Totožnosť agenta: jedna moc, jej prestávka v sekundách, základné zdravie a sila, ako láka a ako je nebezpečná (pre ponuku). */
-    public enum Power {
-        HEROLD(60, 40, 6, 65, 40, true), KADIDLAR(60, 34, 4, 60, 30, true), PRACH(45, 34, 5, 45, 45, true), NAKAZA(60, 40, 5, 40, 60, true),
-        FATAMORGANA(60, 34, 6, 60, 35, false), KOLOS(12, 80, 9, 70, 55, false), LOVEC(10, 46, 9, 60, 50, false), STRAZCA(150, 60, 7, 60, 25, false),
-        ROJ(25, 40, 6, 55, 50, false), BURKAR(30, 44, 6, 75, 55, false), ZVONAR(40, 40, 6, 50, 40, false), PRIECHODNIK(60, 36, 6, 70, 40, false);
-
-        public final int rest, health, damage, gain, risk;
-        /** Pôsobí na ľudí aj tam, kde nikto nie je nablízku (stačia záznamy). */
-        public final boolean minds;
-
-        Power(int rest, int health, int damage, int gain, int risk, boolean minds) {
-            this.rest = rest;
-            this.health = health;
-            this.damage = damage;
-            this.gain = gain;
-            this.risk = risk;
-            this.minds = minds;
-        }
-
-        public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
-
-        public static Power of(int i) { return values()[Math.floorMod(i, values().length)]; }
-    }
 
     /** Šablóny stvorených bytostí: zdravie, sila a rýchlosť v % človeka. */
     public enum Form {
@@ -86,7 +64,7 @@ public final class Reign {
     /** Kde je predmet, na ktorý je moc naviazaná: pri agentovi, niekde vo svete, zničený. */
     public static final int WITH = 0, LOOSE = 1, BROKEN = 2;
 
-    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS, INSIDE }
+    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS, INSIDE, THREE, SAME, NO_BEAST }
 
     public static final class Servant {
         public int id;
@@ -98,9 +76,14 @@ public final class Reign {
         public int look, stage = 1, age = 25;
         /** Podoba bytosti ({@link Form}) a jej veľkosť v %. */
         public int form, size = 100;
-        /** Totožnosť agenta a moci ako bity {@link Power}; bytosť ich môže mať viac alebo žiadnu. */
-        public int identity, powers;
-        public int[] rest = new int[Power.values().length];
+        /** Akuma: 1 + poradie v {@link Akuma}, 0 = amok alebo iná bytosť. */
+        public int akuma;
+        /** Akuma z ultrakumy: silnejší a poslušný bez výhrad. */
+        public boolean ultra;
+        /** Tvor, z ktorého akuma vznikol, presne taký, aký bol; po oslobodení sa vráti. */
+        public String beast = "";
+        /** Sekundy do ďalšieho použitia moci, do veľkého lusknutia a dve voľné miesta pre pravidlo druhu. */
+        public int[] rest = new int[RESTS];
         /** Kus hmyzu, ktorý moc nesie ({@link sk.realms.elite.core.Order#piece}). */
         public int piece;
         /** Koľko % vlastnej vôle mu ostáva; 0 = absolútna poslušnosť. */
@@ -180,25 +163,23 @@ public final class Reign {
             return n;
         }
 
-        public Power power() { return Power.of(identity); }
         public Form body() { return Form.of(form); }
         public Order command() { return Order.of(order); }
-        public boolean has(Power p) { return (powers >> p.ordinal() & 1) != 0; }
         public UUID uuid() { return UUID.fromString(person); }
-        /** Zosilnenie podľa vyšľachtenej sily hmyzu v %. */
-        public int boost() { return 100 + 12 * sk.realms.elite.core.Order.strength(piece); }
+        /** Zosilnenie podľa sily mory v % a podľa ultrakumy. */
+        public int boost() { return 100 + 12 * sk.realms.elite.core.Order.strength(piece) + (ultra ? 50 : 0); }
         public Senti monster() { return senti == 0 ? null : Senti.of(senti - 1); }
         public boolean is(Senti k) { return senti == k.ordinal() + 1; }
-        public int maxHealth() { return (senti > 0 ? monster().health : being ? body().health * size / 100 : power().health) * boost() / 100; }
-        public int damage() { return Math.max(1, (senti > 0 ? monster().damage : being ? body().damage * size / 100 : power().damage) * boost() / 100); }
+        public Akuma demon() { return akuma == 0 ? null : Akuma.of(akuma - 1); }
+        public boolean is(Akuma k) { return akuma == k.ordinal() + 1; }
+        /** Riadi sa vlastným pravidlom: amok alebo akuma. */
+        public boolean ruled() { return senti > 0 || akuma > 0; }
+        /** Druh, ktorého pravidlom sa riadi; {@code null} = obyčajná stvorená bytosť. */
+        public Kind kind() { return senti > 0 ? monster() : demon(); }
+        public int maxHealth() { return (ruled() ? kind().health() : body().health * size / 100) * boost() / 100; }
+        public int damage() { return Math.max(1, (ruled() ? kind().damage() : body().damage * size / 100) * boost() / 100); }
         /** Druh predmetu a jeho platnosť. */
         public boolean valid(int serial) { return anchor == LOOSE && serial == this.serial; }
-
-        /** Prvá moc, ktorá je pripravená; −1 = žiadna. */
-        public int ready() {
-            for (Power p : Power.values()) if (has(p) && rest[p.ordinal()] <= 0) return p.ordinal();
-            return -1;
-        }
 
         /** Predmet padol alebo ho niekto vzal; vráti jeho nové číslo. */
         public int drop() {
@@ -250,10 +231,11 @@ public final class Reign {
         public long since;
     }
 
-    /** Nákaza: emócia, ktorá sa šíri z človeka na človeka. */
-    public static final class Plague {
-        public int emotion, days;
-        public List<String> carriers = new ArrayList<>();
+    /** Blok, ktorý akuma zmenil na čas ({@code sk.realms.elite.reign.Patches}); {@code until} −1 = kým akuma žije. */
+    public static final class Patch {
+        public String level = "", was = "", now = "";
+        public long at, until;
+        public int by;
     }
 
     /** Spôsob, akým je Argos mimo svojho tela: astrálna projekcia, let akumou, pohľad cudzími očami, vedenie cudzieho tela. */
@@ -280,13 +262,11 @@ public final class Reign {
 
     public int next = 1;
     public List<Servant> servants = new ArrayList<>();
-    public List<Plague> plagues = new ArrayList<>();
     public Away away;
     public List<Captive> captives = new ArrayList<>();
+    public List<Patch> patches = new ArrayList<>();
     /** Svet už pozná sedemnásť amokov; staré sentimonštrá sa pri prvom spustení prepustia. */
     public boolean amoks;
-    /** Deň, keď sa naposledy šírila nákaza. */
-    public long day;
     /** Pávy, mory a moci kolesa. */
     public Flock flock = new Flock().sane();
     /** Kroky sprievodcu. */
@@ -295,17 +275,18 @@ public final class Reign {
     /** Staré alebo poškodené uloženie. */
     public Reign sane() {
         if (servants == null) servants = new ArrayList<>();
-        if (plagues == null) plagues = new ArrayList<>();
         if (flock == null) flock = new Flock();
         if (captives == null) captives = new ArrayList<>();
+        if (patches == null) patches = new ArrayList<>();
         flock.sane();
         for (Servant s : servants) {
             if (s.held == null) s.held = new ArrayList<>();
             if (s.notes == null) s.notes = new ArrayList<>();
             if (s.told == null) s.told = "";
             if (s.toldName == null) s.toldName = "";
+            if (s.beast == null) s.beast = "";
+            if (s.rest == null || s.rest.length != RESTS) s.rest = java.util.Arrays.copyOf(s.rest == null ? new int[0] : s.rest, RESTS);
         }
-        for (Servant s : servants) if (s.rest == null || s.rest.length != Power.values().length) s.rest = java.util.Arrays.copyOf(s.rest == null ? new int[0] : s.rest, Power.values().length);
         return this;
     }
 
@@ -333,6 +314,19 @@ public final class Reign {
     public Servant of(Senti k) {
         for (Servant s : servants) if (s.is(k)) return s;
         return null;
+    }
+
+    /** Prvý akuma tohto druhu; naraz je z každého jeden. */
+    public Servant of(Akuma k) {
+        for (Servant s : servants) if (s.is(k)) return s;
+        return null;
+    }
+
+    /** Koľko akumov práve drží. */
+    public int akumas() {
+        int n = 0;
+        for (Servant s : servants) if (s.akuma > 0) n++;
+        return n;
     }
 
     public Captive captive(UUID player) {

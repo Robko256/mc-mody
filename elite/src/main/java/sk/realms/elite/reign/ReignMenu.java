@@ -34,6 +34,7 @@ import sk.realms.economy.mind.Trait;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.astral.Meeting;
+import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.core.Reign;
 import sk.realms.elite.core.Reign.Refusal;
@@ -44,7 +45,7 @@ import sk.realms.elite.world.EliteService;
 public class ReignMenu extends AbstractContainerMenu {
     private static final int FOUND = 60;
 
-    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, PURPOSE, WAKE, RESTORE, INSIDE, FREE, ERASE, COLLECT, PLAY, RIVAL }
+    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, COME, DEPUTY, END, PURPOSE, WAKE, RESTORE, INSIDE, FREE, ERASE, COLLECT, PLAY, RIVAL }
 
     /** Človek v moci amoka alebo firma, ktorú môže Butler ničiť. */
     public static final class Held {
@@ -69,8 +70,8 @@ public class ReignMenu extends AbstractContainerMenu {
         /** Emócia, sila a voči komu. */
         public List<Integer> emotions = new ArrayList<>(), levels = new ArrayList<>();
         public List<String> about = new ArrayList<>();
-        /** Ako by odpovedal na každú totožnosť; 0 a viac = kladné skóre, a hlavné dôvody. */
-        public List<Integer> scores = new ArrayList<>(), verdicts = new ArrayList<>();
+        /** Ako veľmi sa ktorá podoba hodí k jeho krivde (%), ako by na ňu odpovedal a prečo. */
+        public List<Integer> fits = new ArrayList<>(), verdicts = new ArrayList<>();
         public List<List<String>> reasons = new ArrayList<>();
     }
 
@@ -78,8 +79,8 @@ public class ReignMenu extends AbstractContainerMenu {
         /** Kto je v moci amoka, u Butlera cudzie firmy; koho alebo čo si práve vybral. */
         public List<Held> people = new ArrayList<>();
         public String told = "";
-        public int id, identity, form, look, stage, age, size, nature, powers, order, health, down, left, freedom, until, anchor, blocks, senti, progress, count, holds;
-        public boolean being, magic, driven, female, once, held, purpose, halted;
+        public int id, form, look, stage, age, size, nature, akuma, order, health, down, left, freedom, until, anchor, blocks, senti, progress, count, holds;
+        public boolean being, magic, driven, female, once, held, purpose, halted, ultra;
         public String name = "", target = "", deputy = "";
         public int[] rest = {};
         public List<Integer> memories = new ArrayList<>();
@@ -94,6 +95,9 @@ public class ReignMenu extends AbstractContainerMenu {
         public String aim = "", message = "", who = "";
         public boolean ok, magic, away, projecting;
         public int seen, moths, feathers, peacocks, living, cocoons, select, tab = -1;
+        /** 1 + akuma, ktorý vznikne z tvora, na ktorého Argos ukázal, a akumovia, ktorých už má. */
+        public int beast;
+        public List<Integer> taken = new ArrayList<>();
         /** Bloky, ktoré sa dajú vrátiť, a tie, ktoré sa už vracajú. */
         public int ruins, mending;
     }
@@ -122,8 +126,26 @@ public class ReignMenu extends AbstractContainerMenu {
             if (who != null) m.person = who.toString();
             m.aim = who != null ? who.toString() : seen.getUUID().toString();
             m.aimName = seen instanceof ServerPlayer p ? p.getGameProfile().name() : who != null ? name(sp, who) : "#" + seen.getType().getDescriptionId();
+            if (who == null && ReignService.beast(seen) != null) m.tab = 1;
         }
         m.send(sp, Refusal.NONE, "");
+    }
+
+    /** Z Intrusion: výber podoby pre človeka, v ktorého mysli Argos práve je. */
+    public static void offer(ServerPlayer sp, UUID who) {
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ReignMenu(id), Component.translatable("container.realms_elite.reign")));
+        if (!(sp.containerMenu instanceof ReignMenu m)) return;
+        m.person = m.aim = who.toString();
+        m.aimName = name(sp, who);
+        m.tab = 1;
+        m.send(sp, Refusal.NONE, "");
+        m.tab = -1;
+    }
+
+    /** Tvor, na ktorého Argos ukázal a z ktorého vie vzniknúť akuma. */
+    private @Nullable LivingEntity beast(ServerPlayer sp) {
+        UUID id = uuid(aim);
+        return id != null && sp.level().getEntity(id) instanceof LivingEntity e && e.isAlive() && ReignService.beast(e) != null ? e : null;
     }
 
     private static String name(ServerPlayer sp, UUID who) {
@@ -207,11 +229,19 @@ public class ReignMenu extends AbstractContainerMenu {
                 done = "swayed";
             }
             case OFFER -> {
-                int[] a = numbers(data, 2);
-                if (who == null || a == null || number < 0 || number >= Reign.Power.values().length) return;
-                out = ReignService.offer(sp, who, Reign.Power.of(number), Math.clamp(a[0], 0, 100), a[1] <= 0 ? -1 : a[1]);
+                if (number < 0 || number >= Akuma.values().length) return;
+                Akuma k = Akuma.of(number);
+                boolean ultra = data.equals("1");
+                if (Meeting.host(sp)) {
+                    if ((out = Meeting.offer(sp, k, ultra)) == Refusal.NONE) return;
+                    done = "";
+                    break;
+                }
+                LivingEntity beast = who == null ? beast(sp) : null;
+                if (who == null && beast == null) return;
+                out = beast != null ? ReignService.offer(sp, beast, ultra) : ReignService.offer(sp, who, k, ultra, false);
                 if (out == Refusal.NONE) {
-                    select = r.of(who).id;
+                    select = r.of(k).id;
                     tab = 2;
                     done = "taken";
                 }
@@ -228,7 +258,7 @@ public class ReignMenu extends AbstractContainerMenu {
                     case ORDER -> {
                         Reign.Order o = Reign.Order.of(number);
                         // Amok svoje pravidlo použije aj bez cieľa, ak ho nepotrebuje.
-                        out = s.senti > 0 && o == Reign.Order.USE && !s.monster().aims() ? Sentis.command(server, s, null, null) : ReignService.order(server, s, o, aim, aimName);
+                        out = s.ruled() && o == Reign.Order.USE && !s.kind().aims() ? Sentis.command(server, s, null, null) : ReignService.order(server, s, o, aim, aimName);
                         done = "ordered";
                     }
                     case DRIVE -> {
@@ -237,7 +267,6 @@ public class ReignMenu extends AbstractContainerMenu {
                         if (out != Refusal.NONE) sp.sendOverlayMessage(Component.translatable("realms_elite.reign.refusal." + out.name().toLowerCase(Locale.ROOT)));
                         return;
                     }
-                    case SHIFT -> out = ReignService.transform(server, s, !s.magic);
                     case COME -> {
                         ServerLevel level = ReignService.level(server, s.level);
                         if (!EliteService.magic(sp)) out = Refusal.MAGIC;
@@ -393,6 +422,9 @@ public class ReignMenu extends AbstractContainerMenu {
         for (Servant s : r.servants) v.slots.add(slot(server, s, sp));
         if (r.servant(select) == null) select = r.servants.isEmpty() ? 0 : r.servants.getFirst().id;
         v.select = select;
+        LivingEntity beast = who == null ? beast(sp) : null;
+        v.beast = beast == null ? 0 : 1 + ReignService.beast(beast).ordinal();
+        for (Akuma k : Akuma.values()) if (r.of(k) != null) v.taken.add(k.ordinal());
         return v;
     }
 
@@ -444,9 +476,9 @@ public class ReignMenu extends AbstractContainerMenu {
             d.levels.add((int) Math.round(x.at(day)));
             d.about.add(x.who.length() > 30 ? "" : x.who);
         }
-        for (Reign.Power q : Reign.Power.values()) {
+        for (Akuma q : Akuma.values()) {
             Offer.Answer a = ReignService.consider(sp, who, q);
-            d.scores.add(a.score());
+            d.fits.add(q.human() ? Plumes.fit(server, who, q) : 0);
             d.verdicts.add(a.verdict().ordinal());
             List<String> why = new ArrayList<>();
             for (var x : a.reasons()) if (why.size() < 3) why.add(x.key());
@@ -458,14 +490,14 @@ public class ReignMenu extends AbstractContainerMenu {
     private static Slot slot(MinecraftServer server, Servant s, ServerPlayer sp) {
         Slot o = new Slot();
         o.id = s.id;
-        o.identity = s.identity;
         o.form = s.form;
         o.look = s.look;
         o.stage = s.stage;
         o.age = s.age;
         o.size = s.size;
         o.nature = s.nature;
-        o.powers = s.powers;
+        o.akuma = s.akuma;
+        o.ultra = s.ultra;
         o.order = s.order;
         o.health = s.health;
         o.down = s.down;

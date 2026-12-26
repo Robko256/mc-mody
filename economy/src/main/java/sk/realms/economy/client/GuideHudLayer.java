@@ -65,7 +65,12 @@ public final class GuideHudLayer {
     /** Pre snímky a testy: čo je práve na páse. */
     public static @Nullable GuideHud now() { return now; }
 
-    private static boolean visible(Minecraft mc) { return mc.player != null && !mc.options.hideGui && mc.screen == null && !mc.getDebugOverlay().showDebugScreen(); }
+    private static final java.util.List<java.util.function.BooleanSupplier> QUIET = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Kde má pás a sprievodca mlčať (iný svet, výjav); pridáva iný mod. */
+    public static void quiet(java.util.function.BooleanSupplier where) { QUIET.add(where); }
+
+    private static boolean visible(Minecraft mc) { return mc.player != null && QUIET.stream().noneMatch(java.util.function.BooleanSupplier::getAsBoolean) && !mc.options.hideGui && mc.screen == null && !mc.getDebugOverlay().showDebugScreen(); }
 
     /** Ikony účinkov a pás bossa sú tiež hore, preto sa posunú pod pás. */
     static void makeRoom(RenderGuiLayerEvent.Pre e) {

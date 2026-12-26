@@ -25,10 +25,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.people.Person;
+import sk.realms.elite.core.Reign;
 import sk.realms.elite.core.Reign.Servant;
 import sk.realms.elite.reign.Eyes;
 import sk.realms.elite.reign.ReignService;
 import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.world.EliteSavedData;
 import sk.realms.elite.world.EliteService;
@@ -62,9 +64,16 @@ public final class Meeting {
         @Nullable LivingEntity echo;
         /** Služobník, s ktorým hovorí (0 = človek alebo hráč), a či sa po rozhovore vráti k jeho očiam alebo do jeho tela. */
         int servant, mode;
+        /** Podoba, ktorú mu Argos práve ponúka, a sekunda, v ktorej začal hovoriť. */
+        @Nullable Akuma offered;
+        int from, said;
+        /** Koľko sekúnd od prijatia ešte ostávajú spolu. */
+        int leave = -1;
     }
 
     private static @Nullable Live live;
+    /** Po štarte servera mohla na mieste ostať scéna z prerušeného rozhovoru. */
+    private static boolean staged = true;
     /** Hráč → tik servera, od ktorého ho možno znova vtiahnuť. */
     private static final Map<UUID, Integer> RESTING = new HashMap<>();
 
@@ -110,6 +119,7 @@ public final class Meeting {
 
     public static void reset() {
         live = null;
+        staged = true;
         RESTING.clear();
     }
 
@@ -136,7 +146,7 @@ public final class Meeting {
 
     public static Refusal begin(ServerPlayer sp, Entity target, boolean ultra) { return begin(sp, target, ultra, target instanceof ServerPlayer p ? p.getUUID() : Folk.of(target), null, -1); }
 
-    /** Rozhovor so služobníkom; {@code mode} = kam sa po ňom Argos vráti ({@link sk.realms.elite.core.Reign#WATCH}, STEER, −1 = do seba). */
+    /** Rozhovor so služobníkom; {@code mode} = kam sa po ňom Argos vráti ({@link Reign#WATCH}, STEER, −1 = do seba). */
     public static Refusal begin(ServerPlayer sp, Servant s, int mode) { return begin(sp, ReignService.body(s), false, UUID.randomUUID(), s, mode); }
 
     /** To isté na diaľku: stačí vedieť o koho ide, telo ani načítaný svet netreba. */
@@ -212,7 +222,11 @@ public final class Meeting {
         BlockPos mid = BlockPos.containing(X, Y - 1, FAR);
         for (int x = -FLOOR >> 4; x <= FLOOR >> 4; x++) for (int z = -FLOOR >> 4; z <= FLOOR >> 4; z++) astral.getChunk((mid.getX() >> 4) + x, (mid.getZ() >> 4) + z);
         var black = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
-        if (astral.getBlockState(mid) == black) return;
+        if (staged) {
+            staged = false;
+            Stages.clear(astral, mid);
+        }
+        if (astral.getBlockState(mid.offset(FLOOR, 0, 0)) == black) return;
         for (int x = -FLOOR; x <= FLOOR; x++) for (int z = -FLOOR; z <= FLOOR; z++) if (x * x + z * z <= FLOOR * FLOOR) astral.setBlock(mid.offset(x, 0, z), black, 2);
     }
 
@@ -249,14 +263,68 @@ public final class Meeting {
         sk.realms.elite.reign.PlumeNetwork.near(body, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.MASK, body.getId(), 30));
     }
 
-    /** Ponúkne moc tomu, v koho mysli je. Kto prijme, premení sa a spojenie sa skončí. */
-    public static sk.realms.elite.core.Reign.Refusal offer(ServerPlayer sp) {
+    /** Otvorí okno, v ktorom Argos vyberie podobu pre toho, v koho mysli je. */
+    public static Reign.Refusal offer(ServerPlayer sp) {
         Live m = live;
-        if (m == null || !host(sp) || m.servant != 0) return sk.realms.elite.core.Reign.Refusal.NO_TARGET;
-        if (m.player) return sk.realms.elite.core.Reign.Refusal.PLAYER;
-        sk.realms.elite.core.Reign.Refusal r = sk.realms.elite.reign.ReignService.akumatize(sp, m.guest, m.ultra);
-        if (r == sk.realms.elite.core.Reign.Refusal.NONE) end(sp.level().getServer());
-        return r;
+        if (m == null || !host(sp) || m.servant != 0) return Reign.Refusal.NO_TARGET;
+        if (m.player) return Reign.Refusal.PLAYER;
+        if (m.offered != null) return Reign.Refusal.BUSY;
+        sk.realms.elite.reign.ReignMenu.offer(sp, m.guest);
+        return Reign.Refusal.NONE;
+    }
+
+    /** Ultrakuma, ktorou sem Argos priletel, sa nepýta. */
+    public static boolean ultra(ServerPlayer sp) { return host(sp) && live.ultra; }
+
+    /** Človek by súhlasil: okolo neho vyrastie svet jeho krivdy a Argos mu povie svoje. Premení sa na konci. */
+    public static Reign.Refusal offer(ServerPlayer sp, Akuma k, boolean ultra) {
+        Live m = live;
+        if (m == null || !host(sp) || m.servant != 0 || m.player) return Reign.Refusal.NO_TARGET;
+        if (m.offered != null) return Reign.Refusal.BUSY;
+        m.ultra |= ultra;
+        Reign.Refusal r = ReignService.check(sp, m.guest, k, m.ultra, false);
+        // Odmietnutie si človek zapamätá, preto sa ponuka naozaj vysloví.
+        if (r == Reign.Refusal.REFUSED) return ReignService.offer(sp, m.guest, k, false, false);
+        if (r != Reign.Refusal.NONE) return r;
+        m.offered = k;
+        m.from = sp.level().getServer().getTickCount();
+        staged = true;
+        Stages.build(sp.level(), BlockPos.containing(X, Y - 1, FAR), k);
+        sp.closeContainer();
+        speak(sp.level().getServer(), m, sp);
+        return Reign.Refusal.NONE;
+    }
+
+    /** Tri Argosove vety po troch sekundách, potom odpoveď a premena. */
+    private static void speak(MinecraftServer server, Live m, ServerPlayer sp) {
+        if (m.leave > 0) m.leave--;
+        int step = (server.getTickCount() - m.from) / 60;
+        if (m.leave >= 0 || step < m.said) return;
+        m.said = step + 1;
+        String key = m.offered.tag() + ".mind.";
+        if (step < 3) {
+            sp.sendOverlayMessage(Component.translatable("realms_elite.meeting.line", "Argos", Component.translatable(key + step)));
+            return;
+        }
+        Reign.Refusal r = ReignService.offer(sp, m.guest, m.offered, m.ultra, false);
+        if (r != Reign.Refusal.NONE) {
+            sp.sendOverlayMessage(Component.translatable("realms_elite.reign.refusal." + r.name().toLowerCase(java.util.Locale.ROOT)));
+            m.offered = null;
+            m.said = 0;
+            return;
+        }
+        m.leave = 4;
+        sp.sendOverlayMessage(Component.translatable("realms_elite.meeting.line", Component.translatable(m.offered.tag()), Component.translatable(key + 3)));
+        Servant s = ReignService.reign(server).of(m.guest);
+        LivingEntity fresh = s == null ? null : ReignService.image(sp.level(), s), old = m.echo;
+        if (fresh == null || old == null) return;
+        fresh.snapTo(old.getX(), old.getY(), old.getZ(), 0, 0);
+        fresh.setYHeadRot(0);
+        fresh.setYBodyRot(0);
+        sp.level().addFreshEntity(fresh);
+        sk.realms.elite.reign.PlumeNetwork.near(fresh, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.HOST, fresh.getId(), old.getId()));
+        old.discard();
+        m.echo = fresh;
     }
 
     /** Kláves premeny skončí Intrusion a vráti Argosa tam, odkiaľ sa rozprával. */
@@ -274,6 +342,11 @@ public final class Meeting {
         if (m == null) return;
         live = null;
         if (m.echo != null) m.echo.discard();
+        ServerLevel astral = staged ? server.getLevel(AstralService.ASTRAL) : null;
+        if (astral != null) {
+            staged = false;
+            Stages.clear(astral, BlockPos.containing(X, Y - 1, FAR));
+        }
         if (m.standin != null) m.standin.discard();
         if (m.player) RESTING.put(m.guest, server.getTickCount() + REST * 20);
         for (UUID id : new UUID[] {m.host, m.guest}) {
@@ -310,7 +383,8 @@ public final class Meeting {
             }
             if (m.servant != 0 && ReignService.reign(server).servant(m.servant) == null) gone = true;
             if (!gone) glow(server);
-            if (gone || age(server) >= LONGEST || m.struggle >= STRUGGLE) end(server);
+            if (!gone && m.offered != null) speak(server, m, host);
+            if (gone || m.leave == 0 || age(server) >= LONGEST || m.struggle >= STRUGGLE) end(server);
         }
         for (ServerPlayer sp : java.util.List.copyOf(astral.players())) {
             if (!zone(sp) || sp.isSpectator()) continue;

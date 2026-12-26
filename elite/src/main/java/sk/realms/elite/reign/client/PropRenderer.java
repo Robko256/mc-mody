@@ -30,7 +30,7 @@ public class PropRenderer extends GeoEntityRenderer<Prop, PropRenderer.State> {
     }
 
     PropRenderer(EntityRendererProvider.Context context) {
-        super(context, new AmokRenderer.Body<>(Prop::model));
+        super(context, new AmokRenderer.Body<>(e -> "amok/" + e.model()));
         withRenderLayer(AutoGlowingGeoLayer::new);
         shadowRadius = 0;
     }
@@ -43,7 +43,7 @@ public class PropRenderer extends GeoEntityRenderer<Prop, PropRenderer.State> {
 
     @Override
     public void extractRenderState(Prop e, State state, float partial) {
-        state.model = e.model();
+        state.model = "amok/" + e.model();
         super.extractRenderState(e, state, partial);
     }
 }

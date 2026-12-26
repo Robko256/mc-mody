@@ -95,6 +95,7 @@ public final class Visions {
             case PlumeNetwork.GAZE, PlumeNetwork.GAZE_BLUE -> GAZES.put(f.entity(), new float[] {now(), now() + f.ticks(), f.kind() == PlumeNetwork.GAZE_BLUE ? 1 : 0});
             case PlumeNetwork.SCENT -> SCENTS.put(f.entity(), new float[] {SCENTS.get(f.entity()) instanceof float[] m ? m[0] : now(), now() + f.ticks()});
             case PlumeNetwork.TALK -> talk = now() + f.ticks();
+            case PlumeNetwork.HOST -> Morphs.host(f.entity(), f.ticks());
             case PlumeNetwork.HIT -> HIT.put(f.entity(), now());
             case PlumeNetwork.SNAP_FX -> GUST.put(f.entity(), now());
             default -> { }

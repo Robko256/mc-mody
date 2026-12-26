@@ -1,5 +1,7 @@
 package sk.realms.elite.reign;
 
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,5 +44,98 @@ public final class SentiTrials {
     public static @Nullable ServerPlayer holder(MinecraftServer server, Servant s) {
         Sentis.holders(server);
         return ReignService.master(server, s);
+    }
+
+    /** Hrdina urobí presne to, čo sľubuje popis slabiny; Monte Cristo, Hyde a Forecast porazia sami seba, tí sem nepatria. */
+    public static void cure(MinecraftServer server, Servant s, ServerPlayer hero) {
+        FormEntity b = ReignService.body(s);
+        b.setNoAi(true);
+        var generic = hero.level().damageSources();
+        net.minecraft.world.phys.Vec3 front = net.minecraft.world.phys.Vec3.directionFromRotation(0, b.yBodyRot).scale(2);
+        switch (s.demon()) {
+            case STRINGS -> say(hero, s, "Kto z nás tu klame?");
+            case FROSTBITE -> {
+                hero.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+                hero.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+                for (int i = 0; i < 10; i++) hero.doTick();
+                Sentis.trial(server, s, hero);
+            }
+            case GORGON -> {
+                hero.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_PANE));
+                Sentis.trial(server, s, hero);
+            }
+            case STITCHED -> {
+                hero.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 200));
+                Sentis.trial(server, s, hero);
+            }
+            case VERBATIM -> say(hero, s, "Kto ma zastaví?");
+            case UNDERTOW -> give(hero, s, Items.IRON_CHAIN);
+            case PLUSONE -> {
+                for (int i = 0; i < AkumasHero.PlusOne.HITS; i++) strike(b, hero, 1);
+            }
+            case FREEFALL -> {
+                hero.setPos(b.getX(), b.getY() + 2, b.getZ());
+                strike(b, hero, 1);
+            }
+            case SISYPHUS -> {
+                b.setHealth(b.getMaxHealth() * 0.1F);
+                seconds(server, s, 1);
+            }
+            case GOVERNESS -> {
+                Sentis.trial(server, s, hero);
+                say(hero, s, String.valueOf(Curses.ASKED.get(hero.getUUID()).answer()));
+                say(hero, s, "A čo sa učíš ty?");
+            }
+            case BRIDE -> give(hero, s, Items.GOLD_NUGGET);
+            case MARTYR, ELDER -> {
+                hero.setPos(b.position().subtract(front));
+                give(hero, s, Items.AIR);
+            }
+            case BASTION -> {
+                hero.setPos(b.position().add(front));
+                give(hero, s, Items.AIR);
+            }
+            case MAJORITY -> give(hero, s, Items.PAPER);
+            case OVERTIME -> give(hero, s, Items.CLOCK);
+            case REMATCH -> {
+                for (int i = 0; i < 3; i++) strike(b, hero, 10_000);
+            }
+            case POSTSCRIPT -> give(hero, s, Items.WRITABLE_BOOK);
+            case BLACKOUT -> give(hero, s, Items.LANTERN);
+            case BLUEPRINT -> give(hero, s, Items.MAP);
+            case CERBERUS -> {
+                give(hero, s, Items.BONE);
+                give(hero, s, Items.AIR);
+            }
+            case INSOMNIA -> {
+                var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(hero.level(), hero, new ItemStack(Items.ARROW), null);
+                b.hurtServer(hero.level(), generic.arrow(arrow, hero), 1);
+            }
+            case ECHO -> give(hero, s, Items.WHEAT_SEEDS);
+            case HEIST -> give(hero, s, Items.SWEET_BERRIES);
+            case PAV -> give(hero, s, Items.GOLDEN_CARROT);
+            case MONTECRISTO, HYDE, FORECAST -> { }
+        }
+    }
+
+    private static void say(ServerPlayer hero, Servant s, String text) {
+        if (ReignService.reign(hero.level().getServer()).servants.contains(s)) Sentis.said(hero, text);
+    }
+
+    private static void give(ServerPlayer hero, Servant s, net.minecraft.world.item.Item thing) {
+        hero.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(thing));
+        ReignService.touch(hero, ReignService.body(s));
+    }
+
+    private static void strike(FormEntity b, ServerPlayer hero, float damage) {
+        if (b.isRemoved()) return;
+        b.invulnerableTime = 0;
+        b.hurtServer(hero.level(), hero.level().damageSources().playerAttack(hero), damage);
+    }
+
+    /** Argos klikne na telo prázdnou rukou. */
+    public static boolean mount(ServerPlayer sp, Servant s) {
+        ReignService.touch(sp, ReignService.body(s));
+        return sp.isPassenger();
     }
 }

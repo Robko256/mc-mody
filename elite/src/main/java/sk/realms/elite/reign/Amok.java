@@ -27,13 +27,14 @@ import sk.realms.economy.mind.Minds;
 import sk.realms.elite.core.Reign.Note;
 import sk.realms.elite.core.Reign.Refusal;
 import sk.realms.elite.core.Reign.Servant;
+import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Senti;
 import sk.realms.elite.world.EliteService;
 import sk.realms.elite.world.Influence;
 
 /**
- * Jeden druh amoka: čo spraví na rozkaz, čo robí každý deň s údelom a čo ho zastaví (docs/elite/12-amoky.md). Pravidlo samo nič
- * neukladá, všetko je v zázname {@link Servant}. Spoločné veci (vznik, rozkazy, zastavenie) robí {@link Sentis}.
+ * Jeden druh amoka alebo akumu: čo spraví na rozkaz, čo robí každý deň s údelom a čo ho zastaví (docs/elite/12-amoky.md a
+ * 13-akumovia.md). Amoka slabina len zastaví, akumu ukončí a hostiteľ je voľný. Pravidlo samo nič neukladá, všetko je v zázname {@link Servant}. Spoločné veci (vznik, rozkazy, zastavenie) robí {@link Sentis}.
  */
 abstract class Amok {
     /** Skutočného hráča nikdy neznehybnia dlhšie než toľko sekúnd. */
@@ -41,6 +42,7 @@ abstract class Amok {
     /** Koľko ľudí naraz môže jeden amok držať mimo sveta. */
     static final int HELD = 48;
     private static final Map<Senti, Amok> ALL = new EnumMap<>(Senti.class);
+    private static final Map<Akuma, Amok> DEMONS = new EnumMap<>(Akuma.class);
 
     static {
         ALL.put(Senti.RED_MOON, new AmoksAbyss.RedMoon());
@@ -60,9 +62,37 @@ abstract class Amok {
         ALL.put(Senti.SLAYER, new AmoksWild.Slayer());
         ALL.put(Senti.BEHEMOTH, new AmoksWild.Behemoth());
         ALL.put(Senti.RIPPER, new AmoksWild.Ripper());
+        DEMONS.put(Akuma.MONTECRISTO, new AkumasHero.MonteCristo());
+        DEMONS.put(Akuma.STRINGS, new AkumasHero.Strings());
+        DEMONS.put(Akuma.FROSTBITE, new AkumasHero.Frostbite());
+        DEMONS.put(Akuma.GORGON, new AkumasHero.Gorgon());
+        DEMONS.put(Akuma.STITCHED, new AkumasHero.Stitched());
+        DEMONS.put(Akuma.HYDE, new AkumasHero.Hyde());
+        DEMONS.put(Akuma.VERBATIM, new AkumasHero.Verbatim());
+        DEMONS.put(Akuma.UNDERTOW, new AkumasHero.Undertow());
+        DEMONS.put(Akuma.PLUSONE, new AkumasHero.PlusOne());
+        DEMONS.put(Akuma.FREEFALL, new AkumasHero.Freefall());
+        DEMONS.put(Akuma.SISYPHUS, new AkumasHero.Sisyphus());
+        DEMONS.put(Akuma.GOVERNESS, new AkumasTown.Governess());
+        DEMONS.put(Akuma.BRIDE, new AkumasTown.Bride());
+        DEMONS.put(Akuma.MARTYR, new AkumasTown.Martyr());
+        DEMONS.put(Akuma.MAJORITY, new AkumasTown.Majority());
+        DEMONS.put(Akuma.OVERTIME, new AkumasTown.Overtime());
+        DEMONS.put(Akuma.REMATCH, new AkumasTown.Rematch());
+        DEMONS.put(Akuma.FORECAST, new AkumasTown.Forecast());
+        DEMONS.put(Akuma.POSTSCRIPT, new AkumasTown.Postscript());
+        DEMONS.put(Akuma.BLACKOUT, new AkumasTown.Blackout());
+        DEMONS.put(Akuma.BLUEPRINT, new AkumasTown.Blueprint());
+        DEMONS.put(Akuma.ELDER, new AkumasBeasts.Elder());
+        DEMONS.put(Akuma.BASTION, new AkumasBeasts.Bastion());
+        DEMONS.put(Akuma.CERBERUS, new AkumasBeasts.Cerberus());
+        DEMONS.put(Akuma.INSOMNIA, new AkumasBeasts.Insomnia());
+        DEMONS.put(Akuma.ECHO, new AkumasBeasts.Parrot());
+        DEMONS.put(Akuma.HEIST, new AkumasBeasts.Heist());
+        DEMONS.put(Akuma.PAV, new AkumasBeasts.Peacock());
     }
 
-    static Amok of(Servant s) { return ALL.get(s.monster()); }
+    static Amok of(Servant s) { return s.senti > 0 ? ALL.get(s.monster()) : DEMONS.get(s.demon()); }
 
     /** Na koho ide: skutočný hráč, človek z adresára (telo mať nemusí) alebo tvor. */
     record Aimed(@Nullable ServerPlayer player, @Nullable UUID who, @Nullable LivingEntity body) {
@@ -105,6 +135,20 @@ abstract class Amok {
     void heard(Here c, ServerPlayer sp, String text) {
     }
 
+    /** Cudzí hráč pri ňom niečo postavil. */
+    void placed(Here c, ServerPlayer sp, BlockPos at) {
+    }
+
+    /** Trafila ho strela. */
+    void shot(Here c, @Nullable LivingEntity by) {
+    }
+
+    /** Táto rana mu neublíži. */
+    boolean immune(Here c, @Nullable LivingEntity by) { return false; }
+
+    /** Podoba, v ktorej pri ňom stoja ľudia, ktorých drží ({@link Echo}); −1 = nevidno ich. */
+    int tone() { return -1; }
+
     /** Dostal ranu. */
     void hurt(Here c, @Nullable LivingEntity by) {
     }
@@ -117,7 +161,7 @@ abstract class Amok {
     }
 
     /** Chodí a hýbe sa po svojom, rozkazy chôdze naň práve neplatia. */
-    boolean moves(Servant s) { return s.monster().rooted(); }
+    boolean moves(Servant s) { return s.kind().rooted(); }
 
     /** Rozkaz ukázaný na miesto bez cieľa vie použiť. */
     boolean spots() { return false; }
@@ -156,7 +200,10 @@ abstract class Amok {
 
         String master() { return lord() == null ? "" : lord().toString(); }
 
-        void report(String key, Object... args) { ReignService.report(server, s, "amok." + key, args); }
+        void report(String key, Object... args) { ReignService.report(server, s, (s.senti > 0 ? "amok." : "akuma.") + key, args); }
+
+        /** Odkaz hráčovi od tohto druhu. */
+        void tell(ServerPlayer p, String key, Object... args) { p.sendOverlayMessage(Component.translatable(s.kind().tag() + "." + key, args)); }
 
         void dirty() { ReignService.dirty(server); }
 
@@ -194,6 +241,7 @@ abstract class Amok {
                 out.add(id);
             }
             out = free(out);
+            out.removeIf(id -> s.note(id.toString()) != null && s.note(id.toString()).held);
             out.sort(Comparator.comparingDouble(far::get));
             return out;
         }
@@ -245,7 +293,7 @@ abstract class Amok {
             if (p == null) return null;
             Vec3 from = where(id);
             Folk.Where w = Folk.where(server, id);
-            if (!Minds.bind(server, id, master(), "realms_elite.senti." + s.monster().key(), 0)) return null;
+            if (!Minds.bind(server, id, master(), s.kind().tag(), 0)) return null;
             Minds.away(server, id, true);
             if (w != null && w.body() != null && !(w.body() instanceof Player)) w.body().discard();
             Note n = s.mark(id.toString(), p.name());
@@ -266,7 +314,7 @@ abstract class Amok {
             else if (n.held) {
                 UUID id = UUID.fromString(n.id);
                 Minds.away(server, id, false);
-                if (Minds.of(server, id).grip != null && Minds.of(server, id).grip.power.startsWith("realms_elite.senti.")) Minds.unbind(server, id);
+                if (Minds.of(server, id).grip != null && Minds.of(server, id).grip.power.startsWith(s.kind().tag())) Minds.unbind(server, id);
                 if (s.is(Senti.RED_MOON)) AmoksAbyss.RedMoon.scar(this, n);
             }
             dirty();
@@ -280,6 +328,9 @@ abstract class Amok {
             return Minds.end(server, id, how);
         }
 
+        /** Pohyb jeho veľkej moci; má ju len akuma. */
+        void grand() { if (body != null) body.swing(net.minecraft.world.InteractionHand.OFF_HAND, true); }
+
         void swing() { if (body != null) body.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true); }
 
         /** Pomenovaný ukazovateľ údelu; pri 100 je údel splnený. */
@@ -288,7 +339,7 @@ abstract class Amok {
             dirty();
             if (s.progress < 100 || !s.purpose) return;
             s.purpose = false;
-            ReignService.report(server, s, "destiny", Component.translatable("realms_elite.senti." + s.monster().key() + ".fate"));
+            ReignService.report(server, s, "destiny", Component.translatable(s.kind().tag() + ".fate"));
         }
 
         void halt() { Sentis.halt(server, s); }

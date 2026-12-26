@@ -193,17 +193,7 @@ public final class Eyes {
         FormEntity b = s == null ? null : ReignService.body(s);
         if (b == null) return Refusal.NO_TARGET;
         LivingEntity at = Possession.target(b, b.sight(), 40);
-        if (s.senti > 0) return Sentis.decree(server, s, at);
-        if (s.powers == 0) return Refusal.NO_POWER;
-        for (Reign.Power p : Reign.Power.values()) {
-            if (!s.has(p) || s.rest[p.ordinal()] > 0) continue;
-            Vec3 spot = at != null ? at.position() : b.position().add(b.sight().scale(6));
-            if (!Arcana.use(server, (ServerLevel) b.level(), b.position(), b, b, s, p, new ReignService.Aim((ServerLevel) b.level(), spot, at))) return Refusal.NO_TARGET;
-            s.rest[p.ordinal()] = p.rest * 100 / s.boost();
-            b.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-            return Refusal.NONE;
-        }
-        return Refusal.RESTING;
+        return s.ruled() ? Sentis.decree(server, s, at) : Refusal.NO_POWER;
     }
 
     /** Argus: ten, na koho sa díva; inak prvý, a kým sa pozerá, vždy ďalší. */

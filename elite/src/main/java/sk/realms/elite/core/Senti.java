@@ -8,7 +8,7 @@ import sk.realms.economy.mind.Emotion;
  * z každého žije naraz jeden. Zdravie, sila, rýchlosť v % človeka, rozmery tela v blokoch, zväčšenie modelu v % a trvanie pohybu
  * {@code moc} v tikoch.
  */
-public enum Senti {
+public enum Senti implements Kind {
     RED_MOON(60, 0, 100, 1.2F, 1.8F, 110, 32, Emotion.ANGER, Emotion.FEAR),
     SENTIDOUBLE(40, 6, 105, 0.6F, 1.95F, 100, 40, Emotion.TRUST),
     DEVOURER(220, 12, 80, 2.4F, 2.4F, 125, 26, Emotion.ENVY),
@@ -42,19 +42,26 @@ public enum Senti {
         this.feels = List.of(feels);
     }
 
-    public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+    @Override public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
 
-    /** Meno súborov modelu. */
-    public String model() { return this == DEVOURER ? "pozierac" : key(); }
+    @Override public String tag() { return "realms_elite.senti." + key(); }
+    @Override public String model() { return "amok/" + (this == DEVOURER ? "pozierac" : key()); }
+    @Override public int health() { return health; }
+    @Override public int damage() { return damage; }
+    @Override public int speed() { return speed; }
+    @Override public int scale() { return scale; }
+    @Override public float width() { return width; }
+    @Override public float height() { return height; }
+    @Override public List<Emotion> feels() { return feels; }
 
     public static Senti of(int i) { return values()[Math.floorMod(i, values().length)]; }
 
     /** Stojí alebo sa vznáša na mieste, chodiť nevie. */
-    public boolean rooted() { return this == THEATRE || this == DOOMSDAY || this == RED_MOON; }
+    @Override public boolean rooted() { return this == THEATRE || this == DOOMSDAY || this == RED_MOON; }
 
     /** Vie konať, aj keď pri ňom nie je hráč (stačia záznamy ľudí). */
-    public boolean distant() { return this != DEVOURER && this != SLAYER && this != BEHEMOTH; }
+    @Override public boolean distant() { return this != DEVOURER && this != SLAYER && this != BEHEMOTH; }
 
     /** Rozkaz naň potrebuje ukázaného človeka, hráča alebo tvora. */
-    public boolean aims() { return this == SENTIDOUBLE || this == DEVOURER || this == MUSE || this == MIDAS || this == SLAYER || this == LODGER || this == RIPPER; }
+    @Override public boolean aims() { return this == SENTIDOUBLE || this == DEVOURER || this == MUSE || this == MIDAS || this == SLAYER || this == LODGER || this == RIPPER; }
 }

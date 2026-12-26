@@ -13,6 +13,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.core.Akuma;
 
 /** Telá, predmety a okno Autority a Esencie. */
 public final class ReignContent {
@@ -26,7 +27,6 @@ public final class ReignContent {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RELIC = COMPONENTS.registerComponentType("relic", b -> b.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
     public static final DeferredItem<AnchorItem> ULTRAKUMA = ITEMS.registerItem("ultrakuma", AnchorItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC));
     public static final DeferredItem<AnchorItem> AMOK = ITEMS.registerItem("amok", AnchorItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC));
-    public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> AGENT = body("agent", 0.6F, 1.95F);
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> HUMAN = body("created_human", 0.6F, 1.95F);
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> GUARD = body("created_guard", 1.1F, 2.6F);
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> HOUND = body("created_hound", 0.9F, 1.25F);
@@ -37,6 +37,12 @@ public final class ReignContent {
     public static final java.util.Map<sk.realms.elite.core.Senti, DeferredHolder<EntityType<?>, EntityType<AmokEntity>>> SENTI = new java.util.EnumMap<>(sk.realms.elite.core.Senti.class);
     static {
         for (sk.realms.elite.core.Senti k : sk.realms.elite.core.Senti.values()) SENTI.put(k, ENTITIES.registerEntityType("amok_" + k.key(), (type, level) -> new AmokEntity(type, level, k), MobCategory.MISC, b -> b.sized(k.width, k.height).eyeHeight(k.height * 0.85F).clientTrackingRange(10).updateInterval(2).noSave().noSummon()));
+    }
+    /** Dvadsaťosem akumov. */
+    public static final java.util.Map<Akuma, DeferredHolder<EntityType<?>, EntityType<AkumaEntity>>> AKUMA = new java.util.EnumMap<>(Akuma.class);
+    static {
+        // Na telo, ktoré sa nedá uložiť, hra nepustí jazdca; páva preto neukladá až AkumaEntity.
+        for (Akuma k : Akuma.values()) AKUMA.put(k, ENTITIES.registerEntityType("akuma_" + k.key(), (type, level) -> new AkumaEntity(type, level, k), MobCategory.MISC, b -> (k == Akuma.PAV ? b : b.noSave()).sized(k.width(), k.height()).eyeHeight(k.height() * 0.85F).passengerAttachments(k.height() * 0.86F).clientTrackingRange(10).updateInterval(2).noSummon()));
     }
     public static final DeferredHolder<EntityType<?>, EntityType<Echo>> ECHO = ENTITIES.registerEntityType("amok_echo", Echo::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).noSave().noSummon().fireImmune());
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = ENTITIES.registerEntityType("amok_prop", Prop::new, MobCategory.MISC, b -> b.sized(0.9F, 0.9F).clientTrackingRange(10).updateInterval(20).noSave().noSummon().fireImmune());
@@ -56,10 +62,16 @@ public final class ReignContent {
         return sk.realms.elite.core.Senti.BUTLER;
     }
 
+    static Akuma akuma(EntityType<?> type) {
+        for (var e : AKUMA.entrySet()) if (e.getValue().get() == type) return e.getKey();
+        return Akuma.VERBATIM;
+    }
+
     public static EntityType<? extends FormEntity> type(sk.realms.elite.core.Reign.Servant s) {
         if (s.is(sk.realms.elite.core.Senti.SENTIDOUBLE) && !s.told.isEmpty()) return HUMAN.get();
         if (s.senti > 0) return SENTI.get(s.monster()).get();
-        return (!s.being ? AGENT : switch (s.body()) {
+        if (s.akuma > 0) return AKUMA.get(s.demon()).get();
+        return (switch (s.body()) {
             case HUMAN -> HUMAN;
             case GUARD -> GUARD;
             case HOUND -> HOUND;
@@ -73,8 +85,9 @@ public final class ReignContent {
         ENTITIES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
-            for (var t : java.util.List.of(AGENT, HUMAN, GUARD, HOUND, RAVEN, BUBBLE, PEAFOWL)) e.put(t.get(), FormEntity.attributes().build());
+            for (var t : java.util.List.of(HUMAN, GUARD, HOUND, RAVEN, BUBBLE, PEAFOWL)) e.put(t.get(), FormEntity.attributes().build());
             for (var t : SENTI.values()) e.put(t.get(), FormEntity.attributes().build());
+            for (var t : AKUMA.values()) e.put(t.get(), FormEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED, 0.6).build());
             e.put(ECHO.get(), FormEntity.attributes().build());
         });
     }

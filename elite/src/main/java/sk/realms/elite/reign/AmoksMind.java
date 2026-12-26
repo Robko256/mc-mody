@@ -297,6 +297,8 @@ final class AmoksMind {
     static final class Widow extends Amok {
         private static final Set<String> BYE = Set.of("zbohom", "dovidenia", "goodbye", "farewell");
 
+        @Override int tone() { return Echo.GHOST; }
+
         @Override
         Refusal use(Here c, Aimed a) {
             int n = haunt(c, c.near(48), 6);

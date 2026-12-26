@@ -365,7 +365,7 @@ final class PlumeScene {
     }
 
     /** Dom so siedmimi blokmi do šírky: kamenný spodok, omietka, trámy, okná a strecha. */
-    private static void house(ReviewCapture r, int x) {
+    static void house(ReviewCapture r, int x) {
         r.command(fill(x, 0, -41, x + 6, 2, -35, "stone_bricks hollow"), fill(x, 3, -41, x + 6, 6, -35, "calcite hollow"), fill(x, 3, -35, x + 6, 3, -35, "stripped_dark_oak_log[axis=x]"));
         for (int c : new int[] {x, x + 6}) r.command(fill(c, 0, -35, c, 6, -35, "dark_oak_log"), fill(c, 0, -41, c, 6, -41, "dark_oak_log"));
         r.command(fill(x + 1, 4, -35, x + 2, 5, -35, "glass"), fill(x + 4, 4, -35, x + 5, 5, -35, "glass"), fill(x + 1, 1, -35, x + 2, 1, -35, "glass"), fill(x + 4, 0, -35, x + 4, 1, -35, "air"));

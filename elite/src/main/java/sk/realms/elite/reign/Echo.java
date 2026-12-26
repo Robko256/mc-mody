@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 /** Podoba človeka, ktorého má v moci amok: zlatá socha, prízrak, väzeň na mesiaci alebo herec. Pravdu má záznam, zásah ani smrť nepozná. */
 public class Echo extends FormEntity {
     /** Obyčajný, zlatý, prízrak, šialený. */
-    public static final int PLAIN = 0, GOLD = 1, GHOST = 2, MAD = 3;
+    public static final int PLAIN = 0, GOLD = 1, GHOST = 2, MAD = 3, STONE = 4, ICE = 5, PUPIL = 6, PUPPET = 7;
     private static final EntityDataAccessor<Integer> TONE = SynchedEntityData.defineId(Echo.class, EntityDataSerializers.INT);
     /** Amok, ktorému patrí, a človek, ktorého ukazuje. */
     int owner;
@@ -39,7 +39,9 @@ public class Echo extends FormEntity {
 
     void tone(int t) {
         entityData.set(TONE, t);
-        setNoGravity(t == GHOST);
+        setNoGravity(t == GHOST || t == PUPPET);
+        // Žiak je zase dieťa v lavici.
+        if (t == PUPIL) getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(0.55);
     }
 
     /** Kto stráca rozum, trhá sa a obzerá; ostatní sú tichí. */

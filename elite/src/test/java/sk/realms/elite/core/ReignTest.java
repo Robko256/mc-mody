@@ -11,7 +11,6 @@ class ReignTest {
     private static Reign.Servant servant(boolean being) {
         Reign.Servant s = new Reign.Servant();
         s.being = being;
-        s.powers = 1;
         return s;
     }
 
@@ -48,28 +47,36 @@ class ReignTest {
     }
 
     @Test
-    void powersRestAndBredInsectIsStronger() {
+    void powerRestsAndAkumaHasItsOwnBody() {
         Reign.Servant s = servant(false);
-        assertEquals(0, s.ready());
+        s.akuma = Akuma.HYDE.ordinal() + 1;
         s.rest[0] = 2;
-        assertEquals(-1, s.ready());
+        s.second();
+        assertEquals(1, s.rest[0]);
         s.second();
         s.second();
-        assertEquals(0, s.ready());
+        assertEquals(0, s.rest[0]);
+        assertTrue(s.is(Akuma.HYDE) && s.ruled());
         int plain = s.maxHealth();
-        s.piece = Order.bred(0, Order.BEST, 0);
-        assertEquals(plain * 136 / 100, s.maxHealth());
+        s.ultra = true;
+        assertTrue(s.maxHealth() > plain);
+    }
+
+    @Test
+    void beastsBecomeOnlyTheirOwnAkuma() {
+        for (Akuma k : Akuma.values()) if (!k.human()) assertEquals(k, Akuma.from(k.beast));
+        assertEquals(null, Akuma.from("cow"));
     }
 
     @Test
     void oldSaveIsRepaired() {
         Reign r = new Reign();
         Reign.Servant s = r.add(servant(false));
-        s.rest = new int[3];
-        r.plagues = null;
+        s.rest = new int[12];
+        r.patches = null;
         r.sane();
-        assertEquals(Reign.Power.values().length, s.rest.length);
-        assertTrue(r.plagues.isEmpty());
+        assertEquals(new Reign.Servant().rest.length, s.rest.length);
+        assertTrue(r.patches.isEmpty());
         assertEquals(s, r.servant(s.id));
     }
 }
