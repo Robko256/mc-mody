@@ -536,6 +536,7 @@ public final class EliteGameTests {
 
     /** Portál sa otáča s domom a kto doň vojde, je na Dvore Siedmich. */
     private static void portal(GameTestHelper helper) {
+        openAstral(helper);
         ServerPlayer f = appointed(helper);
         var gate = sk.realms.elite.astral.AstralContent.GATE.get().defaultBlockState();
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
