@@ -67,6 +67,7 @@ final class ArgosScene {
         if (only.isEmpty() || only.equals("plast")) cloak(r);
         if (only.isEmpty() || only.equals("moci")) mights(r);
         if (only.equals("tvar")) face(r);
+        if (only.equals("telo")) for (int i = 0; i < 2; i++) possession(r);
         if (only.isEmpty() || only.equals("okna")) windows(r);
     }
 
@@ -182,7 +183,22 @@ final class ArgosScene {
         slow(r, false);
         r.server(srv -> Possession.back(srv));
         r.waitTicks(20);
-        // V tele agenta a tvár s maskou.
+        possession(r);
+        // Astrálna podoba.
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            Possession.project(p, p.level(), p.position().add(3, 0, 0), 2);
+        });
+        view(r, CameraType.THIRD_PERSON_FRONT, 50, false);
+        r.waitTicks(30);
+        r.shot("moci/astral", "Astrálna podoba", "world", null, null);
+        r.server(srv -> Possession.back(srv));
+        r.waitTicks(20);
+        face(r);
+    }
+
+    /** V tele agenta, rozhovor s ním a návrat. */
+    private static void possession(ReviewCapture r) {
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
             java.util.UUID who = ReignScene.person(p, 0.5, -26);
@@ -217,17 +233,6 @@ final class ArgosScene {
             for (Reign.Servant s : List.copyOf(ReignService.reign(srv).servants)) ReignService.end(srv, s, Map.of());
         });
         r.waitTicks(20);
-        // Astrálna podoba.
-        r.server(srv -> {
-            ServerPlayer p = ReviewCapture.player(srv);
-            Possession.project(p, p.level(), p.position().add(3, 0, 0), 2);
-        });
-        view(r, CameraType.THIRD_PERSON_FRONT, 50, false);
-        r.waitTicks(30);
-        r.shot("moci/astral", "Astrálna podoba", "world", null, null);
-        r.server(srv -> Possession.back(srv));
-        r.waitTicks(20);
-        face(r);
     }
 
     private static void face(ReviewCapture r) {

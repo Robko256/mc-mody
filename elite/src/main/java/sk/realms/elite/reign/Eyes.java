@@ -264,8 +264,9 @@ public final class Eyes {
         if (s == null) return true;
         int mode = Possession.mode(sp);
         Possession.back(server);
-        sk.realms.elite.astral.Meeting.begin(sp, s, mode);
         command(sp, s, text);
+        // Keď sa Intrusion neotvorí, ostane tam, kde bol; slová aj tak počul.
+        if (sk.realms.elite.astral.Meeting.begin(sp, s, mode) != sk.realms.elite.astral.Meeting.Refusal.NONE) resume(sp, s.id, mode);
         return true;
     }
 

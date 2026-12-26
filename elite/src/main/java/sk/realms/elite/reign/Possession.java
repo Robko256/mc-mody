@@ -258,7 +258,10 @@ public final class Possession {
                 e.setCanceled(true);
                 Reign.Away a = away(server);
                 ServerPlayer sp = ReignService.founder(server);
-                if (sk.realms.elite.astral.Meeting.standin(hurt)) server.execute(() -> sk.realms.elite.astral.Meeting.end(server));
+                if (sk.realms.elite.astral.Meeting.standin(hurt)) server.execute(() -> {
+                    sk.realms.elite.astral.Meeting.end(server);
+                    if (sp != null) sp.sendSystemMessage(Component.translatable("realms_elite.reign.pulled").withStyle(ChatFormatting.LIGHT_PURPLE));
+                });
                 else if (a == null || !hurt.getUUID().toString().equals(a.husk)) hurt.discard();
                 else if (sp != null) {
                     float damage = e.getAmount();
