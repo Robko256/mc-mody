@@ -456,7 +456,7 @@ public final class ReignGameTests {
         Minds.edit(server, who).grip = null;
         helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, false) == Reign.Refusal.NONE && r.of(who) != null && r.flock.sleepers.isEmpty(), "Mothfall spiacu moru neprebudil");
         helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, true) == Reign.Refusal.NONE && r.of(who) == null && r.flock.sleepers.size() == 1, "Curtain Call neuložil premenených spať");
-        Mob husk = helper.spawn(EntityType.HUSK, helper.relativePos(f.blockPosition().offset(0, 0, 4)));
+        Mob husk = helper.spawn(EntityType.HUSK, helper.relativePos(f.blockPosition().offset(-2, 0, 0)));
         husk.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH, 600));
         look(f, husk);
         helper.assertTrue(Mights.use(f, Flock.Might.ECLIPSE, false) == Reign.Refusal.NONE && !husk.hasEffect(net.minecraft.world.effect.MobEffects.STRENGTH) && husk.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "Eclipse nezhasol silu tvora");
@@ -469,9 +469,11 @@ public final class ReignGameTests {
         helper.assertTrue(Mights.use(f, Flock.Might.GENESIS, true) == Reign.Refusal.EMPTY, "Vendetta bez zastaveného sentimonštra");
         Sentis.halt(server, s, "test");
         helper.assertTrue(Mights.use(f, Flock.Might.GENESIS, true) == Reign.Refusal.NONE && !s.halted && r.servants.contains(s), "Vendetta ho neprivolala");
+        // Predošlý človek bol medzitým premenený; koleso musí uvidieť ktokoľvek.
+        UUID witness = person(helper, f, 2);
         helper.assertTrue(Mights.authority(f) == Reign.Refusal.NONE && Mights.authority(f) == Reign.Refusal.RESTING, "pávie koleso");
         helper.runAfterDelay(25, () -> {
-            helper.assertTrue(Minds.of(server, who).level(sk.realms.economy.mind.Emotion.LOYALTY, Minds.day(server)) > 60, "kto videl koleso, nepokľakol");
+            helper.assertTrue(Minds.of(server, witness).level(sk.realms.economy.mind.Emotion.LOYALTY, Minds.day(server)) > 60, "kto videl koleso, nepokľakol");
             ReignService.end(server, s, Map.of());
             r.flock = new Flock().sane();
             f.getInventory().clearContent();
@@ -488,7 +490,7 @@ public final class ReignGameTests {
         Reign r = ReignService.reign(server);
         r.flock = new Flock().sane();
         float tall = f.getBbHeight();
-        LivingEntity bee = helper.spawn(EntityType.BEE, helper.relativePos(f.blockPosition().offset(0, 1, 3)));
+        LivingEntity bee = helper.spawn(EntityType.BEE, helper.relativePos(f.blockPosition().offset(-2, 1, 0)));
         ((Mob) bee).setNoAi(true);
         look(f, bee);
         Reign.Refusal a = Mights.use(f, Flock.Might.METAMORPHOSIS, false);
@@ -511,20 +513,28 @@ public final class ReignGameTests {
         MinecraftServer server = server(helper);
         Vec3 own = f.position();
         float tall = f.getBbHeight(), health = f.getHealth();
+        insect(f, Order.MOTH);
         Reign.Refusal a = Mights.use(f, Flock.Might.AKUMA, false);
-        helper.assertTrue(a == Reign.Refusal.NONE && Possession.mode(f) == Reign.FLY && f.getAbilities().flying && f.getBbHeight() < tall * 0.6 && Possession.look(f) == Reign.MOTH, "let akumy: " + a);
+        helper.assertTrue(a == Reign.Refusal.NONE && Possession.mode(f) == Reign.FLY && f.getAbilities().flying && Possession.look(f) == Reign.MOTH, "let akumy: " + a);
         helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new AABB(BlockPos.containing(own)).inflate(4)).size() == 1, "vlastné telo nestojí");
-        helper.assertTrue(Possession.key(f) && !Possession.away(f) && f.position().distanceTo(own) < 0.6 && f.getBbHeight() == tall && !f.getAbilities().flying, "V ho nevrátilo do tela");
-        f.setOnGround(true);
-        sk.realms.elite.reign.Flight.glide(f, true);
-        helper.assertTrue(!sk.realms.elite.reign.Flight.gliding(f), "kĺzanie zo zeme");
-        f.setOnGround(false);
-        sk.realms.elite.reign.Flight.glide(f, true);
-        helper.assertTrue(sk.realms.elite.reign.Flight.gliding(f), "plášť sa neotvoril");
-        f.causeFallDamage(40, 1, helper.getLevel().damageSources().fall());
-        helper.assertTrue(f.getHealth() == health, "pád bolí");
-        sk.realms.elite.reign.Flight.glide(f, false);
-        EliteGameTests.done(helper);
+        // Veľkosť tela sa v hre mení až pri ďalšom tiku.
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(f.getBbHeight() < tall * 0.6, "akuma je veľká " + f.getBbHeight());
+            helper.assertTrue(Possession.key(f) && !Possession.away(f) && f.position().distanceTo(own) < 0.6 && !f.getAbilities().flying, "V ho nevrátilo do tela");
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(f.getBbHeight() == tall, "ostal malý");
+            f.setOnGround(true);
+            sk.realms.elite.reign.Flight.glide(f, true);
+            helper.assertTrue(!sk.realms.elite.reign.Flight.gliding(f), "kĺzanie zo zeme");
+            f.setOnGround(false);
+            sk.realms.elite.reign.Flight.glide(f, true);
+            helper.assertTrue(sk.realms.elite.reign.Flight.gliding(f), "plášť sa neotvoril");
+            f.causeFallDamage(40, 1, helper.getLevel().damageSources().fall());
+            helper.assertTrue(f.getHealth() == health, "pád bolí");
+            sk.realms.elite.reign.Flight.glide(f, false);
+            EliteGameTests.done(helper);
+        });
     }
 
     private static void hit(GameTestHelper helper, ServerPlayer f, Mob by) {

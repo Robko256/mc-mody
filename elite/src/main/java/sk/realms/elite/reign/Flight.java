@@ -58,6 +58,8 @@ public final class Flight {
             // Akuma preletí aj oknom.
             if (on) size.addTransientModifier(new AttributeModifier(SMALL, -0.6, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
+        // Rozmery tela platia hneď, nie až od ďalšieho tiku: inak by v prvej chvíli narazil do okna.
+        sp.refreshDimensions();
         if (on) sp.getAbilities().mayfly = sp.getAbilities().flying = true;
         sp.onUpdateAbilities();
     }
