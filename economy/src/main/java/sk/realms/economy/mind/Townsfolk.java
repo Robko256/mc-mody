@@ -75,6 +75,13 @@ public final class Townsfolk implements Folk.Source {
         return now;
     }
 
+    /** Mešťan a jeho skupina domácností ({@code HouseholdGroup.key}). */
+    public record Home(UUID id, String name, int age, String group) { }
+
+    public static List<Home> homes(MinecraftServer server) {
+        return faces(server).values().stream().map(f -> new Home(f.id, f.name, f.age, f.at.education.key() + "_" + f.at.temperament.key())).toList();
+    }
+
     private static UUID id(String s) { return UUID.nameUUIDFromBytes(("realms_economy:" + s).getBytes(StandardCharsets.UTF_8)); }
 
     public static UUID magnate(String magnate) { return id("magnat/" + magnate); }

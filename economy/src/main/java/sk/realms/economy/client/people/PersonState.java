@@ -6,5 +6,8 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 public class PersonState extends HumanoidRenderState {
     public int look, age = 28;
     public boolean asleep;
+    public sk.realms.economy.content.@org.jspecify.annotations.Nullable Gesture gesture;
+    /** Koľko z gesta už prešlo, 0–1. */
+    public float gestureTime;
     public Outfit outfit = Outfit.PLAIN;
 }

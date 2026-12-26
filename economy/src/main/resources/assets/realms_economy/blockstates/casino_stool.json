@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"realms_economy:block/casino/stool"},"facing=west":{"model":"realms_economy:block/casino/stool","y":90},"facing=north":{"model":"realms_economy:block/casino/stool","y":180},"facing=east":{"model":"realms_economy:block/casino/stool","y":270}}}

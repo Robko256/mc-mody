@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 import sk.realms.economy.people.Life;
 import sk.realms.economy.people.Look;
 import sk.realms.economy.people.Person;
@@ -54,6 +55,23 @@ public class StaffPerson extends Villager implements Person {
         return age < 0 ? first(getUUID()) : age;
     }
 
+    /** Len klient: posledné gesto a vek bytosti, keď sa začalo. */
+    private @Nullable Gesture gesture;
+    private int gestureAt;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        Gesture g = Gesture.of(id);
+        if (g == null) {
+            super.handleEntityEvent(id);
+            return;
+        }
+        gesture = g;
+        gestureAt = tickCount;
+    }
+
+    @Override public @Nullable Gesture gesture() { return gesture; }
+    @Override public int gestureAt() { return gestureAt; }
     @Override public boolean isPushable() { return false; }
 
     @Override public String garb() { return getVillagerData().profession().unwrapKey().map(k -> k.identifier().getPath()).filter(s -> !s.equals("none")).orElse(""); }

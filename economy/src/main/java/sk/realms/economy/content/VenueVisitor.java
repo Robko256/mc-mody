@@ -20,6 +20,7 @@ import sk.realms.economy.people.Person;
  */
 public class VenueVisitor extends Villager implements Person {
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(VenueVisitor.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> SEATED = SynchedEntityData.defineId(VenueVisitor.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(VenueVisitor.class, EntityDataSerializers.INT);
 
     /** Kto to je ({@link sk.realms.economy.mind.Townsfolk}); len na serveri. */
@@ -34,6 +35,7 @@ public class VenueVisitor extends Villager implements Person {
         super.defineSynchedData(b);
         b.define(LOOK, -1);
         b.define(AGE, -1);
+        b.define(SEATED, false);
     }
 
     /** Telo podľa záznamu človeka; volá sa sama pri zmene osoby a potom každé dve sekundy, lebo ľudia starnú. */
@@ -71,7 +73,28 @@ public class VenueVisitor extends Villager implements Person {
         return age < 0 ? 18 + Look.roll(look(), 8, 60) : age;
     }
 
+    @Override public boolean seated() { return entityData.get(SEATED); }
+
+    public void seat(boolean on) { entityData.set(SEATED, on); }
+
     @Override public boolean shouldBeSaved() { return false; }
+    /** Len klient: posledné gesto a vek bytosti, keď sa začalo. */
+    private @Nullable Gesture gesture;
+    private int gestureAt;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        Gesture g = Gesture.of(id);
+        if (g == null) {
+            super.handleEntityEvent(id);
+            return;
+        }
+        gesture = g;
+        gestureAt = tickCount;
+    }
+
+    @Override public @Nullable Gesture gesture() { return gesture; }
+    @Override public int gestureAt() { return gestureAt; }
     @Override public boolean isPushable() { return false; }
 
     @Override public String garb() { return getVillagerData().profession().unwrapKey().map(k -> k.identifier().getPath()).filter(s -> !s.equals("none")).orElse(""); }

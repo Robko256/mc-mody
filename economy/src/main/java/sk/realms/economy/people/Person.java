@@ -16,6 +16,14 @@ public interface Person {
     /** Odev, v ktorom človek práve je (názov povolania, prázdne = bežný); podobu mu dá {@code client/people/Outfits}. */
     default String garb() { return ""; }
 
+    /** Gesto, ktoré človek naposledy začal, a vek jeho tela v tikoch pri začiatku. */
+    default sk.realms.economy.content.@org.jspecify.annotations.Nullable Gesture gesture() { return null; }
+
+    default int gestureAt() { return 0; }
+
+    /** Sedí na stoličke pri hre. */
+    default boolean seated() { return false; }
+
     static int lookOf(UUID id) {
         Random r = new Random(id.getLeastSignificantBits() ^ id.getMostSignificantBits());
         return Look.random(r, r.nextBoolean());

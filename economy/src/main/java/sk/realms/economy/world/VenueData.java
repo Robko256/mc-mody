@@ -105,6 +105,12 @@ public final class VenueData extends SavedData {
         public boolean done() { return done; }
         public int color() { return color; }
         public BoundingBox lot() { return VenuePlan.info(venue).lot(origin, facing); }
+
+        /** Pozemok aj so suterénom: personál a ochrana platia aj pod zemou. */
+        public BoundingBox whole() {
+            BoundingBox b = lot();
+            return new BoundingBox(b.minX(), origin.getY() + Math.min(0, VenuePlan.info(venue).low()), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+        }
     }
 
     public static final Codec<VenueData> CODEC = Site.CODEC.listOf().fieldOf("sites").codec().xmap(VenueData::new, d -> d.sites);

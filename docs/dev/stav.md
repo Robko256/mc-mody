@@ -1,5 +1,14 @@
 # Stav vývoja (zápis na konci každej session)
 
+## Kasíno, 2. časť (26. 12.)
+Prerobený Chrám Fortúny a živý Dare (docs/economy/59). Budova z vlastnej sady blokov, ALL IN je vysoká sála s trónom, barom a obrím kolesom, 30 ovocných automatov v štyroch druhoch, Dare s 14 pohybmi, gestá krupiérov a hostí. Testy `CasinoTest`, `casino_house`, `venue_audit`. Neskúšané rukou: chôdza Dareho za zakladateľom, hra na automate myšou. Ďalší krok: pripomienky zakladateľa.
+
+## 2026-12-26 – Kasíno: Chrám Fortúny
+- **Stav**: kasíno zakladateľa je v hre (`docs/economy/59`): budova so šiestimi miestnosťami, ruleta, blackjack, poker, automaty, recepcia, večer hostí, Dare a sekcia ALL IN, okno zakladateľa v hlavnom menu. Hrá sa rovno z účtu.
+- **Testy**: JUnit (nový `CasinoTest`), GameTesty Economy (nový `casino_house`, `venue_audit` s kasínom), snímky `REVIEW_SCENE=kasino`.
+- **Neoverené**: hranie rukou, viac hráčov naraz, dlhá hra, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa; Dare ako postava, keď budú amoky v hre.
+
 ## 2026-12-26 – Nezvyčajné mená zo slovenského kalendára (modernizácia, 18. časť)
 - **Stav**: krstné mená mešťanov, obyvateľov osady, politikov a Prízrakových tvárí idú z jedného zoznamu 301 zriedkavých mien `economy/people/Calendar`; magnáti a ľudia z podvodných ponúk majú tiež také mená (jazykové súbory). Ľudia už zapísaní v osade si meno nechajú, noví a narodení dostanú nové.
 - **Priezviská**: jeden zoznam `economy/people/Surnames` (40 častých slovenských, 30 rómskych rodín); šľachtické rody a magnáti majú svoje.

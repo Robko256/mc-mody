@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"realms_economy:block/casino/luster_violet"},"facing=west":{"model":"realms_economy:block/casino/luster_violet","y":90},"facing=north":{"model":"realms_economy:block/casino/luster_violet","y":180},"facing=east":{"model":"realms_economy:block/casino/luster_violet","y":270}}}

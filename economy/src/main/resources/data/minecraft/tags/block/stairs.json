@@ -1,17 +1,18 @@
 {
- "replace": false,
- "values": [
-  "realms_economy:city_finance_tile_stairs",
-  "realms_economy:city_finance_ashlar_stairs",
-  "realms_economy:city_university_tile_stairs",
-  "realms_economy:city_university_ashlar_stairs",
-  "realms_economy:city_harbor_tile_stairs",
-  "realms_economy:city_harbor_ashlar_stairs",
-  "realms_economy:city_trade_tile_stairs",
-  "realms_economy:city_trade_ashlar_stairs",
-  "realms_economy:city_craft_tile_stairs",
-  "realms_economy:city_craft_ashlar_stairs",
-  "realms_economy:city_industry_tile_stairs",
-  "realms_economy:city_industry_ashlar_stairs"
- ]
+  "replace": false,
+  "values": [
+    "realms_economy:city_finance_tile_stairs",
+    "realms_economy:city_finance_ashlar_stairs",
+    "realms_economy:city_university_tile_stairs",
+    "realms_economy:city_university_ashlar_stairs",
+    "realms_economy:city_harbor_tile_stairs",
+    "realms_economy:city_harbor_ashlar_stairs",
+    "realms_economy:city_trade_tile_stairs",
+    "realms_economy:city_trade_ashlar_stairs",
+    "realms_economy:city_craft_tile_stairs",
+    "realms_economy:city_craft_ashlar_stairs",
+    "realms_economy:city_industry_tile_stairs",
+    "realms_economy:city_industry_ashlar_stairs",
+    "realms_economy:casino_stairs_dark"
+  ]
 }
