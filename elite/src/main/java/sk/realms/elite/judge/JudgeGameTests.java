@@ -26,6 +26,7 @@ import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.content.VenueVisitor;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Emotion;
 import sk.realms.economy.mind.Happening;
 import sk.realms.economy.mind.Minds;
@@ -131,9 +132,10 @@ public final class JudgeGameTests {
         victim.hurtServer((net.minecraft.server.level.ServerLevel) victim.level(), by instanceof ServerPlayer p ? victim.damageSources().playerAttack(p) : victim.damageSources().mobAttack(by), amount);
     }
 
+    /** Dospelý mešťan: iná skúška mohla niekoho z mesta zabiť, poradie sa posunie a na rad by prišlo dieťa. */
     private static VenueVisitor townsman(GameTestHelper h, int face, int x, int z) {
         VenueVisitor v = h.spawn(BuildingContent.VISITOR.get(), new BlockPos(x, 1, z));
-        v.person = new Townsfolk().all(server(h)).stream().skip(face).findFirst().orElseThrow().id();
+        v.person = new Townsfolk().all(server(h)).stream().filter(Folk.Person::adult).skip(face).findFirst().orElseThrow().id();
         v.setNoAi(true);
         return v;
     }
@@ -251,7 +253,8 @@ public final class JudgeGameTests {
         }
         Minds.impose(server, v.person, Emotion.FEAR, 100, p.getUUID().toString(), "Sudca", 2);
         Oath forced = oath(Kind.PEACE, v, w);
-        h.assertTrue(JudgeService.propose(p, forced) == Refusal.BOUND, "zastrašený mocou prisahať nesmie");
+        Refusal scared = JudgeService.propose(p, forced);
+        h.assertTrue(scared == Refusal.BOUND, "zastrašený mocou prisahať nesmie: " + scared);
         Minds.release(server, v.person, null);
         Minds.happen(server, v.person, Happening.OATH_KEPT, p.getUUID().toString(), "Sudca");
         h.assertTrue(use(p, Power.WARD, false) == Refusal.NONE && judge(h).ward(v.person.toString()) != null, "ochrana sa neprijala: " + JudgeService.reason);

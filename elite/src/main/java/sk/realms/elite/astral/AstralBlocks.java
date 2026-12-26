@@ -138,11 +138,6 @@ public final class AstralBlocks {
         }
 
         @Override
-        public void animateTick(BlockState s, Level level, BlockPos at, RandomSource r) {
-            if (r.nextInt(3) == 0) level.addParticle(net.minecraft.core.particles.ParticleTypes.PORTAL, at.getX() + r.nextDouble(), at.getY() + r.nextDouble(), at.getZ() + 0.5, (r.nextDouble() - 0.5) * 0.6, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 1.4);
-        }
-
-        @Override
         protected boolean skipRendering(BlockState s, BlockState other, Direction side) { return other.is(this) || super.skipRendering(s, other, side); }
     }
 

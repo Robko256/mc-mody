@@ -82,7 +82,7 @@ public final class Flight {
         if (!sp.getAbilities().flying || !sp.getAbilities().mayfly) wings(sp, true);
         sp.resetFallDistance();
         int now = server.getTickCount();
-        if (now % 12 == 0) Arcana.burst(sp.level(), a.ultra ? 0xE0C8FF : 0x8A3FF0, sp.getX(), sp.getY() + 0.3, sp.getZ(), 1, 0.15);
+        if (now % 12 == 0) Arcana.burst(sp.level(), a.ultra ? Act.MORA_BIELA : Act.MORA, sp.getX(), sp.getY() + 0.3, sp.getZ(), 1, 0.15);
         if (now % 6 == 0) scent(sp);
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(0.45), x -> x != sp && x.isAlive() && !x.isSpectator() && !Possession.husk(x))) {
             java.util.UUID who = e instanceof ServerPlayer p ? p.getUUID() : Folk.of(e);
@@ -119,7 +119,7 @@ public final class Flight {
         MinecraftServer server = sp.level().getServer();
         ServerLevel level = (ServerLevel) victim.level();
         Vec3 at = victim.getEyePosition();
-        Arcana.burst(level, 0x8A3FF0, at.x, at.y, at.z, 50, 0.3);
+        Arcana.burst(level, Act.MORA, at.x, at.y, at.z, 9, 0.3);
         Arcana.sound(level, at, SoundEvents.ILLUSIONER_CAST_SPELL, 1.2F, 0.6F);
         Possession.back(server);
         Meeting.Refusal r = Meeting.begin(sp, victim, ultra);

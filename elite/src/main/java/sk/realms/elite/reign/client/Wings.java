@@ -18,7 +18,9 @@ final class Wings {
     /** Rýchlosti v blokoch za tik. */
     private static final double FLY = 0.62, SLOW = 0.42, FAST = 1.35, SINK = 0.055;
     private static Vec3 speed = Vec3.ZERO;
-    private static boolean jump, moving;
+    /** Super skok: hore a dopredu (bloky za tik). */
+    private static final double LEAP = 1.75, AHEAD = 1.1;
+    private static boolean jump, moving, crouch;
     private static int air, attack;
     private static @Nullable CameraType camera;
 
@@ -45,8 +47,38 @@ final class Wings {
             while (mc.options.keyUse.consumeClick()) PlumeClient.send(PlumeNetwork.EYES, 1);
         } else if (mode == Reign.STEER) steer(mc, p);
         else if (mode == Reign.FLY) fly(mc, p);
-        else glide(mc, p);
+        else {
+            ward(mc, p);
+            leap(mc, p);
+            glide(mc, p);
+        }
+        crouch = mc.options.keyShift.isDown();
         jump = mc.options.keyJump.isDown();
+    }
+
+    static boolean warding(LocalPlayer p) { return p.isUsingItem() && p.getUseItem().is(sk.realms.elite.content.EliteContent.FAN.get()) && Looks.magic(p.getUUID()); }
+
+    /** S otvoreným vejárom: ľavý klik vyšle perá, zakrádanie vráti všetko, čo kupola zadržala. */
+    private static void ward(Minecraft mc, LocalPlayer p) {
+        if (mc.screen != null || !warding(p)) return;
+        // Hra kliknutia počas držania vejára zahadzuje.
+        boolean hit = false;
+        while (mc.options.keyAttack.consumeClick()) hit = true;
+        if (hit) PlumeClient.send(PlumeNetwork.BLADES, 0);
+        if (mc.options.keyShift.isDown() && !crouch && PlumeClient.hints.blows() > 0) {
+            PlumeClient.send(PlumeNetwork.BURST, 0);
+            // Držané tlačidlo by po odvete začalo iný úkon palice; treba ho stlačiť znova.
+            mc.options.keyUse.setDown(false);
+        }
+    }
+
+    /** Zakrádanie a skok naraz: vyletí vysoko a tam, kam ide; ďalšie stlačenie skoku roztvorí plášť. */
+    private static void leap(Minecraft mc, LocalPlayer p) {
+        if (mc.screen != null || jump || !mc.options.keyJump.isDown() || !mc.options.keyShift.isDown() || !p.onGround() || p.isPassenger() || p.getAbilities().flying || !Looks.magic(p.getUUID())) return;
+        Vec3 way = mc.options.keyUp.isDown() ? Vec3.directionFromRotation(0, p.getYRot()).scale(AHEAD) : Vec3.ZERO;
+        p.setDeltaMovement(way.x, LEAP, way.z);
+        p.setOnGround(false);
+        PlumeClient.send(PlumeNetwork.LEAP, 0);
     }
 
     /** V cudzom tele je vidieť celé telo: hráč vie, čím práve je. */

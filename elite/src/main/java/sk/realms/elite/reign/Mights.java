@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -57,6 +56,7 @@ public final class Mights {
         KNELT.clear();
         whisper = null;
         told = null;
+        Prowess.reset();
     }
 
     // ------------------------------------------------------------------ kláves moci
@@ -113,8 +113,8 @@ public final class Mights {
 
     private static @Nullable LivingEntity aim(ServerPlayer sp, Might m) { return Possession.target(sp, m.reach); }
 
-    private static void trail(ServerPlayer sp, LivingEntity to, int color) {
-        Arcana.line(sp.level(), sp.position().add(0, 1.3, 0), to.position().add(0, to.getBbHeight() * 0.7, 0), color);
+    private static void trail(ServerPlayer sp, LivingEntity to, Act what) {
+        Arcana.fly(sp.level(), sp.position().add(0, 1.3, 0), to.position().add(0, to.getBbHeight() * 0.7, 0), what);
         Arcana.sound(sp.level(), to.position(), SoundEvents.BAT_TAKEOFF, 1, 1.5F);
     }
 
@@ -134,7 +134,7 @@ public final class Mights {
             Sentis.wake(server, s);
             FormEntity b = ReignService.embody(server, s);
             if (b != null && !sp.level().noCollision(b)) b.snapTo(sp.position());
-            Arcana.burst(sp.level(), ReignService.BLUE, at.x, at.y + 1, at.z, 60, 0.5);
+            Arcana.burst(sp.level(), Act.PERO, at.x, at.y + 1, at.z, 9, 0.5);
             if (!s.foe.isEmpty()) ReignService.order(server, s, Reign.Order.ATTACK, s.foe, s.foeName);
             n++;
         }
@@ -173,8 +173,8 @@ public final class Mights {
     private static Refusal pulled(ServerPlayer sp, LivingEntity seen, Emotion e) {
         Plumes.flock(sp.level().getServer()).pulled = 1 + e.ordinal();
         Vec3 at = seen.position().add(0, seen.getBbHeight() * 0.7, 0);
-        Arcana.line(sp.level(), at, sp.getEyePosition().subtract(0, 0.4, 0), ReignService.BLUE);
-        Arcana.burst(sp.level(), ReignService.BLUE, at.x, at.y, at.z, 40, 0.2);
+        Arcana.fly(sp.level(), at, sp.getEyePosition().subtract(0, 0.4, 0), Act.PERO);
+        Arcana.burst(sp.level(), Act.CREPINA_MODRA, at.x, at.y, at.z, 6, 0.2);
         Arcana.sound(sp.level(), at, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.6F);
         Plumes.say(sp, "pulled", Component.translatable(e.key()));
         return Refusal.NONE;
@@ -221,7 +221,7 @@ public final class Mights {
         Minds.release(server, who, null);
         for (Emotion x : Emotion.values()) Minds.impose(server, who, x, x.ordinal() == emotion ? 95 : 0, "", "", 7);
         if (body.level() instanceof ServerLevel l) {
-            Arcana.burst(l, ReignService.BLUE, body.getX(), body.getY() + 1.4, body.getZ(), 20, 0.2);
+            Arcana.burst(l, Act.PERO, body.getX(), body.getY() + 1.4, body.getZ(), 5, 0.2);
             Arcana.sound(l, body.position(), SoundEvents.AMETHYST_CLUSTER_HIT, 1, 0.7F);
         }
     }
@@ -308,8 +308,8 @@ public final class Mights {
         if (f.sleeper(who.toString()) != null) return Refusal.TAKEN;
         if (!f.plant(who.toString(), name)) return Refusal.LIMIT;
         // Moru vidí letieť len on sám.
-        Vec3 a = sp.getEyePosition(), b = seen.getEyePosition();
-        for (int i = 0; i <= 24; i++) sp.level().sendParticles(sp, new DustParticleOptions(VIOLET, 0.7F), true, false, a.x + (b.x - a.x) * i / 24, a.y + (b.y - a.y) * i / 24 + Math.sin(i * 0.8) * 0.2, a.z + (b.z - a.z) * i / 24, 1, 0, 0, 0, 0);
+        Vec3 a = sp.getEyePosition().subtract(0, 0.4, 0), b = seen.getEyePosition().subtract(a);
+        PlumeNetwork.send(sp, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.FLY, a.x, a.y, a.z, (float) b.x, (float) b.y, (float) b.z, Act.MORA.ordinal(), 1));
         Plumes.say(sp, "asleep", Folk.name(name), f.sleepers.size());
         return Refusal.NONE;
     }
@@ -346,7 +346,7 @@ public final class Mights {
     private static Refusal eclipse(ServerPlayer sp) {
         LivingEntity seen = aim(sp, Might.ECLIPSE);
         if (seen == null || !dim(sp, seen)) return Refusal.NO_TARGET;
-        trail(sp, seen, 0xEDE6FF);
+        trail(sp, seen, Act.MORA_BIELA);
         return Refusal.NONE;
     }
 
@@ -355,7 +355,7 @@ public final class Mights {
         int n = 0;
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(Might.ECLIPSE.reach), x -> x != sp && x.isAlive() && !x.isSpectator())) if (dim(sp, e)) n++;
         if (n == 0) return Refusal.NO_TARGET;
-        for (int r = 2; r <= 14; r += 4) Arcana.ring(sp.level(), sp.position().add(0, r * 0.12, 0), 0xF4F0FF, r);
+        for (int r = 5; r <= 14; r += 9) Arcana.ring(sp.level(), sp.position().add(0, r * 0.1, 0), Act.MORA_BIELA, r);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.BAT_TAKEOFF, 2, 0.6F);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.BEACON_DEACTIVATE, 1.4F, 1.4F);
         Plumes.say(sp, "requiem.done", n);
@@ -388,7 +388,7 @@ public final class Mights {
                 Arcana.effect(m, MobEffects.WEAKNESS, 20, 4);
             }
         }
-        Arcana.burst(sp.level(), 0xEDE6FF, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 30, 0.4);
+        Arcana.burst(sp.level(), Act.MORA_BIELA, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 4, 0.4);
         return true;
     }
 
@@ -400,7 +400,7 @@ public final class Mights {
             // Keď v nikom nespí, vletí kŕdeľ do všetkých tvorov okolo a tie sa pobijú.
             int wild = Beasts.feel(Beasts.near(sp.level(), sp.position(), 28), Beasts.Mood.RAGE, 40);
             if (wild == 0) return Refusal.NO_SLEEPERS;
-            Arcana.ring(sp.level(), sp.position(), VIOLET, 28);
+            Arcana.ring(sp.level(), sp.position(), Act.MORA, 28);
             snapSound(sp);
             Plumes.say(sp, "mothfall.wild", wild);
             return Refusal.NONE;
@@ -448,7 +448,7 @@ public final class Mights {
         if (n == 0) {
             n = Beasts.feel(Beasts.near(sp.level(), sp.position(), 32), Beasts.Mood.STILL, 15);
             if (n == 0) return Refusal.EMPTY;
-            Arcana.ring(sp.level(), sp.position(), 0xF4F0FF, 32);
+            Arcana.ring(sp.level(), sp.position(), Act.MORA_BIELA, 32);
             snapSound(sp);
             Plumes.say(sp, "curtain.wild", n);
             return Refusal.NONE;
@@ -563,10 +563,10 @@ public final class Mights {
 
     /** Čo práve robia klávesy, sa počíta na serveri, lebo len on vie, čo sa naozaj stane. */
     private static void hints(ServerPlayer sp) {
-        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "");
+        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "", Prowess.blows(), Prowess.fast());
         if (EliteService.magic(sp) && !Meeting.host(sp) && Possession.mode(sp) != Reign.FLY) {
             Plan a = plan(sp), z = end(sp);
-            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on));
+            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on), Prowess.blows(), Prowess.fast());
         }
         if (h.equals(told) && sp.level().getServer().getTickCount() % 200 != 0) return;
         told = h;
@@ -768,6 +768,7 @@ public final class Mights {
         ServerPlayer sp = ReignService.founder(server);
         if (sp == null) return;
         Flight.tick(sp);
+        Prowess.tick(sp);
         int now = server.getTickCount();
         if (now % 10 == 0 && wheel > now) {
             if (EliteService.magic(sp) && !Possession.away(sp)) kneel(server, sp);

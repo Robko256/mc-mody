@@ -154,7 +154,7 @@ public final class Shape {
         sp.refreshDimensions();
         PlumeNetwork.Morph m = morph(sp, true);
         Plumes.around(sp, m);
-        Arcana.burst(sp.level(), 0x8A3FF0, sp.getX(), sp.getY() + sp.getBbHeight() / 2, sp.getZ(), 30, 0.4);
+        Arcana.burst(sp.level(), Act.MORA, sp.getX(), sp.getY() + sp.getBbHeight() / 2, sp.getZ(), 8, 0.4);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 1, 0.7F);
     }
 

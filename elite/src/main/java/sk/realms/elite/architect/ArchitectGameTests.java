@@ -114,7 +114,7 @@ public final class ArchitectGameTests {
     /** Skutočný mešťan s čistou mysľou. */
     private static VenueVisitor townsman(GameTestHelper h, int which, int x, int z) {
         VenueVisitor v = new VenueVisitor(BuildingContent.VISITOR.get(), h.getLevel());
-        v.person = new Townsfolk().all(server(h)).stream().skip(which).findFirst().orElseThrow().id();
+        v.person = new Townsfolk().all(server(h)).stream().filter(Folk.Person::adult).skip(which).findFirst().orElseThrow().id();
         stand(h, v, x, z, 90);
         v.setNoAi(true);
         h.getLevel().addFreshEntity(v);

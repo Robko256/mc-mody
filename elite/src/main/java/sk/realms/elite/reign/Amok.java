@@ -210,7 +210,7 @@ abstract class Amok {
 
         void sound(SoundEvent e, float volume, float pitch) { Arcana.sound(level, at, e, volume, pitch); }
 
-        void dust(int color, int n, double spread) { Arcana.burst(level, color, at.x, at.y + 1, at.z, n, spread); }
+        
 
         /** Ľudia celej obce, pri ktorej je (najbližší človek do 128 blokov a všetci z jeho miesta). */
         List<UUID> town() {

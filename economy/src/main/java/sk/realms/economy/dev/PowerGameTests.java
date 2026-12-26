@@ -133,7 +133,9 @@ public final class PowerGameTests {
         ServerPlayer p = player(helper, 0);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_AXE));
-        BlockPos o = helper.absolutePos(new BlockPos(6, 30, 6));
+        // Vysoko nad ostatnými skúškami: v bežnej výške susedí skúška trezora a v jeho miestnosti cudzí hráč nič nerozbije.
+        // Vodorovne sa posunúť nedá, v nenačítanom kuse sveta by sa padnuté predmety nemuseli dať nájsť.
+        BlockPos o = helper.absolutePos(new BlockPos(6, 150, 6));
         var area = new net.minecraft.world.phys.AABB(o).inflate(9);
         for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             if (!(block instanceof PanelBlock b)) continue;
@@ -142,7 +144,7 @@ public final class PowerGameTests {
             BlockPos last = b.pos(o, Direction.SOUTH, b.parts() - 1);
             helper.assertTrue(level.getBlockState(last).is(b), b + " sa nepostavil");
             p.setPos(o.getX() + 0.5, o.getY(), o.getZ() + 2.5);
-            p.gameMode.destroyBlock(last);
+            helper.assertTrue(p.gameMode.destroyBlock(last), b + " sa nedal rozbiť");
             int n = 0;
             for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area)) {
                 n += item.getItem().getCount();

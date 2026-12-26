@@ -19,7 +19,7 @@ public final class PlumeNetwork {
     /** Obrazy: otvor koleso sentimonštier alebo citov, kĺzanie, pávie koleso, maska na tvári (mora, páv), kľaknutie, lusknutie, zásah do kupoly, žiara v očiach toho, v kom Argos je, reč hlavy nad mestom, cit, ktorý akuma na človeku cíti, premena hostiteľa na akumu ({@code ticks} = telo, z ktorého vyrastie). */
     public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12, HOST = 13, VANISH = 14, GROW = 15;
     /** Želania: použi moc (1 = hlbšia podoba), vyber moc, vyvolaj sentimonštrum, sekni palicou, otvor okno, pošepkaj cit, zmeň sa, luskni, kĺž, ďalšie oči. */
-    public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10, DOOM = 11, DIRECT = 12;
+    public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10, DOOM = 11, DIRECT = 12, BLADES = 13, BURST = 14, LEAP = 15, SPEED = 16;
     public static Consumer<Hud> onHud = h -> { };
     public static Consumer<Fx> onFx = f -> { };
     public static Consumer<Morph> onMorph = m -> { };
@@ -92,20 +92,20 @@ public final class PlumeNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Krátky obraz moci: kŕdeľ, ktorý sa rozletí (počet), kruh na zemi ({@code dx} = polomer) alebo vlákno (do {@code dx, dy, dz}). */
-    public record Glimpse(int kind, double x, double y, double z, float dx, float dy, float dz, int color, int count) implements CustomPacketPayload {
-        public static final int MOTHS = 0, RING = 1, THREAD = 2;
+    /** Výjav z 3D modelov ({@link Act}): kŕdeľ (dx = šírka, dy = výška nad zemou), vlna (dx = polomer), let a reťaz (smer do cieľa), páví vejár (smer, nulový = do kruhu), výjav na mieste (natočenie, mierka, náklon). */
+    public record Glimpse(int kind, double x, double y, double z, float dx, float dy, float dz, int act, int count) implements CustomPacketPayload {
+        public static final int BURST = 0, RING = 1, FLY = 2, FAN = 3, CHAIN = 4, PLAY = 5;
         public static final Type<Glimpse> TYPE = new Type<>(id("glimpse"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeInt(g.color).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readByte()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeByte(g.act).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readByte(), b.readByte()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
     /** Čo práve teraz spraví lusknutie a čo zánik, a na koho ({@code by} = kto to spraví); prázdny kľúč = nič. */
-    public record Hints(String snap, String by, String on, String doom, String doomed) implements CustomPacketPayload {
+    public record Hints(String snap, String by, String on, String doom, String doomed, int blows, boolean fast) implements CustomPacketPayload {
         public static final Type<Hints> TYPE = new Type<>(id("hints"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Hints> CODEC = StreamCodec.of((b, h) -> b.writeUtf(h.snap).writeUtf(h.by).writeUtf(h.on).writeUtf(h.doom).writeUtf(h.doomed), b -> new Hints(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hints> CODEC = StreamCodec.of((b, h) -> b.writeUtf(h.snap).writeUtf(h.by).writeUtf(h.on).writeUtf(h.doom).writeUtf(h.doomed).writeByte(h.blows).writeBoolean(h.fast), b -> new Hints(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readByte(), b.readBoolean()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -157,6 +157,10 @@ public final class PlumeNetwork {
                     if (p.number() == 1) Mights.enter(sp);
                     else Mights.doom(sp);
                 }
+                case BLADES -> Prowess.blades(sp);
+                case BURST -> Prowess.burst(sp);
+                case LEAP -> Prowess.leap(sp);
+                case SPEED -> Prowess.speed(sp);
                 case DIRECT -> Mights.direct(sp, p.number());
                 case GLIDING -> Flight.glide(sp, p.number() != 0);
                 case EYES -> {

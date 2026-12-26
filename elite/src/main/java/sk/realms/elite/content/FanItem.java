@@ -15,6 +15,9 @@ import sk.realms.elite.reign.Plumes;
 public class FanItem extends Item {
     public FanItem(Properties properties) { super(properties); }
 
+    /** Vejár sa práve zavrel po odvete a ešte sa nedá otvoriť. */
+    public static boolean shut(Player player) { return player.getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(EliteContent.FAN.get())); }
+
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown()) {

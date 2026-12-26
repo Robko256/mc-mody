@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -396,12 +395,12 @@ public final class ReignService {
             for (ItemEntity item : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(48), e -> e.getItem().has(ReignContent.LINK.get()))) {
                 ItemStack stack = item.getItem().copy();
                 if (fade(server, stack)) {
-                    Arcana.burst(p.level(), BLUE, item.getX(), item.getY() + 0.2, item.getZ(), 12, 0.15);
+                    Arcana.burst(p.level(), Act.PERO, item.getX(), item.getY() + 0.2, item.getZ(), 3, 0.15);
                     item.discard();
                 } else if (!stack.has(ReignContent.LINK.get())) item.setItem(stack);
             }
             if (!gone) continue;
-            Arcana.burst(p.level(), BLUE, p.getX(), p.getY() + 1, p.getZ(), 16, 0.3);
+            Arcana.burst(p.level(), Act.PERO, p.getX(), p.getY() + 1, p.getZ(), 5, 0.3);
             p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
         }
     }
@@ -414,7 +413,7 @@ public final class ReignService {
         boolean amok = stack.is(ReignContent.AMOK.get()), blue = live != null && live.senti > 0;
         stack.setCount(0);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
-        Arcana.burst(level, blue ? BLUE : amok ? 0xFF3FB0 : 0x8A3FF0, at.x, at.y, at.z, 40, 0.3);
+        Arcana.burst(level, blue || amok ? Act.CREPINA_MODRA : Act.CREPINA, at.x, at.y, at.z, 9, 0.3);
         Servant s = live;
         if (s == null || !s.valid(l.serial())) return;
         s.shatter();
@@ -459,7 +458,7 @@ public final class ReignService {
         if (s.senti > 0) {
             Minds.gone(server, s.uuid());
             if (here) {
-                Arcana.burst(level, BLUE, at.x, at.y + 1, at.z, 90, 0.6);
+                Arcana.burst(level, Act.PERO, at.x, at.y + 1, at.z, 12, 0.6);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6F, 0.6F);
             }
             report(server, s, s.loan ? "dissolved" : "feather");
@@ -481,7 +480,7 @@ public final class ReignService {
                     free.snapTo(at.x, at.y + 1.2, at.z, 0, 0);
                     level.addFreshEntity(free);
                 }
-                Arcana.burst(level, 0xFF3FB0, at.x, at.y + 1, at.z, 60, 0.4);
+                Arcana.burst(level, Act.MORA, at.x, at.y + 1, at.z, 10, 0.4);
             }
             report(server, s, "faded");
             return;
@@ -501,7 +500,7 @@ public final class ReignService {
     }
 
     private static void freed(ServerLevel level, Vec3 at) {
-        Arcana.burst(level, 0x2A0A6A, at.x, at.y + 1, at.z, 40, 0.3);
+        Arcana.burst(level, Act.MORA_BIELA, at.x, at.y + 1, at.z, 7, 0.3);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.CANDLE_EXTINGUISH, SoundSource.PLAYERS, 1, 0.7F);
     }
 
@@ -932,10 +931,10 @@ public final class ReignService {
                 if (!level.isLoaded(p) || !level.getBlockState(p.below()).blocksMotion()) continue;
                 Vec3 at = Vec3.atBottomCenterOf(p);
                 if (!level.noCollision(b, b.getDimensions(b.getPose()).makeBoundingBox(at))) continue;
-                Arcana.burst(level, 0x8A3FF0, b.getX(), b.getY() + 1, b.getZ(), 24, 0.3);
+                Arcana.burst(level, Act.MORA, b.getX(), b.getY() + 1, b.getZ(), 7, 0.3);
                 b.getNavigation().stop();
                 b.teleportTo(at.x, at.y, at.z);
-                Arcana.burst(level, 0x8A3FF0, at.x, at.y + 1, at.z, 24, 0.3);
+                Arcana.burst(level, Act.MORA, at.x, at.y + 1, at.z, 7, 0.3);
                 return true;
             }
         }

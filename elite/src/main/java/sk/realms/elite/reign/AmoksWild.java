@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -97,7 +96,7 @@ final class AmoksWild {
         private Refusal duel(Here c, UUID who) {
             String name = c.name(who);
             Vec3 at = c.where(who);
-            c.level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 1, at.z, 4, 0.5, 0.5, 0.5, 0);
+            Arcana.ring(c.level, at, Act.MEC, 2.5);
             if (c.mind(who).trait(who, Trait.COURAGE) > BRAVE && !who.toString().equals(c.s.told)) {
                 // Zbroj má nového pána: odvtedy je v nej on.
                 sk.realms.elite.core.Reign.Note old = c.s.note(c.s.told);
@@ -381,7 +380,7 @@ final class AmoksWild {
             if (c.body != null && c.body.level() == level) {
                 Vec3 back = m.position().subtract(Vec3.directionFromRotation(0, m.getYRot()).scale(1.6));
                 if (level.noCollision(c.body, c.body.getDimensions(c.body.getPose()).makeBoundingBox(back))) {
-                    Arcana.burst(level, 0x8A0F1C, c.body.getX(), c.body.getY() + 1, c.body.getZ(), 30, 0.4);
+                    Arcana.burst(level, Act.CEPEL, c.body.getX(), c.body.getY() + 1, c.body.getZ(), 6, 0.4);
                     c.body.getNavigation().stop();
                     c.body.teleportTo(back.x, back.y, back.z);
                 } else ReignService.hop(c.body, level, m.position());
@@ -409,8 +408,7 @@ final class AmoksWild {
         }
 
         private static void blood(ServerLevel level, Vec3 at) {
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 1, at.z, 3, 0.3, 0.5, 0.3, 0);
-            Arcana.burst(level, 0x8A0F1C, at.x, at.y + 1, at.z, 40, 0.4);
+            for (int tilt = -35; tilt <= 35; tilt += 70) Arcana.play(level, at.add(0, 1.1, 0), Act.SEK_OCEL, level.getRandom().nextInt(360), 1, tilt);
             Arcana.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.6F, 0.5F);
         }
 

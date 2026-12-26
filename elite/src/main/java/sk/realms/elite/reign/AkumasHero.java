@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
@@ -64,7 +63,7 @@ final class AkumasHero {
             BlockPos cell = BlockPos.containing(next);
             if (!c.level.getBlockState(cell).getCollisionShape(c.level, cell).isEmpty()) cell = e.blockPosition();
             BlockPos at = cell;
-            Arcana.ring(c.level, Vec3.atBottomCenterOf(at), 0xD8A648, 1.2);
+            Arcana.play(c.level, Vec3.atBottomCenterOf(at), Act.PASCA);
             Arcana.sound(c.level, next, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 1.4F, 0.6F);
             if (a.player() != null) c.tell(a.player(), "step");
             Curses.later(c.server, 24, () -> shut(c, at));
@@ -105,7 +104,7 @@ final class AkumasHero {
         private static void hang(Here c, ServerPlayer p, int seconds) {
             Curses.hang(p, seconds);
             c.tell(p, "caught");
-            Arcana.line(c.level, p.position().add(0, 1, 0), p.position().add(0, 9, 0), 0xFFF0CC);
+            Arcana.play(c.level, p.position(), Act.KRIZ);
             Arcana.sound(c.level, p.position(), SoundEvents.CROSSBOW_LOADING_START.value(), 1.4F, 1.6F);
         }
 
@@ -133,7 +132,7 @@ final class AkumasHero {
 
         @Override
         Refusal use(Here c, Aimed a) {
-            if (a.body() != null) Arcana.line(c.level, c.at.add(0, 1.5, 0), a.body().position().add(0, 1, 0), ParticleTypes.SNOWFLAKE);
+            if (a.body() != null) Arcana.ring(c.level, a.body().position(), Act.LAD, 0.7 + a.body().getBbWidth() / 2);
             c.sound(SoundEvents.PLAYER_HURT_FREEZE, 1.4F, 0.6F);
             if (a.player() != null) {
                 if (a.player().isBlocking()) {
@@ -197,7 +196,7 @@ final class AkumasHero {
             Arcana.still(e, PLAYER);
             Arcana.effect(e, MobEffects.MINING_FATIGUE, PLAYER, 3);
             Arcana.effect(e, MobEffects.WEAKNESS, PLAYER, 3);
-            Arcana.burst(c.level, 0x9A948A, e.getX(), e.getY() + 1, e.getZ(), 40, 0.35);
+            Arcana.burst(c.level, Act.KAMEN, e.getX(), e.getY() + 1, e.getZ(), 8, 0.35);
             Arcana.sound(c.level, e.position(), SoundEvents.STONE_PLACE, 1.6F, 0.5F);
             if (e instanceof ServerPlayer p) c.tell(p, "looked");
         }
@@ -233,7 +232,10 @@ final class AkumasHero {
             }
             if (a.body() == null) return Refusal.NO_TARGET;
             LivingEntity e = a.body();
-            Arcana.line(c.level, e.position().add(0, 1, 0), c.at.add(0, 1.3, 0), 0xFFA63A);
+            {
+                Arcana.fly(c.level, c.at.add(0, 1.3, 0), e.position().add(0, 1, 0), Act.IHLA);
+                Arcana.chain(c.level, c.at.add(0, 1.3, 0), e.position().add(0, 1, 0), Act.NIT);
+            }
             c.sound(SoundEvents.SHEEP_SHEAR, 1.6F, 0.6F);
             if (e.hasEffect(MobEffects.WEAKNESS)) {
                 // Zobral si aj to, čo je na človeku slabé.
@@ -303,7 +305,7 @@ final class AkumasHero {
             FormEntity b = c.body;
             if (b == null) return;
             b.swing(net.minecraft.world.InteractionHand.OFF_HAND, true);
-            Arcana.ring(c.level, at, 0xFF8A34, 2.6);
+            Arcana.ring(c.level, at, Act.KAMEN, 2.6);
             Curses.later(c.server, 16, () -> {
                 if (b.isRemoved() || b.down() || c.s.halted) return;
                 boolean hit = false;
@@ -313,7 +315,7 @@ final class AkumasHero {
                     e.hurtMarked = true;
                     hit = true;
                 }
-                c.level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.2, at.z, 3, 0.8, 0.1, 0.8, 0);
+                Arcana.burst(c.level, Act.KAMEN, at.x, at.y + 0.5, at.z, 10, 0.8);
                 Arcana.sound(c.level, at, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4F, 0.7F);
                 if (hit || b.position().distanceTo(at) > 3.4) return;
                 c.s.count++;
@@ -408,7 +410,8 @@ final class AkumasHero {
         Refusal use(Here c, Aimed a) {
             if (a.who() != null) return take(c, a.who(), "undertow.down");
             if (a.body() == null) return Refusal.NO_TARGET;
-            Arcana.line(c.level, c.at.add(0, 1.4, 0), a.body().position().add(0, 0.6, 0), ParticleTypes.BUBBLE_POP);
+            Arcana.chain(c.level, c.at.add(0, 1.4, 0), a.body().position().add(0, 0.6, 0), Act.RETAZ);
+            Arcana.play(c.level, a.body().position(), Act.KOTVA);
             Arcana.sound(c.level, a.body().position(), SoundEvents.CHAIN_PLACE, 1.6F, 0.5F);
             Arcana.still(a.body(), 5);
             a.body().hurtServer(c.level, c.level.damageSources().drown(), 5);
@@ -425,7 +428,7 @@ final class AkumasHero {
                 Arcana.effect(p, MobEffects.SLOWNESS, 3, 1);
                 Arcana.effect(p, MobEffects.SLOW_FALLING, 3, 0);
             }
-            c.level.sendParticles(ParticleTypes.BUBBLE_POP, c.at.x, c.at.y + 2, c.at.z, 60, SEA / 2.0, 3, SEA / 2.0, 0.02);
+            Arcana.burst(c.level, Act.BUBLINA, c.at.x, c.at.y + 1.5, c.at.z, 12, SEA / 2.0);
         }
 
         @Override

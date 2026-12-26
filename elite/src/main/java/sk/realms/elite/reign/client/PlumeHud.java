@@ -69,6 +69,13 @@ final class PlumeHud {
         int aw = Ui.width(font, alt.getString());
         Ui.bold(g, font, alt, right - 8 * 19 - aw - 4, y + 5, aw + 6, PlumeClient.GOLD);
         y -= 15;
+        if (Wings.warding(Minecraft.getInstance().player)) {
+            // S otvoreným vejárom platia iné veci než inokedy.
+            if (h.blows() > 0) y = line(g, font, right, y, Minecraft.getInstance().options.keyShift.getTranslatedKeyMessage(), tr("hint.burst", h.blows()));
+            line(g, font, right, y, Minecraft.getInstance().options.keyAttack.getTranslatedKeyMessage(), tr("hint.blades"));
+            return;
+        }
+        y = line(g, font, right, y, PlumeClient.SPEED.getTranslatedKeyMessage(), tr(h.fast() ? "hint.slow" : "hint.fast"));
         if (PlumeClient.now.mode() < 0 && (h.snap().startsWith("take") || h.by().endsWith(".devourer"))) y = line(g, font, right, y, tr("key.sneak", PlumeClient.DOOM.getTranslatedKeyMessage()), tr("hint.enter"));
         if (!h.doom().isEmpty()) y = line(g, font, right, y, PlumeClient.DOOM.getTranslatedKeyMessage(), tr("hint.doom." + h.doom(), name(h.doomed())));
         if (!h.snap().isEmpty()) line(g, font, right, y, PlumeClient.SNAP.getTranslatedKeyMessage(), tr("hint.snap." + h.snap() + (h.snap().equals("order") && !h.on().isEmpty() ? ".on" : ""), name(h.by()), name(h.on())));

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -275,7 +274,7 @@ final class AmoksAbyss {
         @Override
         void release(Here c) {
             c.s.grown = 0;
-            if (c.body != null) c.level.sendParticles(ParticleTypes.ITEM_SLIME, c.at.x, c.at.y + 1, c.at.z, 40, 1, 0.8, 1, 0.1);
+            if (c.body != null) Arcana.burst(c.level, Act.JANTAR, c.at.x, c.at.y + 1.5, c.at.z, 14, 1.2);
         }
     }
 

@@ -80,7 +80,7 @@ public final class Visions {
         BANK.clear();
         HIT.clear();
         GUST.clear();
-        Sparks.clear();
+        Acts.clear();
         head = null;
         face = null;
     }
@@ -160,11 +160,11 @@ public final class Visions {
 
     static void submit(SubmitCustomGeometryEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || MASKS.isEmpty() && GAZES.isEmpty() && SCENTS.isEmpty() && head == null && Sparks.none() && !Morphs.dying()) return;
+        if (mc.level == null || MASKS.isEmpty() && GAZES.isEmpty() && SCENTS.isEmpty() && head == null && Acts.none() && !Morphs.dying()) return;
         float now = now(), part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var cam = e.getLevelRenderState().cameraRenderState;
         PoseStack pose = e.getPoseStack();
-        Sparks.submit(pose, e.getSubmitNodeCollector(), cam);
+        Acts.submit(pose, e.getSubmitNodeCollector(), cam);
         Morphs.vanish(pose, e.getSubmitNodeCollector(), cam);
         MASKS.values().removeIf(m -> now > m[1] + 8);
         MASKS.forEach((entity, m) -> {
