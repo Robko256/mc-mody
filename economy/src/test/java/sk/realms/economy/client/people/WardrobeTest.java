@@ -11,7 +11,7 @@ import sk.realms.economy.people.Look;
 
 /** Šatník siaha len po dieloch, ktoré existujú, a dav je pestrý. */
 class WardrobeTest {
-    private static final String[] JOBS = {"", "clerk", "priest", "scholar", "smith", "builder", "mason", "farmer", "cook", "fisher", "forester", "carpenter", "trader", "baker", "brewer", "courier", "guard", "healer", "herbalist", "keeper", "miner", "shipwright", "steward", "teacher", "innkeeper"};
+    private static final String[] JOBS = {"", "clerk", "priest", "scholar", "smith", "builder", "mason", "farmer", "cook", "fisher", "forester", "carpenter", "trader", "baker", "brewer", "courier", "guard", "healer", "herbalist", "keeper", "miner", "shipwright", "steward", "teacher", "innkeeper", "bather", "gladiator"};
 
     @Test
     void every_choice_has_its_mesh() {

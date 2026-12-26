@@ -95,6 +95,8 @@ public final class Settlement {
     public record Trip(net.minecraft.core.BlockPos at, net.minecraft.world.item.ItemStackTemplate item) { }
     public final transient java.util.Map<UUID, Trip> trips = new java.util.HashMap<>();
     public final transient java.util.Map<net.minecraft.world.item.Item, Long> way = new java.util.HashMap<>();
+    /** Dnešný deň osád, pre večerný program (neukladá sa). */
+    public transient long today;
     public final transient java.util.ArrayDeque<Gathering> gatherings = new java.util.ArrayDeque<>();
 
     /** Zhromaždenie: kto príde, kam a koľko sekúnd ešte trvá. */

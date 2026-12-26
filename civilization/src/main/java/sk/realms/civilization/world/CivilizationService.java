@@ -536,8 +536,11 @@ public final class CivilizationService {
         }
         if (night) return c.bed();
         if (c.laid()) return c.bed();
+        BlockPos fun = LeisureService.place(state, s, c, s.today, clock);
+        if (fun != null && c.job() == Job.GLADIATOR && c.ticket) return fun;                     // bez bojovníkov hry nie sú, slávnosť počká
         Settlement.Gathering g = s.gatherings.peekFirst();
         if (g != null && g.people.contains(c.id())) return g.at;
+        if (fun != null) return fun;
         if (c.child()) {
             Site school = c.pupil() && WorkService.workTime(clock) ? firstOf(state, s, Blueprint.Kind.SCHOOL) : null;
             return school == null || state.citizensOf(s).stream().noneMatch(p -> p.job() == Job.TEACHER && p.sick == 0) ? null : school.desk();
@@ -573,6 +576,7 @@ public final class CivilizationService {
     }
 
     static BlockPos workSpot(Site x, Citizen c) {
+        if (x.kind() == Blueprint.Kind.ARENA && !x.own() && x.box() != null) return LeisureService.sand(x, Math.max(0, x.workplace().staff.indexOf(c)));
         List<BlockPos> spots = x.workplace().spots;
         int i = Math.max(0, x.workplace().staff.indexOf(c));
         if (!spots.isEmpty()) return spots.get(Math.min(spots.size() - 1, i * 4)); // každý na inom mieste radu

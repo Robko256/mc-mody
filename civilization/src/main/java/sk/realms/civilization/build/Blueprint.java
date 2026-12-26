@@ -46,7 +46,8 @@ public final class Blueprint {
         HOUSE, LARGE_HOUSE, BUILDER(Job.KEEPER, 2), WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
         SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF), HERBARY(Job.HERBALIST, 6),
         // C9: inštitúcie. Budovu a ľudí má Civilization, pravidlá smie dodať ďalší mod (api/InstitutionRules).
-        PORT(Job.FISHER, 4), SHIPYARD(Job.SHIPWRIGHT, 4), CHURCH(Job.PRIEST, 2), ACADEMY(Job.SCHOLAR, 3), OFFICE(Job.CLERK, 3);
+        PORT(Job.FISHER, 4), SHIPYARD(Job.SHIPWRIGHT, 4), CHURCH(Job.PRIEST, 2), ACADEMY(Job.SCHOLAR, 3), OFFICE(Job.CLERK, 3),
+        BATHS(Job.BATHER, 2), ARENA(Job.GLADIATOR, 4);
 
         private final Job job;
         private final int seats;
@@ -76,7 +77,7 @@ public final class Blueprint {
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String translationKey() { return "realms_civilization.building." + key(); }
-        /** Koľko ľudí obslúži jeden učiteľ, liečiteľ, kňaz, učenec alebo úradník. */
+        /** Koľko ľudí obslúži jeden učiteľ, liečiteľ, kňaz, učenec, úradník, kúpeľník alebo gladiátor. */
         public int care() {
             return switch (this) {
                 case SCHOOL -> 14;
@@ -84,6 +85,8 @@ public final class Blueprint {
                 case CHURCH -> 60;
                 case ACADEMY -> 10;
                 case OFFICE -> 80;
+                case BATHS -> 60;
+                case ARENA -> 40;
                 default -> 0;
             };
         }

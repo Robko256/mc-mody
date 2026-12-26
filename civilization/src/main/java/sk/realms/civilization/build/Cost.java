@@ -88,8 +88,8 @@ public record Cost(Material material, int units) {
         }
         if (b instanceof sk.realms.civilization.content.Furniture || b instanceof sk.realms.civilization.content.Furniture.Table) return n.endsWith("_curtain") ? c(Material.WOOL, 1) : c(Material.WOOD, n.endsWith("_counter") || n.endsWith("_wardrobe") ? 2 : 1);
         if (n.startsWith("town_")) {
-            Material m = n.contains("window") || n.contains("casement") || n.contains("glazing") || n.contains("arch") ? Material.SAND : n.contains("awning") || n.contains("banner") || n.contains("garland") ? Material.WOOL
-                    : n.contains("brick") || n.contains("plaster") ? Material.CLAY : n.contains("goods") || n.contains("flower") ? Material.WOOD : n.contains("lantern") || n.contains("clock") || n.contains("medallion") ? Material.IRON : Material.STONE;
+            Material m = n.contains("window") || n.contains("casement") || n.contains("glazing") || n.equals("town_arch") ? Material.SAND : n.contains("awning") || n.contains("banner") || n.contains("garland") ? Material.WOOL
+                    : n.contains("brick") || n.contains("plaster") ? Material.CLAY : n.contains("goods") || n.contains("flower") ? Material.WOOD : n.contains("lantern") || n.contains("clock") || n.contains("medallion") || n.contains("lion") || n.contains("spout") || n.contains("gong") || n.contains("door") ? Material.IRON : Material.STONE;
             return c(m, m == Material.CLAY || m == Material.STONE ? shape(n, m) : 2);
         }
         if (n.startsWith("potted_")) return c(Material.CLAY, 4);

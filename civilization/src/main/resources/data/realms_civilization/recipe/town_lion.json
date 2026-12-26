@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:gold_block",
+  "result": {
+    "id": "realms_civilization:town_lion",
+    "count": 1
+  }
+}

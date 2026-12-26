@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/spout"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/spout",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/spout",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/spout",
+      "y": 270
+    }
+  }
+}

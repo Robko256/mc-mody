@@ -32,6 +32,7 @@ import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Workplace;
 import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.InstitutionService;
+import sk.realms.civilization.world.LeisureService;
 import sk.realms.civilization.world.RealmService;
 import sk.realms.civilization.world.WorkService;
 
@@ -46,6 +47,8 @@ final class HookGameTests {
         tests.register("civ_hook_harbor", () -> WorkGameTests.loud(HookGameTests::harbor));
         tests.register("civ_hook_ships", () -> WorkGameTests.loud(HookGameTests::ships));
         tests.register("civ_hook_service", () -> WorkGameTests.loud(HookGameTests::service));
+        tests.register("civ_leisure_baths", () -> WorkGameTests.loud(HookGameTests::baths));
+        tests.register("civ_leisure_games", () -> WorkGameTests.loud(HookGameTests::games));
         tests.register("civ_hook_rules", () -> WorkGameTests.loud(HookGameTests::rules));
         tests.register("civ_hook_events", () -> WorkGameTests.loud(HookGameTests::events));
         tests.register("civ_hook_foreign", () -> WorkGameTests.loud(HookGameTests::foreign));
@@ -131,6 +134,48 @@ final class HookGameTests {
         work(h, a, 900);
         h.assertTrue(a.stock().count(new ItemStackTemplate(Items.OAK_BOAT)) > 0, "Lodenica nič nepostavila");
         done(h, a, b);
+    }
+
+    /** Kúpele kúria raz za deň, na druhý deň sú ľudia umytí a spokojnejší; bez dreva je voda studená. */
+    private static void baths(GameTestHelper h) {
+        Settlement s = town(h, UUID.randomUUID(), 6);
+        CivilizationState state = WorkGameTests.state(h);
+        Workplace w = staffed(h, s, Blueprint.Kind.BATHS, 2).workplace();
+        work(h, s, 3);
+        h.assertTrue(w.status == Workplace.Status.COLD && w.status.trouble(), "Bez dreva sa kúpe: " + w.status);
+        day(h, s);
+        h.assertTrue(state.citizensOf(s).stream().noneMatch(c -> c.bathed), "Studená voda umyla");
+        WorkGameTests.store(s, Items.OAK_LOG, 100);
+        work(h, s, 3);
+        long left = s.stock().count(new ItemStackTemplate(Items.OAK_LOG));
+        work(h, s, 60);
+        h.assertTrue(w.status == Workplace.Status.BATHING && left < 100 && s.stock().count(new ItemStackTemplate(Items.OAK_LOG)) == left, "Kúrenie nesedí: " + w.status + " " + left);
+        day(h, s);
+        h.assertTrue(state.citizensOf(s).stream().allMatch(c -> c.bathed), "Umytí nie sú všetci");
+        done(h, s);
+    }
+
+    /** Hry sú práve raz za sedem dní, len s dvojicou bojovníkov, a ľudia si ich tri dni pamätajú. */
+    private static void games(GameTestHelper h) {
+        Settlement s = town(h, UUID.randomUUID(), 8);
+        CivilizationState state = WorkGameTests.state(h);
+        long today = CivilizationService.day(DenGameTests.server(h));
+        Site x = staffed(h, s, Blueprint.Kind.ARENA, 2);
+        work(h, s, 2);
+        long show = today + LeisureService.daysToGames(x, today);
+        InstitutionService.daily(h.getLevel(), s, show);
+        h.assertTrue(state.citizensOf(s).stream().noneMatch(c -> c.ticket), "Hry s jedným bojovníkom");
+        h.assertTrue(WorkService.choose(state, s, state.citizensOf(s).get(3), Job.GLADIATOR), "Druhý bojovník");
+        work(h, s, 2);
+        int nights = 0, happy = 0;
+        for (int i = 0; i < 7; i++) {
+            InstitutionService.daily(h.getLevel(), s, show + i);
+            if (state.citizensOf(s).stream().allMatch(c -> c.ticket)) nights++;
+            if (state.citizensOf(s).stream().allMatch(c -> c.amused)) happy++;
+        }
+        h.assertTrue(nights == 1 && happy == LeisureService.REMEMBERED, "Hier za týždeň " + nights + ", dobrá nálada " + happy);
+        h.assertTrue(LeisureService.playing(x, show, 11_000) && !LeisureService.playing(x, show, 3_000) && !LeisureService.playing(x, show + 1, 11_000), "Čas hier nesedí");
+        done(h, s);
     }
 
     /** Kostol uteší smútiacich, fakulta zlepší najslabších a úrad vybaví ľudí; bez obsluhy nič. */
