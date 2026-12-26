@@ -10,12 +10,10 @@ import sk.realms.economy.content.CentralBankContent;
 import sk.realms.economy.net.CentralSnapshot;
 import sk.realms.economy.world.CentralBankService;
 
-/** Kniha centrálnej banky (stôl guvernéra, regály, písacie pulty, tabuľa so sadzbou). Len na čítanie. */
+/** Appka centrálnej banky; otvorí ju hlavné menu aj stôl a tabuľa v starej budove. */
 public class CentralBookMenu extends AbstractContainerMenu {
-    public static final int RATE = 0, MONEY = 1, GUIDE = 2, ADVICE = 3;
-
     private final ContainerLevelAccess access;
-    private @Nullable CentralSnapshot view;
+    private CentralSnapshot.@Nullable View view;
 
     public CentralBookMenu(int id, Inventory inventory) { this(id, ContainerLevelAccess.NULL); }
 
@@ -24,9 +22,9 @@ public class CentralBookMenu extends AbstractContainerMenu {
         this.access = access;
     }
 
-    public @Nullable CentralSnapshot view() { return view; }
+    public CentralSnapshot.@Nullable View view() { return view; }
 
-    public void setView(CentralSnapshot view) { this.view = view; }
+    public void setView(CentralSnapshot.View view) { this.view = view; }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }

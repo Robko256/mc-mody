@@ -1,11 +1,16 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-26 – Elite: Argos sám (2. z 5 častí prerábky)
-- **Stav**: `docs/elite/11-argos.md`. Morfing zo živých tiel, osem mocí v dvoch podobách, kĺzanie na plášti, kupola z vejára, let akumy, pohľad očami a vedenie tela, pávie koleso, lusknutie, tvár nad mestom, meno Argos v hre, nové kroky sprievodcu.
-- **Testy**: JUnit, GameTesty (nové `reign_mights`, `reign_shape`, `reign_flight`, prerobený `reign_drive`), videá `REVIEW_SCENE=argos`.
+- **Stav**: `docs/elite/11-argos.md`. Morfing zo živých tiel, osem mocí v dvoch podobách, kĺzanie s pávím chvostom, kupola z vejára, let akumy (cíti ľudí so silným citom), Argus, Possession a rozhovor v Intrusion, pávie koleso, lusknutie, tvár nad mestom, meno Argos v hre, nové kroky sprievodcu.
+- **Testy**: JUnit, GameTesty (nové `reign_mights`, `reign_shape`, `reign_flight`, `reign_intrusion`, prerobený `reign_drive`), videá `REVIEW_SCENE=argos`.
 - **Neoverené**: hranie rukou, výkon na cieľovom stroji, viac hráčov naraz.
 - **Ďalší krok**: 3. časť (17 amokov; do veci v ruke, ovláda ju ten, kto ju má v inventári).
 
+## 2026-12-26 – Economy bez byrokracie
+- **Stav**: schválený návrh 3 je v hre (`docs/economy/60`): 26 podnikov na jeden klik, živý predaj, banka a fondy na jednom okne, CB ako appka, impérium na jednej obrazovke, 64 mocí namiesto pečate, poisťovňa preč.
+- **Testy**: JUnit všetkých modov (nové `MightTest`, `FirstPriceTest`), GameTesty všetkých piatich modov, snímky `REVIEW_SCENE=hrac` (hra od nuly) a `moci`.
+- **Neoverené**: hranie rukou, viac hráčov, anglické obrazovky. Bankomat, prepážka, úverový register, burza a obchodná stanica majú ešte starší vzhľad okna.
+- **Ďalší krok**: pripomienky zakladateľa.
 ## 2026-12-26 – Ostatné budovy osady v novom štýle (modernizácia, 19. časť)
 - **Stav**: zvyšných 21 druhov budov (126 plánov pre šesť zameraní) je prekreslených (`tools/art/civ/osada.py`, `docs/civilization/37`). Staré plány ostávajú pre uložené svety. Obrázky v katalógu sú nové.
 - **Testy**: GameTesty Civilization (`civ_build_every_plan` postaví a zbúra každý plán vo všetkých smeroch), JUnit, snímky `REVIEW_SCENE=nove`, `nove_trade`.

@@ -202,115 +202,23 @@ class FinanceTest {
         assertEquals(Refusal.NOT_FOUND, f.credit.lookup(ctx(), alice, "Alice", "nikto").refusal());
     }
 
-    // ---------------------------------------------------------------- poisťovňa
+    // ---------------------------------------------------------------- zrušená poisťovňa
 
-    private Zone house(int x) {
-        Zone z = Zone.of("w", x, 60, 0, 10, 5, 10);
-        for (int i = 0; i < z.size(); i++) if (i % 2 == 0) z.put(i, i % 4 == 0 ? "minecraft:oak_planks" : "minecraft:stone_bricks", 400);
-        z.seal();
-        return z;
-    }
-
+    /** Starý svet: nevybavená škoda sa vyplatí, rozostavaná oprava sa doplatí a poisťovňa hráča vráti peniaze majiteľovi. */
     @Test
-    void zoneSurvivesSaving() {
-        Zone z = house(0);
-        assertEquals(1_000, z.value);
-        z.exclude(0);
-        Zone b = new Gson().fromJson(new Gson().toJson(z), Zone.class);
-        assertEquals(996, b.value);
-        assertFalse(b.insured(0));
-        assertEquals("minecraft:stone_bricks", b.stateOf(2));
-        assertEquals(z.cells, b.cells);
-        assertEquals(17, b.index(b.cellX(17), b.cellY(17), b.cellZ(17)));
-    }
-
-    @Test
-    void repairPaysBuildersAndMoneyIsRefusedWhenContractSaysRepair() {
-        give(alice, 1_000);
-        Zone wood = house(0);
-        wood.wood = true;
-        assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(wood)).ok());
-        InsuranceBook.Policy p = f.insurance.policies.getFirst();
-        assertEquals(2, f.insurance.premium(p));
-        assertFalse(p.covers(day));
-        assertTrue(p.covers(day + 1));
-        assertEquals(Refusal.OVERLAP, f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(5))).refusal());
-        InsuranceBook.Claim k = f.insurance.damage(ctx(), p, 0, InsuranceBook.CREEPER, "", List.of(0, 1, 2, 2, 4));
-        f.insurance.damage(ctx(), p, 0, InsuranceBook.CREEPER, "", List.of(4, 6));
-        assertEquals(1, f.insurance.claims.size());
-        assertEquals(4, k.cells.size());
-        assertEquals(16, InsuranceBook.euros(k));
-        long before = balance(alice);
-        assertEquals(Refusal.NOT_ALLOWED, f.insurance.settle(ctx(), alice, owner, k.id, true).refusal());
-        assertEquals(14, f.insurance.settle(ctx(), alice, owner, k.id, false).amount());
-        assertEquals(before - 2, balance(alice));
-        assertEquals(InsuranceBook.REPAIRING, k.status);
-    }
-
-    @Test
-    void playerInsurerNeedsLicenceEarnsAndKeepsLimits() {
+    void oldInsuranceEndsAndPaysBack() {
         Company co = found("Istota", CompanyType.INSURANCE, LegalForm.JOINT_STOCK, 150_000);
-        assertTrue(f.insurance.available(ctx()).contains(co.id()));
-        assertTrue(f.insurance.setTerm(ctx(), owner, co.id(), 8, 1).ok());
-        run(140);
-        var i = f.insurance.insurer(co.id());
-        assertTrue(i.clients > 5, () -> "klientov " + i.clients);
-        long sum = i.profits.stream().mapToLong(Long::longValue).sum();
-        assertTrue(sum > 0, () -> "zisk " + i.profits);
-        assertTrue(f.insurance.room(ctx(), co.id()) > 0);
-        f.insurance.setTerm(ctx(), owner, co.id(), 0, 1_000);
-        run(140);
-        assertEquals(0, i.clients, "desaťnásobná cena klientov odplaší");
-    }
-
-    /** Prvý deň sveta, kým mesto ešte nemá otvorené účty domácností a firiem: oprava domu nesmie skončiť „nemáš peniaze“. */
-    @Test
-    void repairWorksBeforeTheCityHasAccounts() {
-        state = EconomyState.fresh(300);
-        npc = NpcEconomy.create(NpcRules.defaults());
-        npc.setRegistry(state.companies());
-        market = new InvestMarket();
-        f = new FinanceState();
+        f = new Gson().fromJson(("{'insurance':{'nextId':9,'insurers':{'city':{'clients':3}},'policies':[{'id':1,'owner':'" + owner + "','zones':[{'dim':'w','value':900}]}],"
+                + "'claims':[{'id':2,'policy':1,'value':40000,'status':0,'cells':[1,2],'tape':['w|1|2|3']},"
+                + "{'id':3,'policy':1,'value':20000,'status':1,'cells':[1,2,3,4],'repaired':3,'paid':180,'deductible':20}]}}").replace('\'', '"'), FinanceState.class);
         f.wire(state.companies());
-        alice = state.playerAccount(id, "Alice", 0).id();
-        day = 0;
-        give(alice, 1_000);
-        assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(0))).ok());
-        InsuranceBook.Claim k = f.insurance.damage(ctx(), f.insurance.policies.getFirst(), 0, InsuranceBook.CREEPER, "", List.of(0, 1, 2, 4));
-        assertEquals(Refusal.NONE, f.insurance.settle(ctx(), alice, owner, k.id, false).refusal());
-    }
-
-    @Test
-    void moneyPayoutExcludesBlocksAndCulpritPaysBack() {
-        Company co = found("Istota", CompanyType.INSURANCE, LegalForm.JOINT_STOCK, 150_000);
-        f.insurance.setTerm(ctx(), owner, co.id(), 7, InsuranceBook.MONEY);
-        String bob = state.playerAccount(UUID.randomUUID(), "Bob", day).id();
-        give(bob, 100);
-        assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", co.id(), List.of(house(0))).ok());
-        InsuranceBook.Policy p = f.insurance.policies.getFirst();
-        InsuranceBook.Claim k = f.insurance.damage(ctx(), p, 0, InsuranceBook.PLAYER, bob, List.of(0, 2, 4, 6, 8));
-        long insurer = balance(co.accountId());
-        assertEquals(18, f.insurance.settle(ctx(), alice, owner, k.id, true).amount());
-        assertEquals(82, balance(bob));
-        assertEquals(insurer, balance(co.accountId()));
-        assertEquals(980, p.value());
-        assertEquals(null, f.insurance.damage(ctx(), p, 0, InsuranceBook.FIRE, "", List.of(0)));
-    }
-
-    @Test
-    void unpaidPolicyStopsCoverAndThenEnds() {
-        give(alice, 10);
-        assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(0))).ok());
-        empty(alice);
-        run(7);
-        InsuranceBook.Policy p = f.insurance.policies.getFirst();
-        assertFalse(p.covers(day));
-        give(alice, 50);
-        assertTrue(f.insurance.payOverdue(ctx(), alice, owner, p.id).ok());
-        assertTrue(p.covers(day));
-        empty(alice);
-        run(15);
-        assertTrue(f.insurance.policies.isEmpty());
+        long before = balance(alice), firm = balance(co.accountId());
+        f.onNewDay(ctx());
+        assertEquals(before + firm + 400 + 50, balance(alice));
+        assertTrue(f.insurance.policies.isEmpty() && f.insurance.claims.isEmpty());
+        assertEquals(List.of("w|1|2|3"), f.cleanup);
+        assertFalse(state.companies().company(co.id()).orElseThrow().active());
+        assertEquals(0, state.ledger().checksum());
     }
 
     // ---------------------------------------------------------------- holding
@@ -364,12 +272,12 @@ class FinanceTest {
         state.market().addToWarehouse(owner, bread, 200);
         long price = f.trade.price(ctx(), TradeBook.City.PORT, bread);
         assertTrue(price >= 7, () -> "" + price);
-        TradeBook.Quote q = f.trade.quote(ctx(), TradeBook.City.PORT, bread, 200, true, true, false);
+        TradeBook.Quote q = f.trade.quote(ctx(), TradeBook.City.PORT, bread, 200, true, false);
         long before = balance(shop.accountId());
-        assertTrue(f.trade.send(ctx(), owner, shop.id(), TradeBook.City.PORT, bread, 200, true, true, false).ok());
+        assertTrue(f.trade.send(ctx(), owner, shop.id(), TradeBook.City.PORT, bread, 200, true, false).ok());
         assertEquals(0, state.market().warehouseOf(owner, bread));
         assertTrue(f.trade.price(ctx(), TradeBook.City.PORT, bread) < price);
-        assertEquals(before - q.freight() - q.insurance(), balance(shop.accountId()));
+        assertEquals(before - q.freight(), balance(shop.accountId()));
         run(6);
         assertEquals(before + q.exportNet(), balance(shop.accountId()), 1);
         assertTrue(f.trade.travelling(owner).isEmpty());
@@ -378,8 +286,8 @@ class FinanceTest {
     @Test
     void importArrivesToWarehouse() {
         Company shop = found("Obchod", CompanyType.SHOP, LegalForm.LLC, 10_000);
-        assertEquals(Refusal.COMPANY_FUNDS, f.trade.send(ctx(), owner, shop.id(), TradeBook.City.HIGH, "minecraft:emerald", 500, false, true, false).refusal());
-        assertTrue(f.trade.send(ctx(), owner, shop.id(), TradeBook.City.HIGH, "minecraft:coal", 100, false, true, false).ok());
+        assertEquals(Refusal.COMPANY_FUNDS, f.trade.send(ctx(), owner, shop.id(), TradeBook.City.HIGH, "minecraft:emerald", 500, false, false).refusal());
+        assertTrue(f.trade.send(ctx(), owner, shop.id(), TradeBook.City.HIGH, "minecraft:coal", 100, false, false).ok());
         f.trade.shipments.getFirst().doomed = false;
         run(6);
         assertEquals(100, state.market().warehouseOf(owner, "minecraft:coal"));
@@ -398,7 +306,6 @@ class FinanceTest {
     void wholeStateSurvivesSaving() {
         give(alice, 5_000);
         f.credit.take(ctx(), alice, owner, bank, 1_000, 4, Loan.NONE, "", 0);
-        f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(0)));
         run(8);
         Gson g = new Gson();
         String json = g.toJson(f);

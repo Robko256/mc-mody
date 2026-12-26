@@ -111,6 +111,14 @@ public final class CommerceGameTests {
         return r.company();
     }
 
+    /** Nový podnik začína s prvým tovarom; test si pult vyprázdni, aby počty sedeli. */
+    private static ShopBook.Shop bare(GameTestHelper helper, Company co) {
+        ShopBook.Shop s = state(helper).shops.shops.get(co.id());
+        helper.assertTrue(s != null && !s.lines.isEmpty() && s.lines.stream().allMatch(l -> l.stock + l.bulk > 0 && l.price > 0), "Pult sám patrí jedinému podniku a má prvý tovar");
+        for (ShopBook.Line l : s.lines) l.stock = l.bulk = l.refill = 0;
+        return s;
+    }
+
     private static void ledger(GameTestHelper helper) { helper.assertTrue(eco(helper).ledger().checksum() == 0, "Kniha musí sedieť"); }
 
     /** Tovar ide z inventára na pult, cudzí hráč ho kúpi, kusy ani peniaze nepribudnú. */
@@ -122,7 +130,7 @@ public final class CommerceGameTests {
         CommerceMenu menu = open(helper, p, CommerceMenu.Kind.SHOP);
         CommerceMenu foreign = open(helper, guest, CommerceMenu.Kind.SHOP);
         helper.assertTrue(!act(foreign, guest, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0), "Cudziu firmu otvoriť nejde");
-        ok(helper, menu, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        bare(helper, co);
         helper.assertTrue(!act(menu, p, CommerceRequest.PUT, BREAD, 0, 0, 5), "Bez tovaru sa na pult nič nedá");
         p.getInventory().add(new ItemStack(Items.BREAD, 20));
         ok(helper, menu, p, CommerceRequest.PUT, BREAD, 0, 0, 15);
@@ -185,25 +193,26 @@ public final class CommerceGameTests {
         n = GuideTrack.now(p);
         helper.assertTrue(n.chapter() == firm && n.step().key().equals("found"), "Zvolená cesta má prednosť");
         GuideTrack.act(p, firm.key());
-        helper.assertTrue(p.containerMenu instanceof sk.realms.economy.menu.CompanyMenu, "Krok Založ firmu otvorí register");
+        helper.assertTrue(p.containerMenu instanceof CommerceMenu m && m.kind() == CommerceMenu.Kind.OPEN, "Krok Otvor podnik otvorí výber podnikov");
         p.closeContainer();
         Company co = found(helper, p, "Cesta", CompanyType.BAKERY);
         n = GuideTrack.now(p);
-        helper.assertTrue(n.step().key().equals("shop") && n.done() == 1 && n.all() == 5, "Po založení je na rade predajňa");
+        helper.assertTrue(n.step().key().equals("shop") && n.done() == 1 && n.all() == 6, "Po založení je na rade predajňa");
         build(helper, CommerceContent.SHOP_COUNTER.get());
         CommerceMenu near = open(helper, p, CommerceMenu.Kind.SHOP);
-        ok(helper, near, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        bare(helper, co);
         var desks = sk.realms.economy.world.HubService.view(p).desks;
         helper.assertTrue(desks.size() == 1 && desks.getFirst().report().tips().getFirst().key().equals("empty"), "Prázdny pult je prvá rada v hlavnom menu");
         sk.realms.economy.world.HubService.open(p, sk.realms.economy.world.HubService.Target.ADVICE.ordinal(), "0|" + co.id() + "|empty");
         helper.assertTrue(p.containerMenu instanceof CommerceMenu, "Rada otvorí okno predajne");
         p.closeContainer();
         n = GuideTrack.now(p);
-        helper.assertTrue(n.step().key().equals("goods") && helper.absolutePos(AT).equals(GuideTrack.place(n.step(), p)), "Tovar: hra ukáže pult predajne");
-        helper.assertTrue(HubService.alerts(p).isEmpty(), "Predajňa bez tovaru v ponuke ešte nehorí");
+        helper.assertTrue(n.step().key().equals("price") && helper.absolutePos(AT).equals(GuideTrack.place(n.step(), p)), "Cena: hra ukáže pult podniku");
         p.getInventory().add(new ItemStack(Items.BREAD, 4));
         near = open(helper, p, CommerceMenu.Kind.SHOP);
         ok(helper, near, p, CommerceRequest.PUT, BREAD, 0, 0, 4);
+        ok(helper, near, p, CommerceRequest.PRICE, BREAD, 0, 0, 9);
+        helper.assertTrue(GuideTrack.now(p).step().key().equals("evening"), "Po vlastnej cene je na rade večerný pokus");
         helper.assertTrue(HubService.alerts(p).isEmpty(), "S tovarom na pulte nič nehorí");
         ok(helper, near, p, CommerceRequest.TAKE, BREAD, 0, 0, 4);
         p.closeContainer();
@@ -223,7 +232,7 @@ public final class CommerceGameTests {
         build(helper, CommerceContent.SHOP_COUNTER.get());
         p.getInventory().add(new ItemStack(Items.BREAD, 20));
         CommerceMenu near = open(helper, p, CommerceMenu.Kind.SHOP);
-        ok(helper, near, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        bare(helper, co);
         ok(helper, near, p, CommerceRequest.PUT, BREAD, 0, 0, 10);
         p.closeContainer();
         p.setPos(p.getX() + 500, p.getY(), p.getZ());
@@ -234,14 +243,15 @@ public final class CommerceGameTests {
         ok(helper, away, p, CommerceRequest.PRICE, BREAD, 0, 0, 7);
         helper.assertTrue(state(helper).shops.shops.get(co.id()).line(BREAD).price == 7, "Cena sa zmenila na diaľku");
         helper.assertTrue(!act(away, p, CommerceRequest.PUT, BREAD, 0, 0, 5) && !act(away, p, CommerceRequest.TAKE, BREAD, 0, 0, 5), "Tovar z rúk len pri pulte");
-        for (HubService.Target t : List.of(HubService.Target.FIRM, HubService.Target.CARD, HubService.Target.LOANS, HubService.Target.INSURANCE, HubService.Target.TRADE, HubService.Target.HUB)) {
+        for (HubService.Target t : List.of(HubService.Target.FIRM, HubService.Target.CARD, HubService.Target.LOANS, HubService.Target.TRADE, HubService.Target.OPEN, HubService.Target.EVENING, HubService.Target.HUB)) {
             p.closeContainer();
             HubService.open(p, t.ordinal(), t == HubService.Target.FIRM ? co.id() : "");
             helper.assertTrue(p.containerMenu != p.inventoryMenu && p.containerMenu.stillValid(p), "Okno " + t + " sa má otvoriť a ostať otvorené");
         }
         p.closeContainer();
         HubService.open(p, HubService.Target.EXCHANGE.ordinal(), "");
-        helper.assertTrue(p.containerMenu == p.inventoryMenu, "Bez maklérskej knihy sa burza na diaľku neotvorí");
+        helper.assertTrue(p.containerMenu != p.inventoryMenu, "Burza sa z hlavného menu otvorí aj bez maklérskej knihy");
+        p.closeContainer();
         ledger(helper);
         helper.succeed();
     }
@@ -369,7 +379,7 @@ public final class CommerceGameTests {
         Company co = found(helper, p, "Krám", CompanyType.SHOP);
         build(helper, CommerceContent.SHOP_COUNTER.get());
         CommerceMenu menu = open(helper, p, CommerceMenu.Kind.SHOP);
-        ok(helper, menu, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        bare(helper, co);
         p.getInventory().add(new ItemStack(Items.BREAD, 10));
         ok(helper, menu, p, CommerceRequest.PUT, BREAD, 0, 0, 10);
         ok(helper, menu, p, CommerceRequest.MATERIALS, "", 2, 0, 0);

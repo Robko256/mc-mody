@@ -136,7 +136,7 @@ public class CounterMenu extends AbstractContainerMenu {
 
         List<CounterSnapshot.Line> lines = new ArrayList<>();
         for (Transaction tx : state.ledger().statement(account.id(), EconomyConfig.statementLines())) {
-            lines.add(new CounterSnapshot.Line(tx.gameDay(), tx.type().ordinal(), tx.netFor(account.id())));
+            lines.add(new CounterSnapshot.Line(tx.gameDay(), tx.type().ordinal(), state.ledger().net(tx, account.id())));
         }
         List<CounterSnapshot.Rate> rates = new ArrayList<>();
         for (Map.Entry<String, BuybackRule> e : EconomyConfig.buybackRules().entrySet()) {

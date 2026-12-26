@@ -1,7 +1,6 @@
 package sk.realms.economy.world;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -20,16 +19,13 @@ import sk.realms.economy.core.MarketRules;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.finance.CreditBook;
-import sk.realms.economy.finance.Finance;
 import sk.realms.economy.finance.Finance.Ctx;
 import sk.realms.economy.finance.Finance.Refusal;
 import sk.realms.economy.finance.Finance.Result;
 import sk.realms.economy.finance.FinanceState;
 import sk.realms.economy.finance.HoldingBook;
-import sk.realms.economy.finance.InsuranceBook;
 import sk.realms.economy.finance.Loan;
 import sk.realms.economy.finance.TradeBook;
-import sk.realms.economy.finance.Zone;
 import sk.realms.economy.invest.InvestMarket;
 import sk.realms.economy.invest.Listing;
 import sk.realms.economy.menu.FinanceMenu;
@@ -76,6 +72,7 @@ public final class FinanceService {
         f.wire(state.companies());
         InvestMarket market = InvestSavedData.get(server).state();
         state.companies().setListed(market.listings::containsKey);
+        state.companies().setPooling(true);
         return ctx(f, state, npc, market, day);
     }
 
@@ -90,8 +87,7 @@ public final class FinanceService {
     // ---------------------------------------------------------------- akcie hráča
 
     /** Čo sa dá urobiť z papiera v ruke; zmluvy, nové úvery a zásielky len pri bloku. */
-    private static final Set<Integer> REMOTE = Set.of(FinanceRequest.PAY_POLICY, FinanceRequest.SETTLE, FinanceRequest.CANCEL_POLICY,
-            FinanceRequest.REPAY, FinanceRequest.CLEAR_SURVEY);
+    private static final Set<Integer> REMOTE = Set.of(FinanceRequest.REPAY);
 
     public static EconomyService.Outcome handle(ServerPlayer p, FinanceMenu menu, FinanceRequest r) {
         if (menu.remote() && !REMOTE.contains(r.action())) return refused(Refusal.NOT_ALLOWED);
@@ -104,43 +100,6 @@ public final class FinanceService {
         String key;
         Result res;
         switch (r.action()) {
-            case FinanceRequest.SIGN -> {
-                List<Zone> zones = f.insurance.drafts.getOrDefault(owner, List.of());
-                res = f.insurance.sign(c, account, owner, name, r.id(), new ArrayList<>(zones));
-                key = "signed";
-                if (res.ok()) {
-                    f.insurance.drafts.remove(owner);
-                    p.getInventory().placeItemBackInInventory(new ItemStack(FinanceContent.INSURANCE_POLICY.get()));
-                    p.getInventory().placeItemBackInInventory(new ItemStack(FinanceContent.INSURANCE_PLAQUE.get()));
-                }
-            }
-            case FinanceRequest.CLEAR_SURVEY -> {
-                f.insurance.drafts.remove(owner);
-                res = Result.ok(0);
-                key = "survey_cleared";
-            }
-            case FinanceRequest.CANCEL_POLICY -> {
-                for (InsuranceBook.Claim k : f.insurance.claimsOf(num(r.id()))) if (k.status == InsuranceBook.NEW) f.cleanup.addAll(k.tape);
-                res = f.insurance.cancel(owner, num(r.id()));
-                key = "policy_cancelled";
-            }
-            case FinanceRequest.PAY_POLICY -> {
-                res = f.insurance.payOverdue(c, account, owner, num(r.id()));
-                key = "policy_paid";
-            }
-            case FinanceRequest.SETTLE -> {
-                res = f.insurance.settle(c, account, owner, num(r.id()), r.a() == 1);
-                key = r.a() == 1 ? "claim_paid" : "claim_repair";
-                InsuranceBook.Claim k = f.insurance.claim(num(r.id()));
-                if (res.ok() && r.a() == 1 && k != null) {
-                    f.cleanup.addAll(k.tape);
-                    k.tape.clear();
-                }
-            }
-            case FinanceRequest.SET_TERM -> {
-                res = f.insurance.setTerm(c, owner, r.id(), r.a(), r.amount());
-                key = "saved";
-            }
             case FinanceRequest.ATTACH -> {
                 res = f.holding.attach(c, r.id(), owner, r.target());
                 key = "attached";
@@ -207,7 +166,7 @@ public final class FinanceService {
             }
             case FinanceRequest.SEND -> {
                 if (r.a() >= TradeBook.City.values().length) return null;
-                res = f.trade.send(c, owner, r.id(), TradeBook.City.values()[r.a()], r.target(), r.amount(), (r.b() & 1) != 0, (r.b() & 2) != 0, (r.b() & 4) != 0);
+                res = f.trade.send(c, owner, r.id(), TradeBook.City.values()[r.a()], r.target(), r.amount(), (r.b() & 1) != 0, (r.b() & 4) != 0);
                 key = (r.b() & 1) != 0 ? "exported" : "imported";
                 if (res.ok() && !p.getInventory().contains(s -> s.is(FinanceContent.WAYBILL.get()))) {
                     p.getInventory().placeItemBackInInventory(new ItemStack(FinanceContent.WAYBILL.get()));
@@ -252,7 +211,6 @@ public final class FinanceService {
         // výrobné firmy prvé: vozy posielajú hlavne ony
         for (Company co : CompanyService.companiesOf(p).stream().sorted(java.util.Comparator.comparing(x -> x.type().financial() || x.type() == CompanyType.HOLDING)).toList()) if (co.active()) v.firms.add(new FinanceSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())));
         switch (menu.kind()) {
-            case INSURANCE -> insurance(v, f.insurance, c, p);
             case HOLDING, PORTRAIT -> holding(v, f, c, p);
             case REGISTER -> register(v, f.credit, c, p, account);
             case LOANS -> loans(v, f, c, p, account, menu.bank());
@@ -266,77 +224,7 @@ public final class FinanceService {
         return v;
     }
 
-    private static List<Integer> terms(InsuranceBook.Terms t) {
-        List<Integer> out = new ArrayList<>();
-        for (int i = 0; i < 7; i++) out.add(t.get(i));
-        out.add(t.payout);
-        out.add(t.reinsured ? 1 : 0);
-        return out;
-    }
-
-    private static List<FinanceSnapshot.Zone> zones(List<Zone> zones) {
-        return zones.stream().map(z -> new FinanceSnapshot.Zone(z.sx, z.sy, z.sz, z.value, z.wood, z.dark, z.lava, z.water, HouseSketch.kind(z), HouseSketch.of(z, List.of(), 0))).toList();
-    }
-
     private static String companyName(Ctx c, String id) { return c.companies().company(id).map(Company::name).orElse(""); }
-
-    private static void insurance(FinanceSnapshot.View v, InsuranceBook b, Ctx c, ServerPlayer p) {
-        String owner = p.getUUID().toString();
-        List<Zone> draft = b.drafts.getOrDefault(owner, List.of());
-        v.survey.addAll(zones(draft));
-        long value = draft.stream().mapToLong(z -> z.value).sum();
-        for (String id : b.available(c)) {
-            InsuranceBook.Terms t = b.insurer(id).terms;
-            v.insurers.add(new FinanceSnapshot.Insurer(id, companyName(c, id), terms(t), draft.isEmpty() ? 0 : InsuranceBook.base(t, draft),
-                    draft.isEmpty() ? 0 : InsuranceBook.surcharge(t, draft, 0), draft.isEmpty() ? 0 : InsuranceBook.premium(t, draft, 0), value <= b.room(c, id)));
-        }
-        for (InsuranceBook.Policy x : b.of(owner)) {
-            v.policies.add(new FinanceSnapshot.Policy(x.id, companyName(c, x.insurer), zones(x.zones), x.value(), b.premium(x), x.starts, x.nextPay, x.unpaidSince, x.claimsPaid));
-            for (InsuranceBook.Claim k : b.claimsOf(x.id)) {
-                Map<String, long[]> sums = new LinkedHashMap<>();
-                Zone z = x.zones.get(k.zone);
-                if (k.status != InsuranceBook.PAID) {
-                    for (int cell : k.cells) {
-                        if (!z.insured(cell)) continue;
-                        String state = z.stateOf(cell);
-                        int bracket = state.indexOf('[');
-                        long[] s = sums.computeIfAbsent(bracket < 0 ? state : state.substring(0, bracket), q -> new long[2]);
-                        s[0]++;
-                        s[1] += z.priceOf(cell);
-                    }
-                }
-                List<FinanceSnapshot.Item> items = new ArrayList<>();
-                sums.entrySet().stream().sorted((m, n) -> Long.compare(n.getValue()[1], m.getValue()[1])).limit(6)
-                        .forEach(e -> items.add(new FinanceSnapshot.Item(e.getKey(), (int) e.getValue()[0], e.getValue()[1] / 100)));
-                v.claims.addFirst(new FinanceSnapshot.Claim(k.id, x.id, k.zone, k.cause, k.day, InsuranceBook.euros(k),
-                        k.status == InsuranceBook.NEW ? InsuranceBook.deductible(x, k) : k.deductible, x.terms.payout, k.status, k.repaired, k.cells.size(), k.paid, items,
-                        k.status == InsuranceBook.PAID ? null : HouseSketch.of(z, k.cells, k.repaired)));
-            }
-        }
-        for (Company co : CompanyService.companiesOf(p)) {
-            if (!InsuranceBook.canInsure(co)) continue;
-            InsuranceBook.Insurer i = b.insurer(co.id());
-            int policies = (int) b.policies.stream().filter(x -> x.insurer.equals(co.id())).count();
-            v.mine.add(new FinanceSnapshot.MyInsurer(co.id(), co.name(), terms(i.terms), i.clients, policies, i.lastPremiums, i.lastClaims,
-                    c.ledger().balance(co.accountId()), b.insured(co.id()), List.copyOf(i.profits), i.damaged));
-        }
-        // Na mapu patria vlastné domy a domy klientov vlastnej poisťovne; cudzie zmluvy hráč nevidí.
-        Set<String> own = new java.util.HashSet<>();
-        for (FinanceSnapshot.MyInsurer m : v.mine) own.add(m.id());
-        String dim = p.level().dimension().identifier().toString();
-        for (InsuranceBook.Policy x : b.policies) {
-            boolean mine = x.owner.equals(owner);
-            if (!mine && !own.contains(x.insurer)) continue;
-            List<InsuranceBook.Claim> open = b.claimsOf(x.id);
-            for (int i = 0; i < x.zones.size() && v.houses.size() < 600; i++) {
-                Zone z = x.zones.get(i);
-                if (!z.dim.equals(dim)) continue;
-                int at = i, state = x.unpaidSince >= 0 ? 2 : 0;
-                for (InsuranceBook.Claim k : open) if (k.zone == at && k.status <= InsuranceBook.REPAIRING) state = k.status == InsuranceBook.NEW ? 1 : 3;
-                v.houses.add(new FinanceSnapshot.House(x.id, i, x.ownerName, mine, z.x, z.z, z.sx, z.sz, state, z.value, b.premium(x), HouseSketch.kind(z)));
-            }
-        }
-    }
 
     private static void holding(FinanceSnapshot.View v, FinanceState f, Ctx c, ServerPlayer p) {
         String owner = p.getUUID().toString();
@@ -468,7 +356,6 @@ public final class FinanceService {
             v.dutyIn.add(b.dutyBps(city, false));
             v.closed.add(b.customs().closed(city));
         }
-        v.insuranceBps = c.rules().cargoInsuranceBps();
         v.lossBps = c.rules().lossBps();
     }
 }

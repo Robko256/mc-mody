@@ -151,6 +151,7 @@ public final class CompanyRegistry implements CompanyApi {
     public Company transfer(String companyId, OwnerKind kind, String owner) {
         Company c = companies.get(companyId).withOwner(kind, owner);
         companies.put(companyId, c);
+        repool(0, 0);
         return c;
     }
 
@@ -214,6 +215,57 @@ public final class CompanyRegistry implements CompanyApi {
         this.events = events;
         ledger.addListener(this::onTransaction);
         for (Company c : companies.values()) ensureAccounts(c, c.foundedDay());
+    }
+
+    // ------------------------------------------------------------------ spoločná peňaženka (docs/economy/60)
+
+    private boolean pooling;
+
+    /** Zapne spoločnú peňaženku: podniky hráča platia aj zarábajú priamo na jeho účet. V hre stále zapnuté. */
+    public void setPooling(boolean on) {
+        if (pooling == on) return;
+        pooling = on;
+        repool(0, 0);
+    }
+
+    /** Podniky, ktorých peniaze patria aj niekomu inému (klienti, akcionári), majú vlastnú pokladnicu. */
+    private boolean shares(Company c) {
+        return pooling && c.active() && c.ownerKind() == OwnerKind.PLAYER && !listed(c.id())
+                && c.type() != CompanyType.BANK && c.type() != CompanyType.INSURANCE && c.type() != CompanyType.INVESTMENT_COMPANY;
+    }
+
+    public boolean pooled(String companyId) { return ledger != null && ledger.pooled(Company.accountId(companyId)); }
+
+    /** Peniaze, ktoré patria len podniku (v spoločnej peňaženke žiadne). */
+    public long ownCash(Company c) { return pooled(c.id()) ? 0 : ledger.balance(c.accountId()); }
+
+    /** Zosúladí peňaženky so stavom firiem (vznik, predaj, burza, zatvorenie). Volá sa často, mení len rozdiely. */
+    public void repool(long day, long time) {
+        if (ledger == null) return;
+        for (Company c : companies.values()) {
+            String account = c.accountId(), owner = "player:" + c.owner();
+            boolean want = shares(c), is = ledger.pooled(account);
+            if (is && (!want || !ledger.purse(account).equals(owner))) {
+                ledger.unpool(account);
+                is = false;
+            }
+            if (!want || is) continue;
+            ledger.openAccount(owner, AccountKind.PLAYER, c.owner(), "", day);
+            long cash = ledger.balance(account);
+            if (cash > 0) ledger.transfer(TxType.COMPANY_WITHDRAWAL, account, owner, cash, "pool:" + c.id(), "", day, time);
+            ledger.pool(account, owner);
+        }
+    }
+
+    /** Pred vstupom na burzu: podnik dostane od majiteľa vlastné peniaze. {@code false}, ak ich majiteľ nemá. */
+    public boolean separate(String companyId, long money, long day, long time) {
+        String account = Company.accountId(companyId);
+        if (!ledger.pooled(account)) return true;
+        String owner = ledger.purse(account);
+        if (ledger.balance(owner) < money) return false;
+        ledger.unpool(account);
+        if (money > 0) ledger.transfer(TxType.COMPANY_CAPITAL, owner, account, money, "separate:" + companyId, "", day, time);
+        return true;
     }
 
     public void setRules(CompanyRules rules) { this.rules = rules == null ? CompanyRules.DEFAULTS : rules; }
@@ -361,31 +413,54 @@ public final class CompanyRegistry implements CompanyApi {
             return CompanyResult.refused(CompanyRefusal.INSUFFICIENT_FUNDS);
         }
 
+        return create(name, r.type(), r.form(), r.ownerKind(), r.owner(), r.fundingAccountId(), r.capital(), fees, city, r.bankId(), r.requestId(), day, time);
+    }
+
+    /** Zapíše firmu a prevedie peniaze; volajúci už overil meno aj krytie. */
+    private CompanyResult create(String name, CompanyType type, LegalForm form, OwnerKind kind, String owner, String funding, long capital, long fees,
+                                 String city, String bankId, String requestId, long day, long time) {
         String id = UUID.randomUUID().toString();
-        Company company = new Company(id, name, r.type(), r.form(), r.ownerKind(), r.owner(), city,
-                r.bankId(), r.capital(), r.type().requiredLicense(), day, CompanyStatus.ACTIVE);
+        Company company = new Company(id, name, type, form, kind, owner, city, bankId, capital, type.requiredLicense(), day, CompanyStatus.ACTIVE);
         Book book = new Book();
         book.periodStart = day;
         companies.put(id, company);
         books.put(id, book);
         ensureAccounts(company, day);
+        repool(day, time);
 
         // Pokrytie je overené vopred a kniha beží v jednom vlákne, takže obe transakcie prejdú.
         TxResult tx = null;
-        String req = r.requestId() == null ? "" : r.requestId();
+        String req = requestId == null ? "" : requestId;
         if (fees > 0) {
-            tx = ledger.transfer(TxType.REGISTRY_FEE, r.fundingAccountId(), cityAccountId(city), fees,
+            tx = ledger.transfer(TxType.REGISTRY_FEE, funding, cityAccountId(city), fees,
                     "register:" + id, req.isEmpty() ? "" : req + ":fee", day, time);
         }
-        if (r.capital() > 0) {
-            tx = ledger.transfer(TxType.COMPANY_CAPITAL, r.fundingAccountId(), company.accountId(), r.capital(),
+        if (capital > 0) {
+            tx = ledger.transfer(TxType.COMPANY_CAPITAL, funding, company.accountId(), capital,
                     "found:" + id, req, day, time);
         }
         if (!req.isEmpty()) rememberRequest(req, id);
-        events.record(day, "company_founded", EventVisibility.PUBLIC, company.accountId(), r.capital(), Map.of(
-                "company", id, "name", name, "type", r.type().name(), "form", r.form().name(),
-                "license", company.license().name(), "owner_kind", r.ownerKind().name(), "city", city));
+        events.record(day, "company_founded", EventVisibility.PUBLIC, company.accountId(), capital, Map.of(
+                "company", id, "name", name, "type", type.name(), "form", form.name(),
+                "license", company.license().name(), "owner_kind", kind.name(), "city", city));
         return CompanyResult.ok(company, tx);
+    }
+
+    /**
+     * Otvorí podnik na jeden klik: bez formy, licencie a imania, len jedna cena (docs/economy/60). Obsadené meno dostane číslo.
+     * Pod povrchom je podnik akciovka, aby mohol hneď na burzu aj vydávať dlhopisy.
+     */
+    public CompanyResult open(String wish, CompanyType type, String owner, String account, String city, String requestId, long day, long time) {
+        String known = requestId == null || requestId.isEmpty() ? null : foundingRequests.get(requestId);
+        if (known != null) return CompanyResult.ok(companies.get(known), null);
+        if (!CompanyRules.OPENABLE.contains(type)) return CompanyResult.refused(CompanyRefusal.TYPE_NOT_AVAILABLE);
+        String base = wish == null ? "" : wish.trim().replaceAll("\\s+", " ");
+        if (!validName(base)) return CompanyResult.refused(CompanyRefusal.NAME_INVALID);
+        String name = base;
+        for (int n = 2; !nameAvailable(city, name, day); n++) name = base.substring(0, Math.min(base.length(), 28)).trim() + " " + n;
+        long price = rules.openingPrice(type), capital = rules.openingCapital(type);
+        if (ledger.balance(account) < price + capital) return CompanyResult.refused(CompanyRefusal.INSUFFICIENT_FUNDS);
+        return create(name, type, LegalForm.JOINT_STOCK, OwnerKind.PLAYER, owner, account, capital, price, city, "city", requestId, day, time);
     }
 
     @Override
@@ -481,7 +556,7 @@ public final class CompanyRegistry implements CompanyApi {
         if (stocked.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_STOCK);
         Book openBook = books.get(companyId);
         settle(c, List.copyOf(openBook.employees), openBook, day, day);
-        long balance = ledger.balance(c.accountId());
+        long balance = ownCash(c);
         TxResult tx = null;
         if (balance > 0) {
             tx = ledger.transfer(TxType.COMPANY_WITHDRAWAL, c.accountId(), toAccountId, balance, "close:" + companyId, "", day, time);
@@ -495,6 +570,7 @@ public final class CompanyRegistry implements CompanyApi {
         book.closedDay = day;
         Company closed = c.withStatus(CompanyStatus.CLOSED);
         companies.put(companyId, closed);
+        repool(day, time);
         events.record(day, "company_closed", EventVisibility.PUBLIC, c.accountId(), balance,
                 Map.of("company", companyId, "name", c.name(), "city", c.cityId()));
         return CompanyResult.ok(closed, tx);

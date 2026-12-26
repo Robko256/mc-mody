@@ -34,6 +34,8 @@ import sk.realms.economy.net.PowerRequest;
 import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.power.PowerState;
 import sk.realms.economy.power.PressBook;
+import sk.realms.economy.power.Might;
+import sk.realms.economy.power.MightBook;
 import sk.realms.economy.power.SealBook;
 import sk.realms.economy.world.CommerceService;
 import sk.realms.economy.world.EconomyService;
@@ -200,29 +202,26 @@ public final class PowerGameTests {
         server(helper).getPlayerList().op(p.nameAndId());
         try {
             menu = open(helper, p, PowerMenu.Kind.SEAL, "");
-            ok(helper, menu, p, PowerRequest.SET, "treasury|", SealBook.RELEASE, 0, was + 777);
+            ok(helper, menu, p, PowerRequest.MIGHT, "", Might.TREASURY.ordinal(), PowerRequest.flags(0, false), was + 777);
             helper.assertTrue(eco(helper).ledger().balance(treasury) == was + 777, "Pokladnica má o 777 € viac");
             ledger(helper);
-            SealBook.Entry e = state(helper).seal.log.getLast();
-            helper.assertTrue(e.number.equals("treasury|") && e.before == was && e.after == was + 777, "Zásah je v denníku");
-            ok(helper, menu, p, PowerRequest.UNDO, "", 0, 0, e.id);
+            MightBook.Act act = state(helper).mights.log.getLast();
+            helper.assertTrue(act.might == Might.TREASURY && act.amount == was + 777, "Zásah je v denníku");
+            ok(helper, menu, p, PowerRequest.UNDO, "", 0, 0, act.id);
             helper.assertTrue(eco(helper).ledger().balance(treasury) == was, "Vrátenie obnoví pôvodné číslo");
             ledger(helper);
-            // Skupina Moje: účet hráča s pečaťou je v nej prvý a dá sa prepísať.
-            String purse = "purse|" + p.getUUID(), account = sk.realms.economy.core.Ledger.playerAccountId(p.getUUID());
-            var mine = sk.realms.economy.power.Numbers.mine(sk.realms.economy.world.FinanceService.ctx(server(helper)), state(helper), p.getUUID());
-            helper.assertTrue(!mine.isEmpty() && mine.getFirst().id().equals(purse), "Skupina Moje začína účtom hráča");
+            String account = sk.realms.economy.core.Ledger.playerAccountId(p.getUUID());
             long had = eco(helper).ledger().balance(account);
-            ok(helper, menu, p, PowerRequest.SET, purse, SealBook.RELEASE, 0, had + 5_000);
+            ok(helper, menu, p, PowerRequest.MIGHT, account, Might.RICH.ordinal(), PowerRequest.flags(0, true), 5_000);
             helper.assertTrue(eco(helper).ledger().balance(account) == had + 5_000, "Hráč má na účte o 5 000 € viac");
             ledger(helper);
-            ok(helper, menu, p, PowerRequest.UNDO, "", 0, 0, state(helper).seal.log.getLast().id);
+            ok(helper, menu, p, PowerRequest.UNDO, "", 0, 0, state(helper).mights.log.getLast().id);
             helper.assertTrue(eco(helper).ledger().balance(account) == had, "Vrátenie obnoví účet hráča");
             ledger(helper);
         } finally {
             server(helper).getPlayerList().deop(p.nameAndId());
         }
-        act(menu, p, PowerRequest.SET, "treasury|", SealBook.RELEASE, 0, was + 5);
+        act(menu, p, PowerRequest.MIGHT, "", Might.TREASURY.ordinal(), 0, was + 5);
         helper.assertTrue(eco(helper).ledger().balance(treasury) == was, "Kto prestal byť operátorom, nič nezmení ani v otvorenom okne");
         helper.succeed();
     }

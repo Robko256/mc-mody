@@ -107,6 +107,7 @@ public final class EconomyService {
         CommerceService.wire(server);
         CapitalService.wire(server);
         sk.realms.economy.api.Prestige.bind(data.state().companies()::company);
+        if (server.getTickCount() % 20 == 0) data.state().companies().repool(day, time(server));
         boolean newDay = data.state().lastProcessedDay() < day;
         if (newDay) {
             data.state().companies().setRules(EconomyConfig.companyRules(NpcService.cityMoney(server)));
@@ -119,6 +120,7 @@ public final class EconomyService {
         InvestService.tick(server, data, day);
         FinanceService.tick(server, day);
         CommerceService.tick(server, day);
+        CommerceService.live(server, day);
         PowerService.tick(server, day);
         CapitalService.tick(server, day);
         CasinoService.tick(server, day);

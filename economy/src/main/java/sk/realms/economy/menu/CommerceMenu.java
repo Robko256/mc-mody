@@ -20,7 +20,11 @@ import sk.realms.economy.world.EconomyService;
 /** Spoločné menu predajne, trhoviska, dodávky vopred a zmluvného stola. Bez slotov; akcie vykoná server. */
 public class CommerceMenu extends AbstractContainerMenu {
     public enum Kind {
-        SHOP, MARKETPLACE, FORWARD, DEAL;
+        SHOP, MARKETPLACE, FORWARD, DEAL,
+        /** Výber podniku bez pultu a večerná karta; otvárajú sa odkiaľkoľvek. */
+        OPEN, EVENING,
+        /** Všetky podniky a ich riaditelia. */
+        EMPIRE;
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
     }
@@ -61,7 +65,20 @@ public class CommerceMenu extends AbstractContainerMenu {
         open(sp, kind, level, CommerceService.posOf(where), true);
     }
 
+    /** Okno, ktoré nepatrí žiadnemu bloku. */
+    public static void open(ServerPlayer sp, Kind kind) {
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> {
+            CommerceMenu m = new CommerceMenu(id, kind);
+            m.away = true;
+            return m;
+        }, Component.translatable("container.realms_economy." + kind.key())));
+        if (sp.containerMenu instanceof CommerceMenu menu) menu.sendSnapshot(sp);
+    }
+
     public boolean away() { return away; }
+
+    /** Ochrana proti dvojkliku: jedno okno, jedno založenie s rovnakým menom. */
+    public final String session = java.util.UUID.randomUUID().toString();
 
     public Kind kind() { return kind; }
 
@@ -74,9 +91,13 @@ public class CommerceMenu extends AbstractContainerMenu {
 
     public void handle(ServerPlayer sp, CommerceRequest r) {
         if (!stillValid(sp)) return;
+        if (kind == Kind.EMPIRE && r.action() == CommerceRequest.GO) {
+            sk.realms.economy.world.HubService.openMain(sp, r.id());
+            return;
+        }
         lastOutcome = CommerceService.handle(sp, this, r);
-        if (r.action() == CommerceRequest.LEAVE) sp.closeContainer();
-        else sendSnapshot(sp);
+        if (r.action() == CommerceRequest.LEAVE || (r.action() == CommerceRequest.CLOSE || kind == Kind.OPEN && r.action() == CommerceRequest.FOUND) && lastOutcome != null && lastOutcome.ok()) sp.closeContainer();
+        else if (sp.containerMenu == this) sendSnapshot(sp);
         CommerceService.refreshOthers(sp, where());
     }
 

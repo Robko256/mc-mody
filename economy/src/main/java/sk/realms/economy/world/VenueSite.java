@@ -172,12 +172,19 @@ public final class VenueSite {
         if (mine.isEmpty()) return said(false, "none", 0);
         VenueData.Site s = mine.getLast();
         if (!s.done) return said(false, "still_building", 0);
+        raze(d, s);
+        return said(true, "razing", 0);
+    }
+
+    static void raze(VenueData d, VenueData.Site s) {
         s.razing = true;
         s.done = false;
         s.progress = 0;
         d.setDirty();
-        return said(true, "razing", 0);
     }
+
+    /** Ponúka sa ešte táto budova? Domy bývalej poisťovne ostali len kvôli starým svetom. */
+    static boolean offered(VenuePlan.Info i) { return java.util.Arrays.stream(i.kind().split(",")).anyMatch(k -> sk.realms.economy.core.company.CompanyRules.OPENABLE.stream().anyMatch(t -> t.name().equalsIgnoreCase(k))); }
 
     // ---------------------------------------------------------------- pozemok
 

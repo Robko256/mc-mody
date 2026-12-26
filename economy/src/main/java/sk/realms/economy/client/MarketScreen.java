@@ -4,7 +4,6 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -61,20 +60,12 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
 
     @Override
     protected List<Component> tabs() {
-        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"),
-                Component.translatable("realms_economy.market.tab_forward"));
+        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"));
     }
 
     @Override
     protected boolean showsInventory(int tab) {
         return true;
-    }
-
-    /** Dodávky vopred majú vlastné okno; záložka ho len otvorí. */
-    @Override
-    public void selectTab(int index) {
-        if (index == 2) click(MarketMenu.BUTTON_FORWARD);
-        else super.selectTab(index);
     }
 
     @Override

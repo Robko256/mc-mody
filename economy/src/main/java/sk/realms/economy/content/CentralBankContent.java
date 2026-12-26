@@ -91,7 +91,7 @@ public final class CentralBankContent {
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1").playToClient(CentralSnapshot.TYPE, CentralSnapshot.STREAM_CODEC, (payload, context) -> {
-            if (context.player().containerMenu instanceof CentralBookMenu menu && menu.containerId == payload.containerId()) menu.setView(payload);
+            if (context.player().containerMenu instanceof CentralBookMenu menu && menu.containerId == payload.containerId()) menu.setView(payload.view());
         }));
     }
 }

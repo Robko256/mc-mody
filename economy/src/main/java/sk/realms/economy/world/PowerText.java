@@ -2,7 +2,6 @@ package sk.realms.economy.world;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.power.PressBook;
 
 /** Slová zo stavu sveta ({@link sk.realms.economy.power.Words}) ako preložiteľný text; používa ho server aj obrazovky. */
@@ -19,7 +18,7 @@ public final class PowerText {
                 int cut = v.indexOf('|');
                 yield cut < 0 ? Component.translatable(v) : Component.translatable(v.substring(0, cut), cut + 1 == v.length() ? "" : Component.translatable("realms_economy.npc.founder." + v.substring(cut + 1)));
             }
-            case 'i' -> new ItemStack(MarketService.item(v)).getHoverName().copy();
+            case 'i' -> MarketService.name(v).copy();
             case 'm' -> CompanyService.money(number(v)).copy();
             case 'p' -> percent(number(v));
             default -> Component.literal(v);

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.EventJournal;
 import sk.realms.economy.core.EventVisibility;
 import sk.realms.economy.core.Leg;
@@ -180,7 +181,7 @@ public final class InvestMarket {
     public Result buy(Ctx c, String account, String listingId, long n) {
         Listing l = listings.get(listingId);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (l.halted || Tuning.get("exchange.halt", 0) != 0) return Result.no(Refusal.NOT_TRADING);
         if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
         if (shares(c, l, MARKET_ACCOUNT) < n) return Result.no(Refusal.NO_SHARES);
         long cost = buyCost(c.rules(), l, n);
@@ -197,7 +198,7 @@ public final class InvestMarket {
     public Result sell(Ctx c, String account, String listingId, long n) {
         Listing l = listings.get(listingId);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (l.halted || Tuning.get("exchange.halt", 0) != 0) return Result.no(Refusal.NOT_TRADING);
         if (n <= 0 || n > shares(c, l, account)) return Result.no(Refusal.NOT_ENOUGH_SHARES);
         long money = sellProceeds(c.rules(), l, n);
         if (money <= 0) return Result.no(Refusal.AMOUNT);
@@ -229,7 +230,7 @@ public final class InvestMarket {
 
     private long proceeds(Ctx c, Listing l, long floatShares) {
         long byValue = sellProceeds(c.rules(), l, floatShares);
-        long cash = Math.max(0, c.ledger().balance(Company.accountId(l.id)));
+        long cash = Math.max(0, c.companies().company(l.id).map(co -> cash(c, co)).orElse(0L));
         long claim = floatShares >= Listing.SHARES ? cash : cash * floatShares / (Listing.SHARES - floatShares);
         return Math.min(byValue, Math.min(cash, claim));
     }
@@ -326,7 +327,7 @@ public final class InvestMarket {
     public Result order(Ctx c, String account, String listingId, boolean buy, long n) {
         Listing l = listings.get(listingId);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (l.halted || Tuning.get("exchange.halt", 0) != 0) return Result.no(Refusal.NOT_TRADING);
         if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
         long pending = 0;
         long selling = 0;
@@ -405,12 +406,15 @@ public final class InvestMarket {
         if (co == null || !co.active()) return Refusal.NOT_FOUND;
         if (listings.containsKey(companyId)) return Refusal.ALREADY;
         if (co.form() != LegalForm.JOINT_STOCK) return Refusal.NOT_JOINT_STOCK;
-        if (co.capital() < c.rules().listingMinCapital()) return Refusal.CAPITAL;
+        if (c.companies().pooled(companyId) ? c.ledger().balance(co.accountId()) < c.rules().listingMinCapital() : co.capital() < c.rules().listingMinCapital()) return Refusal.CAPITAL;
         List<Long> profits = c.companies().profits(companyId);
         if (profits.size() < c.rules().listingReports()
                 || profits.stream().filter(p -> p > 0).count() < c.rules().listingProfitable()) return Refusal.REPORTS;
         return Refusal.NONE;
     }
+
+    /** Peniaze firmy na burze: podnik v spoločnej peňaženke dostane pri vstupe imanie z účtu majiteľa. */
+    private static long cash(Ctx c, Company co) { return c.companies().pooled(co.id()) ? c.rules().listingMinCapital() : c.ledger().balance(co.accountId()); }
 
     private Listing prospectus(Ctx c, Company co) {
         Listing l = new Listing();
@@ -419,7 +423,7 @@ public final class InvestMarket {
         l.sector = sectorOf(co.type());
         l.style = FirmStyle.STABLE;
         l.profits = new ArrayList<>(c.companies().profits(co.id()));
-        l.value = earningsValue(c.rules(), l, 0, c.ledger().balance(co.accountId()));
+        l.value = earningsValue(c.rules(), l, 0, cash(c, co));
         l.price = l.value;
         return l;
     }
@@ -436,13 +440,16 @@ public final class InvestMarket {
         if (floatShares < Listing.SHARES * c.rules().listingMinFloatBps() / 10_000 || floatShares > Listing.SHARES) {
             return Result.no(Refusal.FLOAT);
         }
+        if (!c.companies().separate(companyId, c.rules().listingMinCapital(), c.day(), c.time())) return Result.no(Refusal.CAPITAL);
         Listing l = prospectus(c, co);
         l.history.add(l.price);
         l.holders.put(account, Listing.SHARES);
         long money = proceeds(c, l, floatShares);
-        if (money <= 0) return Result.no(Refusal.MARKET_LIMIT);
         long fee = c.rules().listingFee();
-        if (c.ledger().balance(co.accountId()) + money < fee) return Result.no(Refusal.COMPANY_FUNDS);
+        if (money <= 0 || c.ledger().balance(co.accountId()) + money < fee) {
+            c.companies().repool(c.day(), c.time());
+            return Result.no(money <= 0 ? Refusal.MARKET_LIMIT : Refusal.COMPANY_FUNDS);
+        }
         c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, co.accountId(), money, "ipo " + companyId, "", c.day(), c.time());
         if (fee > 0) {
             c.ledger().transfer(TxType.LISTING_FEE, co.accountId(), CompanyRegistry.cityAccountId(co.cityId()), fee, "listing " + companyId, "",
@@ -509,6 +516,7 @@ public final class InvestMarket {
     /** Fondy Mestskej investičnej (NPC): všetkých päť, aby sa dalo investovať hneď. */
     private void ensureCityFunds() {
         for (FundType t : FundType.values()) funds.computeIfAbsent("city_" + t.key(), id -> new Fund(id, "", t));
+        for (Fund f : funds.values()) if (!f.companyId.isEmpty()) f.upgrade(listings::containsKey);
     }
 
     public Result createFund(Ctx c, String owner, String companyId, FundType type) {
@@ -517,7 +525,9 @@ public final class InvestMarket {
         if (co.type() != CompanyType.INVESTMENT_COMPANY || !co.licensed()) return Result.no(Refusal.NOT_INVESTMENT_COMPANY);
         String id = companyId + "_" + type.key();
         if (funds.containsKey(id)) return Result.no(Refusal.ALREADY);
-        funds.put(id, new Fund(id, companyId, type));
+        Fund f = new Fund(id, companyId, type);
+        f.parts.putAll(Fund.start(type));
+        funds.put(id, f);
         c.events().record(c.day(), "fund_opened", EventVisibility.PUBLIC, co.accountId(), 0, Map.of("name", co.name(), "type", type.name()));
         return Result.ok(0);
     }
@@ -675,6 +685,22 @@ public final class InvestMarket {
 
     /** Známka rizika 1–7. */
     public int risk(Fund f) {
+        if (!f.parts.isEmpty()) {
+            double sum = 0;
+            for (var e : f.parts.entrySet()) sum += e.getValue() * switch (e.getKey()) {
+                case Fund.CITY_BONDS -> 1.5;
+                case Fund.FIRM_BONDS -> 3;
+                case Fund.HOUSES -> 4;
+                case Fund.GOODS -> 5;
+                case Fund.MARKET, Fund.WORLD -> 5.5;
+                default -> {
+                    // Jedna firma je vždy riskantnejšia než celá burza; veľký podiel v nej ešte viac.
+                    Listing l = listings.get(e.getKey());
+                    yield (l != null && l.style == FirmStyle.SPECULATIVE ? 7 : 6) + e.getValue() / 50.0;
+                }
+            };
+            return (int) Math.max(1, Math.min(7, Math.round((sum + Math.max(0, f.part(Fund.CASH))) / 100)));
+        }
         return switch (f.type) {
             case MONEY -> 1;
             case BOND -> f.mix >= 50 ? 2 : 3;
@@ -785,6 +811,11 @@ public final class InvestMarket {
         }
     }
 
+    /** Známka od audítora: o koľko % viac či menej ľudia za firmu hráča dajú. */
+    private transient java.util.function.ToIntFunction<String> trust;
+
+    public void setTrust(java.util.function.ToIntFunction<String> f) { trust = f; }
+
     /**
      * Hodnota akcie v centoch. Mestská firma: toľko rokov bežného zisku akcionárov, koľko určujú pravidlá, upravené podľa toho,
      * ako sa jej darí teraz oproti jej bežnému zisku (tlmene, o −20 až +25 %, aby zlý štvrťrok nebol koniec sveta).
@@ -793,7 +824,7 @@ public final class InvestMarket {
     private long earningsValue(InvestRules r, Listing l, long debt, long cash) {
         double avg = l.profits.stream().mapToLong(Long::longValue).average().orElse(0);
         long floor = Math.max(100, cash * 100 / Listing.SHARES / 2);
-        if (!l.npc) return Math.max(floor, Math.round((avg * r.playerFirmWeeks() - debt) * 100 / Listing.SHARES));
+        if (!l.npc) return Math.max(floor, Math.round((avg * r.playerFirmWeeks() - debt) * (trust == null ? 100 : trust.applyAsInt(l.id)) / Listing.SHARES));
         if (l.normal <= 0) return Math.max(100, Math.round(avg * r.multiple(l.style.ordinal()) * 100 / Listing.SHARES));
         // Prvého pol roka sa firma hodnotí len podľa bežného zisku: začiatky sú nadpriemerné a o firme veľa nehovoria.
         double form = l.yearly.size() < 26 ? 1 : Math.max(0.8, Math.min(1.25, Math.pow(Math.max(0, avg) / l.normal, 0.25)));
@@ -802,6 +833,7 @@ public final class InvestMarket {
 
     /** Vráti denný výnos indexu (váhy podľa trhovej hodnoty) vrátane dividend. */
     private double updatePrices(Ctx c, Random rnd) {
+        if (Tuning.get("exchange.halt", 0) != 0) return 0;
         long day = c.day();
         double sum = 0;
         double weight = 0;
@@ -821,7 +853,8 @@ public final class InvestMarket {
                 if (day % 7 == 0) {
                     // Zisk, ktorý patrí akcionárom (po podieloch rodín zakladateľov).
                     long profit = f.lastWeekProfit() * c.npc().shareholderBps() / 10_000;
-                    l.profits.add(profit);
+                    // Firma, ktorá ešte celý týždeň nepredávala (nový svet), výkaz nemá; nula by akciu otvorila za euro.
+                    if (!l.halted || profit != 0) l.profits.add(profit);
                     // Bežný zisk sa mení pomaly (roky); nová firma začína pod prvým výkazom, lebo začiatky bývajú nadpriemerné.
                     // Stratový prvý týždeň o bežnom zisku nič nehovorí: firma sa dovtedy hodnotí podľa priemeru výkazov.
                     if (l.normal <= 0) l.normal = profit > 0 ? Math.max(1, profit * c.rules().startPct() / 100.0) : 0;
@@ -842,7 +875,7 @@ public final class InvestMarket {
             long previous = l.price;
             if (!l.profits.isEmpty()) l.value = earningsValue(c.rules(), l, l.debt, cash);
             if (l.halted) {
-                if (!fresh) continue;
+                if (!fresh || l.npc && l.normal <= 0 && l.profits.size() < 4) continue;
                 // Prvý výkaz otvorí obchodovanie priamo na hodnote (predtým sa s akciou neobchoduje).
                 l.halted = false;
                 l.price = l.value;
@@ -922,7 +955,8 @@ public final class InvestMarket {
         for (Fund f : funds.values()) {
             double bonds = (f.type == FundType.BOND ? f.mix : 60) / 100.0;
             double bondReturn = bonds * cityBond + (1 - bonds) * corpBond;
-            double r = switch (f.type) {
+            double houses = c.rules().realSectorPct() / 100.0 * sectorReturn(Sector.HOUSING) + (1 - c.rules().realSectorPct() / 100.0) * (rate + c.rules().rentBps() / 10_000.0 / c.rules().rateDays());
+            double r = !f.parts.isEmpty() ? partsReturn(f, rate, cityBond, corpBond, stocks, world, commodityReturn, houses) : switch (f.type) {
                 case MONEY -> rate;
                 case BOND -> bondReturn;
                 case MIXED -> {
@@ -930,13 +964,12 @@ public final class InvestMarket {
                     yield f.hedge ? (rate + risky) / 2 : risky;
                 }
                 case EQUITY -> f.mix / 100.0 * selectionReturn(f) + (1 - f.mix / 100.0) * world;
-                case REAL_ESTATE -> {
-                    double sector = c.rules().realSectorPct() / 100.0;
-                    yield sector * sectorReturn(Sector.HOUSING) + (1 - sector) * (rate + c.rules().rentBps() / 10_000.0 / c.rules().rateDays());
-                }
+                case REAL_ESTATE -> houses;
             };
             long aumBefore = f.assets();
             // Požičaná časť zarába skutočný úrok (accrue), nie vypočítaný výnos dlhopisov.
+            int own = f.part(Fund.CITY_BONDS) + f.part(Fund.FIRM_BONDS);
+            if (own > 0) bondReturn = (f.part(Fund.CITY_BONDS) * cityBond + f.part(Fund.FIRM_BONDS) * corpBond) / own;
             if (f.lent > 0 && aumBefore > 0) r -= Math.min(1, f.lent / (double) aumBefore) * bondReturn;
             // Za deň sa zoberie najviac polovica fondu; z prázdneho fondu nič. Záporný poplatok platí spoločnosť, kým má z čoho.
             double fee = Math.min(0.5, f.manageBps / 10_000.0 / c.rules().rateDays());
@@ -951,7 +984,34 @@ public final class InvestMarket {
             long due = (long) Math.floor(f.feeOwed);
             f.feeOwed -= due;
             settle(c, f, due);
+            if (!f.companyId.isEmpty()) {
+                f.people.add(clients(c, f));
+                while (f.people.size() > 8) f.people.removeFirst();
+            }
         }
+    }
+
+    /** Výnos fondu, ktorý má zloženie v %: každá časť za svoje, hotovosť nesie sadzbu. Firma, ktorá z burzy zmizla, je preč aj s peniazmi. */
+    private double partsReturn(Fund f, double rate, double cityBond, double corpBond, double stocks, double world, double goods, double houses) {
+        double r = Math.max(0, f.part(Fund.CASH)) / 100.0 * rate;
+        for (var e : List.copyOf(f.parts.entrySet())) {
+            double one = switch (e.getKey()) {
+                case Fund.CITY_BONDS -> cityBond;
+                case Fund.FIRM_BONDS -> corpBond;
+                case Fund.MARKET -> stocks;
+                case Fund.WORLD -> world;
+                case Fund.GOODS -> goods;
+                case Fund.HOUSES -> houses;
+                default -> {
+                    Listing l = listings.get(e.getKey());
+                    if (l != null) yield l.halted ? 0 : l.changeBps() / 10_000.0 + l.dayYield;
+                    f.parts.remove(e.getKey());
+                    yield -1;
+                }
+            };
+            r += e.getValue() / 100.0 * one;
+        }
+        return r;
     }
 
     private double selectionReturn(Fund f) {

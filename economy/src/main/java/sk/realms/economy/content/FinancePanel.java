@@ -89,12 +89,12 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
 
     private static <B extends HorizontalDirectionalBlock> MapCodec<B> codecOf(Function<Properties, B> f) { return simpleCodec(f); }
 
-    /** Mapový stôl poisťovne, 3×1. */
+    /** Mapový stôl s cestami medzi mestami, 3×1 (kedysi stôl poisťovne, preto to ID). */
     public static class Table extends FinancePanel {
         public static final MapCodec<Table> CODEC = codecOf(Table::new);
         private static final VoxelShape TOP = Block.box(0, 0, 0, 16, 16, 16);
 
-        public Table(Properties p) { super(p, FinanceMenu.Kind.INSURANCE); }
+        public Table(Properties p) { super(p, FinanceMenu.Kind.TRADE); }
 
         @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
         @Override protected IntegerProperty part() { return PART3; }

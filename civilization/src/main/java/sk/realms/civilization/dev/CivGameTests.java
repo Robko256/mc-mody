@@ -832,7 +832,9 @@ public final class CivGameTests {
         net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
         var tabs = net.minecraft.world.item.CreativeModeTabs.allTabs();
         for (String mod : List.of("realms_economy", "realms_civilization", "realms_governance")) {
-            var missing = sk.realms.economy.content.TabFill.missing(mod, tabs, i -> i == sk.realms.economy.content.BuildingContent.PIN_LOCK_ITEM.get());
+            var missing = sk.realms.economy.content.TabFill.missing(mod, tabs, i -> i == sk.realms.economy.content.BuildingContent.PIN_LOCK_ITEM.get()
+                    || i == sk.realms.economy.content.PowerContent.CHESS_TABLE.asItem() || i == sk.realms.economy.content.CommerceContent.CONTRACT_TABLE.asItem()
+                    || i == sk.realms.economy.content.FinanceContent.INSURANCE_TABLE.asItem());
             helper.assertTrue(missing.isEmpty(), "V záložkách chýba (" + mod + "): " + missing);
         }
         helper.succeed();

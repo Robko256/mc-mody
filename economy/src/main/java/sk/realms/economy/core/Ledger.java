@@ -77,8 +77,29 @@ public final class Ledger {
 
     public Account account(String id) { return accounts.get(id); }
 
+    /**
+     * Spoločná peňaženka (docs/economy/60): účet podniku nemá vlastné peniaze, všetky jeho pohyby idú z účtu majiteľa. Zápis v knihe
+     * si pamätá účet podniku, preto má každý podnik ďalej vlastný výsledok. Neukladá sa, po načítaní ju obnoví register firiem.
+     */
+    private final Map<String, String> purses = new HashMap<>();
+
+    /** Účet, na ktorom peniaze naozaj ležia. */
+    public String purse(String id) { return purses.getOrDefault(id, id); }
+
+    public boolean pooled(String id) { return purses.containsKey(id); }
+
+    /** Spojí prázdny účet podniku s účtom majiteľa. */
+    public void pool(String id, String owner) {
+        if (id.equals(owner) || purses.containsKey(owner) || !accounts.containsKey(id) || !accounts.containsKey(owner)) throw new IllegalArgumentException(id + " → " + owner);
+        if (accounts.get(id).balance() != 0) throw new IllegalStateException("Účet " + id + " ešte má vlastné peniaze");
+        purses.put(id, owner);
+    }
+
+    /** Oddelí účet podniku; začína s nulou. */
+    public void unpool(String id) { purses.remove(id); }
+
     public long balance(String id) {
-        Account account = accounts.get(id);
+        Account account = accounts.get(purse(id));
         return account == null ? 0 : account.balance();
     }
 
@@ -134,8 +155,14 @@ public final class Ledger {
                 if (!accounts.containsKey(leg.from()) || !accounts.containsKey(leg.to())) {
                     return TxResult.rejected(TxResult.Reject.UNKNOWN_ACCOUNT);
                 }
-                delta.merge(leg.from(), -leg.amount(), Math::addExact);
-                delta.merge(leg.to(), leg.amount(), Math::addExact);
+                String from = purse(leg.from()), to = purse(leg.to());
+                if (from.equals(to)) {
+                    // V jednej peňaženke sa nič nehýbe, len sa zapíše, čí to bol výdavok.
+                    delta.merge(from, 0L, Math::addExact);
+                    continue;
+                }
+                delta.merge(from, -leg.amount(), Math::addExact);
+                delta.merge(to, leg.amount(), Math::addExact);
             }
             Map<String, Long> next = new HashMap<>();
             for (Map.Entry<String, Long> e : delta.entrySet()) {
@@ -166,9 +193,19 @@ public final class Ledger {
         Iterator<Transaction> it = journal.descendingIterator();
         while (it.hasNext() && out.size() < limit) {
             Transaction tx = it.next();
-            if (tx.touches(accountId)) out.add(tx);
+            if (tx.touches(accountId) && !purses.containsValue(accountId) || net(tx, accountId) != 0) out.add(tx);
         }
         return out;
+    }
+
+    /** Zmena zostatku účtu v transakcii; pri účte majiteľa aj s pohybmi jeho podnikov v spoločnej peňaženke. */
+    public long net(Transaction tx, String accountId) {
+        long net = tx.netFor(accountId);
+        for (Leg leg : tx.legs()) {
+            if (accountId.equals(purses.get(leg.to()))) net += leg.amount();
+            if (accountId.equals(purses.get(leg.from()))) net -= leg.amount();
+        }
+        return net;
     }
 
     public List<Transaction> journal() { return List.copyOf(journal); }

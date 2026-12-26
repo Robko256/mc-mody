@@ -44,6 +44,8 @@ public final class CapitalState {
         f.credit.setBailiff((ctx, l, from, got) -> bailiffs.bankSale(ctx, r, l, from, got));
         f.holding.setAudited(id -> audits.fresh(id, c.get().day()));
         Ctx now = c.get();
+        f.credit.setAudited(account -> audits.loanPct(c.get().companies(), account, c.get().day()));
+        if (now.invest() != null) now.invest().setTrust(id -> audits.sharePct(id, c.get().day()));
         now.npc().setBonds(bonds.port(c, this), r.boostPct(), r.emissionDays());
         f.setDebts(id -> bonds.debt(Company.accountId(id)));
     }

@@ -7,7 +7,7 @@ public final class Power {
 
     public enum Refusal {
         NONE, NOT_FOUND, NOT_OWNER, NOT_OPERATOR, WRONG_COMPANY, ALREADY, AMOUNT, FUNDS, COMPANY_FUNDS, NO_STORY, TOO_MANY, FEW_READERS,
-        NO_SHARES, NO_ALLY, REFUSED, MAJORITY, NOT_LISTED, TOO_EARLY, NOT_ALLOWED, NO_SPACE;
+        NO_SHARES, NO_ALLY, REFUSED, MAJORITY, NOT_LISTED, TOO_EARLY, NOT_ALLOWED, NO_SPACE, NO_LOT;
 
         public String translationKey() { return "realms_economy.power.refusal." + name().toLowerCase(java.util.Locale.ROOT); }
     }
