@@ -8,25 +8,47 @@ import java.util.List;
  * zdvojiť: koľko ich vo vejári je, sa vždy vypočíta z počtu pávov a živých sentimonštier.
  */
 public final class Flock {
-    /** Moci v poradí kolesa: prvé štyri páv (vpravo), ďalšie štyri mora (vľavo). Čakanie a trvanie v sekundách, dosah v blokoch. */
+    /**
+     * Moci v poradí kolesa: prvé štyri páv (vpravo), ďalšie štyri mora (vľavo). Každá má základnú a hlbšiu podobu (krátke stlačenie a
+     * podržanie): {@code rest} a {@code deep} je ich čakanie v sekundách, {@code reach} dosah v blokoch.
+     */
     public enum Might {
-        PIERKO(30, 0, 0, 24), VYTRHNUTIE(60, 0, 0, 3), OCI(90, 0, 8, 20), DVOJNIK(0, 3, 0, 8),
-        NOC(0, 7, 0, 96), KUKLA(60, 0, 8, 20), KRDEL(25, 0, 0, 24), AKUMA(20, 0, 0, 48);
+        GENESIS(10, 30, 24, "pierko", "vendetta"), HOLLOW(15, 3, 6, "vytrhnutie", "relic"), ARGUS(0, 0, 64, "oci", "possession"), METAMORPHOSIS(1, 1, 48, "dvojnik", "nameless"),
+        NOCTURNE(3, 3, 24, "noc", "whisper"), ECLIPSE(30, 90, 32, "kukla", "requiem"), MOTHFALL(5, 5, 0, "krdel", "curtain"), AKUMA(5, 120, 0, "akuma", "ultrakuma");
 
-        /** {@code days} = čakanie v herných dňoch namiesto sekúnd. */
-        public final int rest, days, lasts, reach;
+        public final int rest, deep, reach;
+        /** Obrázok moci (textures/gui/moc) a kľúč jej hlbšej podoby. */
+        public final String icon, second;
 
-        Might(int rest, int days, int lasts, int reach) {
+        Might(int rest, int deep, int reach, String icon, String second) {
             this.rest = rest;
-            this.days = days;
-            this.lasts = lasts;
+            this.deep = deep;
             this.reach = reach;
+            this.icon = icon;
+            this.second = second;
         }
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+        public String key(boolean deep) { return deep ? second : key(); }
+        public int rest(boolean deeper) { return deeper ? deep : rest; }
         public boolean peacock() { return ordinal() < 4; }
         public static Might of(int i) { return values()[Math.floorMod(i, values().length)]; }
     }
+
+    /** Človek, v ktorom spí mora: nevie o tom, Argos cez neho vidí a počuje. */
+    public static final class Sleeper {
+        public String person = "", name = "";
+    }
+
+    /** Čo Argos videl a na čo sa vie zmeniť: druh bytosti, jej podoba (SNBT) a meno, prázdne pri tvoroch. */
+    public static final class Sight {
+        public String type = "", data = "", name = "", person = "";
+
+        /** Ten istý človek alebo ten istý druh tvora sa pamätá len raz. */
+        public boolean same(Sight o) { return type.equals(o.type) && person.equals(o.person); }
+    }
+
+    public static final int SIGHTS = 12, SLEEPERS = 24;
 
     /** Strop skleníka: toľko kukiel sa zmestí a toľko ich treba na Noc môr. */
     public static final int CEILING = 12;
@@ -67,24 +89,26 @@ public final class Flock {
     public int nextCell = 1;
     public long day = -1, hatched = -1;
     public int selected;
-    /** Sekundy do ďalšieho použitia a deň, od ktorého sa dá moc s dennou prestávkou znova použiť. */
-    public int[] rest = new int[Might.values().length];
-    public long[] free = new long[Might.values().length];
-    /** Kto akumu odmietol; z kukly vyjde premenený. */
-    public List<String> refused = new ArrayList<>();
+    /** Sekundy do ďalšieho použitia základnej a hlbšej podoby. */
+    public int[] rest = new int[Might.values().length], deep = new int[Might.values().length];
+    public List<Sleeper> sleepers = new ArrayList<>();
+    public List<Sight> seen = new ArrayList<>();
+    /** Cit vytiahnutý z človeka, ktorý čaká na vec: 1 + poradie emócie, 0 = nič. */
+    public int pulled;
     /** Kroky sprievodcu. */
-    public boolean used, slashed, warded, fed;
+    public boolean used, slashed, warded, fed, deeper, snapped, wheeled;
 
     public Flock sane() {
         int n = Might.values().length;
         if (rest == null || rest.length != n) rest = new int[n];
-        if (free == null || free.length != n) free = new long[n];
+        if (deep == null || deep.length != n) deep = new int[n];
+        if (sleepers == null) sleepers = new ArrayList<>();
+        if (seen == null) seen = new ArrayList<>();
         if (eggs == null) eggs = new ArrayList<>();
         if (larvae == null) larvae = new ArrayList<>();
         while (larvae.size() < LARVAE) larvae.add(new Larva());
         if (seekers == null) seekers = new ArrayList<>();
         if (cells == null) cells = new ArrayList<>();
-        if (refused == null) refused = new ArrayList<>();
         selected = Math.floorMod(selected, n);
         return this;
     }
@@ -102,16 +126,35 @@ public final class Flock {
         return true;
     }
 
-    /** Prestávka moci v tikoch; denné moci čakajú na začiatok dňa. */
-    public boolean ready(Might m, long day) { return m.days > 0 ? day >= free[m.ordinal()] : rest[m.ordinal()] <= 0; }
+    public boolean ready(Might m, boolean deeper) { return (deeper ? deep : rest)[m.ordinal()] <= 0; }
 
-    public void spend(Might m, long day) {
-        if (m.days > 0) free[m.ordinal()] = day + m.days;
-        else rest[m.ordinal()] = m.rest;
-    }
+    public void spend(Might m, boolean deeper) { (deeper ? deep : rest)[m.ordinal()] = m.rest(deeper); }
 
     /** Uplynula sekunda. */
-    public void second() { for (int i = 0; i < rest.length; i++) if (rest[i] > 0) rest[i]--; }
+    public void second() {
+        for (int[] r : new int[][] {rest, deep}) for (int i = 0; i < r.length; i++) if (r[i] > 0) r[i]--;
+    }
+
+    public Sleeper sleeper(String person) {
+        for (Sleeper s : sleepers) if (s.person.equals(person)) return s;
+        return null;
+    }
+
+    /** Uloží more do človeka; {@code false} = už v ňom spí. */
+    public boolean plant(String person, String name) {
+        if (sleeper(person) != null || sleepers.size() >= SLEEPERS) return false;
+        Sleeper s = new Sleeper();
+        s.person = person;
+        s.name = name;
+        return sleepers.add(s);
+    }
+
+    /** Naposledy videné je prvé. */
+    public void see(Sight s) {
+        seen.removeIf(s::same);
+        seen.addFirst(s);
+        while (seen.size() > SIGHTS) seen.removeLast();
+    }
 
     /** Vypustí more v nočnej polovici; {@code false} = je ich tam dosť. */
     public boolean settle() {

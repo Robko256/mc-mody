@@ -1,0 +1,284 @@
+package sk.realms.elite.client.review;
+
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.CameraType;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Flock;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.core.Reign;
+import sk.realms.elite.reign.PlumeNetwork;
+import sk.realms.elite.reign.Plumes;
+import sk.realms.elite.reign.Possession;
+import sk.realms.elite.reign.ReignService;
+import sk.realms.elite.reign.client.PlumeWheel;
+import sk.realms.elite.world.EliteService;
+
+/** Argos sám: premena, plášť, kĺzanie, kupola, pávie koleso, cudzie podoby, let akumy, maska z očí a tvár nad mestom. */
+final class ArgosScene {
+    private ArgosScene() {
+    }
+
+    private static String at(double x, double y, double z) { return ReviewCapture.at(x, y, z); }
+
+    private static void view(ReviewCapture r, CameraType type, int fov, boolean gui) {
+        r.client("kamera", mc -> {
+            mc.options.setCameraType(type);
+            mc.options.fov().set(fov);
+            mc.options.hideGui = !gui;
+        });
+    }
+
+    private static void ask(ReviewCapture r, int action, int number) { r.client("žiadosť " + action, mc -> ClientPacketDistributor.sendToServer(new PlumeNetwork.Request(action, number))); }
+
+    private static void slow(ReviewCapture r, boolean on) {
+        r.command("tick rate " + (on ? 6 : 20));
+        r.waitTicks(3);
+    }
+
+    private static void might(ReviewCapture r, Flock.Might m, boolean deep) {
+        r.server(srv -> {
+            Flock f = Plumes.flock(srv);
+            java.util.Arrays.fill(f.rest, 0);
+            java.util.Arrays.fill(f.deep, 0);
+            f.selected = m.ordinal();
+        });
+        ask(r, PlumeNetwork.USE, deep ? 1 : 0);
+    }
+
+    static void script(ReviewCapture r, String only) {
+        r.command("difficulty normal", "gamerule mob_griefing true", "fill " + at(-30, -1, -60) + " " + at(30, -1, -4) + " minecraft:polished_deepslate", "time set 13200");
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            EliteService.appoint(p);
+            EliteService.member(p).cane.clear();
+            for (int i = 0; i < 3; i++) EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, i));
+            p.getInventory().clearContent();
+        });
+        r.command("gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "tp @a " + at(0.5, 0, -20) + " 0 4");
+        r.waitTicks(20);
+        if (only.isEmpty() || only.equals("premena")) change(r);
+        else r.server(srv -> { if (!EliteService.magic(ReviewCapture.player(srv))) EliteService.change(ReviewCapture.player(srv)); });
+        r.waitTicks(50);
+        if (only.isEmpty() || only.equals("plast")) cloak(r);
+        if (only.isEmpty() || only.equals("moci")) mights(r);
+        if (only.equals("tvar")) face(r);
+        if (only.equals("telo")) for (int i = 0; i < 2; i++) possession(r);
+        if (only.isEmpty() || only.equals("okna")) windows(r);
+    }
+
+    private static void change(ReviewCapture r) {
+        view(r, CameraType.THIRD_PERSON_FRONT, 45, false);
+        r.waitTicks(20);
+        slow(r, true);
+        r.server(srv -> EliteService.change(ReviewCapture.player(srv)));
+        r.film("premena", 48);
+        r.server(srv -> EliteService.change(ReviewCapture.player(srv)));
+        r.film("navrat", 48);
+        r.server(srv -> EliteService.change(ReviewCapture.player(srv)));
+        r.film("premena2", 44);
+        slow(r, false);
+    }
+
+    private static void hands(ReviewCapture r) {
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            p.getInventory().clearContent();
+            p.getInventory().setSelectedSlot(0);
+            p.getInventory().setItem(0, new ItemStack(EliteContent.CANE.get()));
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(EliteContent.FAN.get()));
+        });
+    }
+
+    private static void cloak(ReviewCapture r) {
+        hands(r);
+        view(r, CameraType.THIRD_PERSON_FRONT, 45, false);
+        r.waitTicks(30);
+        r.shot("plast/spredu", "Argos", "world", null, null);
+        view(r, CameraType.THIRD_PERSON_BACK, 45, false);
+        r.waitTicks(10);
+        r.shot("plast/zozadu", "Plášť", "world", null, null);
+        slow(r, true);
+        r.client("choď", mc -> mc.options.keyUp.setDown(true));
+        r.film("chodza", 40);
+        r.client("stoj", mc -> mc.options.keyUp.setDown(false));
+        r.film("zastal", 20);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 6");
+        r.waitTicks(10);
+        r.client("štít", mc -> mc.options.keyUse.setDown(true));
+        r.film("kupola", 30);
+        r.shot("plast/kupola", "Kupola z vejára", "world", null, null);
+        view(r, CameraType.FIRST_PERSON, 70, true);
+        r.waitTicks(6);
+        r.shot("plast/kupola_oci", "Kupola očami Argosa", "world", null, null);
+        r.client("pusti", mc -> mc.options.keyUse.setDown(false));
+        r.waitTicks(10);
+        // Kĺzanie: skok z výšky a druhé stlačenie medzerníka.
+        view(r, CameraType.THIRD_PERSON_BACK, 70, true);
+        r.command("tp @a " + at(0.5, 44, 20) + " 180 14");
+        r.waitTicks(7);
+        r.client("medzerník", mc -> mc.options.keyJump.setDown(true));
+        r.waitTicks(2);
+        r.client("medzerník", mc -> mc.options.keyJump.setDown(false));
+        r.film("klzanie", 60);
+        r.client("doprava", mc -> mc.player.turn(220, 0));
+        r.film("zakruta", 24);
+        r.shot("plast/klzanie", "Kĺzanie na plášti", "world", null, null);
+        view(r, CameraType.THIRD_PERSON_FRONT, 70, false);
+        r.waitTicks(4);
+        r.shot("plast/klzanie_spredu", "Kĺzanie spredu", "world", null, null);
+        r.film("spredu", 24);
+        slow(r, false);
+        r.waitTicks(80);
+    }
+
+    private static void mights(ReviewCapture r) {
+        hands(r);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 4");
+        r.server(srv -> {
+            for (int i = 0; i < 5; i++) ReignScene.person(ReviewCapture.player(srv), -4 + i * 2.2, -27 - i % 2);
+        });
+        view(r, CameraType.THIRD_PERSON_BACK, 60, false);
+        r.waitTicks(20);
+        slow(r, true);
+        ask(r, PlumeNetwork.AUTHORITY, 0);
+        r.film("koleso", 50);
+        r.shot("moci/koleso", "Pávie koleso", "world", null, null);
+        slow(r, false);
+        view(r, CameraType.THIRD_PERSON_FRONT, 60, false);
+        r.waitTicks(10);
+        r.shot("moci/koleso_spredu", "Pávie koleso spredu", "world", null, null);
+        r.waitTicks(130);
+        // Cudzia podoba.
+        r.command("kill @e[type=!player]", "summon minecraft:ravager " + at(0.5, 0, -28) + " {NoAI:1b,PersistenceRequired:1b}");
+        r.waitTicks(15);
+        slow(r, true);
+        might(r, Flock.Might.METAMORPHOSIS, false);
+        r.film("metamorphosis", 46);
+        r.shot("moci/metamorphosis", "Argos ako pustošiteľ", "world", null, null);
+        r.command("kill @e[type=minecraft:ravager]");
+        might(r, Flock.Might.METAMORPHOSIS, false);
+        r.film("metamorphosis_spat", 40);
+        // Let akumy.
+        view(r, CameraType.THIRD_PERSON_BACK, 60, true);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 -8");
+        r.server(srv -> {
+            for (int i = 0; i < 3; i++) {
+                java.util.UUID who = ReignScene.person(ReviewCapture.player(srv), -5 + i * 5, -34 - i * 2);
+                sk.realms.economy.mind.Minds.impose(srv, who, sk.realms.economy.mind.Emotion.ANGER, 80, "", "", 3);
+            }
+        });
+        might(r, Flock.Might.AKUMA, false);
+        r.waitTicks(4);
+        r.client("leť", mc -> mc.options.keyUp.setDown(true));
+        r.film("let", 26);
+        r.client("doľava", mc -> mc.player.turn(-120, 20));
+        r.film("let2", 20);
+        r.client("stoj", mc -> mc.options.keyUp.setDown(false));
+        r.shot("moci/let", "Let akumy", "world", null, null);
+        slow(r, false);
+        r.server(srv -> Possession.back(srv));
+        r.waitTicks(20);
+        possession(r);
+        // Astrálna podoba.
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            Possession.project(p, p.level(), p.position().add(3, 0, 0), 2);
+        });
+        view(r, CameraType.THIRD_PERSON_FRONT, 50, false);
+        r.waitTicks(30);
+        r.shot("moci/astral", "Astrálna podoba", "world", null, null);
+        r.server(srv -> Possession.back(srv));
+        r.waitTicks(20);
+        face(r);
+    }
+
+    /** V tele agenta, rozhovor s ním a návrat. */
+    private static void possession(ReviewCapture r) {
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            java.util.UUID who = ReignScene.person(p, 0.5, -26);
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, 1));
+            ReignService.sway(p, who);
+            Reign.Refusal no = ReignService.offer(p, who, Reign.Power.of(0), 20, -1);
+            if (no != Reign.Refusal.NONE) throw new IllegalStateException("ponuka: " + no);
+        });
+        r.waitTicks(60);
+        view(r, CameraType.FIRST_PERSON, 60, true);
+        r.server(srv -> {
+            Reign.Refusal no = Possession.drive(ReviewCapture.player(srv), ReignScene.servant(srv, 0));
+            if (no != Reign.Refusal.NONE) throw new IllegalStateException("telo: " + no);
+        });
+        r.waitTicks(20);
+        r.shot("moci/telo", "V tele agenta", "world", null, null);
+        view(r, CameraType.THIRD_PERSON_FRONT, 45, false);
+        r.waitTicks(10);
+        r.shot("moci/telo_oci", "Possession: svietia mu oči", "world", null, null);
+        // Rozhovor: svet zmizne a ostanú len oni dvaja.
+        view(r, CameraType.FIRST_PERSON, 65, true);
+        r.server(srv -> sk.realms.elite.reign.Eyes.speak(ReviewCapture.player(srv), "Počúvaj ma. Stráž námestie."));
+        r.waitTicks(50);
+        r.shot("moci/intrusion", "Intrusion očami Argosa", "world", null, null);
+        view(r, CameraType.THIRD_PERSON_FRONT, 65, false);
+        r.waitTicks(10);
+        r.shot("moci/intrusion_on", "Argos v Intrusion", "world", null, null);
+        r.server(srv -> sk.realms.elite.astral.Meeting.key(ReviewCapture.player(srv)));
+        r.waitTicks(40);
+        r.server(srv -> {
+            Possession.back(srv);
+            for (Reign.Servant s : List.copyOf(ReignService.reign(srv).servants)) ReignService.end(srv, s, Map.of());
+        });
+        r.waitTicks(20);
+    }
+
+    private static void face(ReviewCapture r) {
+        // Tvár nad mestom.
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 -62");
+        view(r, CameraType.FIRST_PERSON, 75, false);
+        r.waitTicks(10);
+        ask(r, PlumeNetwork.SNAP, 0);
+        r.waitTicks(2);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 -28");
+        r.film("hlava", 60);
+        r.server(srv -> sk.realms.elite.reign.Mights.speak(ReviewCapture.player(srv), "Ľudia. Dnes vám dám moc, ktorú vám vzali."));
+        r.film("hlava_rec", 40);
+        r.waitTicks(20);
+        r.shot("moci/tvar", "Tvár nad mestom", "world", null, null);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 -30");
+        r.waitTicks(10);
+        r.shot("moci/tvar_dalej", "Tvár nad mestom, pohľad pred seba", "world", null, null);
+    }
+
+    private static void windows(ReviewCapture r) {
+        hands(r);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 4");
+        r.server(srv -> {
+            Flock f = Plumes.flock(srv);
+            f.selected = Flock.Might.HOLLOW.ordinal();
+            f.pulled = 1;
+            f.plant(java.util.UUID.randomUUID().toString(), "Skúška");
+            Plumes.wheel(ReviewCapture.player(srv));
+        });
+        view(r, CameraType.FIRST_PERSON, 70, true);
+        r.waitTicks(30);
+        r.shot("okna/hud", "Zvolená moc", "gui", null, null);
+        for (PlumeWheel.Kind kind : PlumeWheel.Kind.values()) {
+            r.client("koleso", mc -> mc.setScreen(new PlumeWheel(kind)));
+            r.waitTicks(8);
+            r.shot("okna/" + kind.name().toLowerCase(java.util.Locale.ROOT), "Koleso " + kind, "gui", null, null);
+            if (kind == PlumeWheel.Kind.MIGHT) {
+                for (Flock.Might m : Flock.Might.values()) {
+                    r.client("ukáž", mc -> PlumeWheel.point = m.ordinal());
+                    r.waitTicks(4);
+                    r.shot("okna/moc_" + m.key(), "Popis moci", "gui", null, null);
+                }
+                r.client("neukazuj", mc -> PlumeWheel.point = -1);
+            }
+        }
+        r.client("zavri", mc -> mc.setScreen(null));
+    }
+}

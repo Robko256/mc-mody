@@ -50,6 +50,11 @@ final class PlumeEvents {
                 e.setCancellationResult(InteractionResult.SUCCESS);
                 return;
             }
+            if (e.getHand() == InteractionHand.MAIN_HAND && e.getItemStack().has(ReignContent.RELIC.get()) && e.getEntity() instanceof ServerPlayer giver && Mights.hand(giver, e.getTarget(), e.getItemStack())) {
+                e.setCanceled(true);
+                e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
+                return;
+            }
             // V zakrádaní s prázdnou rukou vezme človeku drobnosť; húsenica podľa nej nájde majiteľa.
             if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer sp) || !sp.isShiftKeyDown() || !e.getItemStack().isEmpty() || !EliteService.acting(sp) || e.getTarget() instanceof FormEntity) return;
             var who = e.getTarget() instanceof ServerPlayer ? null : Folk.of(e.getTarget());
@@ -72,7 +77,28 @@ final class PlumeEvents {
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);
         });
+        // Koho ovládlo koleso alebo koho pomýlila cudzia podoba, ten naňho nezaútočí; kto od neho dostal ranu, ten vie svoje.
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.class, e -> {
+            if (!(e.getNewAboutToBeSetTarget() instanceof ServerPlayer sp) || !EliteService.founder(sp)) return;
+            if (Mights.wheel(sp.level().getServer()) || Shape.on(sp) && e.getEntity().getLastHurtByMob() != sp) e.setCanceled(true);
+        });
+        bus.addListener(net.neoforged.neoforge.event.entity.EntityEvent.Size.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp && sp.connection != null && Shape.size(sp) != null && !sp.isSleeping()) e.setNewSize(Shape.size(sp));
+        });
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingFallEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp && EliteService.acting(sp) && EliteService.magic(sp)) e.setCanceled(true);
+        });
+        bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen) Shape.seen(watcher, seen);
+        });
+        bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp && EliteService.founder(sp)) Shape.reset();
+        });
         bus.addListener(ServerChatEvent.class, e -> {
+            if (Eyes.said(e.getPlayer(), e.getRawText()) || Mights.said(e.getPlayer(), e.getRawText())) {
+                e.setCanceled(true);
+                return;
+            }
             if (Sentis.said(e.getPlayer(), e.getRawText())) e.setCanceled(true);
         });
         bus.addListener(CanPlayerSleepEvent.class, e -> {

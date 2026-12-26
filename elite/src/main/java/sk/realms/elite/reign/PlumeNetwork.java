@@ -11,30 +11,34 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.core.Reign;
 import sk.realms.elite.world.EliteService;
 
 /** Koleso mocí, stav na obrazovke a obrazy mocí. Klient posiela len želania. */
 public final class PlumeNetwork {
-    /** Obrazy: otvor koleso pätnástich, sto očí na plášti, červené nebo. */
-    public static final int CHOOSE = 0, EYES = 1, NIGHT = 2;
-    /** Želania: použi moc, vyber moc, vyvolaj sentimonštrum, sekni palicou, otvor okno. */
-    public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4;
+    /** Obrazy: otvor koleso sentimonštier alebo citov, kĺzanie, pávie koleso, maska na tvári (mora, páv), kľaknutie, lusknutie, zásah do kupoly, žiara v očiach toho, v kom Argos je, reč hlavy nad mestom, cit, ktorý akuma na človeku cíti. */
+    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12;
+    /** Želania: použi moc (1 = hlbšia podoba), vyber moc, vyvolaj sentimonštrum, sekni palicou, otvor okno, pošepkaj cit, zmeň sa, luskni, kĺž, ďalšie oči. */
+    public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10;
     public static Consumer<Hud> onHud = h -> { };
     public static Consumer<Fx> onFx = f -> { };
+    public static Consumer<Morph> onMorph = m -> { };
+    public static Consumer<Head> onHead = h -> { };
+    public static Consumer<Seen> onSeen = s -> { };
 
     private PlumeNetwork() {
     }
 
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, path); }
 
-    /** {@code selected} −1 = hráč zakladateľom nie je; čakanie kladné v sekundách, záporné v herných dňoch. */
-    public record Hud(int selected, List<Integer> waits, int feathers, int peacocks, int moths, int cocoons) implements CustomPacketPayload {
+    /** {@code selected} −1 = hráč Argosom nie je; čakania sú najprv základné, potom hlbšie podoby mocí v sekundách; {@code pulled} = 1 + vytiahnutý cit; {@code mode} = kde práve je (core/Reign.Away), −1 = vo svojom tele. */
+    public record Hud(int selected, List<Integer> waits, int moths, int sleepers, int pulled, int mode) implements CustomPacketPayload {
         public static final Type<Hud> TYPE = new Type<>(id("plume_hud"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Hud> CODEC = StreamCodec.of((b, h) -> {
             b.writeVarInt(h.selected + 1);
-            b.writeCollection(h.waits, (x, w) -> x.writeInt(w));
-            b.writeVarInt(h.feathers).writeVarInt(h.peacocks).writeVarInt(h.moths).writeVarInt(h.cocoons);
-        }, b -> new Hud(b.readVarInt() - 1, b.readCollection(ArrayList::new, x -> x.readInt()), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.writeCollection(h.waits, (x, w) -> x.writeVarInt(w));
+            b.writeVarInt(h.moths).writeVarInt(h.sleepers).writeVarInt(h.pulled).writeVarInt(h.mode + 1);
+        }, b -> new Hud(b.readVarInt() - 1, b.readCollection(ArrayList::new, x -> x.readVarInt()), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -56,19 +60,76 @@ public final class PlumeNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Podoba, v ktorej Argos práve je ({@link Shape}); prázdny druh = je zase sebou. */
+    public record Morph(java.util.UUID who, String kind, byte[] data, String name, boolean moves) implements CustomPacketPayload {
+        public static final Type<Morph> TYPE = new Type<>(id("morph"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Morph> CODEC = StreamCodec.of((b, m) -> b.writeUUID(m.who).writeUtf(m.kind).writeByteArray(m.data).writeUtf(m.name).writeBoolean(m.moves), b -> new Morph(b.readUUID(), b.readUtf(), b.readByteArray(), b.readUtf(), b.readBoolean()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Hlava z môr nad mestom. */
+    public record Head(double x, double y, double z, float yaw, int ticks) implements CustomPacketPayload {
+        public static final Type<Head> TYPE = new Type<>(id("head"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Head> CODEC = StreamCodec.of((b, h) -> b.writeDouble(h.x).writeDouble(h.y).writeDouble(h.z).writeFloat(h.yaw).writeInt(h.ticks), b -> new Head(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Čo Argos videl, na výber na kolese. */
+    public record Seen(List<String> kinds, List<String> names) implements CustomPacketPayload {
+        public static final Type<Seen> TYPE = new Type<>(id("seen"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Seen> CODEC = StreamCodec.of((b, s) -> {
+            b.writeCollection(s.kinds, (x, t) -> x.writeUtf(t));
+            b.writeCollection(s.names, (x, t) -> x.writeUtf(t));
+        }, b -> new Seen(b.readCollection(ArrayList::new, x -> x.readUtf()), b.readCollection(ArrayList::new, x -> x.readUtf())));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Pohyb tela, ktoré Argos vedie: smer pohľadu a stlačené klávesy (vpred, vzad, vľavo, vpravo, skok, šprint, úder). */
+    public record Steer(float yaw, float pitch, int keys) implements CustomPacketPayload {
+        public static final Type<Steer> TYPE = new Type<>(id("steer"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Steer> CODEC = StreamCodec.of((b, s) -> b.writeFloat(s.yaw).writeFloat(s.pitch).writeVarInt(s.keys), b -> new Steer(b.readFloat(), b.readFloat(), b.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void around(ServerPlayer sp, CustomPacketPayload payload) { sk.realms.elite.net.EliteNetwork.around(sp, payload); }
+
+    public static void near(net.minecraft.world.entity.Entity at, CustomPacketPayload payload) { sk.realms.elite.net.EliteNetwork.near(at, payload); }
+
     public static void send(ServerPlayer sp, CustomPacketPayload payload) { if (sp.connection != null && sp.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(sp, payload); }
 
     public static void register(PayloadRegistrar registrar) {
         registrar.playToClient(Hud.TYPE, Hud.CODEC, (p, c) -> onHud.accept(p));
         registrar.playToClient(Fx.TYPE, Fx.CODEC, (p, c) -> onFx.accept(p));
+        registrar.playToClient(Morph.TYPE, Morph.CODEC, (p, c) -> onMorph.accept(p));
+        registrar.playToClient(Head.TYPE, Head.CODEC, (p, c) -> onHead.accept(p));
+        registrar.playToClient(Seen.TYPE, Seen.CODEC, (p, c) -> onSeen.accept(p));
+        registrar.playToServer(Steer.TYPE, Steer.CODEC, (p, c) -> {
+            if (c.player() instanceof ServerPlayer sp && EliteService.acting(sp)) Eyes.steer(sp, p.yaw(), p.pitch(), p.keys());
+        });
         registrar.playToServer(Request.TYPE, Request.CODEC, (p, c) -> {
             if (!(c.player() instanceof ServerPlayer sp) || !sp.isAlive() || !EliteService.acting(sp)) return;
             switch (p.action()) {
-                case USE -> Plumes.use(sp, p.number() != 0);
+                case USE -> Mights.press(sp, p.number() != 0);
                 case SELECT -> Plumes.select(sp, p.number());
                 case SUMMON -> Plumes.say(sp, Plumes.summon(sp, p.number()));
                 case SLASH -> Plumes.slash(sp);
                 case OPEN -> ReignMenu.open(sp);
+                case WHISPER -> Plumes.say(sp, Mights.whisper(sp, p.number()));
+                case BECOME -> Plumes.say(sp, Mights.become(sp, p.number()));
+                case SNAP -> Mights.snap(sp, p.number());
+                case GLIDING -> Flight.glide(sp, p.number() != 0);
+                case EYES -> {
+                    if (Possession.mode(sp) == Reign.WATCH) Plumes.say(sp, Eyes.argus(sp, p.number() == 0 ? -1 : 1));
+                }
+                case AUTHORITY -> Plumes.say(sp, Mights.authority(sp));
                 default -> { }
             }
         });

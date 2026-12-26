@@ -22,6 +22,8 @@ public final class ReignContent {
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RealmsElite.MODID);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<AnchorItem.Link>> LINK = COMPONENTS.registerComponentType("reign_link", b -> b.persistent(AnchorItem.Link.CODEC).networkSynchronized(AnchorItem.Link.STREAM));
+    /** Cit vložený do veci (moc Relic): poradie emócie. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RELIC = COMPONENTS.registerComponentType("relic", b -> b.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
     public static final DeferredItem<AnchorItem> ULTRAKUMA = ITEMS.registerItem("ultrakuma", AnchorItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC));
     public static final DeferredItem<AnchorItem> AMOK = ITEMS.registerItem("amok", AnchorItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC));
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> AGENT = body("agent", 0.6F, 1.95F);

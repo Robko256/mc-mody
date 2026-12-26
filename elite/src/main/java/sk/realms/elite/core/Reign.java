@@ -14,7 +14,7 @@ public final class Reign {
     /** Po strate alebo zničení ultrakumy ostáva toľko sekúnd (docs/elite/01, 12.21). */
     public static final int GRACE = 180;
     /** Prvé číslo vzhľadu agentov (client/Looks.NAMES) a vzhľad, ktorý znamená „tento hráč ťa nevidí“. */
-    public static final int LOOK = 11, HIDDEN = -2;
+    public static final int LOOK = 11, HIDDEN = -2, MOTH = 29;
     /** Koľko sekúnd porazený agent kľačí, kým sa pozbiera. */
     public static final int DOWN = 20;
 
@@ -86,7 +86,7 @@ public final class Reign {
     /** Kde je predmet, na ktorý je moc naviazaná: pri agentovi, niekde vo svete, zničený. */
     public static final int WITH = 0, LOOSE = 1, BROKEN = 2;
 
-    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY }
+    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS }
 
     public static final class Servant {
         public int id;
@@ -145,6 +145,8 @@ public final class Reign {
         public List<String> held = new ArrayList<>(), marks = new ArrayList<>();
         /** Lož, ktorú ukazuje Zrkadlo. */
         public String told = "";
+        /** Kto ho zastavil (UUID a meno); keď ho Argos stvorí znova, ide najprv po ňom. */
+        public String foe = "", foeName = "";
         /** Vzniklo z vytrhnutého pierka, neberie teda pierko pávovi. */
         public boolean loan;
         /** Budova alebo miesto, na ktoré ukázal zakladateľ. */
@@ -207,9 +209,19 @@ public final class Reign {
         public List<String> carriers = new ArrayList<>();
     }
 
-    /** Zakladateľ mimo svojho tela: v tele agenta, alebo ako astrálna projekcia (servant 0). */
+    /** Spôsob, akým je Argos mimo svojho tela: astrálna projekcia, let akumou, pohľad cudzími očami, vedenie cudzieho tela. */
+    public static final int PROJECT = 0, FLY = 1, WATCH = 2, STEER = 3;
+
+    /** Argos mimo svojho tela. */
     public static final class Away {
+        public int mode;
         public int servant;
+        /** Človek so spiacou morou, cez ktorého sa pozerá (namiesto služobníka). */
+        public String person = "";
+        /** Letí ultrakumou: nesie dva city a prejde každou vôľou. */
+        public boolean ultra;
+        /** Herný režim, ktorý mal pred odchodom. */
+        public int game = -1;
         /** Kto projekciu vidí: 0 nikto z hráčov, 1 Elita, 2 všetci. */
         public int seen;
         public String level = "";
@@ -228,7 +240,7 @@ public final class Reign {
     /** Pávy, mory a moci kolesa. */
     public Flock flock = new Flock().sane();
     /** Kroky sprievodcu. */
-    public boolean offered, ordered, driven, created, stepped, projected;
+    public boolean offered, ordered, driven, created, stepped, projected, flown, glided;
 
     /** Staré alebo poškodené uloženie. */
     public Reign sane() {

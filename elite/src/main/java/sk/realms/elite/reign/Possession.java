@@ -47,22 +47,30 @@ public final class Possession {
     private Possession() {
     }
 
-    static void reset() { stepReady = 0; }
+    static void reset() {
+        stepReady = 0;
+        Eyes.reset();
+        Flight.reset();
+    }
 
-    private static Reign.@Nullable Away away(MinecraftServer server) { return ReignService.reign(server).away; }
+    static Reign.@Nullable Away away(MinecraftServer server) { return ReignService.reign(server).away; }
 
     /** Zakladateľ je práve mimo svojho tela. */
     public static boolean away(ServerPlayer sp) { return away(sp.level().getServer()) != null && EliteService.founder(sp); }
 
-    public static boolean projecting(ServerPlayer sp) { return away(sp) && away(sp.level().getServer()).servant == 0; }
+    public static boolean projecting(ServerPlayer sp) { return mode(sp) == Reign.PROJECT; }
 
-    private static @Nullable Servant driving(ServerPlayer sp) { return away(sp) ? ReignService.reign(sp.level().getServer()).servant(away(sp.level().getServer()).servant) : null; }
+    /** Ako je mimo tela ({@link Reign#PROJECT} a ďalšie), −1 = je vo svojom. */
+    public static int mode(ServerPlayer sp) { return away(sp) ? away(sp.level().getServer()).mode : -1; }
 
     /** Podoba, ktorú má zakladateľ mimo tela; −1 = je vo svojom tele. */
     public static int look(ServerPlayer sp) {
-        if (!away(sp)) return -1;
-        Servant s = driving(sp);
-        return s != null ? Reign.LOOK + s.identity : Order.model(true, EliteService.member(sp).spirit);
+        return switch (mode(sp)) {
+            case Reign.PROJECT -> Order.model(true, EliteService.member(sp).spirit);
+            case Reign.FLY -> Reign.MOTH;
+            case Reign.WATCH, Reign.STEER -> Reign.HIDDEN;
+            default -> -1;
+        };
     }
 
     /** Smie tento hráč projekciu vidieť? */
@@ -76,35 +84,15 @@ public final class Possession {
 
     // ------------------------------------------------------------------ odchod a návrat
 
-    /** Prevezme telo agenta. */
-    public static Refusal drive(ServerPlayer sp, Servant s) {
-        MinecraftServer server = sp.level().getServer();
-        if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
-        if (away(server) != null || sk.realms.elite.astral.Meeting.host(sp)) return Refusal.BUSY;
-        if (s.being || !s.magic) return Refusal.NO_TARGET;
-        if (s.down > 0) return Refusal.RESTING;
-        ServerLevel level = ReignService.level(server, s.level);
-        if (level == null) return Refusal.NO_PLACE;
-        FormEntity b = ReignService.body(s);
-        Vec3 at = b != null ? b.position() : new Vec3(s.x, s.y, s.z);
-        float yaw = b != null ? b.getYRot() : sp.getYRot();
-        s.driven = true;
-        if (b != null) b.discard();
-        leave(sp, s.id, 0);
-        AstralService.go(sp, level, at, yaw);
-        ReignService.reign(server).driven = true;
-        ReignService.dirty(server);
-        EliteService.restore(sp);
-        sp.sendOverlayMessage(Component.translatable("realms_elite.reign.driving", ReignService.name(s)));
-        return Refusal.NONE;
-    }
+    /** Prevezme telo služobníka: vidí jeho očami a hýbe ním. */
+    public static Refusal drive(ServerPlayer sp, Servant s) { return Eyes.enter(sp, s, Reign.STEER); }
 
     /** Vyšle astrálnu projekciu k miestu; {@code seen}: 0 vidí ju len on, 1 Elita, 2 všetci. */
     public static Refusal project(ServerPlayer sp, ServerLevel level, Vec3 to, int seen) {
         MinecraftServer server = sp.level().getServer();
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         if (away(server) != null || sk.realms.elite.astral.Meeting.host(sp)) return Refusal.BUSY;
-        leave(sp, 0, seen);
+        leave(sp, Reign.PROJECT).seen = seen;
         AstralService.go(sp, level, to, sp.getYRot());
         ReignService.reign(server).projected = true;
         ReignService.dirty(server);
@@ -126,19 +114,31 @@ public final class Possession {
         for (ServerPlayer p : sp.level().players()) if (p != sp) EliteNetwork.lookTo(p, sp, visible(p, sp) ? look(sp) : Reign.HIDDEN);
     }
 
-    private static void leave(ServerPlayer sp, int servant, int seen) {
+    /** Opustí svoje telo; ostane stáť tam, kde ho nechal. */
+    static Reign.Away leave(ServerPlayer sp, int mode) {
+        // Von z tela ide vždy on sám, nie bytosť, na ktorú sa práve premenil.
+        Shape.shed(sp);
         if (sp.containerMenu != sp.inventoryMenu) sp.closeContainer();
         sp.stopRiding();
         Reign.Away a = new Reign.Away();
-        a.servant = servant;
-        a.seen = seen;
+        a.mode = mode;
         a.level = ReignService.id(sp.level());
         a.x = sp.getX();
         a.y = sp.getY();
         a.z = sp.getZ();
         a.yaw = sp.getYRot();
         a.health = sp.getHealth();
+        a.game = sp.gameMode.getGameModeForPlayer().getId();
         int look = EliteService.shown(sp);
+        ReignService.reign(sp.level().getServer()).away = a;
+        ReignService.dirty(sp.level().getServer());
+        Mannequin body = husk(sp, look);
+        if (body != null) a.husk = body.getUUID().toString();
+        return a;
+    }
+
+    /** Telo, ktoré ostalo na mieste, v podobe, akú mal. */
+    public static @Nullable Mannequin husk(ServerPlayer sp, int look) {
         Mannequin body = EntityType.MANNEQUIN.create(sp.level(), EntitySpawnReason.TRIGGERED);
         if (body != null) {
             body.setComponent(DataComponents.PROFILE, ResolvableProfile.createResolved(sp.getGameProfile()));
@@ -148,14 +148,12 @@ public final class Possession {
             body.setYBodyRot(sp.getYRot());
             body.setSilent(true);
             for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor()) body.setItemSlot(slot, ItemCopy.look(sp.getItemBySlot(slot)));
-            a.husk = body.getUUID().toString();
+            body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, sp.getMainHandItem().is(sk.realms.elite.content.EliteContent.CANE.get()) ? sp.getMainHandItem().copy() : net.minecraft.world.item.ItemStack.EMPTY);
+            sp.level().addFreshEntity(body);
+            // Kto stál v magickej podobe, toho telo v nej aj ostane.
+            for (ServerPlayer p : sp.level().players()) EliteNetwork.lookTo(p, body.getUUID(), look);
         }
-        ReignService.reign(sp.level().getServer()).away = a;
-        ReignService.dirty(sp.level().getServer());
-        if (body == null) return;
-        sp.level().addFreshEntity(body);
-        // Kto stál v magickej podobe, toho telo v nej aj ostane.
-        for (ServerPlayer p : sp.level().players()) EliteNetwork.lookTo(p, body.getUUID(), look);
+        return body;
     }
 
     /** Brnenie na opustenom tele je len obraz: nedá sa zobrať a nikdy nevypadne. */
@@ -175,13 +173,8 @@ public final class Possession {
         if (a == null || sp == null) return;
         r.away = null;
         Servant s = r.servant(a.servant);
-        if (s != null) {
-            s.driven = false;
-            s.level = ReignService.id(sp.level());
-            s.x = s.px = sp.getX();
-            s.y = s.py = sp.getY();
-            s.z = s.pz = sp.getZ();
-        }
+        Eyes.leave(sp, s, a);
+        Flight.land(sp);
         ServerLevel level = ReignService.level(server, a.level);
         if (level == null) level = server.overworld();
         AstralService.go(sp, level, new Vec3(a.x, a.y, a.z), a.yaw);
@@ -193,41 +186,23 @@ public final class Possession {
         ReignService.dirty(server);
         EliteService.restore(sp);
         for (ServerPlayer p : sp.level().players()) if (p != sp) EliteNetwork.lookTo(p, sp, EliteService.shown(sp));
-        if (s != null) ReignService.embody(server, s);
     }
 
     // ------------------------------------------------------------------ v cudzom tele
 
-    /** Kláves premeny v tele agenta použije jeho moc na to, na čo sa zakladateľ pozerá; v zakrádaní sa vráti do seba. */
+    /** Kláves premeny mimo vlastného tela ho vždy vráti do seba. */
     public static boolean key(ServerPlayer sp) {
         if (!away(sp)) return false;
-        MinecraftServer server = sp.level().getServer();
-        Servant s = driving(sp);
-        if (s == null || sp.isShiftKeyDown()) {
-            back(server);
-            return true;
-        }
-        Reign.Power p = s.power();
-        if (s.rest[p.ordinal()] > 0) {
-            sp.sendOverlayMessage(Component.translatable("realms_elite.reign.rest", s.rest[p.ordinal()]));
-            return true;
-        }
-        LivingEntity target = target(sp, 40);
-        Vec3 spot = target != null ? target.position() : sp.pick(24, 1, false).getLocation();
-        s.x = sp.getX();
-        s.y = sp.getY();
-        s.z = sp.getZ();
-        if (Arcana.use(server, sp.level(), sp.position(), sp, null, s, p, new ReignService.Aim(sp.level(), spot, target))) {
-            s.rest[p.ordinal()] = p.rest * 100 / s.boost();
-            sp.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        } else sp.sendOverlayMessage(Component.translatable("realms_elite.reign.no_target"));
+        back(sp.level().getServer());
         return true;
     }
 
     /** Na koho sa pozerá. */
-    public static @Nullable LivingEntity target(ServerPlayer sp, double reach) {
-        Vec3 eye = sp.getEyePosition(), end = eye.add(sp.getViewVector(1).scale(reach));
-        HitResult wall = sp.pick(reach, 1, false);
+    public static @Nullable LivingEntity target(ServerPlayer sp, double reach) { return target(sp, sp.getViewVector(1), reach); }
+
+    static @Nullable LivingEntity target(LivingEntity sp, Vec3 look, double reach) {
+        Vec3 eye = sp.getEyePosition(), end = eye.add(look.scale(reach));
+        HitResult wall = sp.level().clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
         if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(sp.level(), sp, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && !(e instanceof sk.realms.elite.world.InsectEntity), 0.4F);
         return hit != null && hit.getEntity() instanceof LivingEntity l ? l : null;
@@ -266,20 +241,11 @@ public final class Possession {
 
     static void tick(MinecraftServer server) {
         Reign.Away a = away(server);
-        if (a == null || server.getTickCount() % 20 != 0) return;
-        ServerPlayer sp = ReignService.founder(server);
+        ServerPlayer sp = a == null ? null : ReignService.founder(server);
         if (sp == null) return;
-        Servant s = driving(sp);
-        if (a.servant != 0 && s == null || !EliteService.acting(sp)) {
-            back(server);
-            return;
-        }
-        if (s != null) {
-            s.level = ReignService.id(sp.level());
-            s.x = sp.getX();
-            s.y = sp.getY();
-            s.z = sp.getZ();
-        }
+        if (!EliteService.acting(sp)) back(server);
+        else if (a.mode == Reign.FLY) Flight.fly(sp, a);
+        else if (a.mode != Reign.PROJECT) Eyes.tick(sp, a);
     }
 
     static void register(IEventBus bus) {
@@ -292,7 +258,11 @@ public final class Possession {
                 e.setCanceled(true);
                 Reign.Away a = away(server);
                 ServerPlayer sp = ReignService.founder(server);
-                if (a == null || !hurt.getUUID().toString().equals(a.husk)) hurt.discard();
+                if (sk.realms.elite.astral.Meeting.standin(hurt)) server.execute(() -> {
+                    sk.realms.elite.astral.Meeting.end(server);
+                    if (sp != null) sp.sendSystemMessage(Component.translatable("realms_elite.reign.pulled").withStyle(ChatFormatting.LIGHT_PURPLE));
+                });
+                else if (a == null || !hurt.getUUID().toString().equals(a.husk)) hurt.discard();
                 else if (sp != null) {
                     float damage = e.getAmount();
                     var source = e.getSource();
@@ -305,20 +275,13 @@ public final class Possession {
                 return;
             }
             if (hurt instanceof ServerPlayer sp && away(sp)) {
-                Servant s = driving(sp);
-                if (s == null) {
-                    e.setCanceled(true);
-                    return;
-                }
-                // Smrteľný úder zasiahne agenta, nie zakladateľa.
-                if (e.getAmount() >= sp.getHealth()) {
-                    e.setCanceled(true);
-                    server.execute(() -> {
-                        back(server);
-                        FormEntity b = ReignService.embody(server, s);
-                        if (b != null) ReignService.beaten(b, null);
-                    });
-                }
+                e.setCanceled(true);
+                // Akuma je krehká: kto ju v lete zasiahne, pošle ho naspäť do tela.
+                if (mode(sp) == Reign.FLY && e.getSource().getEntity() != null && e.getSource().getEntity() != sp) server.execute(() -> {
+                    back(server);
+                    sp.sendSystemMessage(Component.translatable("realms_elite.fly.shot").withStyle(ChatFormatting.LIGHT_PURPLE));
+                });
+                return;
             }
             // Znehybnený nikoho nezraní a uväzneného v bubline nezraní nikto.
             if (Arcana.held(e.getSource().getEntity())) e.setCanceled(true);

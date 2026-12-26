@@ -1,7 +1,8 @@
 package sk.realms.elite.reign.client;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -10,36 +11,79 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+import sk.realms.economy.client.motion.Motions;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.client.Looks;
+import sk.realms.elite.client.voxel.Dome;
+import sk.realms.elite.client.voxel.Fan;
 import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Flock.Might;
 import sk.realms.elite.dimen.client.DimenClient;
 import sk.realms.elite.reign.PlumeNetwork;
 import sk.realms.elite.reign.ReignContent;
 import sk.realms.elite.reign.Sentis;
+import sk.realms.elite.reign.Shape;
 
 /** Páv a mora na klientovi: kláves spoločný s ostatnými členmi, čepeľ palice, znak pierka na predmetoch a obrazy mocí. */
 public final class PlumeClient {
-    public static final KeyMapping KEY = DimenClient.KEY;
+    public static final KeyMapping KEY = DimenClient.KEY, SNAP = new KeyMapping("key.realms_elite.snap", GLFW.GLFW_KEY_C, KeyMapping.Category.GAMEPLAY);
     static final int BLUE = 0xFF3E6BFF, MOTH = 0xFFB57BFF, GOLD = 0xFFF0C65A;
-    private static final int HOLD = 6;
+    /** Od koľkých tikov je stlačenie podržaním. */
+    private static final int HOLD = 7;
     /** Čo o sebe vie zakladateľ; {@code null} = hráč ním nie je. */
     static PlumeNetwork.@Nullable Hud now;
     private static long since;
-    private static int held = -1;
-    /** Komu svietia oči na plášti a dokedy (čas hodín), a dokedy je červené nebo. */
-    private static final Map<Integer, Long> EYES = new HashMap<>();
-    private static long night;
+    private static final Press MIGHT = new Press(KEY), FINGERS = new Press(SNAP);
+    /** Čo Argos videl, na výber na kolese. */
+    static List<String> kinds = List.of(), names = List.of();
+
+    /** Krátke stlačenie a podržanie toho istého klávesu. */
+    private static final class Press {
+        private final KeyMapping key;
+        private int held = -1;
+
+        private Press(KeyMapping key) { this.key = key; }
+
+        /** 0 = nič, 1 = pustil krátko, 2 = podržal, 3 = stlačil so zakrádaním. */
+        private int tick(Minecraft mc) {
+            boolean clicked = false;
+            while (key.consumeClick()) clicked = true;
+            if (mc.screen != null || mc.player == null) {
+                held = -1;
+                return 0;
+            }
+            if (clicked && held < 0) {
+                if (mc.options.keyShift.isDown()) return 3;
+                held = 0;
+            }
+            if (held < 0) return 0;
+            if (!key.isDown()) {
+                held = -1;
+                return 1;
+            }
+            if (++held < HOLD) return 0;
+            held = -1;
+            return 2;
+        }
+    }
 
     private PlumeClient() {
     }
@@ -52,17 +96,11 @@ public final class PlumeClient {
 
     static void send(int action, int number) { ClientPacketDistributor.sendToServer(new PlumeNetwork.Request(action, number)); }
 
-    /** Zostávajúce čakanie moci: kladné sekundy, záporné herné dni. */
-    static int wait(int might) {
-        if (now == null || might < 0 || might >= now.waits().size()) return 0;
-        int w = now.waits().get(might);
-        return w <= 0 ? w : Math.max(0, w - (int) ((System.currentTimeMillis() - since) / 1000));
-    }
-
-    /** Ako dlho ešte svietia oči na plášti (0–1). */
-    public static float eyes(int entity) {
-        Long until = EYES.get(entity);
-        return until == null ? 0 : Math.clamp((until - System.currentTimeMillis()) / 600F, 0, 1);
+    /** Zostávajúce čakanie moci v sekundách; hlbšie podoby sú za ôsmimi základnými. */
+    static int wait(int might, boolean deep) {
+        int i = might + (deep ? Might.values().length : 0);
+        if (now == null || might < 0 || i >= now.waits().size()) return 0;
+        return Math.max(0, now.waits().get(i) - (int) ((System.currentTimeMillis() - since) / 1000));
     }
 
     /** Sentimonštrum, ktoré nevidí každý: Rebráka len ten, kto sa bojí, Zlodejka len ten, kto nemá takmer nič. */
@@ -76,8 +114,6 @@ public final class PlumeClient {
         };
     }
 
-    static float redness() { return Math.clamp((night - System.currentTimeMillis()) / 5000F, 0, 1); }
-
     private static boolean feather(ItemStack s) { return s.has(ReignContent.LINK.get()) && !s.is(ReignContent.ULTRAKUMA.get()) && !s.is(ReignContent.AMOK.get()); }
 
     static void init(IEventBus modBus) {
@@ -86,15 +122,27 @@ public final class PlumeClient {
             since = System.currentTimeMillis();
         };
         PlumeNetwork.onFx = f -> {
+            Minecraft mc = Minecraft.getInstance();
+            Visions.accept(f);
             switch (f.kind()) {
-                case PlumeNetwork.CHOOSE -> {
-                    if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new PlumeWheel(true));
+                case PlumeNetwork.CHOOSE -> open(PlumeWheel.Kind.SENTI);
+                case PlumeNetwork.WHISPER_WHEEL -> open(PlumeWheel.Kind.WHISPER);
+                case PlumeNetwork.KNEEL -> sk.realms.economy.client.people.PersonRenderer.kneel(f.entity(), f.ticks());
+                case PlumeNetwork.SNAP_FX -> {
+                    if (mc.level != null && mc.level.getEntity(f.entity()) instanceof Player p) Motions.play(p, Identifier.fromNamespaceAndPath(RealmsElite.MODID, "argos_luska"));
                 }
-                case PlumeNetwork.EYES -> EYES.put(f.entity(), System.currentTimeMillis() + f.ticks() * 50L);
-                case PlumeNetwork.NIGHT -> night = System.currentTimeMillis() + f.ticks() * 50L;
                 default -> { }
             }
         };
+        PlumeNetwork.onMorph = Morphs::accept;
+        PlumeNetwork.onHead = Visions::accept;
+        PlumeNetwork.onSeen = x -> {
+            kinds = x.kinds();
+            names = x.names();
+            open(PlumeWheel.Kind.SEEN);
+        };
+        modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(SNAP));
+        modBus.addListener(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Morphs()));
         modBus.addListener(RegisterGuiLayersEvent.class, e -> e.registerAboveAll(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "plume"), PlumeHud::render));
         // Že je v predmete pierko, prezradí len malý modrý znak.
         modBus.addListener(RegisterItemDecorationsEvent.class, e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.forEach(item -> {
@@ -119,37 +167,69 @@ public final class PlumeClient {
             e.setSwingHand(true);
             send(PlumeNetwork.SLASH, 0);
         });
+        bus.addListener(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, PlumeHud::clean);
+        bus.addListener(ViewportEvent.ComputeCameraAngles.class, Wings::angles);
+        // Intrusion je tma: ani vzdialená podlaha sa nesmie stratiť vo fialovej hmle Dvora.
         bus.addListener(ViewportEvent.ComputeFogColor.class, e -> {
-            float k = redness() * 0.8F;
-            if (k <= 0) return;
-            e.setRed(e.getRed() + (0.42F - e.getRed()) * k);
-            e.setGreen(e.getGreen() * (1 - k * 0.92F));
-            e.setBlue(e.getBlue() * (1 - k * 0.86F));
+            if (!sk.realms.elite.client.AstralSky.mind()) return;
+            e.setRed(0.01F);
+            e.setGreen(0.01F);
+            e.setBlue(0.025F);
+        });
+        bus.addListener(net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent.class, Wings::distance);
+        bus.addListener(EventPriority.LOWEST, RenderPlayerEvent.Pre.class, Wings::lean);
+        bus.addListener(RenderPlayerEvent.Post.class, Wings::level);
+        bus.addListener(SubmitCustomGeometryEvent.class, Visions::submit);
+        bus.addListener(EventPriority.HIGH, RenderPlayerEvent.Pre.class, Morphs::draw);
+        bus.addListener(ClientTickEvent.Pre.class, e -> Wings.before(Minecraft.getInstance()));
+        // V cudzej podobe nie sú vidieť ani vlastné ruky; vo vlastných očiach je kupola tesne pred nimi a jej stred je priehľadný.
+        bus.addListener(RenderHandEvent.class, e -> {
+            if (sk.realms.elite.client.AstralSky.mind()) {
+                e.setCanceled(true);
+                return;
+            }
+            Player p = Minecraft.getInstance().player;
+            if (p == null) return;
+            if (Morphs.shaped(p.getUUID())) {
+                e.setCanceled(true);
+                return;
+            }
+            if (!e.getItemStack().is(EliteContent.FAN.get()) || !Looks.magic(p.getUUID())) return;
+            float open = Fan.dome(Fan.mine()), hit = Visions.hit(p.getId(), 0), size = 0.6F + hit * 0.04F;
+            PoseStack pose = e.getPoseStack();
+            pose.pushPose();
+            pose.translate(0, -0.02F, -0.35F);
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.scale(size, size, size);
+            Dome.submit(pose, e.getSubmitNodeCollector(), open, hit, true);
+            pose.popPose();
+        });
+        bus.addListener(EntityEvent.Size.class, e -> {
+            if (e.getEntity() instanceof Player p && p.level().isClientSide() && p.getGameProfile() != null && Morphs.shape(p.getUUID()) instanceof net.minecraft.world.entity.LivingEntity body) e.setNewSize(Shape.size(body));
         });
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             now = null;
-            held = -1;
-            night = 0;
-            EYES.clear();
+            Morphs.clear();
+            Visions.clear();
+            Wings.clear();
         });
     }
 
+    private static void open(PlumeWheel.Kind kind) { if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new PlumeWheel(kind)); }
+
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (now == null) {
-            held = -1;
-            return;
+        if (!mc.isPaused()) Visions.tick();
+        Morphs.tick(mc);
+        if (now == null) return;
+        switch (MIGHT.tick(mc)) {
+            case 1 -> send(PlumeNetwork.USE, 0);
+            case 2 -> send(PlumeNetwork.USE, 1);
+            case 3 -> open(PlumeWheel.Kind.MIGHT);
+            default -> { }
         }
-        while (KEY.consumeClick()) if (held < 0 && mc.screen == null) held = 0;
-        if (held < 0) return;
-        if (mc.screen != null || mc.player == null) held = -1;
-        else if (!KEY.isDown()) {
-            held = -1;
-            send(PlumeNetwork.USE, mc.player.isShiftKeyDown() ? 1 : 0);
-        } else if (++held >= HOLD) {
-            held = -1;
-            mc.setScreen(new PlumeWheel(false));
-        }
+        int snap = FINGERS.tick(mc);
+        if (snap > 0) send(PlumeNetwork.SNAP, snap - 1);
     }
 }

@@ -7,8 +7,10 @@ import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Pose;
 import org.jspecify.annotations.Nullable;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.reign.client.Visions;
 
-/** Postoj a chôdza členov Elity v ich podobe (animácie tools/art/motion/elita.py). Zakladateľ a jeho agenti sa hýbu po starom. */
+/** Postoj a chôdza členov Elity v ich podobe (animácie tools/art/motion/elita.py). Argos má vlastný postoj len na plášti, pri pávom kolese a v astrálnej podobe; jeho agenti sa hýbu po starom. */
 final class Poise {
     /** Koľko tikov musí byť pokoj, aby si postava stala do svojho postoja; pri práci a boji nesmie prekážať. */
     private static final int REST = 16;
@@ -19,6 +21,8 @@ final class Poise {
 
     static @Nullable Identifier of(Avatar who) {
         int look = Looks.preview >= 0 ? -1 : Looks.of(who.getUUID());
+        String argos = argos(who, look);
+        if (argos != null) return Identifier.fromNamespaceAndPath(RealmsElite.MODID, argos);
         Metamorph.Style style = Metamorph.style(look);
         if (style == null) return null;
         boolean handsBusy = who.swinging || who.isUsingItem() || who.hurtTime > 0;
@@ -42,5 +46,11 @@ final class Poise {
             }
         };
         return pose == null ? null : Identifier.fromNamespaceAndPath(RealmsElite.MODID, pose);
+    }
+
+    private static @Nullable String argos(Avatar who, int look) {
+        if (Visions.gliding(who.getId())) return "argos_klze";
+        if (Visions.wheelLeft(who.getId()) > 0) return "argos_koleso";
+        return look < Order.SPIRIT || look >= Order.SPIRIT + 3 ? null : who.walkAnimation.speed() > 0.12F || who.getDeltaMovement().lengthSqr() > 0.01 ? "astral_klze" : "astral_vznasa";
     }
 }
