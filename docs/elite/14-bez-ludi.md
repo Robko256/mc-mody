@@ -34,7 +34,7 @@ Zadanie: „Vejár by mohol tiež útočiť nejako špeciálne“, „rýchlosť
 
 | Čo | Ako | Účinok |
 | --- | --- | --- |
-| Perá z vejára | ľavý klik s otvoreným vejárom | jedenásť pier pred neho, 16 blokov, rana 10, odhodenie, prestávka 1,5 s |
+| Perá z vejára | ľavý klik s otvoreným vejárom | pred neho vyletí rozvinutý chvost z jedenástich pier, 16 blokov, rana 10, odhodenie, prestávka 1,5 s |
 | Odveta štítu | zakrádanie s otvoreným vejárom; sama po piatich ranách, pri troch nepriateľoch v okolí už po dvoch | zadržané rany × 1,5 (8 až 40) každému nepriateľovi do 10 blokov a odhodenie na všetky strany; vejár sa na 2 s zavrie |
 | Super skok | zakrádanie + skok na zemi, s klávesom dopredu aj ďaleko | druhý skok vo vzduchu roztvorí plášť; pád nebolí |
 | Rýchlosť | kláves vľavo od jednotky (dá sa zmeniť) | 2,5-násobná chôdza a vyšší krok, kým ju nevypne alebo sa nepremení späť |
