@@ -94,6 +94,7 @@ public final class CivGameTests {
         TownGameTests.add(TESTS);
         WorkGameTests.add(TESTS);
         CraftGameTests.add(TESTS);
+        LawGameTests.add(TESTS);
     }
 
     private CivGameTests() {

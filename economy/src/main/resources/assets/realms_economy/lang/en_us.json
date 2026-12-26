@@ -3986,6 +3986,9 @@
   "realms_economy.guide.start.people.text": "Everyone has their own nature, mood and memory. Click a visitor in a building or a settler and talk to them. Once a day it raises their trust, and those who trust you tell you more.",
   "realms_economy.guide.start.people.where": "Click a person in a building or settlement and press Talk.",
   "realms_economy.seal.desk.first": "The chart starts after day two.",
+  "realms_economy.seal.desk.revenue": "Sales",
+  "realms_economy.seal.desk.revenue.week": "Sales this week",
+  "realms_economy.plaque.damage": "DAMAGE",
   "realms_economy.seal.desk.goods": "Goods",
   "realms_economy.seal.desk.wages": "Wages",
   "realms_economy.seal.desk.running": "Running costs",
@@ -6029,5 +6032,12 @@
   "realms_economy.sound.casino.gulka": "Ball rolls",
   "realms_economy.sound.casino.vyhra": "Coins jingle",
   "realms_economy.sound.casino.jackpot": "Jackpot",
-  "realms_economy.sound.casino.zetony": "Chips click"
+  "realms_economy.sound.casino.zetony": "Chips click",
+  "realms_economy.mind.plea": "What will you do",
+  "realms_economy.mind.memory.robbed": "Being robbed",
+  "realms_economy.mind.memory.beaten": "A beating",
+  "realms_economy.mind.memory.saw_crime": "A crime I saw",
+  "realms_economy.mind.memory.threatened": "A threat",
+  "realms_economy.mind.memory.bribed": "Hush money",
+  "realms_economy.mind.memory.amends": "An apology"
 }

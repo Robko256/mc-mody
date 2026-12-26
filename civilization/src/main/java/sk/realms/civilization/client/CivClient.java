@@ -18,6 +18,7 @@ public final class CivClient {
             e.registerEntityRenderer(CivContent.CITIZEN.get(), CitizenRenderer::new);
             e.registerEntityRenderer(CivContent.BIRD.get(), BirdRenderer::new);
             e.registerBlockEntityRenderer(CivContent.SHELF_BE.get(), ShelfRenderer::new);
+            e.registerBlockEntityRenderer(CivContent.WANTED_POSTER_BE.get(), WantedPosterRenderer::new);
             e.registerBlockEntityRenderer(CivContent.SITE_BOARD_BE.get(), SiteBoardRenderer::new);
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, PlanOutline::extract);

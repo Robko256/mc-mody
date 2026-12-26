@@ -58,7 +58,7 @@ public final class MoneyService {
 
     // ------------------------------------------------------------------ účet
 
-    private static Ledger ledger(MinecraftServer server) { return EconomyService.state(server).ledger(); }
+    static Ledger ledger(MinecraftServer server) { return EconomyService.state(server).ledger(); }
 
     /** Bežná denná mzda mesta; mzdy osady sú jej podielom. */
     public static long cityWage(MinecraftServer server) { return Math.max(1, Math.round(NpcService.city(server).baseWage(NpcConfig.rules()))); }

@@ -43,6 +43,7 @@ public final class RealmsCivilization {
         CivContent.register(modBus);
         sk.realms.civilization.world.CivGuide.register();
         sk.realms.civilization.world.MindLink.register(NeoForge.EVENT_BUS);
+        sk.realms.civilization.world.LawService.register();
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.civilization.compat.GovernanceLink.init();
@@ -52,8 +53,17 @@ public final class RealmsCivilization {
             for (var s : civ.settlements()) return new sk.realms.economy.api.CityApi.Seat(s.name(), civ.citizensOf(s).size(), s.center());
             return null;
         });
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> sk.realms.civilization.build.BuildService.reset());
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+            CivilizationService.tick(e.getServer());
+            sk.realms.civilization.world.LawService.tick(e.getServer());
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.player.AttackEntityEvent.class, e -> {
+            if (e.getTarget() instanceof CitizenEntity c && e.getEntity() instanceof ServerPlayer sp) sk.realms.civilization.world.LawService.struck(sp, c);
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
+            sk.realms.civilization.build.BuildService.reset();
+            sk.realms.civilization.world.LawService.reset();
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 0) sk.realms.civilization.world.Drunkenness.tick(sp);
             if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 50) sk.realms.civilization.world.PlayerHabits.tick(sp);

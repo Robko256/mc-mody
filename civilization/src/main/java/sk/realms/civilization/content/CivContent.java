@@ -61,6 +61,11 @@ public final class CivContent {
             BLOCK_ENTITIES.register("storage_shelf", () -> new BlockEntityType<>(ShelfBlockEntity::new, Set.of(STORAGE_SHELF.get())));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SiteBoardBlockEntity>> SITE_BOARD_BE =
             BLOCK_ENTITIES.register("site_board", () -> new BlockEntityType<>(SiteBoardBlockEntity::new, Set.of(SITE_BOARD.get())));
+    /** Plagát „Hľadá sa“ (docs/civilization/38). */
+    public static final DeferredBlock<WantedPosterBlock> WANTED_POSTER = BLOCKS.registerBlock("wanted_poster", WantedPosterBlock::new,
+            p -> p.mapColor(MapColor.SAND).instabreak().noCollision().noOcclusion().sound(SoundType.WOOL).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WantedPosterBlockEntity>> WANTED_POSTER_BE =
+            BLOCK_ENTITIES.register("wanted_poster", () -> new BlockEntityType<>(WantedPosterBlockEntity::new, Set.of(WANTED_POSTER.get())));
     // C3: pracoviská
     public static final DeferredBlock<DeskBlock> SAWHORSE = desk("sawhorse", Place.WORK, 13);
     public static final DeferredBlock<DeskBlock> GRANARY = desk("granary", Place.WORK, 16);

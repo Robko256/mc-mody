@@ -21,6 +21,9 @@ public interface Person {
 
     default int gestureAt() { return 0; }
 
+    /** Značka nad hlavou: 0 nič, 1 videl tvár, 2 videl len kabát, 3 len počul, 4 stráž ide po hráčovi. Kreslí ju {@code client/people/Marks}. */
+    default int mark() { return 0; }
+
     /** Sedí na stoličke pri hre. */
     default boolean seated() { return false; }
 

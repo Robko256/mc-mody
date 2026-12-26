@@ -66,6 +66,33 @@ final class Gestures {
                 turn(m.body, w, k * .3F, 0);
                 turn(m.head, w, .3F, 0);
             }
+            case WAVE -> {                     // ruka hore, dlaň sa kýve
+                arm(m.rightArm, w, -2.75F, 0, -.38F - s * .26F);
+                turn(m.head, w, -.06F, .1F);
+            }
+            case COWER -> {                    // ruky pred seba, trup dozadu, trasie sa
+                float shake = Mth.sin(t * Mth.TWO_PI * 11) * .05F;
+                arm(m.rightArm, w, -1.5F + shake, -.18F, 0);
+                arm(m.leftArm, w, -1.5F - shake, .18F, 0);
+                turn(m.body, w, -.2F, 0);
+                turn(m.head, w, .12F, .42F + shake);
+            }
+            case FIST -> {                     // päsť nad hlavou
+                arm(m.rightArm, w, -2.55F + s * .3F, 0, -.34F);
+                turn(m.body, w, .1F, 0);
+                turn(m.head, w, .1F, 0);
+            }
+            case POINT -> {                    // ukáže prstom priamo pred seba
+                float k = ease(Mth.clamp(t / .2F, 0, 1));
+                arm(m.rightArm, w, -1.57F * k, -.08F, 0);
+                turn(m.body, w, 0, -.18F);
+            }
+            case GASP -> {                     // ruky k ústam, myknutie dozadu
+                arm(m.rightArm, w, -1.68F, -.66F, 0);
+                arm(m.leftArm, w, -1.68F, .66F, 0);
+                turn(m.body, w, -.12F, 0);
+                turn(m.head, w, -.12F, 0);
+            }
             case TALK -> {
                 arm(m.rightArm, w, -.9F + s * .18F, -.1F + slow * .3F, .1F);
                 turn(m.head, w, slow * .08F, slow * .2F);

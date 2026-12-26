@@ -3986,6 +3986,9 @@
   "realms_economy.guide.start.people.text": "Každý človek má svoju povahu, náladu a pamäť. Klikni na návštevníka v budove alebo na obyvateľa osady a porozprávaj sa s ním. Raz za deň ti to zvýši dôveru a kto ti verí, povie ti viac.",
   "realms_economy.guide.start.people.where": "Klikni na človeka v budove alebo v osade a stlač Porozprávaj sa.",
   "realms_economy.seal.desk.first": "Graf bude po druhom dni.",
+  "realms_economy.seal.desk.revenue": "Tržby",
+  "realms_economy.seal.desk.revenue.week": "Tržby za týždeň",
+  "realms_economy.plaque.damage": "ŠKODA",
   "realms_economy.seal.desk.goods": "Tovar",
   "realms_economy.seal.desk.wages": "Mzdy",
   "realms_economy.seal.desk.running": "Prevádzka",
@@ -6029,5 +6032,12 @@
   "realms_economy.sound.casino.gulka": "Beží guľôčka",
   "realms_economy.sound.casino.vyhra": "Cinkajú mince",
   "realms_economy.sound.casino.jackpot": "Hlavná výhra",
-  "realms_economy.sound.casino.zetony": "Cvakajú žetóny"
+  "realms_economy.sound.casino.zetony": "Cvakajú žetóny",
+  "realms_economy.mind.plea": "Čo urobíš",
+  "realms_economy.mind.memory.robbed": "Okradnutie",
+  "realms_economy.mind.memory.beaten": "Bitka",
+  "realms_economy.mind.memory.saw_crime": "Videný zločin",
+  "realms_economy.mind.memory.threatened": "Vyhrážka",
+  "realms_economy.mind.memory.bribed": "Peniaze za mlčanie",
+  "realms_economy.mind.memory.amends": "Ospravedlnenie"
 }

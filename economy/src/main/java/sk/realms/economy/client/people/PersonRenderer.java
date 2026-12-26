@@ -53,6 +53,13 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
         var g = entity.gesture();
         state.gestureTime = g == null ? 1 : (entity.tickCount + partialTicks - entity.gestureAt()) / g.ticks;
         state.gesture = state.gestureTime < 1 ? g : null;
+        state.mark = entity.mark();
+    }
+
+    @Override
+    public void submit(PersonState state, PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector out, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+        super.submit(state, pose, out, camera);
+        Marks.submit(state, pose, out, camera);
     }
 
     @Override

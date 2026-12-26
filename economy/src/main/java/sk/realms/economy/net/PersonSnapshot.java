@@ -24,7 +24,15 @@ public record PersonSnapshot(int containerId, View view) implements CustomPacket
     /** Vzťah k inému človeku. */
     public record Tie(String who, int trust, int affection) { }
 
+    /** Jedna možnosť: {@code label} smie mať v texte sumu ({@code sum}), {@code effect} je jedna veta, čo sa stane. */
+    public record Choice(int id, String label, String effect, long sum, boolean open) { }
+
+    /** Čo treba s človekom práve vybaviť (svedok, stráž, okradnutý). {@code mark} = značka nad jeho hlavou, {@code text} = kľúč vety s parametrami. */
+    public record Plea(String title, String text, List<String> args, String hint, int mark, List<Choice> choices) { }
+
     public static final class View {
+        /** {@code null} = obyčajný rozhovor. */
+        public Plea plea;
         public String id = "", name = "";
         public boolean female, talked, inside;
         /** Vek v rokoch a vek tela (dlhoveký druh starne pomalšie). */

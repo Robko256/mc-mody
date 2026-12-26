@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_civilization:day",
+  "function": "realms_civilization:civ_law_guard",
+  "max_ticks": 1600,
+  "required": true,
+  "setup_ticks": 0,
+  "sky_access": true,
+  "structure": "realms_civilization:plot"
+}

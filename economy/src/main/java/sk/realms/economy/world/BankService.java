@@ -91,7 +91,7 @@ public final class BankService {
     }
 
     /** Vydá mince v čo najmenšom počte kusov; čo sa nezmestí do inventára, padne k nohám. */
-    static void giveCoins(ServerPlayer player, long amount) {
+    public static void giveCoins(ServerPlayer player, long amount) {
         for (Map.Entry<Denomination, Long> e : Denomination.breakdown(amount).entrySet()) {
             long count = e.getValue();
             while (count > 0) {

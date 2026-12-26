@@ -11,7 +11,7 @@ import sk.realms.economy.RealmsEconomy;
 
 /** Klient → server: otvoriť kartu človeka, porozprávať sa s ním alebo otvoriť jeho prácu a bývanie. Či hráč smie, rozhoduje server. */
 public record PersonRequest(UUID person, int action) implements CustomPacketPayload {
-    public static final int CARD = 0, TALK = 1, BOOK = 2;
+    public static final int CARD = 0, TALK = 1, BOOK = 2, /** Možnosť z {@link PersonSnapshot.Plea}: {@code CHOICE + id}. */ CHOICE = 10;
 
     public static final Type<PersonRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "person_request"));
 

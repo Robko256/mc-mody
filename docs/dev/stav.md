@@ -6,6 +6,12 @@
 - **Neoverené**: hranie rukou, výkon na cieľovom stroji, viac hráčov naraz.
 - **Ďalší krok**: 3. časť (17 amokov; do veci v ruke, ovláda ju ten, kto ju má v inventári).
 
+## 2026-12-26 – Svedkovia a reakcie ľudí (živí ľudia, 1. míľnik)
+- **Stav**: `docs/civilization/38`. Ľudia na ulici kývajú, cúvajú alebo hrozia; krádež a bitka majú svedkov, tí bežia za strážou, dajú sa uplatiť alebo zastrašiť; plagát a stráž vedia len to, čo svedkovia videli.
+- **Testy**: JUnit (nový `LawTest`), GameTesty Economy a Civilization (nové `civ_law_*`), snímky `REVIEW_SCENE=svedkovia`.
+- **Neoverené**: hranie rukou, viac hráčov, veľká osada s desiatkami svedkov.
+- **Ďalší krok**: pripomienky zakladateľa, potom denný život a klebety.
+
 ## 2026-12-26 – Economy bez byrokracie
 - **Stav**: schválený návrh 3 je v hre (`docs/economy/60`): 26 podnikov na jeden klik, živý predaj, banka a fondy na jednom okne, CB ako appka, impérium na jednej obrazovke, 64 mocí namiesto pečate, poisťovňa preč.
 - **Testy**: JUnit všetkých modov (nové `MightTest`, `FirstPriceTest`), GameTesty všetkých piatich modov, snímky `REVIEW_SCENE=hrac` (hra od nuly) a `moci`.

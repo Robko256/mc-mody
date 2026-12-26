@@ -37,6 +37,36 @@ public class PersonMenu extends AbstractContainerMenu {
         return null;
     }
 
+    /** Čo treba s človekom vybaviť (svedok zločinu, stráž). Možnosť vykoná ten istý mod; server znova overí, či platí. */
+    public interface Pleas {
+        PersonSnapshot.@Nullable Plea plea(ServerPlayer sp, UUID person);
+
+        void choose(ServerPlayer sp, UUID person, int choice);
+    }
+
+    private static final java.util.List<Pleas> PLEAS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addPleas(Pleas pleas) { PLEAS.add(pleas); }
+
+    public static PersonSnapshot.@Nullable Plea plea(ServerPlayer sp, UUID person) {
+        for (Pleas p : PLEAS) {
+            PersonSnapshot.Plea x = p.plea(sp, person);
+            if (x != null) return x;
+        }
+        return null;
+    }
+
+    /** Hráč vybral možnosť na otvorenej karte. */
+    public static void choose(ServerPlayer sp, UUID person, int choice) {
+        if (!(sp.containerMenu instanceof PersonMenu m) || !person.equals(m.person)) return;
+        for (Pleas p : PLEAS) {
+            PersonSnapshot.Plea x = p.plea(sp, person);
+            if (x == null) continue;
+            if (x.choices().stream().anyMatch(c -> c.id() == choice && c.open())) p.choose(sp, person, choice);
+            return;
+        }
+    }
+
     /** Otvorí kartu; {@code false}, ak človek neexistuje alebo ho hráč nemá odkiaľ poznať. */
     public static boolean open(ServerPlayer sp, UUID person) {
         if (Folk.find(sp.level().getServer(), person) == null || !Folk.reaches(sp, person) && !Minds.sees(sp)) return false;
@@ -45,7 +75,9 @@ public class PersonMenu extends AbstractContainerMenu {
             m.person = person;
             return m;
         }, Component.translatable("container.realms_economy.person")));
-        send(sp, PersonTalk.greet(sp, person));
+        PersonSnapshot.Plea x = plea(sp, person);
+        // Svedok ani stráž sa nezdravia; pozdrav im určuje ten, kto kartu ponúka.
+        send(sp, x == null ? PersonTalk.greet(sp, person) : x.title() + ".hello");
         return true;
     }
 

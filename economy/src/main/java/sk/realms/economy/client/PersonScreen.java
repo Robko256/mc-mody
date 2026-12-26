@@ -29,9 +29,15 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     public static void open(UUID person) { ClientPacketDistributor.sendToServer(new PersonRequest(person, PersonRequest.CARD)); }
 
     /** Záložka so spomienkami a vzťahmi. */
-    public void showLife() { reopen(1); }
+    public void showLife() { reopen(tabs().size() - 1); }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.person"), tr("tab.life")); }
+    private PersonSnapshot.Plea plea() { return loaded() ? menu.view().plea : null; }
+
+    /** Čo treba vybaviť (svedok, stráž), je prvá záložka; bez toho ostane len človek a jeho život. */
+    @Override protected List<Component> tabs() { return plea() == null ? List.of(tr("tab.person"), tr("tab.life")) : List.of(Component.translatable(plea().title()), tr("tab.person"), tr("tab.life")); }
+
+    /** Poradie záložky človeka: 0 = človek, 1 = život, −1 = čo treba vybaviť. */
+    private int page(int tab) { return plea() == null ? tab : tab - 1; }
     @Override protected boolean loaded() { return menu.view() != null; }
     @Override protected long balance() { return 0; }
     @Override protected Status message() { return null; }
@@ -51,7 +57,8 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     @Override
     protected void widgets(int tab) {
         View v = menu.view();
-        if (tab != 0) return;
+        if (page(tab) < 0) choices(v.plea);
+        if (page(tab) != 0) return;
         UUID id = UUID.fromString(v.id);
         main = primary(PW, tr(!v.near ? "far" : v.talked ? "talk.more" : "talk"), () -> ClientPacketDistributor.sendToServer(new PersonRequest(id, PersonRequest.TALK)));
         main.active = v.near;
@@ -61,8 +68,39 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     @Override
     protected void drawLoaded(GuiGraphicsExtractor g, int tab) {
         View v = menu.view();
-        if (tab == 0) person(g, v);
+        if (page(tab) < 0) plea(g, v);
+        else if (page(tab) == 0) person(g, v);
         else life(g, v);
+    }
+
+    private static final int CHOICE = 46;
+
+    /** Každá možnosť je tlačidlo a pod ním jedna veta, čo sa stane. */
+    private void choices(PersonSnapshot.Plea p) {
+        UUID id = UUID.fromString(menu.view().id);
+        int y = Ui.RTOP + 14;
+        for (PersonSnapshot.Choice c : p.choices()) {
+            UiButton b = button(RX0, y, PW, Ui.ACTION_H, Component.translatable(c.label(), money(c.sum())), y == Ui.RTOP + 14 ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                    () -> ClientPacketDistributor.sendToServer(new PersonRequest(id, PersonRequest.CHOICE + c.id())));
+            b.active = c.open() && menu.view().near;
+            y += CHOICE;
+        }
+    }
+
+    private void plea(GuiGraphicsExtractor g, View v) {
+        PersonSnapshot.Plea p = v.plea;
+        if (p.mark() > 0) g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sk.realms.economy.client.people.Marks.TEXTURE, LX0, Ui.TOP, (p.mark() - 1) * 32, 0, 32, 32, 128, 32);
+        int x = p.mark() > 0 ? 42 : 0, y = Ui.TOP + 2;
+        Ui.wrap(g, font, Component.translatable(p.text(), p.args().toArray()), LX0 + x, y, PW - x, Ui.INK, 5);
+        y = Ui.TOP + 62;
+        if (!v.say.isEmpty()) y += Ui.wrap(g, font, Component.literal("„").append(Component.translatable(v.say)).append("“"), LX0, y, PW, Ui.STAMP, 3) + 8;
+        if (!p.hint().isEmpty()) Ui.wrap(g, font, Component.translatable(p.hint()), LX0, y, PW, Ui.INK_SOFT, 4);
+        label(g, tr("plea"), RX0, y = Ui.RTOP);
+        y += 14;
+        for (PersonSnapshot.Choice c : p.choices()) {
+            Ui.wrap(g, font, Component.translatable(c.effect()), RX0, y + Ui.ACTION_H + 4, PW, Ui.INK_SOFT, 2);
+            y += CHOICE;
+        }
     }
 
     private void person(GuiGraphicsExtractor g, View v) {
