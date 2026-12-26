@@ -80,7 +80,8 @@ public final class ReignService {
 
             @Override
             public Folk.@Nullable Where where(MinecraftServer server, UUID id) {
-                Servant s = reign(server).of(id);
+                Servant s = worn(server, id);
+                if (s == null) s = reign(server).of(id);
                 if (s == null || !s.magic) return null;
                 return new Folk.Where(ResourceKey.create(Registries.DIMENSION, Identifier.parse(s.level)), BlockPos.containing(s.x, s.y, s.z), body(s));
             }
@@ -88,7 +89,16 @@ public final class ReignService {
             @Override
             public @Nullable UUID of(Entity body) {
                 Servant s = ReignService.of(body);
+                if (s != null && s.is(sk.realms.elite.core.Senti.SENTIDOUBLE) && !s.told.isEmpty()) return UUID.fromString(s.told);
                 return s == null || s.senti > 0 ? null : s.uuid();
+            }
+
+            /** Kópie Idola majú jej tvár, vek im ostáva. */
+            @Override
+            public Folk.@Nullable Face face(MinecraftServer server, UUID id) {
+                int look = AmoksMind.Idol.face(server, id);
+                Folk.Person p = look < 0 ? null : Folk.find(server, id);
+                return p == null ? null : new Folk.Face(look, p.age());
             }
         });
         // Premenený človek má vo svete jediné telo, nech ho chce jeho vlastný mod vytvoriť akokoľvek.
@@ -99,6 +109,12 @@ public final class ReignService {
         });
         Possession.register(bus);
         PlumeEvents.register(bus);
+    }
+
+    /** Sentidouble, ktorý žije namiesto tohto človeka. */
+    private static @Nullable Servant worn(MinecraftServer server, UUID id) {
+        Servant s = reign(server).of(sk.realms.elite.core.Senti.SENTIDOUBLE);
+        return s != null && !s.halted && s.told.equals(id.toString()) ? s : null;
     }
 
     private static Folk.Person person(Servant s) { return new Folk.Person(s.uuid(), s.name, s.female, s.age, List.of(new Folk.Role("realms_elite.reign.wanderer", "")), 20, 10, null); }
@@ -114,6 +130,8 @@ public final class ReignService {
         Arcana.reset();
         Sentis.reset();
         Plumes.reset();
+        Props.reset();
+        Abyss.reset();
         Possession.reset();
     }
 
@@ -358,7 +376,7 @@ public final class ReignService {
     static void touch(ServerPlayer sp, FormEntity body) {
         MinecraftServer server = sp.level().getServer();
         Servant s = reign(server).servant(body.servant);
-        if (s == null || s.senti > 0 && Sentis.touch(sp, s, body)) return;
+        if (s == null || s.senti > 0 && Sentis.touch(sp, s)) return;
         ItemStack held = sp.getMainHandItem();
         if (!s.being && matches(held, s)) {
             held.setCount(0);
@@ -467,8 +485,8 @@ public final class ReignService {
         FormEntity b = ReignContent.type(s).create(level, EntitySpawnReason.TRIGGERED);
         if (b == null) return null;
         b.servant = s.id;
-        b.show(s.being ? s.look : s.identity, s.stage);
-        b.setCustomName(s.being ? name(s) : Component.translatable("realms_elite.reign.power." + s.power().key()));
+        b.show(s.is(sk.realms.elite.core.Senti.BEHEMOTH) ? s.count > 0 ? 1 : 0 : s.being ? s.look : s.identity, s.stage);
+        b.setCustomName(s.is(sk.realms.elite.core.Senti.SENTIDOUBLE) && !s.told.isEmpty() ? Folk.name(s.toldName) : s.being ? name(s) : Component.translatable("realms_elite.reign.power." + s.power().key()));
         b.snapTo(s.x, s.y, s.z, level.getRandom().nextFloat() * 360, 0);
         shape(b, s);
         b.setHealth(Math.max(1, b.getMaxHealth() * s.health / 100F));
@@ -538,6 +556,7 @@ public final class ReignService {
             shape(b, s);
             b.setHealth(keep);
         }
+        if (s.senti > 0) Sentis.hurt(b.level().getServer(), s, by instanceof LivingEntity l ? l : null);
         // Absolútne poslušný sa bez rozkazu nebráni.
         if (s.freedom > 0 && by instanceof LivingEntity l && !friend(b, l) && b.getTarget() == null) b.setTarget(l);
         dirty(b.level().getServer());
@@ -547,6 +566,11 @@ public final class ReignService {
     static void beaten(FormEntity b, @Nullable Entity by) {
         Servant s = of(b);
         if (s == null) return;
+        if (s.senti > 0 && Sentis.beaten(b.level().getServer(), s, by instanceof LivingEntity l ? l : null)) return;
+        if (s.halted) {
+            b.setHealth(b.getMaxHealth() * 0.35F);
+            return;
+        }
         s.down = Reign.DOWN;
         s.health = 35;
         if (s.senti == 0) s.grown = 0;
@@ -567,7 +591,6 @@ public final class ReignService {
         if (o.aims() && target.equals(s.person)) return Refusal.NO_TARGET;
         if (s.senti > 0) {
             if (s.halted) return Refusal.HALTED;
-            if (o == Reign.Order.USE && s.is(sk.realms.elite.core.Senti.DVOJNIK)) return Refusal.NO_POWER;
         } else if (o == Reign.Order.USE && s.powers == 0) return Refusal.NO_POWER;
         if (o == Reign.Order.ATTACK && s.freedom >= 50 && Minds.of(server, s.uuid()).tie(target).affection >= 40) {
             report(server, s, "no", Folk.name(targetName));
@@ -642,9 +665,15 @@ public final class ReignService {
         Arcana.tick(server);
         Plumes.tick(server);
         Possession.tick(server);
+        Abyss.tick(server);
+        AmoksWild.armour(server);
         int now = server.getTickCount();
         if (now % 10 != 0) return;
-        if (now % 20 == 0) fade(server);
+        if (now % 20 == 0) {
+            Sentis.migrate(server);
+            fade(server);
+            Sentis.holders(server);
+        }
         Reign r = reign(server);
         if (r.servants.isEmpty() && r.plagues.isEmpty()) return;
         boolean second = now % 20 == 0;
@@ -736,7 +765,7 @@ public final class ReignService {
         }
         if (s.command() == Reign.Order.GO) fulfilled(server, s, "arrived");
         else if (s.command() == Reign.Order.USE && s.senti > 0) {
-            if (s.monster().distant()) Sentis.fulfil(server, s, null, aim(server, s));
+            if (s.monster().distant()) Sentis.fulfil(server, s, aim(server, s));
         } else if (s.command() == Reign.Order.USE) {
             int p = s.ready();
             if (p >= 0 && Reign.Power.of(p).minds) {
@@ -747,7 +776,7 @@ public final class ReignService {
     }
 
     /** Koho nasleduje: toho, komu zakladateľ zveril velenie, inak zakladateľa. */
-    private static @Nullable ServerPlayer master(MinecraftServer server, Servant s) {
+    static @Nullable ServerPlayer master(MinecraftServer server, Servant s) {
         ServerPlayer d = s.deputy.isEmpty() ? null : server.getPlayerList().getPlayer(UUID.fromString(s.deputy));
         return d != null ? d : founder(server);
     }
@@ -827,7 +856,7 @@ public final class ReignService {
                     else walk(b, a.at, 1.3);
                 } else if (s.command() == Reign.Order.USE && s.senti > 0) {
                     b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                    Sentis.fulfil(server, s, b, a);
+                    Sentis.fulfil(server, s, a);
                 } else if (s.command() == Reign.Order.USE) {
                     int p = s.ready();
                     if (p < 0) return;

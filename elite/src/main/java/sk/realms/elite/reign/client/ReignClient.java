@@ -34,7 +34,9 @@ public final class ReignClient {
             e.registerEntityRenderer(ReignContent.GUARD.get(), c -> new BeastRenderer(c, "guard"));
             e.registerEntityRenderer(ReignContent.HOUND.get(), c -> new BeastRenderer(c, "hound"));
             e.registerEntityRenderer(ReignContent.RAVEN.get(), c -> new BeastRenderer(c, "raven"));
-            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new BeastRenderer(c, "senti_" + k.key(), k.scale / 100F)));
+            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer(c, k)));
+            e.registerEntityRenderer(ReignContent.ECHO.get(), EchoRenderer::new);
+            e.registerEntityRenderer(ReignContent.PROP.get(), PropRenderer::new);
             e.registerEntityRenderer(ReignContent.PEAFOWL.get(), c -> new BeastRenderer(c, "pav"));
             e.registerEntityRenderer(ReignContent.BUBBLE.get(), c -> new BeastRenderer(c, "bubble"));
         });

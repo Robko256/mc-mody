@@ -26,6 +26,8 @@ public final class PlumeWheel extends Screen {
     public enum Kind { MIGHT, SENTI, WHISPER, SEEN }
 
     private static final int DARK = 0xFF0B0E18, WHITE = 0xFFFFFFFF, SILVER = 0xFFC8D0E0;
+    /** Farba citu v poradí {@link Emotion}: hnev, strach, smútok, frustrácia, závisť, ambície, spokojnosť, dôvera, lojalita, pomsta, krivda, náklonnosť. */
+    private static final int[] MOOD = {0xFFFF5A4A, 0xFFB08CFF, 0xFF6E8CFF, 0xFFFF9A4A, 0xFFC95AD8, 0xFFFFD25A, 0xFFFFF0C0, 0xFF9AD8FF, 0xFF4A78FF, 0xFFC02A3A, 0xFFA8A0B8, 0xFFFF9AC8};
     private final Kind kind;
     private final boolean mights;
     private final int n, radius, disc;
@@ -49,7 +51,7 @@ public final class PlumeWheel extends Screen {
             case WHISPER -> Emotion.values().length;
             case SEEN -> Math.max(1, PlumeClient.kinds.size());
         };
-        radius = mights ? 78 : 90;
+        radius = mights ? 78 : kind == Kind.SENTI ? 100 : 90;
         disc = mights ? 24 : kind == Kind.SENTI ? 17 : 19;
     }
 
@@ -93,7 +95,8 @@ public final class PlumeWheel extends Screen {
             Ui.disc(g, x, y, disc - 2, 0, color(blue(i), on));
             int s = disc * 2 - (mights ? 14 : 8);
             if (kind == Kind.SEEN) g.item(egg(i), x - 8, y - 8);
-            else PlumeClient.draw(g, mights ? Might.of(i).icon : "senti_" + Senti.of(i).key(), x - s / 2, y - s / 2, s, wait != 0 ? 0x60FFFFFF : -1);
+            else if (kind == Kind.WHISPER) PlumeClient.draw(g, "noc", x - s / 2, y - s / 2, s, MOOD[i % MOOD.length]);
+            else PlumeClient.draw(g, mights ? Might.of(i).icon : "amok_" + Senti.of(i).key(), x - s / 2, y - s / 2, s, wait != 0 ? 0x60FFFFFF : -1);
             if (wait == 0) continue;
             String t = Integer.toString(wait);
             int w = Ui.width(font, t, Ui.BOLD);

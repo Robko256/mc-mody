@@ -61,6 +61,13 @@ public final class MindLink implements Folk.Source {
             for (Settlement s : state.settlements()) for (Citizen c : state.citizensOf(s)) feel(e.getServer(), c);
         });
         bus.addListener(MindEvent.class, e -> {
+            if (e.kind() == MindEvent.Kind.KILLED || e.kind() == MindEvent.Kind.ERASED) {
+                CivilizationState state = CivilizationService.state(e.server());
+                Citizen dead = state.citizen(e.person());
+                Settlement s = dead == null ? null : state.settlement(dead.settlement());
+                if (s != null) FamilyService.taken(e.server().overworld(), s, dead, e.kind() == MindEvent.Kind.ERASED);
+                return;
+            }
             if (e.kind() != MindEvent.Kind.SWAYED) return;
             Citizen c = CivilizationService.state(e.server()).citizen(e.person());
             if (c != null) feel(e.server(), c);

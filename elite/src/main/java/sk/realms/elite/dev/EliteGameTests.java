@@ -93,19 +93,21 @@ public final class EliteGameTests {
     }
 
     /** Testovací server nenačítava dimenzie z balíka dát, preto Astrál založí test, s rovnakým generátorom a typom ako v hre. */
-    static void openAstral(GameTestHelper helper) {
+    static void openAstral(GameTestHelper helper) { open(helper, AstralService.ASTRAL, AstralGenerator::new); }
+
+    static void open(GameTestHelper helper, ResourceKey<net.minecraft.world.level.Level> world, java.util.function.Function<FixedBiomeSource, net.minecraft.world.level.chunk.ChunkGenerator> generator) {
         MinecraftServer server = server(helper);
-        if (server.getLevel(AstralService.ASTRAL) != null) return;
+        if (server.getLevel(world) != null) return;
         try {
             var storage = MinecraftServer.class.getDeclaredField("storageSource");
             storage.setAccessible(true);
             var reg = server.registryAccess();
-            var id = AstralService.ASTRAL.identifier();
+            var id = world.identifier();
             var type = reg.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, id));
             var biome = reg.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, id));
-            var stem = new LevelStem(type, new AstralGenerator(new FixedBiomeSource(biome)));
+            var stem = new LevelStem(type, generator.apply(new FixedBiomeSource(biome)));
             var data = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
-            server.forgeGetWorldMap().put(AstralService.ASTRAL, new ServerLevel(server, Util.backgroundExecutor(), (LevelStorageSource.LevelStorageAccess) storage.get(server), data, AstralService.ASTRAL, stem, false, 0, java.util.List.of(), false));
+            server.forgeGetWorldMap().put(world, new ServerLevel(server, Util.backgroundExecutor(), (LevelStorageSource.LevelStorageAccess) storage.get(server), data, world, stem, false, 0, java.util.List.of(), false));
             server.markWorldsDirty();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
@@ -546,7 +548,7 @@ public final class EliteGameTests {
         }
         gate.entityInside(helper.getLevel(), at, f, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
         helper.succeedWhen(() -> {
-            helper.assertTrue(sk.realms.elite.astral.AstralService.inside(f), "portál nikam nevedie");
+            helper.assertTrue(sk.realms.elite.astral.AstralService.inside(f), "portál nikam nevedie: " + f.level().dimension().identifier() + ", " + f.position() + ", člen " + EliteService.order(server(helper)).seats.contains(f.getUUID().toString()) + ", svet " + (server(helper).getLevel(AstralService.ASTRAL) != null) + ", žije " + f.isAlive() + "/" + f.isRemoved() + ", od " + sk.realms.elite.astral.AstralService.passed(f));
             EliteService.dismiss(server(helper));
             EliteService.reset();
         });

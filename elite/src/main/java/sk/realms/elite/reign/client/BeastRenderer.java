@@ -19,12 +19,12 @@ import sk.realms.elite.reign.FormEntity;
 public class BeastRenderer extends EntityRenderer<FormEntity, BeastRenderer.State> {
     public static final class State extends LivingEntityRenderState {
         float attack;
-        boolean down, unseen;
+        boolean down;
         int look;
     }
 
     private final Identifier model;
-    private final boolean bubble, peafowl, sun;
+    private final boolean bubble, peafowl;
     private final float zoom;
 
     public BeastRenderer(EntityRendererProvider.Context context, String name) { this(context, name, 1); }
@@ -34,10 +34,9 @@ public class BeastRenderer extends EntityRenderer<FormEntity, BeastRenderer.Stat
         super(context);
         this.zoom = zoom;
         peafowl = name.equals("pav");
-        sun = name.equals("senti_slnko");
         model = Identifier.fromNamespaceAndPath(RealmsElite.MODID, name);
         bubble = name.equals("bubble");
-        shadowRadius = bubble || sun ? 0 : 0.6F * Math.min(2, zoom);
+        shadowRadius = bubble ? 0 : 0.6F * Math.min(2, zoom);
     }
 
     /** Model je väčší než telo (krídla, parohy, celá bublina); inak by na kraji obrazu zmizol. */
@@ -59,17 +58,11 @@ public class BeastRenderer extends EntityRenderer<FormEntity, BeastRenderer.Stat
         s.attack = e.getAttackAnim(partial);
         s.down = e.down();
         s.look = e.look();
-        s.unseen = PlumeClient.unseen(model.getPath());
-        if (s.unseen) {
-            s.nameTag = null;
-            s.shadowPieces.clear();
-        }
         s.hasRedOverlay = e.hurtTime > 0;
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        if (s.unseen) return;
         VoxelModel m = VoxelModel.get(peafowl ? model.withPath((s.look & 1) != 0 ? (s.look & 2) != 0 ? "pav_biely_vejar" : "pav_biely" : (s.look & 2) != 0 ? "pav_vejar" : "pav") : model);
         float t = s.ageInTicks, step = Mth.cos(s.walkAnimationPos * 0.6F) * Math.min(1, s.walkAnimationSpeed), breath = Mth.sin(t * 0.07F);
         int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 7), LightCoordsUtil.sky(s.lightCoords)), overlay = OverlayTexture.pack(0, s.hasRedOverlay);
@@ -77,8 +70,7 @@ public class BeastRenderer extends EntityRenderer<FormEntity, BeastRenderer.Stat
         pose.scale(s.scale * zoom, s.scale * zoom, s.scale * zoom);
         // Páv sa pri chôdzi kolíše, slnko sa pomaly nadvihuje.
         if (peafowl) pose.mulPose(Axis.ZP.rotation(step * 0.07F));
-        if (sun) pose.translate(0, breath * 0.05F, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(bubble ? t * 0.8F : sun ? t * 0.3F : 180 - s.bodyRot));
+        pose.mulPose(Axis.YP.rotationDegrees(bubble ? t * 0.8F : 180 - s.bodyRot));
         pose.scale(-1, -1, 1);
         if (bubble) pose.translate(0, breath * 0.03F, 0);
         if (s.down) {

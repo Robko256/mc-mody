@@ -1,0 +1,11 @@
+{
+ "type": "realms_elite:belly",
+ "generator": {
+  "type": "realms_elite:abyss",
+  "moon": false,
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "realms_elite:belly"
+  }
+ }
+}

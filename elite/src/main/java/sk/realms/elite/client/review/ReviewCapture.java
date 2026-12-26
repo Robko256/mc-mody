@@ -123,7 +123,7 @@ public final class ReviewCapture {
             if (scene.equals("polnoc")) midnight();
             if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
             if (scene.startsWith("argos")) ArgosScene.script(this, scene.length() > 6 ? scene.substring(6) : "");
-            if (scene.equals("pav") || scene.equals("skaza")) PlumeScene.script(this, scene.equals("skaza"));
+            if (scene.equals("pav") || scene.equals("skaza") || scene.equals("amoky") || scene.equals("svety") || scene.equals("amoky_pohyb") || scene.equals("amoky_moc")) PlumeScene.script(this, scene);
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             if (scene.equals("prizrak")) PhantomScene.script(this);
@@ -664,8 +664,12 @@ public final class ReviewCapture {
     }
 
     /** Snímka za každý tik hry; svet beží spomalene, aby ju stihol nakresliť. Video z nich zloží tools/review/video.sh. */
-    void film(String name, int frames) {
-        int[] n = {0};
+    void film(String name, int frames) { film(name, 0, frames); }
+
+    /** Pokračuje v zázname od snímky {@code from}. */
+    void film(String name, int from, int to) {
+        int frames = to;
+        int[] n = {from};
         long[] last = {-1};
         steps.add(mc -> {
             if (mc.level.getGameTime() == last[0]) return n[0] >= frames;

@@ -51,7 +51,7 @@ public final class EliteClient {
                 .tab(s + "look", art("moth_0")).tab(s + "cane", HubPages.item("realms_elite", "cane")).tab(s + "order", HubPages.item("realms_elite", "ring"))
                 .tab(s + "world", art("tab_city")).tab(s + "name", art("tab_name")).tab(s + "press", HubPages.icon("news"));
         HubPages.window(e + "hub.reign", "elite", art("tab_offer"))
-                .tab(r + "people", art("tab_people")).tab(r + "offer", art("tab_offer")).tab(r + "servants", art("tab_servants")).tab(r + "senti", art("moc/senti_korunac"));
+                .tab(r + "people", art("tab_people")).tab(r + "offer", art("tab_offer")).tab(r + "servants", art("tab_servants")).tab(r + "senti", art("moc/amok_idol"));
         HubPages.window(e + "trial.hub", "elite", art("look_mask"));
         member("necro", "scythe", "star", "army", "swords", "orders", "scroll");
         member("dimen", "net", "globe", "powers", "star", "how", "key");

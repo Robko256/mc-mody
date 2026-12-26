@@ -432,11 +432,20 @@ public final class Mights {
         if (Meeting.host(sp) || Possession.mode(sp) == Reign.FLY) return;
         PlumeNetwork.around(sp, new PlumeNetwork.Fx(PlumeNetwork.SNAP_FX, sp.getId(), 0));
         Servant s = Possession.mode(sp) >= Reign.WATCH ? Eyes.servant(sp) : Possession.target(sp, 64) instanceof FormEntity f ? ReignService.of(f) : null;
+        // Vec s pierkom v ruke má prednosť pred tým, na koho sa díva.
+        Servant held = Sentis.linked(server, sp.getMainHandItem());
+        if (held != null && kind != MERCY) s = held;
+        LivingEntity seen = Possession.away(sp) ? null : Possession.target(sp, 64);
+        if (seen instanceof FormEntity) seen = null;
+        Servant moon = Sentis.moon(server, sp), hunter = Sentis.hunting(server), ripper = ReignService.reign(server).of(sk.realms.elite.core.Senti.RIPPER);
         Refusal r;
-        if (kind == MERCY) r = mercy(sp, s);
+        if (kind == MERCY) r = Abyss.leave(sp) ? Refusal.NONE : mercy(sp, s);
+        else if (s == null && kind == SNAP && hunter != null) r = Sentis.finish(server, hunter);
         else if (s == null && !Possession.away(sp) && kind == SNAP && sp.getXRot() < -55 && sp.level().canSeeSky(sp.blockPosition().above())) r = head(sp);
-        else if (s != null && s.senti > 0) r = kind == SNAP ? decree(sp, s) : reckoning(server, s);
+        else if (s != null && s.senti > 0) r = kind == SNAP ? decree(sp, s, seen) : Sentis.reckoning(server, s);
         else if (s != null) r = Refusal.NO_TARGET;
+        else if (moon != null) r = kind == SNAP ? decree(sp, moon, seen) : Sentis.reckoning(server, moon);
+        else if (kind == SNAP && ripper != null && !ripper.halted && seen != null && (seen instanceof ServerPlayer || Folk.of(seen) != null)) r = decree(sp, ripper, seen);
         else {
             Might m = Might.MOTHFALL;
             r = kind == SNAP ? mothfall(sp) : curtain(sp);
@@ -450,25 +459,14 @@ public final class Mights {
         Plumes.say(sp, r);
     }
 
-    private static Refusal decree(ServerPlayer sp, Servant s) {
+    private static Refusal decree(ServerPlayer sp, Servant s, @Nullable LivingEntity seen) {
         FormEntity b = ReignService.body(s);
-        // Moc ide po tom, kto je k nemu najbližšie, ak to nie je nikto z Elity.
-        LivingEntity at = b == null ? null : b.level().getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(24), x -> x != sp && x.isAlive() && !x.isSpectator() && !Arcana.protectedFrom(sp.level().getServer(), x)
+        // Bez ukázaného cieľa ide moc po tom, kto je k nemu najbližšie, ak to nie je nikto z Elity.
+        LivingEntity at = seen != null || b == null || !s.monster().aims() ? seen : b.level().getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(24), x -> x != sp && x.isAlive() && !x.isSpectator() && !Arcana.protectedFrom(sp.level().getServer(), x)
                 && !(x instanceof sk.realms.elite.world.InsectEntity) && (x instanceof ServerPlayer || Folk.of(x) != null || x instanceof Mob)).stream().min(java.util.Comparator.comparingInt((LivingEntity x) -> x instanceof ServerPlayer || Folk.of(x) != null ? 0 : 1).thenComparingDouble(b::distanceToSqr)).orElse(null);
         Refusal r = Sentis.decree(sp.level().getServer(), s, at);
         if (r == Refusal.NONE) Plumes.say(sp, "decree", ReignService.name(s));
         return r;
-    }
-
-    /** Dovedie moc do konca: údel naplno, akoby prešiel celý deň. */
-    private static Refusal reckoning(MinecraftServer server, Servant s) {
-        if (s.halted) return Refusal.HALTED;
-        if (s.rest[1] > 0) return Refusal.RESTING;
-        s.rest[1] = 60;
-        Sentis.fate(server, s);
-        ServerPlayer sp = ReignService.founder(server);
-        if (sp != null) Plumes.say(sp, "reckoning", ReignService.name(s));
-        return Refusal.NONE;
     }
 
     /** Všetko odvolá: služobníka, na ktorého sa díva, prepustí; inak každému zruší rozkaz a údel. */
@@ -484,6 +482,7 @@ public final class Mights {
         for (Servant x : ReignService.reign(server).servants) {
             if (x.driven) continue;
             x.purpose = false;
+            AmoksWild.Ripper.recall(x);
             x.order = Reign.Order.FOLLOW.ordinal();
             x.target = x.targetName = "";
             FormEntity b = ReignService.body(x);

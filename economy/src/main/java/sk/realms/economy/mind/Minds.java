@@ -1,6 +1,7 @@
 package sk.realms.economy.mind;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
@@ -54,6 +55,29 @@ public final class Minds {
         NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.GONE));
         MindData d = MindData.get(server);
         if (d.book.minds.remove(id.toString()) != null) d.setDirty();
+    }
+
+    /**
+     * Cudzia moc človeka zabije ({@code KILLED}: ostanú po ňom blízki a smútok) alebo vymaže ({@code ERASED}: akoby nikdy nebol).
+     * {@code false} = magnát alebo neznámy; tomu sa nestane nič.
+     */
+    public static boolean end(MinecraftServer server, UUID id, MindEvent.Kind how) {
+        Folk.Person p = Folk.find(server, id);
+        if (p == null || p.roles().stream().anyMatch(r -> r.key().startsWith("realms_economy.mind.role.magnate"))) return false;
+        Folk.Where w = Folk.where(server, id);
+        if (w != null && w.body() != null && !(w.body() instanceof net.minecraft.world.entity.player.Player)) w.body().discard();
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, how));
+        MindData d = MindData.get(server);
+        // Obyvateľa pochoval jeho mod, na mieste mešťana je prázdno, kým nedorastie ďalší z rodu.
+        if (Folk.find(server, id) != null) d.book.dead.add(id.toString());
+        for (Map.Entry<String, Mind> e : d.book.minds.entrySet()) if (how == MindEvent.Kind.ERASED) {
+            e.getValue().ties.remove(id.toString());
+            e.getValue().memories.removeIf(x -> id.toString().equals(x.about));
+            e.getValue().feelings.removeIf(x -> id.toString().equals(x.about));
+        } else if (e.getValue().tie(id.toString()).affection >= 10 && !e.getKey().equals(id.toString())) e.getValue().happen(UUID.fromString(e.getKey()), Happening.LOSS, id.toString(), p.name(), day(server));
+        gone(server, id);
+        d.setDirty();
+        return true;
     }
 
     /** Hráč sa už s niekým porozprával. */

@@ -103,17 +103,6 @@ public final class PlumeClient {
         return Math.max(0, now.waits().get(i) - (int) ((System.currentTimeMillis() - since) / 1000));
     }
 
-    /** Sentimonštrum, ktoré nevidí každý: Rebráka len ten, kto sa bojí, Zlodejka len ten, kto nemá takmer nič. */
-    static boolean unseen(String kind) {
-        Player p = Minecraft.getInstance().player;
-        if (now != null || p == null || p.isSpectator()) return false;
-        return switch (kind) {
-            case "senti_rebrak" -> p.getHealth() > p.getMaxHealth() * 0.6F && p.level().getMaxLocalRawBrightness(p.blockPosition()) > 6 && !p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
-            case "senti_zlodejko" -> !Sentis.poor(p);
-            default -> false;
-        };
-    }
-
     private static boolean feather(ItemStack s) { return s.has(ReignContent.LINK.get()) && !s.is(ReignContent.ULTRAKUMA.get()) && !s.is(ReignContent.AMOK.get()); }
 
     static void init(IEventBus modBus) {
@@ -222,6 +211,9 @@ public final class PlumeClient {
         Minecraft mc = Minecraft.getInstance();
         if (!mc.isPaused()) Visions.tick();
         Morphs.tick(mc);
+        // Lusknúť vie aj ten, kto má pri sebe predmet s amokom; čo smie, rozhodne server.
+        int snap = FINGERS.tick(mc);
+        if (snap > 0 && (now != null || linked(mc.player))) send(PlumeNetwork.SNAP, snap - 1);
         if (now == null) return;
         switch (MIGHT.tick(mc)) {
             case 1 -> send(PlumeNetwork.USE, 0);
@@ -229,7 +221,11 @@ public final class PlumeClient {
             case 3 -> open(PlumeWheel.Kind.MIGHT);
             default -> { }
         }
-        int snap = FINGERS.tick(mc);
-        if (snap > 0) send(PlumeNetwork.SNAP, snap - 1);
+    }
+
+    private static boolean linked(net.minecraft.client.player.LocalPlayer p) {
+        if (p == null) return false;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).has(ReignContent.LINK.get())) return true;
+        return false;
     }
 }

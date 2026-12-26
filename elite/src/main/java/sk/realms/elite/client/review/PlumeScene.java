@@ -22,14 +22,14 @@ import sk.realms.elite.reign.client.PlumeWheel;
 import sk.realms.elite.reign.client.ReignScreen;
 import sk.realms.elite.world.EliteService;
 
-/** Snímky páva a mory (REVIEW_SCENE=pav): zakladateľ s vejárom, koleso, pätnásť sentimonštier, moci a virárium. */
+/** Snímky páva a mory (REVIEW_SCENE=pav, amoky, svety, skaza; videá amoky_pohyb, amoky_moc): zakladateľ s vejárom, koleso, sedemnásť amokov, mesiac, brucho a moci. */
 final class PlumeScene {
     private PlumeScene() {
     }
 
     private static String at(double x, double y, double z) { return ReviewCapture.at(x, y, z); }
 
-    /** Vyvolá sentimonštrum bez čakania a postaví ho na miesto. */
+    /** Vyvolá amoka bez čakania a postaví ho na miesto. */
     private static Reign.Servant senti(MinecraftServer srv, Senti k, double x, double y, double z, float yaw) {
         ServerPlayer p = ReviewCapture.player(srv);
         Reign r = ReignService.reign(srv);
@@ -53,7 +53,7 @@ final class PlumeScene {
         });
     }
 
-    static void script(ReviewCapture r, boolean only) {
+    static void script(ReviewCapture r, String scene) {
         r.command("difficulty normal", "gamerule mob_griefing true", "fill " + at(-24, -1, -44) + " " + at(24, -1, -4) + " minecraft:grass_block");
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
@@ -76,15 +76,21 @@ final class PlumeScene {
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(EliteContent.FAN.get()));
         });
         r.command("gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "tp @a " + at(0.5, 0, -20) + " 180 6");
-        if (only) {
-            ruins(r);
-            return;
+        switch (scene) {
+            case "skaza" -> ruins(r);
+            case "amoky" -> {
+                creatures(r);
+                windows(r);
+            }
+            case "svety" -> worlds(r);
+            case "amoky_pohyb" -> moves(r);
+            case "amoky_moc" -> deeds(r);
+            default -> {
+                founder(r);
+                mights(r);
+                vivarium(r);
+            }
         }
-        founder(r);
-        creatures(r);
-        windows(r);
-        mights(r);
-        vivarium(r);
     }
 
     private static void founder(ReviewCapture r) {
@@ -107,38 +113,151 @@ final class PlumeScene {
     }
 
     private static void creatures(ReviewCapture r) {
-        r.waitTicks(150);
         r.command("gamemode spectator @a");
         for (Senti k : Senti.values()) {
-            if (k == Senti.DVOJNIK) continue;
-            boolean sun = k == Senti.SLNKO;
             r.server(srv -> {
                 clear(srv);
                 senti(srv, k, 0.5, 0, -26, 0);
             });
-            if (sun) {
-                ReignScene.camera(r, at(9, 6, -4) + " 158 -36", 60);
-                r.waitTicks(25);
-                r.shot("sentimonstra/slnko", "slnko", "world", null, null);
-                continue;
-            }
-            double far = Math.max(3.4, Math.max(k.height, k.width) * 1.7) + (sun ? 6 : 0);
-            ReignScene.camera(r, at(0.5 + far * 0.35, k.height * 0.55 - 1.2, -26 + far) + " 160 6", 55);
+            double tall = Math.max(1.6, k.height), far = Math.max(3.4, Math.max(tall, k.width) * 1.7);
+            ReignScene.camera(r, at(0.5 + far * 0.35, tall * 0.55 - 1.2, -26 + far) + " 160 6", 55);
             r.waitTicks(15);
-            r.shot("sentimonstra/" + k.key(), k.key(), "world", null, null);
+            r.shot("amoky/" + k.key(), k.key(), "world", null, null);
         }
         r.server(srv -> {
             clear(srv);
             int i = 0;
-            for (Senti k : Senti.values()) if (k != Senti.DVOJNIK) {
-                boolean sun = k == Senti.SLNKO;
-                senti(srv, k, sun ? 0.5 : -11 + i % 7 * 3.8, sun ? 11 : 0, sun ? -40 : -27 - i / 7 * 7, 0);
-                if (!sun) i++;
-            }
+            for (Senti k : Senti.values()) if (!k.rooted()) senti(srv, k, -10 + i % 6 * 4, 0, -26 - i++ / 6 * 6, 0);
         });
-        ReignScene.camera(r, at(0.5, 2.6, -13) + " 180 6", 60);
+        ReignScene.camera(r, at(0.5, 3.2, -13) + " 180 8", 65);
         r.waitTicks(15);
-        r.shot("sentimonstra/vsetky", "Štrnásť sentimonštier vedľa seba", "world", null, null);
+        r.shot("amoky/vsetky", "Amoky vedľa seba", "world", null, null);
+    }
+
+    /** Tmavá podlaha namiesto trávy, nech vidno postavy. */
+    private static void stage(ReviewCapture r) {
+        r.command("time set 1000", "gamemode spectator @a");
+        r.server(srv -> {
+            var level = ReviewCapture.player(srv).level();
+            var stone = net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+            for (var p : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.core.BlockPos.containing(ReviewCapture.spot(-90, -1, -120)), net.minecraft.core.BlockPos.containing(ReviewCapture.spot(90, -1, 40)))) if (level.isLoaded(p)) level.setBlock(p, stone, 2);
+        });
+        view(r, CameraType.FIRST_PERSON, 55, false);
+    }
+
+    /** Video každého amoka: pokoj a jeho veľký pohyb. */
+    private static void moves(ReviewCapture r) {
+        stage(r);
+        for (Senti k : Senti.values()) {
+            r.server(srv -> {
+                clear(srv);
+                senti(srv, k, 0.5, k == Senti.RED_MOON ? 0.6 : 0, -26, 0);
+            });
+            double tall = Math.max(1.7, k.height), far = Math.max(2.7, Math.max(tall, k.width) * 1.35);
+            ReignScene.camera(r, at(0.5 + far * 0.35, tall * 0.55 - 1.2, -26 + far) + " 160 6", 55);
+            r.waitTicks(50);
+            r.film(k.key(), 6);
+            r.server(srv -> ReignService.body(ReignService.reign(srv).servants.getLast()).swing(net.minecraft.world.InteractionHand.MAIN_HAND, true));
+            r.film(k.key() + "_moc", k.power + 6);
+        }
+        r.server(PlumeScene::clear);
+    }
+
+    /** Videá činov: Red Moon nad domami, Devourer hryzie dom, z teriéra je obor. */
+    private static void deeds(ReviewCapture r) {
+        stage(r);
+        for (int x : new int[] {-10, -2, 6}) house(r, x);
+        r.server(srv -> ReignService.body(senti(srv, Senti.RED_MOON, 0.5, 2, -30, 0)).setNoAi(false));
+        ReignScene.camera(r, at(0.5, 2, 2) + " 180 -20", 80);
+        r.waitTicks(30);
+        r.server(srv -> sk.realms.elite.reign.Sentis.trial(srv, ReignService.reign(srv).servants.getLast(), null));
+        r.film("cin_red_moon", 90);
+        r.server(srv -> {
+            clear(srv);
+            Reign.Servant s = senti(srv, Senti.DEVOURER, 1.5, 0, -28, 180);
+            s.grown = 60;
+            ReignService.body(s).setNoAi(false);
+            var to = net.minecraft.core.BlockPos.containing(ReviewCapture.spot(1.5, 0, -35));
+            sk.realms.elite.reign.Sentis.command(srv, s, null, to);
+        });
+        ReignScene.camera(r, at(10, 3.5, -25) + " 137 12", 65);
+        r.film("cin_devourer", 110);
+        r.server(srv -> {
+            clear(srv);
+            Reign.Servant s = senti(srv, Senti.BEHEMOTH, -6.5, 0, -28, 180);
+            ReignService.body(s).setNoAi(false);
+        });
+        ReignScene.camera(r, at(-1, 1.2, -22) + " 135 4", 65);
+        r.waitTicks(20);
+        r.film("cin_behemoth", 14);
+        r.server(srv -> {
+            var b = ReignService.body(ReignService.reign(srv).servants.getLast());
+            var bait = net.minecraft.world.entity.EntityType.PIG.create((net.minecraft.server.level.ServerLevel) b.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var at = ReviewCapture.spot(-6.5, 0, -56);
+            bait.snapTo(at.x, at.y, at.z, 0, 0);
+            b.level().addFreshEntity(bait);
+            b.hurtServer((net.minecraft.server.level.ServerLevel) b.level(), b.damageSources().mobAttack(bait), 1);
+        });
+        ReignScene.camera(r, at(16, 7, -66) + " 38 6", 75);
+        r.film("cin_behemoth2", 80);
+        r.server(PlumeScene::clear);
+    }
+
+    /** Mesiac nad mestom, svet na mesiaci a v bruchu. */
+    private static void worlds(ReviewCapture r) {
+        for (int x : new int[] {-10, -2, 6}) house(r, x);
+        r.server(srv -> {
+            clear(srv);
+            Reign.Servant s = senti(srv, Senti.RED_MOON, 0.5, 2, -24, 0);
+            sk.realms.elite.reign.Sentis.trial(srv, s, null);
+        });
+        ReignScene.camera(r, at(0.5, 3, 4) + " 180 -28", 75);
+        r.waitTicks(24);
+        r.shot("amoky/mesiac_nad_mestom", "Red Moon na lusknutie", "world", null, null);
+        r.waitTicks(100);
+        r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 0 0");
+        visit(r, Senti.RED_MOON, "moon", "mesiac");
+        visit(r, Senti.DEVOURER, "belly", "brucho");
+    }
+
+    private static void visit(ReviewCapture r, Senti k, String world, String name) {
+        r.server(srv -> {
+            Reign reign = ReignService.reign(srv);
+            Reign.Servant s = reign.servants.stream().filter(o -> o.is(k)).findFirst().orElseGet(() -> senti(srv, k, 0.5, 0, -24, 0));
+            sk.realms.elite.reign.SentiTrials.fill(srv, s, 8);
+            if (!sk.realms.elite.reign.SentiTrials.visit(srv, s, ReviewCapture.player(srv))) throw new IllegalStateException(name + " sa neotvoril");
+        });
+        r.until(name, mc -> mc.level != null && mc.level.dimension().identifier().getPath().equals(world) && mc.screen == null);
+        view(r, CameraType.FIRST_PERSON, 80, false);
+        r.waitTicks(80);
+        for (int yaw : new int[] {0, 120, 240}) {
+            r.client("pohľad", mc -> {
+                // Druhý pohľad mieri na mesto, ktoré visí nad stredom mesiaca.
+                if (yaw == 120 && k == Senti.RED_MOON) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(0, 92, 0));
+                else {
+                    mc.player.setYRot(yaw);
+                    mc.player.setXRot(yaw == 120 ? -35 : 4);
+                }
+            });
+            r.waitTicks(12);
+            r.shot("svety/" + name + "_" + yaw, name, "world", null, null);
+        }
+        // Obzretie dookola.
+        for (int i = 0; i < 48; i++) {
+            int frame = i;
+            float turn = i * 7.5F;
+            r.client("otočka", mc -> {
+                mc.player.setYRot(turn);
+                mc.player.yRotO = turn;
+                mc.player.setXRot(k == Senti.RED_MOON ? -30 : -10);
+            });
+            r.film(name, frame, frame + 1);
+        }
+        r.server(srv -> {
+            clear(srv);
+        });
+        r.until("späť", mc -> mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && mc.screen == null);
+        r.waitTicks(30);
     }
 
     private static void windows(ReviewCapture r) {
@@ -151,7 +270,10 @@ final class PlumeScene {
         }
         r.client("zavri koleso", mc -> mc.setScreen(null));
         r.server(srv -> {
-            var s = ReignService.reign(srv).servants.get(9);
+            clear(srv);
+            for (Senti k : new Senti[] {Senti.RED_MOON, Senti.BUTLER, Senti.MIDAS, Senti.THEATRE, Senti.SAINT}) senti(srv, k, 3, 0, -26, 0);
+            var s = ReignService.reign(srv).servants.get(1);
+            sk.realms.elite.reign.SentiTrials.fill(srv, ReignService.reign(srv).servants.getFirst(), 6);
             s.purpose = true;
             s.progress = 42;
             ReignMenu.open(ReviewCapture.player(srv));
@@ -159,17 +281,30 @@ final class PlumeScene {
         r.until("okno", mc -> mc.screen instanceof ReignScreen s && s.getMenu().view() != null);
         r.client("záložka", mc -> ((ReignScreen) mc.screen).selectTab(ReignScreen.SENTI));
         r.waitTicks(10);
-        r.shot("gui/sentimonstra", "Pravidlo, údel a slabina každého", "gui", null, null);
-        r.client("orloj", mc -> ((ReignScreen) mc.screen).senti(Senti.ORLOJ.ordinal()));
+        r.shot("gui/amoky", "Pravidlo, údel a slabina každého", "gui", null, null);
+        r.client("ripper", mc -> ((ReignScreen) mc.screen).senti(Senti.RIPPER.ordinal()));
         r.waitTicks(6);
-        r.shot("gui/sentimonstra_orloj", "Orloj", "gui", null, null);
+        r.shot("gui/amok_ripper", "Ripper", "gui", null, null);
         r.client("služobníci", mc -> {
             ReignScreen s = (ReignScreen) mc.screen;
-            s.ask(ReignMenu.Action.SELECT, s.getMenu().view().slots.get(9).id, "");
+            s.ask(ReignMenu.Action.SELECT, s.getMenu().view().slots.get(1).id, "");
             s.selectTab(ReignScreen.SERVANTS);
         });
         r.waitTicks(20);
-        r.shot("gui/sluzobnik", "Sentimonštrum s údelom", "gui", null, null);
+        r.shot("gui/sluzobnik", "Amok s údelom", "gui", null, null);
+        r.client("firmy", mc -> ((ReignScreen) mc.screen).held(true));
+        r.waitTicks(6);
+        r.shot("gui/firmy", "Butler a cudzie firmy", "gui", null, null);
+        for (int i : new int[] {0, 3, 4}) {
+            r.client("ďalší", mc -> {
+                ReignScreen s = (ReignScreen) mc.screen;
+                s.ask(ReignMenu.Action.SELECT, s.getMenu().view().slots.get(i).id, "");
+            });
+            r.waitTicks(20);
+            r.client("drží", mc -> ((ReignScreen) mc.screen).held(true));
+            r.waitTicks(6);
+            r.shot("gui/drzi_" + i, "Koho má v moci", "gui", null, null);
+        }
         r.client("zavrieť", mc -> mc.player.closeContainer());
         r.server(PlumeScene::clear);
     }
@@ -179,7 +314,7 @@ final class PlumeScene {
         r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 180 -4");
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
-            senti(srv, Senti.STITONOS, 40, 0, -26, 0);
+            senti(srv, Senti.BUTLER, 40, 0, -26, 0);
             p.getInventory().clearContent();
             var s = ReignService.reign(srv).servants.getLast();
             ItemStack clock = new ItemStack(Items.CLOCK);
@@ -197,25 +332,25 @@ final class PlumeScene {
         r.server(PlumeScene::clear);
     }
 
-    /** Baran prerazí dom, zakladateľ ho odvolá a dom sa zloží späť. */
+    /** Behemoth prerazí dom, zakladateľ ho odvolá a dom sa zloží späť. */
     private static void ruins(ReviewCapture r) {
         r.command("gamemode spectator @a");
         r.waitTicks(80);
         for (int x : new int[] {-10, -2, 6}) house(r, x);
         r.server(srv -> {
-            Reign.Servant s = senti(srv, Senti.BARAN, 0.5, 0, -24, 180);
+            Reign.Servant s = senti(srv, Senti.BEHEMOTH, 0.5, 0, -24, 180);
             ReignService.body(s).setNoAi(false);
             s.spot = new int[] {(int) ReviewCapture.spot(0.5, 0, -37).x, (int) ReviewCapture.spot(0, 0, 0).y, (int) ReviewCapture.spot(0, 0, -37).z};
             sk.realms.elite.reign.Sentis.command(srv, s, null, new net.minecraft.core.BlockPos(s.spot[0], s.spot[1], s.spot[2]));
         });
         ReignScene.camera(r, at(12, 5, -20) + " 143 8", 65);
         r.waitTicks(2);
-        r.shot("moci/baran", "Baran cez dom", "world", null, null);
+        r.shot("moci/behemoth", "Behemoth cez dom", "world", null, null);
         r.waitTicks(60);
         r.server(PlumeScene::clear);
         ReignScene.camera(r, at(12, 5, -20) + " 143 8", 65);
         r.waitTicks(10);
-        r.shot("moci/skaza", "Dom po Baranovi", "world", null, null);
+        r.shot("moci/skaza", "Dom po Behemothovi", "world", null, null);
         r.server(srv -> ReignMenu.open(ReviewCapture.player(srv)));
         r.until("okno", mc -> mc.screen instanceof ReignScreen w && w.getMenu().view() != null);
         r.client("záložka", mc -> ((ReignScreen) mc.screen).selectTab(ReignScreen.SENTI));

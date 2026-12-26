@@ -44,7 +44,14 @@ import sk.realms.elite.world.EliteService;
 public class ReignMenu extends AbstractContainerMenu {
     private static final int FOUND = 60;
 
-    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, PURPOSE, WAKE, RESTORE }
+    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, PURPOSE, WAKE, RESTORE, INSIDE, FREE, ERASE, COLLECT, PLAY, RIVAL }
+
+    /** Človek v moci amoka alebo firma, ktorú môže Butler ničiť. */
+    public static final class Held {
+        public String id = "", name = "";
+        public int n;
+        public boolean held, player;
+    }
 
     /** Riadok v zozname ľudí; {@code servant} &gt; 0 = už patrí zakladateľovi. */
     public static final class Row {
@@ -68,6 +75,9 @@ public class ReignMenu extends AbstractContainerMenu {
     }
 
     public static final class Slot {
+        /** Kto je v moci amoka, u Butlera cudzie firmy; koho alebo čo si práve vybral. */
+        public List<Held> people = new ArrayList<>();
+        public String told = "";
         public int id, identity, form, look, stage, age, size, nature, powers, order, health, down, left, freedom, until, anchor, blocks, senti, progress, count, holds;
         public boolean being, magic, driven, female, once, held, purpose, halted;
         public String name = "", target = "", deputy = "";
@@ -217,7 +227,7 @@ public class ReignMenu extends AbstractContainerMenu {
                 switch (action) {
                     case ORDER -> {
                         Reign.Order o = Reign.Order.of(number);
-                        // Sentimonštrum svoje pravidlo použije aj bez cieľa, ak ho nepotrebuje.
+                        // Amok svoje pravidlo použije aj bez cieľa, ak ho nepotrebuje.
                         out = s.senti > 0 && o == Reign.Order.USE && !s.monster().aims() ? Sentis.command(server, s, null, null) : ReignService.order(server, s, o, aim, aimName);
                         done = "ordered";
                     }
@@ -267,6 +277,46 @@ public class ReignMenu extends AbstractContainerMenu {
                     case WAKE -> {
                         out = Sentis.wake(server, s);
                         done = "awake";
+                    }
+                    case INSIDE -> {
+                        Amok.Here c = Amok.Here.of(server, s);
+                        sp.closeContainer();
+                        if (c != null && s.senti > 0 && !s.halted && !Possession.away(sp)) Abyss.enter(c, sp, true);
+                        return;
+                    }
+                    case FREE, ERASE -> {
+                        Amok.Here c = Amok.Here.of(server, s);
+                        if (c == null || s.senti == 0) return;
+                        if (action == Action.ERASE) {
+                            if (!s.is(sk.realms.elite.core.Senti.RED_MOON)) return;
+                            AmoksAbyss.RedMoon.erase(c, data.isEmpty() ? null : s.note(data));
+                            done = "erased";
+                        } else {
+                            for (Reign.Note n : List.copyOf(s.notes)) if (n.held && (data.isEmpty() || n.id.equals(data))) {
+                                c.free(n);
+                                if (s.told.equals(n.id)) s.told = s.toldName = "";
+                            }
+                            done = "freed";
+                        }
+                    }
+                    case COLLECT -> {
+                        Amok.Here c = Amok.Here.of(server, s);
+                        if (c == null || !s.is(sk.realms.elite.core.Senti.SAINT) || s.halted || number < 0 || number >= Emotion.values().length) return;
+                        out = AmoksMind.Saint.collect(c, Emotion.values()[number]);
+                        done = "collected";
+                    }
+                    case PLAY -> {
+                        Amok.Here c = Amok.Here.of(server, s);
+                        if (c == null || !s.is(sk.realms.elite.core.Senti.THEATRE) || number < 0 || number >= AmoksMind.Theatre.PLAYS) return;
+                        out = AmoksMind.Theatre.play(c, number);
+                        done = "playing";
+                    }
+                    case RIVAL -> {
+                        if (!s.is(sk.realms.elite.core.Senti.BUTLER) || sk.realms.economy.api.CityMoney.rival(server, data) == null) return;
+                        if (!s.told.equals(data)) s.count = 0;
+                        s.told = data;
+                        ReignService.dirty(server);
+                        done = "marked";
                     }
                     default -> { }
                 }
@@ -425,8 +475,26 @@ public class ReignMenu extends AbstractContainerMenu {
         o.anchor = s.anchor;
         o.being = s.being;
         o.senti = s.senti;
-        o.progress = s.is(sk.realms.elite.core.Senti.NAFUKANEC) ? s.count : s.progress;
-        o.holds = s.held.size();
+        o.progress = s.progress;
+        o.holds = s.holds();
+        o.told = s.told;
+        if (s.is(sk.realms.elite.core.Senti.BUTLER)) for (var x : sk.realms.economy.api.CityMoney.rivals(server)) {
+            if (o.people.size() >= 24) break;
+            Held h = new Held();
+            h.id = x.id();
+            h.name = x.name().getString();
+            h.n = (int) Math.min(Integer.MAX_VALUE, x.money());
+            o.people.add(h);
+        }
+        else for (Reign.Note n : s.notes) {
+            Held h = new Held();
+            h.id = n.id;
+            h.name = n.name;
+            h.n = n.n;
+            h.held = n.held;
+            h.player = n.player;
+            o.people.add(h);
+        }
         o.purpose = s.purpose;
         o.halted = s.halted;
         o.magic = s.magic;
