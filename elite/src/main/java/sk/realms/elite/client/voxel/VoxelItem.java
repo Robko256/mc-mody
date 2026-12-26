@@ -31,6 +31,11 @@ public final class VoxelItem implements NoDataSpecialModelRenderer {
         // Kocky majú y nahor, vrcholy sú v osiach hráča (y nadol), preto pol otáčky okolo x.
         pose.translate(0.5F, 0, 0.5F);
         pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180));
+        if (model.equals(Fan.MODEL)) {
+            Fan.submit(pose, out, cube, Fan.mine(), light, overlay);
+            pose.popPose();
+            return;
+        }
         for (VoxelModel.Part part : m.parts) {
             pose.pushPose();
             pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);

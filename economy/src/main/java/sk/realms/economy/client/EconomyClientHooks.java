@@ -17,6 +17,11 @@ public final class EconomyClientHooks {
         if (Minecraft.getInstance().screen instanceof CommerceScreen screen) CommerceScreen.updated(screen);
     }
 
+    /** Prišiel nový prehľad stola, recepcie alebo kancelárie kasína. */
+    public static void casinoUpdated() {
+        if (Minecraft.getInstance().screen instanceof CasinoScreen screen) screen.refreshView();
+    }
+
     /** Prišiel nový prehľad novín, ponuky, šachového stola alebo pečate. */
     public static void powerUpdated() {
         if (Minecraft.getInstance().screen instanceof PowerScreen screen) screen.refreshView();

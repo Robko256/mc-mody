@@ -134,6 +134,9 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
         bend = new PersonMesh.Bend(rightLeg.xRot, leftLeg.xRot, state.isPassenger);
         prop.visible = dress.prop() != null && up && !state.isUsingItem && !state.isCrouching && state.attackTime <= 0 && state.rightHandItemState.isEmpty() && (!dress.prop().both() || state.leftHandItemState.isEmpty());
         if (prop.visible) hold(dress.prop());
+        if (state.gesture != null) {
+            prop.visible &= !Gestures.pose(this, state.gesture, state.gestureTime);
+        }
         // Batoľa má hlavu voči telu najväčšiu, s rastom sa pomer zmenší; nízky dospelý ju nemá maličkú. Tvár je u každého inak široká.
         float big = (1 + 0.36F * (1 - Math.min(1, state.age / 17F))) * (float) Math.sqrt(1 / Life.tall(state.look, state.age));
         head.yScale = head.zScale = big;

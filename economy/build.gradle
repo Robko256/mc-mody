@@ -178,6 +178,7 @@ idea {
 // Unit testy (JUnit 5) – čistá logika a kontrola aktív, bez spustenia Minecraftu.
 dependencies {
     jarJar(implementation("maven.modrinth:player-animation-library:${player_animation_version}"))
+    jarJar(implementation("maven.modrinth:geckolib:${geckolib_version}"))
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

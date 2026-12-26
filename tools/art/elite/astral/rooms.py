@@ -3,7 +3,7 @@ ktoré Astrál už mal; žiadne nové. Miestnosti sa kreslia v súradniciach pra
 from kit import *
 
 BRASS, BRASSB, GRATE = 'waxed_exposed_copper', 'waxed_exposed_cut_copper', 'waxed_exposed_copper_grate'
-LAMP, CHAIN = 'waxed_exposed_copper_lantern[hanging=%s]', 'waxed_exposed_copper_chain[axis=y]'
+LAMP, CHAIN = 'lantern[hanging=%s]', 'waxed_exposed_copper_chain[axis=y]'
 LOG, STR = 'dark_oak_log[axis=%s]', 'stripped_dark_oak_log[axis=%s]'
 FACE = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
 BACK = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}

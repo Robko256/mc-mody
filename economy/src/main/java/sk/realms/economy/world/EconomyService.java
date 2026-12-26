@@ -123,6 +123,7 @@ public final class EconomyService {
         CommerceService.live(server, day);
         PowerService.tick(server, day);
         CapitalService.tick(server, day);
+        CasinoService.tick(server, day);
         if (newDay) CompanyService.accountants(server, day);
         sk.realms.economy.mind.Minds.daily(server);
     }

@@ -382,7 +382,7 @@ public final class VenueSite {
     // ---------------------------------------------------------------- zamestnanci a tabuľa
 
     static List<Entity> entities(ServerLevel level, VenueData.Site s) {
-        return new ArrayList<>(level.getEntitiesOfClass(Entity.class, AABB.of(s.lot()).inflate(1), e -> e.entityTags().contains(TAG)));
+        return new ArrayList<>(level.getEntitiesOfClass(Entity.class, AABB.of(s.whole()).inflate(1), e -> e.entityTags().contains(TAG)));
     }
 
     static void clerks(ServerLevel level, VenueData.Site s, VenuePlan plan) {
@@ -450,7 +450,7 @@ public final class VenueSite {
     }
 
     static VenueData.@Nullable Site at(VenueData d, BlockPos p) {
-        for (VenueData.Site s : d.sites) if (s.lot().inflatedBy(1).isInside(p)) return s;
+        for (VenueData.Site s : d.sites) if (s.whole().inflatedBy(1).isInside(p)) return s;
         return null;
     }
 

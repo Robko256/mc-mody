@@ -49,3 +49,4 @@ kancelaria1 developer,bailiff,auditor,holding 14000 -10 -7 10 12 -1 25 office_de
 pokladnica1 moneylender,bailiff 9000 -9 -7 9 12 -1 19 office_desk:1
 akademia1 publisher,auditor,holding 20000 -11 -9 11 14 -1 33 office_desk:1
 statnydom1 state 15000 -12 -9 12 12 -1 32 biz_lamp:1
+kasino1 casino 40000 -20 -24 20 22 -13 33 casino_roulette:5,casino_blackjack:5,casino_poker:6,casino_slots:7,casino_slots_gold:8,casino_desk:1,casino_wheel:1,casino_slots_citrus:8,casino_slots_grape:7,casino_throne:1
