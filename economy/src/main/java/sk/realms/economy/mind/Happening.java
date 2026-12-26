@@ -35,6 +35,10 @@ public enum Happening {
     /** Ponuka moci: prijal ju, odmietol ju, moc mu bola odobratá. */
     OFFER_TAKEN(60, 10, Map.of(Emotion.AMBITION, 25)),
     OFFER_REFUSED(-30, -4, Map.of(Emotion.FEAR, 12)),
+    /** Kasíno (docs/economy/59): veľká výhra, veľká prehra, prehral dom. */
+    CASINO_WON(30, 4, Map.of(Emotion.CONTENT, 30, Emotion.AMBITION, 15)),
+    CASINO_LOST(-22, -4, Map.of(Emotion.FRUSTRATION, 25, Emotion.SADNESS, 10)),
+    CASINO_HOME(-70, -25, Map.of(Emotion.SADNESS, 40, Emotion.ANGER, 30, Emotion.ENVY, 15)),
     POWER_LOST(-50, 0, Map.of(Emotion.SADNESS, 25, Emotion.FEAR, 15));
 
     public final int weight, trust;

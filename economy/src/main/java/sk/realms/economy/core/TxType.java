@@ -137,7 +137,21 @@ public enum TxType {
     /** Platby medzi štátmi: dary, príspevky do spoločnej pokladnice, náhrady (Governance). */
     STATE_TRANSFER,
     /** Výpalné a korisť podsvetia (Governance). */
-    RACKET;
+    RACKET,
+    /** Kasíno: nákup a vrátenie žetónov (peniaze hráča ↔ jeho žetóny v tej istej knihe). */
+    CASINO_CHIPS,
+    /** Stávka hosťa a jej vrátenie. */
+    CASINO_BET,
+    /** Výhra hosťa aj hlavná výhra. */
+    CASINO_WIN,
+    /** Bar, izby, členstvo VIP, mzdy a daň z hier. */
+    CASINO_FEE,
+    /** Pôžička hosťovi a jej splátka s úrokom. */
+    CASINO_LOAN,
+    /** Majetok zamenený za žetóny, jeho vykúpenie, nájom a predaj. */
+    CASINO_PLEDGE,
+    /** Zakladateľ dopĺňa kasu alebo si z nej berie zisk. */
+    CASINO_OWNER;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);
