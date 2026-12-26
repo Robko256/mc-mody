@@ -79,19 +79,32 @@ final class Sparks {
         }
     }
 
-    /** Perá letia hrotom dopredu a krútia sa; pred ním vo vejári, pri odvete do kruhu. */
+    /** Pri odvete letia perá hrotom von do kruhu; z vejára letí pred ním celý rozvinutý chvost, otočený k nemu, a rastie. */
     private static void feathers(PoseStack.Pose p, VertexConsumer b, Glimpse g, float t) {
         Vector3f way = new Vector3f(g.dx(), g.dy(), g.dz());
         boolean round = way.lengthSquared() < 1e-4F;
-        float k = round ? 1 - (1 - t) * (1 - t) : t * (1.35F - 0.35F * t);
+        float k = round ? 1 - (1 - t) * (1 - t) : t;
         int color = (int) (255 * Math.min(1, (1 - t) * 2.5F)) << 24 | 0xFFFFFF;
+        Vector3f right = new Vector3f(way).cross(0, 1, 0);
+        if (right.lengthSquared() < 1e-4F) right.set(1, 0, 0);
+        right.normalize();
+        Vector3f up = new Vector3f(right).cross(way);
         for (int i = 0; i < g.count(); i++) {
-            Vector3f to = round ? new Vector3f(Mth.cos(Mth.TWO_PI * i / g.count()), i % 2 * 0.12F, Mth.sin(Mth.TWO_PI * i / g.count())) : new Vector3f(way).rotateY((i - (g.count() - 1) / 2F) * 0.085F);
-            Vector3f side = new Vector3f(to).cross(0, 1, 0);
-            if (side.lengthSquared() < 1e-4F) side.set(1, 0, 0);
-            side.normalize().rotateAxis(round ? t * 9 + i : (i < g.count() / 2F ? -1 : 1) * (0.9F + t * 1.2F), to.x, to.y, to.z);
-            float far = 0.6F + k * (round ? 9 : 15), half = round ? 0.42F : 0.4F + k * 0.8F;
-            Vector3f at = new Vector3f(to).mul(far);
+            Vector3f to, side, at;
+            float half;
+            if (round) {
+                float a = Mth.TWO_PI * i / g.count();
+                to = new Vector3f(Mth.cos(a), i % 2 * 0.12F, Mth.sin(a)).normalize();
+                side = new Vector3f(to).cross(0, 1, 0).normalize().rotateAxis(t * 9 + i, to.x, to.y, to.z);
+                at = new Vector3f(to).mul(0.6F + k * 9);
+                half = 0.42F;
+            } else {
+                float a = (i / (g.count() - 1F) - 0.5F) * 2.9F;
+                to = new Vector3f(up).mul(Mth.cos(a)).add(new Vector3f(right).mul(Mth.sin(a)));
+                side = new Vector3f(to).cross(way).normalize();
+                half = 0.35F + k * 0.75F;
+                at = new Vector3f(way).mul(1.2F + k * 14).add(new Vector3f(to).mul(half * 2.2F));
+            }
             // Obrázok pierka má hrot vpravo hore, preto stojí na uhlopriečke.
             Vector3f u = new Vector3f(to).add(side).mul(half), v = new Vector3f(to).sub(side).mul(half);
             feather(p, b, at.x - u.x - v.x, at.y - u.y - v.y, at.z - u.z - v.z, 0, 1, color);
