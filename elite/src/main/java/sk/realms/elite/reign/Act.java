@@ -6,7 +6,7 @@ package sk.realms.elite.reign;
  */
 public enum Act {
     // Lieta vo vzduchu a trepoce sa.
-    MORA(Way.FLIES, 0.55F, 26), MORA_BIELA(Way.FLIES, 0.55F, 26), PERO(Way.DRIFTS, 0.6F, 30), LIST(Way.DRIFTS, 0.7F, 30), BUBLINA(Way.DRIFTS, 0.5F, 26), SRDCE(Way.DRIFTS, 0.6F, 28),
+    MORA(Way.FLIES, 0.95F, 32), MORA_BIELA(Way.FLIES, 0.95F, 32), PERO(Way.DRIFTS, 0.9F, 34), LIST(Way.DRIFTS, 0.7F, 30), BUBLINA(Way.DRIFTS, 0.8F, 26), SRDCE(Way.DRIFTS, 0.8F, 28),
     // Má váhu: vyletí, dopadne na zem a zostane ležať.
     MINCA(Way.FALLS, 0.6F, 34), KAMEN(Way.FALLS, 0.75F, 34), JANTAR(Way.FALLS, 0.7F, 30), CREPINA(Way.FALLS, 0.6F, 32), CREPINA_MODRA(Way.FALLS, 0.6F, 32), RUZA(Way.FALLS, 0.9F, 44), CEPEL(Way.FALLS, 0.7F, 28),
     // Vyrastie zo zeme alebo do nej dopadne.

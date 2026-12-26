@@ -93,7 +93,7 @@ def mora(name, body, col, glow='w'):
     m.art('kr_l', KRIDLO, col, (-0.8, 0.5, -5), 'xz', 0.6, {'w': 0.9, 'K': 1.2}, glow, flip=True)
 
 
-mora('mora', '22123A', dict(d='2A1550', V='6E33C8', v='A56BF2', w='F0E0FF', K='12081F'))
+mora('mora', '3A1F66', dict(d='4A2290', V='8A3FF0', v='BE8CFF', w='F6ECFF', K='2A1550'))
 mora('mora_biela', 'BDB2D6', dict(d='A79BC6', V='E6E0F5', v='FFFFFF', w='B58CFF', K='3B2A5A'))
 PERO = ["...bbb...", "..bBBBb..", ".bBcccBb.", ".bccgccb.", "bBcgKgcBb", "bBcgKgcBb", ".bccgccb.", ".bBcccBb.", "..bBQBb..", ".bBBQBBb.", "..bBQBb..", ".bBBQBBb.", "..bBQBb..", "..bBQBb..", "...bQb...", "...bQb...", "....Q....", "....Q....", "....q....", "....q...."]
 Model('pero').art('root', PERO, dict(b='1B2F9E', B='2F55E0', c='6DB6FF', g='F0C65A', K='0B1030', Q='E0B040', q='9A7420'), (-4.5, 0, 0), thick=0.8, deep=dict(c=1.4, g=1.9, K=2.4, Q=1.5, q=1.2), glow='cg')
@@ -130,7 +130,7 @@ a = Model('kotva')
 a.box('root', (-1, 0, -1), (2, 20, 2), '4C525C').box('root', (-5, 16, -1), (10, 2, 2), '6B7078').box('root', (-2, 20, -0.8), (4, 1.4, 1.6), '8B919B').box('root', (-2, 23, -0.8), (4, 1.4, 1.6), '8B919B')
 for s in (-2.4, 1): a.box('root', (s, 20, -0.8), (1.4, 4, 1.6), '8B919B')
 for s in (-1, 1):
-    a.box('root', (s * 4 - 4, -1, -1), (8, 2.6, 2), '5A606B', rot=(0, 0, s * 28), pivot=(0, 0, 0)).box('root', (s * 8 - 1.5, 2, -1.6), (3, 6, 3.2), '7A818C', rot=(0, 0, s * 12))
+    a.box('root', (s * 4 - 4, -1, -1), (8, 2.6, 2), '5A606B', rot=(0, 0, s * -28), pivot=(0, 0, 0)).box('root', (s * 8 - 1.5, 2, -1.6), (3, 6, 3.2), '7A818C', rot=(0, 0, s * -12))
 Model('ihla').box('root', (-0.6, -0.6, -10), (1.2, 1.2, 16), 'D9DEE8').box('root', (-0.3, -0.3, -13), (0.6, 0.6, 3), 'FFFFFF', True).box('root', (-1.2, -0.5, 6), (0.8, 1, 4), 'C0C6D2').box('root', (0.4, -0.5, 6), (0.8, 1, 4), 'C0C6D2').box('root', (-1.2, -0.5, 10), (2.4, 1, 0.8), 'C0C6D2').box('root', (-0.4, -0.4, 7), (0.8, 0.8, 14), 'FFA63A', True)
 x = Model('kriz').bone('nite', 'root', (0, 0, 0))
 x.box('root', (-9, 0, -1.5), (18, 2, 3), '6B4426').box('root', (-1.5, 0.2, -9), (3, 2, 18), '7C5230').box('root', (-2, 1.6, -2), (4, 2, 4), 'D4A84A')
@@ -159,12 +159,13 @@ for q, d, col in (((-10, 0, -5), (20, 6, 10), '5C6A8C'), ((-7, 5, -4), (9, 5, 8)
 o.art('blesk', ["...yyy", "..yyy.", ".yyy..", "yyyyyy", "...yyy", "..yyy.", ".yyy..", "yyyyy.", "..yy..", ".yy...", ".y....", "y....."], dict(y='FFE680'), (-6, -24, 0), thick=1.6, glow='y', px=2)
 h = Model('svatoziara').bone('luce', 'root', (0, 0, 0))
 for g in range(12): h.box('root', (-2.4, -0.8, 7), (4.8, 1.6, 2), 'F2D468', True, (0, 0, 0), (0, g * 30, 0))
-for g in range(8): h.box('luce', (-0.6, -0.5, 11), (1.2, 1, 6 if g % 2 else 9), 'FFF4C4', True, (0, 0, 0), (0, g * 45, 0))
+for g in range(8): h.box('luce', (-0.6, -0.5, 9), (1.2, 1, 6 if g % 2 else 9), 'FFF4C4', True, (0, 0, 0), (0, g * 45, 0))
 s = Model('stit')
 s.box('root', (-7, 0, -2), (14, 22, 4), '7D7E88').box('root', (-7, 22, -2), (4, 4, 4), '8F909A').box('root', (3, 22, -2), (4, 4, 4), '8F909A').box('root', (-8, 0, -3), (16, 4, 6), '5E5F69').box('root', (-5, 8, -2.6), (10, 1.2, 0.8), 'D4A84A').box('root', (-0.6, 5, -2.6), (1.2, 14, 0.8), 'D4A84A')
 CIF = [".....rrrrrr.....", "...rrFFIIFFrr...", "..rFFFFIIFFFFr..", ".rFFFFFFFFFFFFr.", ".rFFFFFFFFFFFFr.", "rFFFFFFFFFFFFFFr", "rFFFFFFFFFFFFFFr", "rIIFFFFFFFFFFIIr", "rIIFFFFFFFFFFIIr", "rFFFFFFFFFFFFFFr", "rFFFFFFFFFFFFFFr", ".rFFFFFFFFFFFFr.", ".rFFFFFFFFFFFFr.", "..rFFFFIIFFFFr..", "...rrFFIIFFrr...", ".....rrrrrr....."]
 w = Model('hodiny').bone('velka', 'root', (0, 0, -1)).bone('mala', 'root', (0, 0, -1))
 w.art('root', CIF, dict(r='C79A3A', F='1C2350', I='F0D27A'), (-8, -8, 0), thick=1.6, deep=dict(r=3, I=2.4), glow='I').box('velka', (-0.5, 0, -1.8), (1, 6.5, 0.8), 'F4F0FF', True).box('mala', (-0.6, 0, -2.4), (1.2, 4, 0.8), 'F0D27A', True).box('root', (-1, -1, -2.8), (2, 2, 1.6), 'C79A3A')
+for z in (1.6, 1.9): w.box('velka' if z < 1.8 else 'mala', (-0.5, 0, z), (1, 6.5 if z < 1.8 else 4.5, 0.8), 'F4F0FF' if z < 1.8 else 'F0D27A', True)
 Model('maska').art('root', ["..vvvvbbbb..", ".vVVVVBBBBb.", "vVVVVVBBBBBb", "vVKKVVBBKKBb", "vVKKKVBKKKBb", "vVVVVVBBBBBb", ".vVVVVBBBBb.", ".vVVKKKKBBb.", "..vVVKKBBb..", "...vVVBBb...", "....vvbb...."], dict(v='A56BF2', V='6E33C8', b='6DB6FF', B='2F55E0', K='0B0818'), (-6, -5, 0), thick=1.6, deep=dict(V=2.4, B=2.4, K=0.8), glow='vb')
 
 for d in ('geckolib/models/entity/vyjav', 'textures/entity/vyjav'): (RES / d).mkdir(parents=True, exist_ok=True)
