@@ -2,9 +2,7 @@ package sk.realms.economy.client;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Inventory;
 import sk.realms.economy.casino.CasinoState;
@@ -18,7 +16,8 @@ import sk.realms.economy.net.CasinoSnapshot.View;
 
 /** Ruleta: vľavo koleso a posledné čísla, vpravo pole stávok. Výsledok príde zo servera hneď, koleso ho len pomaly odhalí. */
 final class RouletteScreen extends CasinoScreen.Table {
-    private static final long SPIN = 4200;
+    /** Rovnako dlho beží guľôčka vo svete ({@code CasinoEntity.BALL}). */
+    private static final long SPIN = 5000;
     private static final String[] GROUPS = {"low", "even", "red", "black", "odd", "high"};
     private int bet = Odds.RED, seen = -1;
     private long start, before;
@@ -44,10 +43,8 @@ final class RouletteScreen extends CasinoScreen.Table {
     protected void containerTick() {
         super.containerTick();
         if (start == 0 || !loaded()) return;
-        if (!spinning()) {
-            start = 0;
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(view().won > 0 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.WOODEN_BUTTON_CLICK_OFF, 1.2F, .5F));
-        }
+        // Guľôčku aj výhru počuť zo sveta (world/CasinoShow).
+        if (!spinning()) start = 0;
         refresh();
     }
 

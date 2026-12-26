@@ -50,6 +50,10 @@ public final class EliteEvents {
         bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
         });
+        // Zahodená palica alebo vejár sa rozplynie; vráti ich premena alebo okno Elita.
+        bus.addListener(net.neoforged.neoforge.event.entity.item.ItemTossEvent.class, e -> {
+            if (e.getPlayer() instanceof ServerPlayer sp && EliteService.founder(sp) && EliteService.gear(e.getEntity().getItem())) e.setCanceled(true);
+        });
         // Kto začne zakladateľa vidieť, dostane jeho podobu.
         bus.addListener(PlayerEvent.StartTracking.class, e -> {
             if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen) {

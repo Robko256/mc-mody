@@ -113,6 +113,13 @@ public final class Mind {
         return v < FAINT ? 0 : clamp((int) Math.round(v), 0, 100);
     }
 
+    /** Sila emócie, ktorú človek cíti sám od seba, bez toho, čo drží cudzia moc. */
+    public int natural(Emotion e, long day) {
+        double v = 0;
+        for (Feeling f : feelings) if (f.emotion == e && !f.held(day)) v = Math.max(v, f.at(day));
+        return v < FAINT ? 0 : clamp((int) Math.round(v), 0, 100);
+    }
+
     /** Koľko z emócie je práve držané mocou. */
     public int imposed(Emotion e, @Nullable String about, long day) {
         int max = 0;

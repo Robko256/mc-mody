@@ -59,6 +59,7 @@ public final class Looks extends AvatarRenderStateModifier {
         MAGIC.clear();
         Metamorph.clear();
         OPEN.clear();
+        sk.realms.elite.client.voxel.Fan.clear();
     }
 
     /** Krídla sa otvárajú a skladajú plynule, asi štvrť sekundy. */
@@ -101,6 +102,12 @@ public final class Looks extends AvatarRenderStateModifier {
             state.rightHandItemState.clear();
             state.leftHandItemState.clear();
             state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
+        }
+        sk.realms.elite.client.voxel.Fan.Held fan = preview >= 0 ? null : sk.realms.elite.client.voxel.Fan.of(avatar, state.ageInTicks);
+        if (fan != null) {
+            // Vejár kreslí vrstva podoby priamo v dlani, nie hra podľa ruky obyčajného hráča.
+            state.setRenderData(sk.realms.elite.client.voxel.Fan.HELD, fan);
+            (fan.arm() == net.minecraft.world.entity.HumanoidArm.LEFT ? state.leftHandItemState : state.rightHandItemState).clear();
         }
         state.setRenderData(LOOK, look);
         if (NAMES[look].equals("alfa_kridla")) state.setRenderData(WINGS, preview >= 0 ? 0F : wings(avatar, state.ageInTicks));

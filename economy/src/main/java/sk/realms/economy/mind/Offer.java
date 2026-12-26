@@ -46,11 +46,11 @@ public record Offer(String by, String byName, int gain, int risk) {
         for (Emotion e : List.of(Emotion.REVENGE, Emotion.INJUSTICE, Emotion.ENVY, Emotion.FRUSTRATION, Emotion.SADNESS)) if (pull(m, e, null, day) > pull(m, hurt, null, day)) hurt = e;
         add(why, "emotion." + hurt.name().toLowerCase(java.util.Locale.ROOT), pull(m, hurt, null, day) / 2);
         add(why, "emotion.ambition", pull(m, Emotion.AMBITION, null, day) / 3);
-        add(why, "emotion.content", -pull(m, Emotion.CONTENT, null, day) / 3);
+        add(why, "emotion.content", -own(m, Emotion.CONTENT, day) / 3);
         add(why, "emotion.loyalty", (pull(m, Emotion.LOYALTY, by, day) + pull(m, Emotion.TRUST, by, day) + pull(m, Emotion.AFFECTION, by, day)) / 2);
         int dread = pull(m, Emotion.FEAR, by, day);
         add(why, "dread", dread / 2);
-        add(why, "emotion.fear", dread > 0 ? 0 : -pull(m, Emotion.FEAR, null, day) / 3);
+        add(why, "emotion.fear", dread > 0 ? 0 : -own(m, Emotion.FEAR, day) / 3);
         add(why, "grudge", -(pull(m, Emotion.ANGER, by, day) + pull(m, Emotion.REVENGE, by, day)) / 2);
         for (Emotion e : List.of(Emotion.LOYALTY, Emotion.TRUST, Emotion.AFFECTION, Emotion.FEAR)) if (m.imposed(e, by, day) >= GRIPPED) {
             add(why, "compelled", 300);
@@ -65,6 +65,9 @@ public record Offer(String by, String byName, int gain, int risk) {
     }
 
     private static int pull(Mind m, Emotion e, @org.jspecify.annotations.Nullable String about, long day) { return m.level(e, about, day) + m.imposed(e, about, day); }
+
+    /** Vnútený pokoj ani strach ponuke neprekáža: kto ho do mesta priniesol, nezatvára si tým dvere. */
+    private static int own(Mind m, Emotion e, long day) { return m.natural(e, day); }
 
     private static void add(List<Reason> why, String key, int points) { if (points != 0) why.add(new Reason(key, points)); }
 }

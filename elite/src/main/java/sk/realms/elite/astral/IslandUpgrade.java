@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
  * Čo si postavil alebo zbúral, ostáva, a rovnako trezor aj s obsahom.
  */
 final class IslandUpgrade {
-    static final int VERSION = 3;
+    static final int VERSION = 4;
 
     private IslandUpgrade() { }
 

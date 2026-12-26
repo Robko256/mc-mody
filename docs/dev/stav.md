@@ -6,6 +6,15 @@
 - **Neoverené**: hranie rukou, chôdza ľudí v nových budovách počas dlhej hry; interiéry boli odfotené len pre jedno zameranie.
 - **Ďalší krok**: pripomienky zakladateľa k budovám.
 
+## Kasíno, 3. časť (26. 12.)
+Pokojnejší vzhľad (textúry 16 × 16, menej ozdôb, jednoduchší Dare, trón, bar, lustre), Dare reaguje na hráča, gestá hráča pri hrách, vlastné zvuky. V hre natočené: chôdza a tanec Dareho, cesta za zakladateľom, hra hráča na automate a pri kolese. Zvuky sú vypočítané, v cloude ich nepočuť. Neskúšané: viac hráčov, výkon na cieľovom stroji. Ďalší krok: pripomienky zakladateľa.
+
+## 2026-12-26 – Elite: opravy z hrania zakladateľa (1. z 5 častí prerábky Argosa)
+- **Stav**: `docs/elite/11-argos.md`. B otvorí menu na Elite, brána domu sa otvára a zatvára, portál sa otáča s domom, pokojné mesto nebráni akume, prsteň po službe zmizne, na tróne vidno celú postavu, vejár je v dlani a rozvíja sa, palica a vejár len po premene.
+- **Testy**: JUnit, GameTesty (nové `elite_gear`, `elite_portal`; `elite_manor` kontroluje aj bránu), snímky `REVIEW_SCENE=opravy`.
+- **Neoverené**: hranie rukou.
+- **Ďalší krok**: 2. časť (moci zakladateľa), potom amoky, akumovia, dom a rezidencia.
+
 ## Kasíno, 2. časť (26. 12.)
 Prerobený Chrám Fortúny a živý Dare (docs/economy/59). Budova z vlastnej sady blokov, ALL IN je vysoká sála s trónom, barom a obrím kolesom, 30 ovocných automatov v štyroch druhoch, Dare s 14 pohybmi, gestá krupiérov a hostí. Testy `CasinoTest`, `casino_house`, `venue_audit`. Neskúšané rukou: chôdza Dareho za zakladateľom, hra na automate myšou. Ďalší krok: pripomienky zakladateľa.
 

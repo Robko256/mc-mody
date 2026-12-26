@@ -2,15 +2,16 @@
 // Použitie: node tools/art/kasino/dare.mjs [výstup]; bez výstupu zapíše model, textúru a animácie rovno do modu.
 // Kladné otočenie X dvíha končatinu dopredu, +x je jeho pravá strana.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { M, hsh } from './gecko.mjs';
+import { M } from './gecko.mjs';
 
 const B = '#2246b8', BD = '#122466', BL = '#6f9bff', V = '#6a3ccc', G = '#d9a43a', GL = '#f6d982', W = '#f1ece0', K = '#16171f', E = c => [c, 1];
 const SK = '#f3ddd0', SKD = '#d9b8a8', HR = '#14121e', H2 = '#2a2a4e', CO = '#1b2f80', PANT = '#14121c', L = 15, N = 28, A = 14;
-const card = p => p.y == 0 || p.x == 0 || p.x == p.w - 1 || p.y == p.h - 1 ? G : (p.x + p.y) % 4 == 0 || (p.x - p.y + 40) % 4 == 0 ? BL : BD;
-const hc = q => hsh(q.X, q.Y >> 1, q.Z) > .72 ? H2 : HR, curl = (x, y, z, s, a) => [x, y, z, s, s, s, hc, { r: [a, a * .7, -a] }];
+// stredná miera detailu ako u členov Elity: znaky ostávajú (koruna, karty na kabáte, pohár), drobné vzory nie
+const card = p => p.y == 0 || p.x == 0 || p.x == p.w - 1 || p.y == p.h - 1 ? G : Math.abs(p.x - (p.w - 1) / 2) + Math.abs(p.y - (p.h - 1) / 2) < 2.1 ? BL : BD;
+const hc = q => q.f == 'up' ? H2 : HR, curl = (x, y, z, s, a) => [x, y, z, s, s, s, hc, { r: [a, a * .7, -a] }];
 const face = ({ f, u, v }) => { if (f != 'north') return f == 'down' ? SKD : SK; if (v == 4) return u == 1 || u == 6 ? '#17121f' : u == 2 || u == 5 ? '#e8ae34' : SK; if (v == 3) return u == 1 || u == 6 || u == 2 || u == 5 ? '#17121f' : SK; if (v == 5) return u == 1 || u == 6 ? '#fbeae0' : u == 0 || u == 7 ? '#dcbfb2' : SK; if (v == 6) return u == 3 || u == 4 ? '#c0686e' : u == 5 ? '#dcaaa0' : u == 0 || u == 7 ? '#d3b3a5' : SK; return v == 7 && (u < 2 || u > 5) ? '#c9a898' : SK; };
 const hair = ({ f, u, v, z, X, Y, Z }) => f == 'down' ? null : f == 'north' ? (v < [3, 2, 1, 1, 0, 1, 2, 4][u] ? hc({ X, Y, Z }) : null) : f == 'south' ? (v < 8 ? hc({ X, Y, Z }) : null) : f == 'up' ? hc({ X, Y, Z }) : v < 4 || z > 4 && v < 7 ? hc({ X, Y, Z }) : null;
-const coat = p => p.f == 'north' ? (Math.abs(p.x - 3.5) < 1 + (p.y > 9 ? 1 : 0) && p.y > 5 ? SK : Math.abs(p.x - 3.5) < 2 ? '#15131f' : (p.x + p.y) % 5 == 0 ? G : CO) : (p.x + p.y) % 6 == 0 ? '#2a46a8' : CO;
+const coat = p => p.f == 'north' ? (Math.abs(p.x - 3.5) < 1 + (p.y > 9 ? 1 : 0) && p.y > 5 ? SK : Math.abs(p.x - 3.5) < 2 ? '#15131f' : CO) : CO;
 const boot = p => p.Y < 1 ? '#050409' : p.Y < 7 ? (p.y == p.h - 1 ? G : '#0b0a12') : PANT;
 
 const m = new M('dare'); m.human = 1;
@@ -19,7 +20,7 @@ m.b('root', null, [0, 0, 0]).b('body', 'root', [0, L, 0], [[-4, L, -2, 8, 13, 4,
   [-5.4, N - .6, .4, 10.8, 5.4, 1.4, p => p.f == 'north' ? V : p.y > 3 ? G : CO, { r: [10, 0, 0] }], [-5.4, N - .6, -2.6, 1.2, 4, 4, p => p.f == 'east' ? V : p.y == 3 ? G : CO, { r: [0, 0, 8] }], [4.2, N - .6, -2.6, 1.2, 4, 4, p => p.f == 'west' ? V : p.y == 3 ? G : CO, { r: [0, 0, -8] }],
   [-.5, N - 6, -2.7, 1, 1.4, .8, E(BL)], [-2.2, N - 4.6, -2.3, 4.4, .4, .4, GL]]);
 m.b('head', 'body', [0, N, 0], [[-4, N, -4, 8, 8, 8, face], [-4, N, -4, 8, 8, 8, hair, { i: .35 }],
-  curl(-4.8, N + 5.6, -5, 3, 20), curl(-2.4, N + 6.9, -5.4, 3, -14), curl(.4, N + 6.6, -5.2, 3, 26), curl(2.6, N + 5, -4.6, 2.6, -22), curl(-5.2, N + 3.6, -2, 2.6, 34), curl(3.4, N + 3.2, -1.4, 2.4, 12), curl(-4.6, N + 7, -1.6, 4, 16), curl(.6, N + 7.2, -1.4, 4, -18), curl(-3, N + 6.6, 1.8, 4, 28), curl(1, N + 6, 2.2, 3.4, 10), curl(-4.6, N - .6, 2, 3, 24), curl(-1.4, N - 1.4, 2.6, 3, -16), curl(1.8, N - .4, 2.2, 3, 30),
+  curl(-5, N + 5, -5.2, 4, 18), curl(-1.6, N + 6.4, -5.6, 4, -14), curl(1.8, N + 5.2, -5, 3.6, 24), curl(-4.6, N + 6.2, -.6, 4.6, 14), curl(.4, N + 6.2, -.4, 4.6, -16), curl(-2.4, N - 1.2, 2, 4.6, 12),
   ...[1, -1].map(s => [s > 0 ? 3.9 : -5.1, N + 2.6, -.6, 1.2, 1.4, 3.6, SK, { r: [24, s * -14, 0] }]), [-5.3, N + 1.4, -.2, .5, 1.6, .5, E(GL)]]);
 // mimika: viečka a otvorené ústa sú v pokoji stiahnuté na nulu
 m.b('viecka', 'head', [0, N + 3, -4], [[-3.02, N + 2.95, -4.14, 2.04, 1.15, .2, p => p.y == 0 ? '#17121f' : '#c98f9a', { q: 1 }], [.98, N + 2.95, -4.14, 2.04, 1.15, .2, p => p.y == 0 ? '#17121f' : '#c98f9a', { q: 1 }]]);
@@ -81,6 +82,9 @@ act('ide', 'stoj', 1.1, step(1.1, 27, {}));
 act('taca_sa', 'stoj', 2.2, step(2.2, 24, { body: { r: { 0: [8, 0, 10], .55: [12, 0, -6], 1.1: [4, 0, -14], 1.65: [14, 0, 4], 2.2: [8, 0, 10] }, p: { 0: [2, 0, 0], 1.1: [-2.5, 0, 0], 2.2: [2, 0, 0] } }, head: { r: { 0: [-10, 0, -16], 1.1: [-16, 0, 18], 2.2: [-10, 0, -16] } }, koruna: { r: st(2.2, [-16, 0, -22]), p: st(2.2, [2, -1.4, -1]) }, licka: { s: st(2.2, ONE) }, viecka: { s: st(2.2, [1, .55, 1]) } }));
 // prípitok celej sále
 act('pripitok', 'stoj', 3.4, { arm_r: { r: { 0: [20, -20, 18], .6: [150, 0, -24], 1.8: [156, 0, -20], 2.3: [62, 46, 0], 2.8: [70, 50, 0], 3.4: [20, -20, 18] } }, fore_r: { r: { 0: [62, 0, 0], .6: [10, 0, 0], 1.8: [10, 0, 0], 2.3: [100, 0, 0], 2.8: [104, 0, 0], 3.4: [68, 0, 0] } }, pohar: { r: { 0: [-88, 0, 0], .6: [-162, 0, 0], 1.8: [-162, 0, 0], 2.3: [-104, 0, 0], 2.8: [-80, 0, 0], 3.4: [-98, 0, 0] } }, head: { r: { 0: [4, 10, -9], .6: [14, 0, 6], 1.8: [12, 0, -6], 2.4: [26, 0, 0], 2.8: [32, 0, 0], 3.4: [4, 10, -9] } }, usta: mouth(3.4, { .5: 0, .7: 1, .9: .4, 1.1: 1.1, 1.4: .4, 1.7: 0 }), body: { r: { 0: [-3, 0, 3], .7: [-10, 0, 0], 2.8: [-10, 0, 0], 3.4: [-3, 0, 3] } } }, false);
+// vysmeje sa tomu, kto pri ňom prehral: zakloní sa, ukáže naňho kartami
+act('rehot', 'stoj', 3, { body: { r: { 0: [-3, 0, 3], .3: [8, 0, 0], .7: [-18, 0, 0], .9: [-13, 0, 0], 1.1: [-19, 0, 0], 1.3: [-13, 0, 0], 1.5: [-18, 0, 0], 2: [4, 0, 0], 3: [-3, 0, 3] } }, head: { r: { 0: [4, 10, -9], .3: [-10, 0, 0], .7: [26, 0, 8], 1.1: [20, 0, -6], 1.5: [26, 0, 6], 2: [-8, 0, 8], 3: [4, 10, -9] } }, arm_l: { r: { 0: [22, 10, -8], .6: [86, 6, 0], 1.6: [92, 6, 0], 2.2: [80, 6, 0], 3: [22, 10, -8] } }, fore_l: { r: { 0: [46, 0, 0], .6: [8, 0, 0], 2.2: [8, 0, 0], 3: [46, 0, 0] } }, karty: { r: { 0: Z0, .6: [-70, 0, 0], 2.2: [-70, 0, 0], 3: Z0 } },
+  usta: mouth(3, { .25: 0, .4: 1, .7: 1.3, .9: .8, 1.1: 1.3, 1.3: .8, 1.5: 1.3, 1.8: .7, 2.2: 0 }), viecka: { s: { 0: HID, .5: HID, .6: ONE, 1.7: ONE, 1.9: HID, 3: HID } }, licka: { s: { 0: HID, .5: ONE, 2.2: ONE, 3: HID } } }, false);
 // tanec pri kolese
 act('tanec', 'stoj', 2, { body: { r: sm(2, (s, c) => [2, s * 22, c * 7]), p: sm(1, s => [0, Math.abs(s) * 1.6, 0]) }, head: { r: sm(2, (s, c) => [c * 8, -s * 14, s * 10]) }, arm_r: { r: sm(2, s => [138 + s * 18, 0, -26]) }, fore_r: { r: sm(2, s => [30 - s * 20, 0, 0]) }, pohar: { r: sm(2, s => [-168 - s * 6, 0, 0]) }, arm_l: { r: sm(2, s => [120 - s * 34, 0, 26]) }, fore_l: { r: sm(2, s => [44 + s * 24, 0, 0]) }, leg_r: { r: sm(2, s => [Math.max(0, s) * 46, 0, 8]) }, shin_r: { r: sm(2, s => [-Math.max(0, s) * 64, 0, 0]) }, leg_l: { r: sm(2, s => [Math.max(0, -s) * 46, 0, -8]) }, shin_l: { r: sm(2, s => [-Math.max(0, -s) * 64, 0, 0]) }, usta: { s: st(2, [1, .8, 1]) }, licka: { s: st(2, ONE) }, karta0: { r: sm(2, s => [-20, 0, -14 + s * 8]) }, karta3: { r: sm(2, s => [-20, 0, 14 + s * 8]) } });
 
