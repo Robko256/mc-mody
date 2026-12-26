@@ -1065,7 +1065,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         ExchangeSnapshot.Offer o = offer();
         if (o != null) kv(g, tr(drafted(o) ? "manage.share_draft" : "manage.share"), expected(o) + " %", RX0, RX1, 183, Ui.INK);
         tip(g, o, 194);
-        Ui.wrap(g, font, tr("desk.hint"), RX0, 206, RW, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("desk.hint"), RX0, 206, RW, Ui.INK_SOFT, 1);
     }
 
     private static final int TOWN_H = 57;

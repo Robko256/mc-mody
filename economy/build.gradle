@@ -63,7 +63,8 @@ neoForge {
             gameDirectory = project.file('run-review')
             systemProperty 'realms.review.capture', file('build/review-captures').getAbsolutePath()
             systemProperty 'realms.venue.pad', 'biz_window:3000,biz_trim:1000,biz_decor:1000,biz_shelf:700,biz_:400'   // miesto na nové tvary sady z resource packu (scéna podniky)
-            programArguments.addAll '--width', '1280', '--height', '720'
+            def size = (System.getenv('REVIEW_SIZE') ?: '1280x720').split('x')   // úzka obrazovka 16 : 10: REVIEW_SIZE=1152x720
+            programArguments.addAll '--width', size[0], '--height', size[1]
         }
 
         data {
