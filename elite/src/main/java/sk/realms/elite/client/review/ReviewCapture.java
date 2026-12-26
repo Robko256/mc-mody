@@ -115,6 +115,7 @@ public final class ReviewCapture {
             if (scene.isEmpty() || scene.equals("astral")) astral(true);
             if (scene.equals("astralne")) astral(false);
             if (scene.equals("sidlo")) astral(true);
+            if (scene.equals("sidlo_film")) astral(true);
             if (scene.equals("dom")) manor();
             if (scene.startsWith("opravy")) FixScene.script(this, scene.endsWith("vejar"));
             if (scene.equals("spojenie")) meeting();
@@ -294,7 +295,7 @@ public final class ReviewCapture {
                 {"jedalen", "3.5 124 -23 12 2", "Jedáleň členov"}, {"jedalen_okno", "0.5 124.5 -16 0 -8", "Jedáleň a okno mory"}, {"kabinet", "-7 125 -4 128 14", "Kabinet s mestom na stole"}, {"kabinet2", "-14 124.5 -17 -40 8", "Kabinet z druhej strany"}, {"kniznica", "-7 124.5 -20 145 6", "Knižnica"}, {"kniznica2", "-14 124.5 -32 -55 6", "Knižnica pri kozube"},
                 {"spalna", "8.5 124.5 -17.5 -20 6", "Spálňa"}, {"spalna2", "14 124.5 -8 125 6", "Spálňa pri kozube"}, {"spalna3", "8 124.5 -13 -28 8", "Posteľ"}, {"kupele", "7.5 125 -20 -150 12", "Kúpele"},
                 {"sien", "0.5 132.5 -27 0 -4", "Sieň siedmich od výťahu"}, {"sien_zozadu", "0.5 134 -3.5 180 6", "Sieň od okna"}, {"kupola", "0.5 132 -18 180 -68", "Nočná kupola"}, {"sien_bok", "-13 134 -30 -45 8", "Sieň z rohu"}};
-        if (world) for (String[] v : views) {
+        if (world && !scene().equals("sidlo_film")) for (String[] v : views) {
             command("execute in realms_elite:astral run tp @a " + v[1]);
             waitTicks(v[0].startsWith("ostrov") ? 200 : v[0].startsWith("z") ? 90 : 40);
             shot("astral/" + v[0], v[2], "astral", null, null);
@@ -303,7 +304,7 @@ public final class ReviewCapture {
         if (world) {
             // Socha sa prebudí, výťah vyvezie Argosa cez všetky podlažia, okno mory sa otvorí.
             for (int i : new int[] {0, 7}) {
-                residence((i == 0 ? "-5.5 111 " : "5.5 111 ") + (73.5 - i * 5) + (i == 0 ? " 90 -6" : " -90 -6"));
+                residence((i == 0 ? "1.5 109 " : "-0.5 109 ") + (72.5 - i * 5) + (i == 0 ? " 90 -14" : " -90 -14"));
                 waitTicks(40);
                 film("sidlo_socha" + i, 70, () -> server(srv -> {
                     ServerPlayer p = player(srv);
@@ -318,11 +319,9 @@ public final class ReviewCapture {
                 waitTicks(6);
                 server(srv -> ((sk.realms.elite.home.MotorEntity) player(srv).level().getBlockEntity(new net.minecraft.core.BlockPos(0, 109, -30))).go(22));
             });
-            command("gamemode spectator @a");
-            residence("0.5 131 26 180 0");
+            residence("0.5 109 24 180 -40");
             waitTicks(60);
             film("sidlo_okno", 90, () -> press(net.minecraft.core.BlockPos.betweenClosed(3, 123, -5, 6, 127, -1), sk.realms.elite.home.HomeContent.PIECES.get(sk.realms.elite.home.Piece.WINDOW_CRANK).get()));
-            command("gamemode creative @a");
         }
         residence("0.5 109 -8 0 0");
         client("kamera", mc -> {

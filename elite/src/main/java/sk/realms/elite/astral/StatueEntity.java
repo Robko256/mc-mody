@@ -30,7 +30,14 @@ public final class StatueEntity extends BlockEntity implements GeoBlockEntity {
     boolean wake() {
         if (level == null || level.getGameTime() - woken < REST) return false;
         woken = level.getGameTime();
-        triggerAnim("moc", "moc");
+        level.blockEvent(getBlockPos(), getBlockState().getBlock(), 0, 0);
+        return true;
+    }
+
+    /** Pohyb sa spúšťa bežnou udalosťou bloku, ktorú dostane každý, kto sochu vidí. */
+    @Override
+    public boolean triggerEvent(int id, int value) {
+        if (level != null && level.isClientSide()) triggerAnim("moc", "moc");
         return true;
     }
 
