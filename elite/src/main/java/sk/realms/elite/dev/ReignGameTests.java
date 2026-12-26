@@ -624,7 +624,7 @@ public final class ReignGameTests {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
         Vec3 own = f.position();
-        float tall = f.getBbHeight(), health = f.getHealth();
+        float tall = f.getBbHeight();
         insect(f, Order.MOTH);
         Reign.Refusal a = Mights.use(f, Flock.Might.AKUMA, false);
         helper.assertTrue(a == Reign.Refusal.NONE && Possession.mode(f) == Reign.FLY && f.getAbilities().flying && Possession.look(f) == Reign.MOTH, "let akumy: " + a);
@@ -642,8 +642,10 @@ public final class ReignGameTests {
             f.setOnGround(false);
             sk.realms.elite.reign.Flight.glide(f, true);
             helper.assertTrue(sk.realms.elite.reign.Flight.gliding(f), "plášť sa neotvoril");
+            // Medzi tikmi sa zdravie samo dopĺňa, porovnáva sa len pád.
+            float before = f.getHealth();
             f.causeFallDamage(40, 1, helper.getLevel().damageSources().fall());
-            helper.assertTrue(f.getHealth() == health, "pád bolí");
+            helper.assertTrue(f.getHealth() == before, "pád bolí");
             sk.realms.elite.reign.Flight.glide(f, false);
             EliteGameTests.done(helper);
         });
