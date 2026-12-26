@@ -92,7 +92,7 @@ public final class Prowess {
         stored = 0;
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(WIDE), x -> foe(sp, x) && x.distanceToSqr(sp) < WIDE * WIDE)) strike(sp, e, damage, 1.7);
         Arcana.ring(sp.level(), sp.position(), ReignService.BLUE, WIDE);
-        Arcana.ring(sp.level(), sp.position().add(0, 0.9, 0), 0xF0C65A, WIDE * 0.7);
+        Arcana.ring(sp.level(), sp.position().add(0, 0.9, 0), 0x7FB4FF, WIDE * 0.7);
         Arcana.feathers(sp.level(), sp.position().add(0, 1.1, 0), Vec3.ZERO, 20);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.ENDER_DRAGON_FLAP, 1.4F, 1.2F);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.TRIDENT_RETURN, 1.4F, 0.8F);

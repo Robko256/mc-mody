@@ -133,7 +133,7 @@ final class AkumasHero {
 
         @Override
         Refusal use(Here c, Aimed a) {
-            if (a.body() != null) Arcana.line(c.level, c.at.add(0, 1.5, 0), a.body().position().add(0, 1, 0), ParticleTypes.SNOWFLAKE);
+            if (a.body() != null) Arcana.line(c.level, c.at.add(0, 1.5, 0), a.body().position().add(0, 1, 0), 0xBFE4FF);
             c.sound(SoundEvents.PLAYER_HURT_FREEZE, 1.4F, 0.6F);
             if (a.player() != null) {
                 if (a.player().isBlocking()) {
@@ -313,7 +313,7 @@ final class AkumasHero {
                     e.hurtMarked = true;
                     hit = true;
                 }
-                c.level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.2, at.z, 3, 0.8, 0.1, 0.8, 0);
+                Arcana.ring(c.level, at, 0xB9A58A, 4);
                 Arcana.sound(c.level, at, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4F, 0.7F);
                 if (hit || b.position().distanceTo(at) > 3.4) return;
                 c.s.count++;
@@ -408,7 +408,7 @@ final class AkumasHero {
         Refusal use(Here c, Aimed a) {
             if (a.who() != null) return take(c, a.who(), "undertow.down");
             if (a.body() == null) return Refusal.NO_TARGET;
-            Arcana.line(c.level, c.at.add(0, 1.4, 0), a.body().position().add(0, 0.6, 0), ParticleTypes.BUBBLE_POP);
+            Arcana.line(c.level, c.at.add(0, 1.4, 0), a.body().position().add(0, 0.6, 0), 0x5F8FD0);
             Arcana.sound(c.level, a.body().position(), SoundEvents.CHAIN_PLACE, 1.6F, 0.5F);
             Arcana.still(a.body(), 5);
             a.body().hurtServer(c.level, c.level.damageSources().drown(), 5);

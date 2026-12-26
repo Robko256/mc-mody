@@ -157,7 +157,7 @@ public final class Plumes {
         if (Minds.of(server, who).grip != null && ReignService.reign(server).of(who) == null) Minds.edit(server, who).grip = null;
         ServerLevel level = ReignService.level(server, c.level);
         if (level != null && level.isLoaded(BlockPos.containing(c.x, c.y, c.z))) {
-            level.sendParticles(ParticleTypes.POOF, c.x, c.y + 1, c.z, 30, 0.4, 0.8, 0.4, 0.02);
+            Arcana.burst(level, 0xB57BFF, c.x, c.y + 1, c.z, 40, 0.6);
             Arcana.sound(level, new Vec3(c.x, c.y, c.z), SoundEvents.TURTLE_EGG_CRACK, 1.6F, 0.6F);
         }
         ReignService.dirty(server);

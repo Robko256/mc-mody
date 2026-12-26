@@ -17,7 +17,7 @@ import sk.realms.elite.reign.PlumeNetwork.Glimpse;
 
 /** Krátke obrazy mocí namiesto častíc hry: pár môr, ktoré sa rozletia, kruh, ktorý prebehne po zemi, a vlákno od jedného k druhému. */
 final class Sparks {
-    private static final float MOTHS = 20, RING = 16, THREAD = 14, FEATHERS = 13;
+    private static final float MOTHS = 20, RING = 16, THREAD = 14, FEATHERS = 20;
     /** Naraz ich môže byť vidieť len toľko; najstaršie ustúpia. */
     private static final int MOST = 60;
     private static final Identifier MOTH = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/svetlo/mora_biela.png"), GLOW = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/svetlo/ziara.png"), FEATHER = PlumeClient.icon("pierko");
@@ -83,7 +83,7 @@ final class Sparks {
     private static void feathers(PoseStack.Pose p, VertexConsumer b, Glimpse g, float t) {
         Vector3f way = new Vector3f(g.dx(), g.dy(), g.dz());
         boolean round = way.lengthSquared() < 1e-4F;
-        float k = 1 - (1 - t) * (1 - t);
+        float k = round ? 1 - (1 - t) * (1 - t) : t * (1.35F - 0.35F * t);
         int color = (int) (255 * Math.min(1, (1 - t) * 2.5F)) << 24 | 0xFFFFFF;
         for (int i = 0; i < g.count(); i++) {
             Vector3f to = round ? new Vector3f(Mth.cos(Mth.TWO_PI * i / g.count()), i % 2 * 0.12F, Mth.sin(Mth.TWO_PI * i / g.count())) : new Vector3f(way).rotateY((i - (g.count() - 1) / 2F) * 0.085F);

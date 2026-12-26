@@ -27,3 +27,16 @@
 
 ## Testy
 `reign_wild`, `reign_wild_akumas`, `reign_wild_mights` (svet bez jediného človeka), snímky `REVIEW_SCENE=argos_volne`.
+
+## Boj a pohyb (zakladateľ 26. 12., 22:16)
+
+Zadanie: „Vejár by mohol tiež útočiť nejako špeciálne“, „rýchlosť a super jump, ktoré by sa spúšťali“, „štít nejaké spätné útoky, lebo keď mám veľa nepriateľov, nestihnem ujsť“. Pravidlá drží `reign/Prowess`, klávesy `client/Wings` a `client/PlumeClient`. Čísla sú návrh.
+
+| Čo | Ako | Účinok |
+| --- | --- | --- |
+| Perá z vejára | ľavý klik s otvoreným vejárom | jedenásť pier pred neho, 16 blokov, rana 10, odhodenie, prestávka 1,5 s |
+| Odveta štítu | zakrádanie s otvoreným vejárom; sama po piatich ranách, pri troch nepriateľoch v okolí už po dvoch | zadržané rany × 1,5 (8 až 40) každému nepriateľovi do 10 blokov a odhodenie na všetky strany; vejár sa na 2 s zavrie |
+| Super skok | zakrádanie + skok na zemi, s klávesom dopredu aj ďaleko | druhý skok vo vzduchu roztvorí plášť; pád nebolí |
+| Rýchlosť | kláves vľavo od jednotky (dá sa zmeniť) | 2,5-násobná chôdza a vyšší krok, kým ju nevypne alebo sa nepremení späť |
+
+Odveta sa netýka dobytka, ľudí okolo ani jeho služobníkov, len príšer, hráčov a toho, kto po ňom ide. GameTest `reign_prowess`, videá `REVIEW_SCENE=argos_boj`.

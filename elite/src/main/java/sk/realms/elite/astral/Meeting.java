@@ -86,6 +86,8 @@ public final class Meeting {
         bus.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
             // To isté gesto ako premena, len mierené na človeka. Klient ho musí zrušiť tiež, inak by použil aj palicu.
             if (e.getHand() != InteractionHand.MAIN_HAND || !e.getEntity().isShiftKeyDown() || !e.getItemStack().is(EliteContent.CANE.get())) return;
+            // Zakrádanie s otvoreným vejárom patrí odvete štítu.
+            if (e.getEntity().getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(EliteContent.FAN.get()))) return;
             if (!(e.getTarget() instanceof LivingEntity target) || target instanceof InsectEntity || target instanceof EchoEntity || zone(e.getEntity())) return;
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);

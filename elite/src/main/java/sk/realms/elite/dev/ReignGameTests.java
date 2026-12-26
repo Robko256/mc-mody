@@ -505,6 +505,7 @@ public final class ReignGameTests {
     private static void prowess(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
+        f.connection.markClientLoaded();
         var was = server.getWorldData().getDifficulty();
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         f.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(EliteContent.FAN.get()));

@@ -199,7 +199,7 @@ final class AmoksMind {
         /** Telo si novú tvár vezme samo, keď sa znova objaví. */
         private static void redress(Here c, UUID id) {
             Folk.Where w = Folk.where(c.server, id);
-            if (w != null && w.body() != null && !(w.body() instanceof net.minecraft.world.entity.player.Player)) c.level.sendParticles(ParticleTypes.END_ROD, w.body().getX(), w.body().getY() + 1.4, w.body().getZ(), 14, 0.3, 0.4, 0.3, 0.03);
+            if (w != null && w.body() != null && !(w.body() instanceof net.minecraft.world.entity.player.Player)) Arcana.burst(c.level, 0xF0E2C0, w.body().getX(), w.body().getY() + 1.4, w.body().getZ(), 14, 0.3);
         }
 
         /** Tvár, ktorú človek nosí namiesto svojej; −1 = svoju. */
@@ -477,7 +477,6 @@ final class AmoksMind {
                 Vec3 mid = a.position().add(b.position()).scale(0.5);
                 if (kind == DUEL || kind == BETRAYAL && t >= 16 && t < 20) {
                     (t % 2 == 0 ? a : b).swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-                    c.level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 1.2, mid.z, 8, 0.3, 0.3, 0.3, 0.1);
                     Arcana.sound(c.level, mid, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.1F);
                 }
                 if (kind == LOVE && t > 12) c.level.sendParticles(ParticleTypes.HEART, mid.x, mid.y + 2.1, mid.z, 2, 0.5, 0.2, 0.5, 0);

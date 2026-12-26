@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -120,7 +119,7 @@ final class AkumasTown {
             Minds.edit(c.server, b).bond(a.toString(), c.name(a), 40, 70, day);
             c.feel(a, Emotion.AFFECTION, 90, 7);
             c.feel(b, Emotion.AFFECTION, 90, 7);
-            Arcana.line(c.level, c.where(a).add(0, 1.2, 0), c.where(b).add(0, 1.2, 0), ParticleTypes.HEART);
+            Arcana.line(c.level, c.where(a).add(0, 1.2, 0), c.where(b).add(0, 1.2, 0), 0xE58AC0);
             c.report("bride.pair", Folk.name(c.name(a)), Folk.name(c.name(b)));
             return Refusal.NONE;
         }
@@ -363,7 +362,7 @@ final class AkumasTown {
         @Override
         Refusal use(Here c, Aimed a) {
             c.sound(SoundEvents.BOOK_PAGE_TURN, 2, 0.8F);
-            if (a.body() != null) c.level.sendParticles(ParticleTypes.CLOUD, a.body().getX(), a.body().getY() + 1.4, a.body().getZ(), 24, 0.6, 0.6, 0.6, 0.02);
+            if (a.body() != null) Arcana.burst(c.level, 0xE9E2D0, a.body().getX(), a.body().getY() + 1.4, a.body().getZ(), 24, 0.6);
             if (a.player() != null) {
                 Arcana.still(a.player(), 6);
                 Arcana.effect(a.player(), MobEffects.DARKNESS, 7, 0);
