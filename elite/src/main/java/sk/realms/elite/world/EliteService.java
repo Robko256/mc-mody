@@ -212,7 +212,6 @@ public final class EliteService {
 
     /** Spustí premenu v kŕdli (do magickej podoby aj späť). */
     public static Order.Refusal change(ServerPlayer sp) {
-        if (!founder(sp)) return Order.Refusal.NOT_FOUNDER;
         if (!acting(sp)) return Trial.change(sp);
         // V tele agenta patrí ten istý kláves jeho moci.
         if (sk.realms.elite.reign.Possession.key(sp)) return Order.Refusal.NONE;
@@ -309,8 +308,12 @@ public final class EliteService {
 
     /** Po prihlásení alebo oživení vráti silu a podobu podľa záznamu. */
     public static void restore(ServerPlayer sp) {
+        if (!founder(sp)) {
+            Trial.restore(sp);
+            return;
+        }
         Order.Member m = member(sp);
-        if (!founder(sp) || m == null) return;
+        if (m == null) return;
         if (acting(sp)) apply(sp, m.magic, m.look);
         else Trial.show(sp);
     }

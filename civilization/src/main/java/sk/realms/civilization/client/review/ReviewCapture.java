@@ -168,7 +168,11 @@ public final class ReviewCapture {
         String scene = scene();
         boolean all = scene.isEmpty();
         if (all || scene.equals("stavby")) catalogScript(b -> true);
-        // domy = len obytné domy do katalógu.
+        // domy = len obytné domy do katalógu, domy_obchod = len jedno zameranie, domy_a = len jedna podoba.
+        if (scene.startsWith("domy_")) catalogScript(b -> b.kind().home() && (b.id().startsWith(scene.substring(5) + "_") || b.id().endsWith(scene.substring(4))));
+        // verejne = radnica, banka, kaviareň, kúpele a aréna do katalógu, verejne_trade = len jedno zameranie aj zvnútra.
+        if (scene.startsWith("verejne")) catalogScript(b -> isPublic(b.kind()) && (scene.equals("verejne") ? b.focus() != Focus.CAPITAL || b.kind().institution() : b.id().startsWith(scene.substring(8) + "_")));
+        if (scene.equals("zariadenie")) furnishedScript();
         if (scene.equals("domy")) catalogScript(b -> b.kind().home());
         if (scene.equals("podniky") || scene.equals("c3")) catalogScript(b -> b.kind().workplace());
         if (all || scene.equals("osada")) {
@@ -188,6 +192,12 @@ public final class ReviewCapture {
         if (scene.equals("rodiny")) catalogScript(b -> b.kind() == Blueprint.Kind.SCHOOL || b.kind() == Blueprint.Kind.INFIRMARY || b.kind() == Blueprint.Kind.CEMETERY);
         if (scene.equals("rodiny") || scene.equals("ludia")) familyScript();
         // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
+        if (scene.equals("vtaky")) birdScript();
+        if (scene.equals("tvare")) populationScript();
+        if (scene.equals("vek")) ageScript();
+        if (scene.equals("ulica")) streetScript();
+        if (scene.equals("hry")) gamesScript();
+        if (scene.equals("odevy")) outfitScript();
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
         if (scene.equals("remesla") || scene.equals("dielne")) craftScript();
         // trznice = tržnica a pokladnica do katalógu, peniaze = osada s účtom, obchodom, parcelami a firmou (C6).
@@ -239,18 +249,110 @@ public final class ReviewCapture {
             });
             aim(plan, origin, Direction.SOUTH, 0.6, 21);
             waitTicks(35);
-            shot("stavby/" + plan.focus().key() + "_" + plan.kind().key(), plan.id(), "world", plan.id(), null);
-            if (scene().equals("domy") && plan.focus() != Focus.CAPITAL) {
+            shot("stavby/" + plan.id(), plan.id(), "world", plan.id(), null);
+            if (scene().startsWith("verejne")) {
+                look(new Vec3(origin.getX() - 8.5, origin.getY() + 1.7, origin.getZ() + 15), new Vec3(origin.getX() + 1, origin.getY() + 5.2, origin.getZ()));
+                waitTicks(15);
+                shot("ulica/" + plan.id(), plan.id(), "world", plan.id(), null);
+                if (!scene().equals("verejne")) {
+                    int n = 0;
+                    for (double[] c : rooms(plan.kind())) {
+                        look(new Vec3(origin.getX() + c[0], origin.getY() + c[1], origin.getZ() + c[2]), new Vec3(origin.getX() + c[3], origin.getY() + c[4], origin.getZ() + c[5]));
+                        waitTicks(15);
+                        shot("izby/" + plan.id() + "_" + n++, plan.id(), "world", plan.id(), null);
+                    }
+                }
+            }
+            if (scene().startsWith("domy_") && plan.focus() != Focus.CAPITAL) {
+                look(new Vec3(origin.getX() + 7.5, origin.getY() + 1.7, origin.getZ() + 11), new Vec3(origin.getX() - .5, origin.getY() + 4.2, origin.getZ()));
+                waitTicks(15);
+                shot("ulica/" + plan.id(), plan.id(), "world", plan.id(), null);
                 BlockPos in = plan.entrance(origin, Direction.SOUTH);
                 Vec3 eye = Vec3.atBottomCenterOf(in).add(0, 1.7, -1.4);
                 for (int up = 0; up < 2; up++) {
-                    look(eye.add(up * .5, up * 4, 0), eye.add(-1.6, up * 4 - 1.1, -5));
+                    Vec3 from = up == 0 ? eye : new Vec3(origin.getX() + .5, origin.getY() + 6.7, origin.getZ() - 2.5);
+                    look(from, from.add(-3, -1.3, -3.5));
                     waitTicks(15);
-                    shot("vnutri/" + plan.focus().key() + "_" + plan.kind().key() + "_" + up, plan.id(), "world", plan.id(), null);
+                    shot("vnutri/" + plan.id() + "_" + up, plan.id(), "world", plan.id(), null);
                 }
             }
         }
     }
+
+    /** Zariadené izby (docs/civilization/30): domy všetkých zameraní a každý druh stavby raz, z miesta, odkiaľ vidno najviac nábytku. */
+    private void furnishedScript() {
+        command("gamemode spectator @a", "time set 6000");
+        int i = 0;
+        for (Blueprint plan : Blueprint.all().stream().filter(b -> b.focus() != Focus.CAPITAL && b.kind() != Blueprint.Kind.CEMETERY && (b.kind().home() || b.focus().ordinal() % 6 == b.kind().ordinal() % 6)).toList()) {
+            BlockPos front = new BlockPos(1000 + i++ * 200, -60, 1000), origin = plan.origin(front, Direction.SOUTH);
+            command("tp @a " + front.getX() + " -40 " + front.getZ());
+            waitTicks(25);
+            server(srv -> {
+                Settlement s = new Settlement(UUID.randomUUID(), "", UUID.randomUUID(), "", front, 48, 0);
+                for (Material m : Material.values()) s.stock().add(new ItemStackTemplate(m.item()), 20_000, Stock.Reason.PLAYER, 0);
+                BuildService.devRush(srv.overworld(), s, new Site(UUID.randomUUID(), s.id(), plan.id(), origin, Direction.SOUTH));
+            });
+            waitTicks(20);
+            interior(plan, origin, 2);
+        }
+    }
+
+    private static boolean isPublic(Blueprint.Kind k) { return k == Blueprint.Kind.TOWN_HALL || k == Blueprint.Kind.TREASURY || k == Blueprint.Kind.TAVERN || k == Blueprint.Kind.BATHS || k == Blueprint.Kind.ARENA; }
+
+    /** Miesta kamery vo verejných budovách (docs/civilization/35): oko a cieľ voči stavbe. */
+    private static double[][] rooms(Blueprint.Kind kind) {
+        return switch (kind) {
+            case TOWN_HALL -> new double[][]{{2.5, 1.8, -.8, 0, 1.2, -7}, {4.8, 6.8, -1.3, -1, 5.8, -8}, {-5.8, 6.8, -10.2, -8, 5.8, -7}, {-5.8, 1.8, -5.2, -8, 1, -11}, {-6, 16.8, -1.5, -7.5, 11, 9}};
+            case TREASURY -> new double[][]{{.5, 4, -1.4, .5, 3.2, -9}, {-6.6, 4, -2, 6, 2.6, -8}, {-6.3, 4, -8.2, 6, 2.8, -11}, {.5, 3.8, -8.5, 1, 2.8, -12}};
+            case TAVERN -> new double[][]{{5.5, 1.8, -.3, -5, .8, -8}, {-1.5, 1.8, -5.5, -4, .9, -10}, {-3.2, 6.8, .4, -7, 5.4, -4}, {3.2, 11, .2, -3, 9.6, -7}, {7.6, 1.8, 6.6, -4, .8, 2}};
+            case BATHS -> new double[][]{{.5, 1.8, -2.6, .5, .4, -11}, {-7.5, 1.8, -.6, 4.5, .9, -3}, {-6.8, 1.8, -4.8, -9, .9, -14}, {7.4, 1.8, -4.6, 8.8, .9, -14}, {4.5, 7.4, -4.6, -2, 0, -11}};
+            default -> new double[][]{{.5, 1.8, 1.4, .5, 1.6, -12}, {10, 6.8, -5, -5, 0, -18}, {0.5, 1.8, -8, 0, 1.5, -24}, {-3.2, 1.7, -1.4, -9, .8, -2.5}, {-11.5, 6.8, -13, 3, 2, -12}};
+        };
+    }
+
+    /** Miestnosti stavby z výšky očí, odkiaľ vidno najviac nábytku; každá snímka z iného poschodia. */
+    private void interior(Blueprint plan, BlockPos origin, int shots) {
+        lastRoom = -1000;
+        for (int n = 0; n < shots; n++) {
+            int turn = n;
+            server(srv -> {
+                var level = srv.overworld();
+                List<Vec3> pieces = new ArrayList<>();
+                java.util.Set<BlockPos> rooms = new java.util.HashSet<>();
+                for (Blueprint.Part part : plan.layout(Direction.SOUTH)) {
+                    Block b = part.state().getBlock();
+                    if (!(b instanceof sk.realms.civilization.content.Furniture || b instanceof sk.realms.civilization.content.Furniture.Table)) continue;
+                    BlockPos at = origin.offset(part.at());
+                    pieces.add(Vec3.atCenterOf(at));
+                    for (BlockPos q : BlockPos.betweenClosed(at.offset(-6, 0, -6), at.offset(6, 0, 6))) if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir() && !level.getBlockState(q.below()).isAir()) rooms.add(q.immutable());
+                }
+                double best = 0;
+                Vec3 from = null, to = null;
+                for (BlockPos q : rooms) {
+                    Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
+                    for (int a = 0; a < 8; a++) {
+                        Vec3 dir = new Vec3(Math.cos(a * Math.PI / 4), -.25, Math.sin(a * Math.PI / 4)).normalize();
+                        double score = 0;
+                        for (Vec3 v : pieces) {
+                            Vec3 d = v.subtract(eye);
+                            if (d.length() < 1.5 || d.length() > 9 || d.normalize().dot(dir) < .72) continue;
+                            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, v, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, player(srv)));
+                            if (hit.getLocation().distanceTo(v) < .9) score += 1;
+                        }
+                        if (turn == 1 && Math.abs(q.getY() - lastRoom) < 3) score = 0;
+                        if (score > best) { best = score; from = eye; to = eye.add(dir.scale(4)); }
+                    }
+                }
+                if (from == null) return;
+                lastRoom = BlockPos.containing(from).getY();
+                lookNow(srv, from, to);
+            });
+            waitTicks(20);
+            shot("izby/" + plan.id() + "_" + n, plan.id(), "world", plan.id(), null);
+        }
+    }
+
+    private static volatile int lastRoom;
 
     /** Kamera šikmo spredu tak, aby bola celá stavba v zábere. */
     private void aim(Blueprint plan, BlockPos origin, Direction facing, double sideways, double pitch) {
@@ -258,7 +360,7 @@ public final class ReviewCapture {
         double h = b.maxY() - origin.getY() + 1, r = Math.max(Math.sqrt(plan.width() * plan.width() + plan.depth() * plan.depth()) * .43, h * .62);
         Vec3 mid = new Vec3((b.minX() + b.maxX() + 1) / 2.0, origin.getY() + h * .45, (b.minZ() + b.maxZ() + 1) / 2.0);
         Vec3 dir = facing.getUnitVec3().add(facing.getClockWise().getUnitVec3().scale(-sideways)).normalize();
-        double d = (plan.kind() == Blueprint.Kind.PALACE ? 1.35 : 1.05) * r + 9, p = Math.toRadians(pitch);
+        double d = plan.kind().home() ? .95 * r + 5 : (plan.kind() == Blueprint.Kind.PALACE ? 1.35 : 1.05) * r + 9, p = Math.toRadians(pitch);
         look(mid.add(dir.scale(d * Math.cos(p))).add(0, d * Math.sin(p), 0), mid);
     }
 
@@ -324,7 +426,7 @@ public final class ReviewCapture {
 
         // Náhľad stavby v krajine.
         server(srv -> {
-            Blueprint b = Blueprint.get("trade_house2");
+            Blueprint b = Blueprint.get("trade_house_a");
             BlockPos front = new BlockPos(14, -60, 2);
             ItemStack plan = new ItemStack(CivContent.BUILDING_PLAN.get());
             plan.set(CivContent.BUILD_ORDER.get(), new BuildOrder(b.id(), java.util.Optional.of(front), Direction.WEST, BuildSite.problem(player(srv), b, b.origin(front, Direction.WEST), Direction.WEST)));
@@ -337,7 +439,7 @@ public final class ReviewCapture {
         waitTicks(40);
         shot("svet/nahlad", "Stavebný plán v ruke: náhľad domu, zelený pozemok a žltý predok s dverami", "world", null, null);
         server(srv -> {
-            Blueprint b = Blueprint.get("trade_house2");
+            Blueprint b = Blueprint.get("trade_house_a");
             player(srv).getInventory().getItem(0).set(CivContent.BUILD_ORDER.get(), new BuildOrder(b.id(), java.util.Optional.of(new BlockPos(1, -60, 2)), Direction.WEST,
                     BuildSite.problem(player(srv), b, b.origin(new BlockPos(1, -60, 2), Direction.WEST), Direction.WEST)));
         });
@@ -346,7 +448,7 @@ public final class ReviewCapture {
         server(srv -> player(srv).getInventory().clearContent());
 
         // Prvý dom: chýba časť surovín, potom ho dostavia skutoční stavitelia.
-        order("trade_house2", new BlockPos(14, -60, 2), Direction.WEST);
+        order("trade_house_a", new BlockPos(14, -60, 2), Direction.WEST);
         server(srv -> {
             Settlement s = osada(srv);
             sklad(s, Items.OAK_LOG, 90);
@@ -355,7 +457,7 @@ public final class ReviewCapture {
             sklad(s, Items.COOKED_BEEF, 32);
             sklad(s, Items.CLAY_BALL, 120);
         });
-        rush("trade_house2", Integer.MAX_VALUE - 1);
+        rush("trade_house_a", Integer.MAX_VALUE - 1);
         waitTicks(5);
         command("gamemode creative @a");
         open(hall, Place.HALL);
@@ -377,18 +479,18 @@ public final class ReviewCapture {
         tab(CivScreen.Tab.SITES);
         guiShot("stavba_bezi", "Stavby: dom sa stavia");
         close();
-        rush("trade_house2", Integer.MAX_VALUE);
+        rush("trade_house_a", Integer.MAX_VALUE);
 
         // Ostatné stavby námestia.
         order("trade_builder", new BlockPos(-2, -60, 16), Direction.NORTH);
         rush("trade_builder", Integer.MAX_VALUE);
         order("trade_warehouse", new BlockPos(-14, -60, 6), Direction.EAST);
         rush("trade_warehouse", Integer.MAX_VALUE);
-        order("trade_town_hall", new BlockPos(0, -60, -10), Direction.SOUTH);
+        order("trade_town_hall_m", new BlockPos(0, -60, -10), Direction.SOUTH);
         server(srv -> { for (Material m : Material.values()) sklad(osada(srv), m.item(), 1200); });
-        rush("trade_town_hall", Integer.MAX_VALUE);
-        order("trade_large_house2", new BlockPos(14, -60, 20), Direction.WEST);
-        rush("trade_large_house2", 900);
+        rush("trade_town_hall_m", Integer.MAX_VALUE);
+        order("trade_large_house_a", new BlockPos(14, -60, 20), Direction.WEST);
+        rush("trade_large_house_a", 900);
         server(srv -> {
             Settlement s = osada(srv);
             for (int skin = 0; skin < 6; skin++) CivilizationService.devAddCitizen(srv, s, skin * 2 % 11, Role.SETTLER);
@@ -407,18 +509,18 @@ public final class ReviewCapture {
         look(new Vec3(8, -57, 13), new Vec3(-1, -55, -12));
         waitTicks(40);
         shot("svet/namestie", "Námestie pred novou radnicou, úrad sa do nej presťahoval sám", "world", null, null);
-        rush("trade_large_house2", Integer.MAX_VALUE);
+        rush("trade_large_house_a", Integer.MAX_VALUE);
         look(new Vec3(3, -52, 34), new Vec3(21, -57, 21));
         waitTicks(60);
         shot("svet/svah", "Rodinný dom vo svahu: pozemok sa zrezal a dosypal", "world", null, null);
         inside("trade_warehouse", CivContent.STORAGE_SHELF.get(), "sklad", "Sklad zvnútra: regály ukazujú, čo v ňom naozaj je");
         inside("trade_builder", CivContent.DRAFTING_TABLE.get(), "urad", "Stavebný úrad: rysovacia doska");
-        inside("trade_house2", CivContent.HOME_BOOK.get(), "dom", "Dom zvnútra: kniha domácnosti");
-        inside("trade_town_hall", CivContent.TOWN_HALL.get(), "radnica", "Radnica zvnútra");
+        inside("trade_house_a", CivContent.HOME_BOOK.get(), "dom", "Dom zvnútra: kniha domácnosti");
+        inside("trade_town_hall_m", CivContent.TOWN_HALL.get(), "radnica", "Radnica zvnútra");
 
         // Obrazovky v hotovom meste.
         command("gamemode creative @a");
-        desk("trade_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        desk("trade_town_hall_m", CivContent.TOWN_HALL.get(), Place.HALL);
         guiShot("prehlad", "Radnica: prehľad mesta");
         tab(CivScreen.Tab.CITIZENS);
         guiShot("obyvatelia", "Obyvatelia: kto kde býva a čo robí");
@@ -435,7 +537,7 @@ public final class ReviewCapture {
         tab(CivScreen.Tab.MOVES);
         guiShot("pohyby", "Sklad: záznam pohybov");
         close();
-        desk("trade_house2", CivContent.HOME_BOOK.get(), Place.HOME);
+        desk("trade_house_a", CivContent.HOME_BOOK.get(), Place.HOME);
         guiShot("domacnost", "Kniha domácnosti: kto v dome býva");
         close();
 
@@ -546,7 +648,159 @@ public final class ReviewCapture {
         close();
     }
 
+    /** Mesto v štýle moderný stredovek a antika (docs/civilization/34): ulica s domami všetkých podôb, ľudia, vlajočky a večer. */
+    private void streetScript() {
+        BlockPos hall = new BlockPos(24, -60, 18);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 4000");
+        waitTicks(80);
+        command("setblock 24 -60 18 " + HALL + "[facing=south]");
+        Focus focus = Focus.TRADE;
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(focus);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            for (Material m : Material.values()) sklad(s, m.item(), 40_000);
+        });
+        String k = focus.key();
+        Object[][] lots = {{"_town_hall_m", 0, -2, Direction.SOUTH}, {"_house_a", -5, 14, Direction.EAST}, {"_large_house_c", -5, 28, Direction.EAST}, {"_house_b", -5, 42, Direction.EAST}, {"_large_house_d", -5, 56, Direction.EAST},
+                {"_large_house_b", 5, 16, Direction.WEST}, {"_house_c", 5, 30, Direction.WEST}, {"_large_house_a", 5, 44, Direction.WEST}, {"_house_d", 5, 58, Direction.WEST}};
+        for (Object[] x : lots) {
+            BlockPos front = new BlockPos((int) x[1], -60, (int) x[2]);
+            command("tp @a " + front.getX() + " -30 " + front.getZ());
+            waitTicks(20);
+            order(k + x[0], front, (Direction) x[3]);
+            rush(k + x[0], Integer.MAX_VALUE);
+        }
+        List<Citizen> people = new ArrayList<>();
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+            java.util.Random rng = new java.util.Random(5);
+            for (int i = 0; i < 26; i++) {
+                Citizen c = clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), i % 9 == 8 ? 8 : 20 + rng.nextInt(45));
+                people.add(c);
+            }
+        });
+        command("gamemode spectator @a");
+        Vec3[][] views = {{new Vec3(.5, -57.6, 60), new Vec3(0, -56, 34)}, {new Vec3(2.5, -58.2, 36), new Vec3(-8, -55.5, 22)}, {new Vec3(-2.5, -58.2, 24), new Vec3(8, -55, 38)}, {new Vec3(-1, -58.2, 12), new Vec3(1, -56, 40)},
+                {new Vec3(26, -34, 74), new Vec3(0, -58, 34)}, {new Vec3(1.5, -57, 24), new Vec3(0, -53, -4)}};
+        for (int night = 0; night < 2; night++) {
+            if (night == 1) command("time set 13600");
+            for (int i = 0; i < (night == 0 ? views.length : 2); i++) {
+                look(views[i][0], views[i][1]);
+                waitTicks(i == 0 ? 60 : 35);
+                // Obyvatelia by sa rozišli za svojím dňom, na snímku ich treba rozostaviť tesne pred ňou.
+                server(srv -> {
+                    java.util.Random rng = new java.util.Random(5);
+                    for (int n = 0; n < people.size(); n++) if (telo(srv, people.get(n)) instanceof net.minecraft.world.entity.Mob m) {
+                        m.setNoAi(true);
+                        float yaw = n % 3 == 0 ? 180 : n % 3 == 1 ? 0 : n % 2 == 0 ? 90 : -90;
+                        m.snapTo(-1.6 + rng.nextInt(5) * .9, -60, 14 + n * 1.9, yaw, 0);
+                        m.setYBodyRot(yaw);
+                        m.setYHeadRot(yaw);
+                    }
+                });
+                waitTicks(6);
+                shot("svet/ulica_" + night + "_" + i, "Ulica v novom štýle", "world", null, null);
+            }
+        }
+        command("time set 5000", "gamemode creative @a");
+        desk(k + "_town_hall_m", CivContent.TOWN_HALL.get(), Place.HALL);
+        tab(CivScreen.Tab.CATALOG);
+        show(focus, Blueprint.Kind.HOUSE, 0);
+        guiShot("katalog_podoby", "Katalóg: podoby domu");
+        close();
+    }
+
     // ---------------------------------------------------------------- ľudia a rodiny (C4)
+
+    /** Námestie s verejnými budovami, kúpele cez deň a večer hier v aréne (docs/civilization/35). */
+    private void gamesScript() {
+        BlockPos hall = new BlockPos(6, -60, 28);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 4000");
+        waitTicks(80);
+        command("setblock 6 -60 28 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 64);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.TRADE);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            for (Material m : Material.values()) sklad(s, m.item(), 60_000);
+            sklad(s, Items.BREAD, 4000);
+        });
+        Object[][] lots = {{"trade_town_hall_m", 0, -8, Direction.SOUTH}, {"trade_treasury_m", -13, 6, Direction.EAST}, {"trade_tavern_m", 14, 6, Direction.WEST}, {"trade_baths", -13, 34, Direction.EAST}, {"trade_arena", 14, 38, Direction.WEST},
+                {"trade_large_house_a", -26, -10, Direction.SOUTH}, {"trade_house_c", 24, -10, Direction.SOUTH}, {"trade_warehouse", -8, 60, Direction.NORTH}};
+        for (Object[] x : lots) {
+            command("tp @a " + x[1] + " -30 " + x[2]);
+            waitTicks(20);
+            order((String) x[0], new BlockPos((int) x[1], -60, (int) x[2]), (Direction) x[3]);
+            rush((String) x[0], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+            java.util.Random rng = new java.util.Random(5);
+            for (int i = 0; i < 40; i++) clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), i % 9 == 8 ? 9 : 20 + rng.nextInt(45));
+            sk.realms.civilization.world.MoneyService.open(srv, s);
+            CivilizationService.rescan(srv.overworld(), s);
+            List<Citizen> people = CivilizationService.state(srv).citizensOf(s).stream().filter(c -> c.years >= 20 && c.years < 60).toList();
+            Job[] jobs = {Job.GLADIATOR, Job.GLADIATOR, Job.GLADIATOR, Job.GLADIATOR, Job.BATHER, Job.BATHER, Job.INNKEEPER};
+            for (int i = 0; i < jobs.length; i++) if (!WorkService.choose(CivilizationService.state(srv), s, people.get(i), jobs[i])) errors.add("Prácu nemá kto robiť: " + jobs[i]);
+        });
+        work(5, 4000);
+        server(srv -> {
+            int days = sk.realms.civilization.world.LeisureService.daysToGames(stavba(srv, "trade_arena"), CivilizationService.day(srv));
+            sk.realms.economy.world.EconomyClock.get(srv).queue(days == 0 ? 7 : days);
+        });
+        waitTicks(260);
+        command("time set 5000", "gamemode spectator @a");
+        client("bez hlásení", mc -> mc.gui.getChat().clearMessages(false));
+        Vec3[][] views = {{new Vec3(.5, -57.5, 30), new Vec3(0, -52, -10)}, {new Vec3(3, -58, -4), new Vec3(-16, -55, 12)}, {new Vec3(-4, -58, 14), new Vec3(16, -54, 2)}, {new Vec3(6, -57.5, 24), new Vec3(-16, -55, 38)}, {new Vec3(-6, -57, 22), new Vec3(18, -55, 40)}, {new Vec3(2, -22, 84), new Vec3(0, -58, 20)}};
+        for (int i = 0; i < views.length; i++) {
+            look(views[i][0], views[i][1]);
+            waitTicks(i == 0 ? 120 : 40);
+            shot("svet/namestie_" + i, "Námestie s verejnými budovami", "world", null, null);
+        }
+        command("gamemode creative @a");
+        for (String p : new String[]{"trade_arena", "trade_baths"}) {
+            desk(p, p.endsWith("arena") ? CivContent.GAMES_GONG.get() : CivContent.BATH_STOVE.get(), Place.WORK);
+            guiShot(p, "Obrazovka: " + p);
+            close();
+        }
+        desk("trade_town_hall_m", CivContent.TOWN_HALL.get(), Place.HALL);
+        for (CivScreen.Tab x : new CivScreen.Tab[]{CivScreen.Tab.CATALOG, CivScreen.Tab.CITIZENS, CivScreen.Tab.WAGES}) {
+            tab(x);
+            guiShot("zoznam_" + x.name().toLowerCase(Locale.ROOT), "Zoznam: " + x);
+        }
+        close();
+        command("time set 10700", "gamemode spectator @a");
+        look(new Vec3(26, -52.5, 44), new Vec3(30, -59, 34));
+        waitTicks(1900);
+        for (int i = 0; i < 3; i++) {
+            shot("svet/hry_" + i, "Večer hier v aréne", "world", null, null);
+            if (i == 0) look(new Vec3(33, -57.5, 38), new Vec3(22, -58, 44));
+            if (i == 1) look(new Vec3(24, -55, 31), new Vec3(28, -59, 41));
+            waitTicks(40);
+        }
+        look(views[0][0], views[0][1]);
+        waitTicks(40);
+        shot("svet/namestie_vecer", "Námestie večer", "world", null, null);
+        // Deň po hrách ostáva večer na kúpele.
+        command("time set 5000");
+        server(srv -> sk.realms.economy.world.EconomyClock.get(srv).queue(1));
+        waitTicks(100);
+        command("time set 10700");
+        look(new Vec3(-17.2, -56.6, 30.8), new Vec3(-24, -60.5, 35.5));
+        waitTicks(1100);
+        shot("svet/kupele_vecer", "Večer v kúpeľoch", "world", null, null);
+    }
 
     private static Citizen clovek(MinecraftServer srv, boolean female, int look, int age, Citizen... parents) {
         java.util.Random rng = new java.util.Random(look * 31L + age);
@@ -578,6 +832,257 @@ public final class ReviewCapture {
             }
             x += step;
         }
+    }
+
+    /** Odevy ľudí mesta: povolania, ľudia bez práce, deti a starí; spredu, zboku, zozadu, v chôdzi a v sede. */
+    private void outfitScript() {
+        BlockPos hall = new BlockPos(0, -60, -20);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 -20 " + HALL + "[facing=south]", "fill -8 -61 4 8 -61 80 minecraft:smooth_stone", "fill -8 -61 81 8 -61 110 minecraft:smooth_stone");
+        List<List<Citizen>> rows = new ArrayList<>();
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            java.util.Random rng = new java.util.Random(21);
+            Job[] jobs = java.util.Arrays.stream(Job.values()).filter(j -> j != Job.NONE && j != Job.HOST).toArray(Job[]::new);
+            // Pracoviská len ako záznam, aby si každý nechal svoju prácu.
+            for (Job j : jobs) for (Blueprint b : Blueprint.all()) if (b.kind().job() == j) {
+                Site x = new Site(UUID.randomUUID(), s.id(), b.id(), new BlockPos(3000 + j.ordinal() * 60, -60, 3000), Direction.SOUTH);
+                x.setState(Site.State.DONE);
+                CivilizationService.state(srv).sites().add(x);
+                break;
+            }
+            for (int r = 0; r < 7; r++) {
+                List<Citizen> row = new ArrayList<>();
+                for (int i = 0; i < 8; i++) {
+                    int n = r * 8 + i;
+                    boolean female = (i + r) % 2 == 0;
+                    Citizen c = clovek(srv, female, Look.random(rng, female), r == 6 ? i < 4 ? 6 + i : 68 + i : 20 + rng.nextInt(28));
+                    if (n < jobs.length && r < 3) c.setJob(jobs[n]);
+                    row.add(c);
+                }
+                rows.add(row);
+                rad(srv, row, -4.2, 10 + r * 9, 1.2);
+            }
+        });
+        command("gamemode spectator @a");
+        for (int r = 0; r < 7; r++) for (int half = 0; half < 2; half++) {
+            double x = half == 0 ? -2.4 : 2.4, z = 10 + r * 9;
+            look(new Vec3(x, -58.7, z + 3.5), new Vec3(x, -59.05, z));
+            waitTicks(25);
+            shot("svet/odev_" + r + "_" + half, "Ľudia mesta", "world", null, null);
+        }
+        look(new Vec3(-7.5, -58.3, 41), new Vec3(-2, -59.2, 37));
+        waitTicks(25);
+        shot("svet/odev_zboku", "Zboku", "world", null, null);
+        look(new Vec3(-1.5, -58.4, 42.2), new Vec3(-1.5, -59.1, 46));
+        waitTicks(25);
+        shot("svet/odev_zozadu", "Zozadu", "world", null, null);
+        server(srv -> {
+            for (Citizen c : rows.get(4)) if (telo(srv, c) instanceof sk.realms.civilization.world.CitizenEntity m) m.sit(true);
+        });
+        look(new Vec3(-2.4, -58.5, 49.6), new Vec3(-2.4, -59.2, 46));
+        waitTicks(25);
+        shot("svet/odev_sediaci", "V sede", "world", null, null);
+        server(srv -> {
+            for (int r = 2; r < 6; r++) for (Citizen c : rows.get(r)) if (telo(srv, c) instanceof net.minecraft.world.entity.Mob m) {
+                ((sk.realms.civilization.world.CitizenEntity) m).sit(false);
+                m.setNoAi(false);
+                m.snapTo(-6 + rows.get(r).indexOf(c) * 1.7, -60, 86 + r * 3 + (rows.get(r).indexOf(c) % 3), 180, 0);
+            }
+        });
+        look(new Vec3(5, -57.2, 84), new Vec3(-1, -59.4, 96));
+        for (int i = 0; i < 3; i++) {
+            waitTicks(i == 0 ? 8 : 14);
+            shot("svet/odev_dav_" + i, "V dave", "world", null, null);
+        }
+    }
+
+    /** Holuby na dlažbe a husi: státie, zobanie, let a syčanie zblízka, potom kŕdeľ pri radnici. */
+    private void birdScript() {
+        command("tp @a 0.5 -57 8.5 180 20", "gamemode spectator @a", "time set 3000", "fill -8 -61 -8 8 -61 8 minecraft:polished_andesite");
+        waitTicks(60);
+        server(srv -> {
+            for (var kind : sk.realms.civilization.world.BirdEntity.Kind.values()) for (int i = 0; i < 5; i++) {
+                var b = CivContent.BIRD.get().create(srv.overworld(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                BlockPos at = new BlockPos(-4 + i * 2, -60, kind.ordinal() * 3 - 1);
+                b.settle(kind, i, at, at);
+                srv.overworld().addFreshEntity(b);
+            }
+        });
+        waitTicks(20);
+        look(new Vec3(.5, -57.2, 3.5), new Vec3(.5, -57.6, -1));
+        for (int i = 0; i < 3; i++) {
+            waitTicks(8);
+            shot("svet/vtaky_prilet_" + i, "Holuby prilietajú", "world", null, null);
+        }
+        waitTicks(80);
+        for (int i = 0; i < 3; i++) {
+            look(new Vec3(-2.5 + i * 3, -59.2, 1.6 + (i == 1 ? 3 : 0)), new Vec3(-2.5 + i * 3, -59.8, -1 + (i == 1 ? 3 : 0)));
+            waitTicks(25);
+            shot("svet/vtaky_" + i, "Vtáky na námestí", "world", null, null);
+        }
+        look(new Vec3(3, -58.9, 5.5), new Vec3(0, -59.6, .5));
+        waitTicks(20);
+        shot("svet/vtaky_spolu", "Holuby a husi", "world", null, null);
+        command("gamemode creative @a", "tp @a 0.5 -60 5.5 180 20");
+        for (int i = 0; i < 4; i++) {
+            waitTicks(6);
+            shot("svet/vtaky_hus_" + i, "Hus syčí na hráča", "world", null, null);
+        }
+    }
+
+    /** Život človeka: tí istí ľudia v deviatich vekoch, zmiešaná osada a tí istí susedia o dvadsať rokov (docs/civilization/36). */
+    private void ageScript() {
+        BlockPos hall = new BlockPos(0, -60, -20);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 -20 " + HALL + "[facing=south]", "fill -9 -61 4 9 -61 110 minecraft:smooth_stone");
+        int[] ages = {2, 7, 13, 19, 28, 42, 56, 68, 82};
+        List<Citizen> town = new ArrayList<>();
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            java.util.Random rng = new java.util.Random(77);
+            for (int r = 0; r < 6; r++) {
+                boolean female = r % 2 == 0;
+                int look = Look.random(rng, female);
+                List<Citizen> row = new ArrayList<>();
+                for (int age : ages) row.add(clovek(srv, female, look, age));
+                rad(srv, row, -4.4, 10 + r * 10, 1.1);
+            }
+        });
+        command("gamemode spectator @a");
+        for (int r = 0; r < 6; r++) {
+            double z = 10 + r * 10;
+            look(new Vec3(0, -58.3, z + 5.2), new Vec3(0, -59, z));
+            waitTicks(25);
+            shot("svet/vek_" + r, "Jeden človek od detstva po starobu", "world", null, null);
+            for (int half = 0; half < 2 && r < 2; half++) {
+                look(new Vec3(half == 0 ? -2.6 : 2.6, -58.5, z + 2.6), new Vec3(half == 0 ? -2.6 : 2.6, -58.8, z));
+                waitTicks(20);
+                shot("svet/vek_" + r + "_" + half, "Tvár v rôznom veku", "world", null, null);
+            }
+        }
+        look(new Vec3(0, -57.9, 14.6), new Vec3(0, -59.2, 9));
+        waitTicks(60);
+        server(srv -> {
+            Settlement s = osada(srv);
+            for (Citizen c : CivilizationService.state(srv).citizensOf(s)) if (c.role() != Role.FOUNDER) {
+                if (c.body() != null && srv.overworld().getEntity(c.body()) instanceof Entity e) e.discard();
+                CivilizationService.state(srv).removeCitizen(c.id());
+            }
+            java.util.Random rng = new java.util.Random(77);
+            for (int r = 0; r < 2; r++) {
+                List<Citizen> row = new ArrayList<>();
+                for (int i = 0; i < 9; i++) row.add(clovek(srv, (i + r) % 2 == 0, Look.random(rng, (i + r) % 2 == 0), 1 + (i * 37 + r * 19) % 84));
+                town.addAll(row);
+                rad(srv, row, -4.4 + r * .5, 10 - r * 1.3, 1.1);
+            }
+        });
+        look(new Vec3(0, -57.9, 14.6), new Vec3(0, -59.2, 9));
+        waitTicks(25);
+        shot("svet/vek_osada", "Ľudia osady v rôznom veku", "world", null, null);
+        // Dvadsať dní = desať rokov; osada z ukážky nemá sklad ani domy, preto ju po dňoch kŕmim, nech zostarnú a neodídu.
+        for (int d = 0; d < 20; d++) {
+            server(srv -> {
+                for (Citizen c : CivilizationService.state(srv).citizensOf(osada(srv))) {
+                    c.setHungryDays(0);
+                    c.mood = 80;
+                    c.health = 95;
+                }
+                sk.realms.economy.world.EconomyClock.get(srv).queue(1);
+            });
+            waitTicks(25);
+        }
+        command("time set 3000");
+        waitTicks(60);
+        server(srv -> {
+            for (Citizen c : town) System.out.println("[vek] " + c.fullName() + " " + c.age(CivilizationService.time(srv)) + (CivilizationService.state(srv).citizen(c.id()) == null ? " zomrel" : ""));
+        });
+        shot("svet/vek_osada_potom", "Tí istí ľudia o desať rokov", "world", null, null);
+        for (int i : new int[]{2, 5}) {
+            server(srv -> {
+                Citizen c = town.get(i);
+                player(srv).teleportTo(srv.overworld(), -4.4 + i * 1.1, -60, 12, java.util.Set.of(), 180, 0, true);
+                sk.realms.economy.menu.PersonMenu.open(player(srv), c.id());
+            });
+            waitTicks(20);
+            guiShot("vek_karta_" + i, "Karta človeka s vekom");
+            client("zavri", mc -> mc.player.closeContainer());
+        }
+    }
+
+    /** Tváre zblízka, rozmanitosť ľudí, rodiny párov rovnakého pohlavia a večerná prechádzka (docs/civilization/31). */
+    private void populationScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 2000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        List<List<Citizen>> rows = new ArrayList<>();
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            java.util.Random rng = new java.util.Random(7);
+            for (int r = 0; r < 4; r++) {
+                List<Citizen> row = new ArrayList<>();
+                for (int i = 0; i < 9; i++) row.add(clovek(srv, (i + r) % 2 == 0, Look.random(rng, (i + r) % 2 == 0), r == 3 && i > 5 ? 70 + i : 20 + rng.nextInt(35)));
+                rows.add(row);
+                rad(srv, row, -4.4, 10 + r * 12, 1.1);
+            }
+            List<Citizen> men = new ArrayList<>();
+            for (List<Citizen> to : List.of(men)) {
+                Citizen a = clovek(srv, false, Look.of(false, 2, 1, 0, 3, 1, 2, 1), 34), b = clovek(srv, false, Look.of(false, 6, 0, 7, 10, 0, 1, 2), 36);
+                People.marry(a, b);
+                to.addAll(List.of(a, b, clovek(srv, true, Look.random(rng, true), 9, a, b)));
+                rad(srv, to, -2, 60, 1.2);
+                rows.add(to);
+            }
+        });
+        command("gamemode spectator @a");
+        for (int r = 0; r < 4; r++) {
+            for (int half = 0; half < 2; half++) {
+                double x = half == 0 ? -2.2 : 2.2, z = 10 + r * 12;
+                look(new Vec3(x, -58.35, z + 2.7), new Vec3(x, -58.6, z));
+                waitTicks(30);
+                shot("svet/tvare_" + r + "_" + half, "Rôzne tváre, vlasy a postavy", "world", null, null);
+            }
+        }
+        look(new Vec3(-.6, -58.5, 63), new Vec3(-.4, -58.95, 60));
+        waitTicks(30);
+        shot("svet/rodina_muzov", "Rodina páru rovnakého pohlavia", "world", null, null);
+        // Večer: páry idú k lampe alebo lavičke.
+        server(srv -> {
+            Settlement s = osada(srv);
+            for (int i = 0; i < 6; i++) {
+                var f = new sk.realms.civilization.core.Fitting(i % 2 == 0 ? sk.realms.civilization.core.Fitting.Kind.LAMP : sk.realms.civilization.core.Fitting.Kind.BENCH, new BlockPos(-15 + i * 6, -60, -8), Direction.SOUTH, false);
+                f.done = true;
+                s.fittings().add(f);
+                srv.overworld().setBlockAndUpdate(f.pos, i % 2 == 0 ? net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState() : CivContent.STREET_BENCH.get().defaultBlockState());
+            }
+            for (int r = 0; r < 3; r++) for (int i = 0; i + 1 < 9; i += 2) People.marry(rows.get(r).get(i), rows.get(r).get(i + 1));
+        });
+        command("time set 10600");
+        bodies();
+        waitTicks(500);
+        for (int i = 0; i < 2; i++) {
+            look(new Vec3(-9 + i * 14, -57, -1), new Vec3(-9 + i * 14, -59.5, -8));
+            waitTicks(20);
+            shot("svet/prechadzka_" + i, "Páry na večernej prechádzke", "world", null, null);
+        }
+        command("gamemode creative @a", "time set 2000");
+        open(hall, Place.HALL);
+        client("rodina", mc -> ((CivScreen) mc.screen).showPerson(rows.get(4).getFirst().id()));
+        tab(CivScreen.Tab.FAMILY);
+        guiShot("rodina_karta", "Karta rodiny");
+        close();
     }
 
     /** Zruší postavy, aby vznikli nanovo tam, kde majú ľudia podľa denného programu byť. */
@@ -667,7 +1172,7 @@ public final class ReviewCapture {
                 x.setState(Site.State.DONE);
                 state.sites().add(x);
                 for (int k = 0; k < 2; k++) {
-                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 6, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
+                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 8, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
                     c.setJob(jobs[i]);
                     c.setWork(x.id());
                     c.setChosen(true);
@@ -680,7 +1185,7 @@ public final class ReviewCapture {
                 b.setChosen(true);
                 (k == 0 ? women : men).add(b);
             }
-            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 6, (i * 5) % 16, i % 4, i % 4, i % 4), i >= 9 ? 62 + i : 20 + i * 2));
+            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 8, (i * 5) % 16, i % 4, i % 4, i % 4), i >= 9 ? 62 + i : 20 + i * 2));
             Citizen a = clovek(srv, true, Look.of(true, 2, 5, 5, 1, 1, 0, 1), 34), b = clovek(srv, false, Look.of(false, 5, 0, 1, 3, 0, 2, 1), 36);
             People.marry(a, b);
             Citizen oldA = clovek(srv, true, Look.of(true, 2, 1, 4, 7, 1, 0, 0), 72), oldB = clovek(srv, false, Look.of(false, 1, 3, 3, 9, 2, 3, 2), 76);
@@ -862,7 +1367,7 @@ public final class ReviewCapture {
                 x.setState(Site.State.DONE);
                 state.sites().add(x);
                 for (int k = 0; k < 2; k++) {
-                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 6, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
+                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 8, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
                     c.setJob(jobs[i]);
                     c.setWork(x.id());
                     c.setChosen(true);
@@ -1886,7 +2391,7 @@ public final class ReviewCapture {
             for (int i = 0; i < 22; i++) CivilizationService.devAddCitizen(srv, s, i, Role.SETTLER);
             for (Material m : Material.values()) sklad(s, m.item(), 20_000);
         });
-        String[] plans = {"trade_warehouse", "trade_farm", "trade_kitchen", "trade_tavern", "trade_brewery", "trade_forester", "trade_large_house2"};
+        String[] plans = {"trade_warehouse", "trade_farm", "trade_kitchen", "trade_tavern_m", "trade_brewery", "trade_forester", "trade_large_house_a"};
         BlockPos[] pins = {new BlockPos(-16, -60, 6), new BlockPos(30, -60, -12), new BlockPos(-34, -60, -8), new BlockPos(10, -60, -12), new BlockPos(-14, -60, 20), new BlockPos(8, -60, 20), new BlockPos(-36, -60, 22)};
         Direction[] sides = {Direction.EAST, Direction.SOUTH, Direction.SOUTH, Direction.SOUTH, Direction.NORTH, Direction.NORTH, Direction.NORTH};
         for (int i = 0; i < plans.length; i++) {
@@ -1976,7 +2481,7 @@ public final class ReviewCapture {
         showWork(Blueprint.Kind.FORESTER, 0);
         guiShot("praca_les", "Lesovňa: dva lesy, koľko stromov je vzrastených");
         close();
-        desk("trade_tavern", CivContent.TAP.get(), Place.TAVERN);
+        desk("trade_tavern_m", CivContent.TAP.get(), Place.TAVERN);
         guiShot("krcma", "Krčma: hostia, čo vedia a čo chcú za usadenie");
         close();
         open(hall, Place.HALL);
@@ -1990,7 +2495,7 @@ public final class ReviewCapture {
 
         command("time set 11000", "gamemode spectator @a");
         waitTicks(100);
-        inside("trade_tavern", CivContent.TAP.get(), "krcma", "Krčma zvnútra: výčap");
+        inside("trade_tavern_m", CivContent.TAP.get(), "krcma", "Krčma zvnútra: výčap");
         command("time set 3000");
     }
 

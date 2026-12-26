@@ -128,8 +128,96 @@ public final class ReviewCapture {
                 "Pohľad od oltára", "Fanatici pri dverách", "Veriaci medzi lavicami", "Archív tajomstiev", "Dvojník vo svojom kabinete", "Sieň zasadnutí", "Režisér na čele stola",
                 "V meste: maskéreň", "Predajňa", "Za závesom sedí biskup", "Keď príde Prízrak", "Prízrak na zrkadlovom tróne", "Režisér", "List prinesie straka",
                 "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
+        else if (scene().equals("menu")) new MenuScene(this).script();
+        else if (scene().startsWith("postavy")) people(scene().substring(7).replace("_", ""));
         else crypt();
         finish();
+    }
+
+    private static String scene() { return java.util.Objects.requireNonNullElse(System.getenv("REVIEW_SCENE"), ""); }
+
+    /** Všetky hodnosti vedľa seba (REVIEW_SCENE=postavy, alebo postavy_0 až postavy_4 pre jedného boha): postoj, gesto s videom, chôdza, úklon a kľak. */
+    private void people(String only) {
+        command("gamemode spectator @a", "time set 5000", "tp @a 1000 92 1000");
+        waitTicks(60);
+        command("fill 990 90 990 1010 90 1012 minecraft:polished_blackstone_bricks", "fill 990 91 1011 1010 97 1012 minecraft:deepslate_tiles");
+        for (sk.realms.religion.core.God god : sk.realms.religion.core.God.values()) {
+            if (!only.isEmpty() && god.ordinal() != Integer.parseInt(only)) continue;
+            String k = "postavy/" + god.ordinal() + "_";
+            command("tp @a 1000 92 1000");
+            waitTicks(30);
+            var row = new java.util.ArrayList<sk.realms.religion.content.Cultist>();
+            server(srv -> {
+                var level = player(srv).level();
+                for (int i = 0; i < 7; i++) {
+                    var c = sk.realms.religion.content.CultContent.CULTIST.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                    c.role(i);
+                    c.kind(god);
+                    int every = 300 + i * 30;
+                    UUID id = UUID.randomUUID();
+                    while (Math.floorMod(id.hashCode(), 4000) % every != every - 100) id = UUID.randomUUID();
+                    c.setUUID(id);
+                    c.snapTo(1006 - i * 2, 91, 1008, 180, 0);
+                    c.setYBodyRot(180);
+                    c.setYHeadRot(180);
+                    level.addFreshEntity(c);
+                    row.add(c);
+                }
+            });
+            look(new Vec3(1000, 92.6, 1001), new Vec3(1000, 92, 1008));
+            waitTicks(40);
+            shot(k + "stoj", "Postoj", "world", null, null);
+            film(god.ordinal() + "_gesto", 130);
+            shot(k + "po_geste", "Po geste", "world", null, null);
+            for (int i = 0; i < 7; i++) {
+                double x = 1006 - i * 2;
+                look(new Vec3(x - .9, 92.5, 1005.2), new Vec3(x, 92.05, 1008));
+                waitTicks(6);
+                shot(k + "zblizka_" + i, "Zblízka", "world", null, null);
+            }
+            look(new Vec3(1004.5, 93.2, 1002), new Vec3(1000.5, 91.6, 1008));
+            server(srv -> row.forEach(c -> c.kneel(true)));
+            waitTicks(50);
+            shot(k + "klak", "Kľak", "world", null, null);
+            server(srv -> row.forEach(c -> { c.kneel(false); c.greet(9); c.greet(3); }));
+            waitTicks(40);
+            shot(k + "uklon", "Úklon", "world", null, null);
+            look(new Vec3(1000, 92.6, 1000), new Vec3(1000, 92, 1008));
+            server(srv -> row.forEach(c -> { c.greet(9); c.greet(9); c.greet(9); c.greet(9); }));
+            client("chôdza", mc -> walking = row);
+            film(god.ordinal() + "_chod", 50);
+            shot(k + "chod", "Chôdza", "world", null, null);
+            client("stáť", mc -> walking = List.of());
+            server(srv -> row.forEach(net.minecraft.world.entity.Entity::discard));
+        }
+    }
+
+    private volatile List<sk.realms.religion.content.Cultist> walking = List.of();
+
+    /** Snímka za každý tik hry; svet beží spomalene, aby ju stihol nakresliť. Video z nich zloží tools/review/video.sh. */
+    private void film(String name, int frames) {
+        command("tick rate 4");
+        int[] n = {0};
+        long[] last = {-1};
+        steps.add(mc -> {
+            if (mc.level.getGameTime() == last[0]) return n[0] >= frames;
+            last[0] = mc.level.getGameTime();
+            mc.getSingleplayerServer().execute(() -> walking.forEach(c -> c.setPos(c.getX(), c.getY(), c.getZ() - .06)));
+            java.nio.file.Path file = out.resolve("video").resolve(name).resolve(String.format(Locale.ROOT, "%04d.png", n[0]++));
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(file.getParent());
+                    img.writeToFile(file);
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+            return n[0] >= frames;
+        });
+        command("tick rate 20");
     }
 
     private static final int TOP = 80;
@@ -644,7 +732,7 @@ public final class ReviewCapture {
         }
     }
 
-    private static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
+    static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
 
     private void view(String name, String title, double x, double y, double z, double ax, double ay, double az) {
         look(spot(x, y, z), spot(ax, ay, az));
@@ -710,6 +798,8 @@ public final class ReviewCapture {
             return true;
         });
     }
+
+    void guiMenu(String name, String title) { shot("menu/" + name, title, "gui", null, null); }
 
     void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
         client("snímka " + name, mc -> {

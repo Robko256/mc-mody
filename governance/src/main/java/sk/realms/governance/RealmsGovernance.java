@@ -31,6 +31,7 @@ public final class RealmsGovernance {
         container.registerConfig(ModConfig.Type.SERVER, GovernanceConfig.SPEC);
         GovContent.register(modBus);
         sk.realms.governance.world.GovGuide.register();
+        sk.realms.governance.world.StateHouse.register();
         sk.realms.governance.world.PeopleLink.register(NeoForge.EVENT_BUS);
         GovGameTests.register(modBus);
         modBus.addListener(GovNetwork::register);

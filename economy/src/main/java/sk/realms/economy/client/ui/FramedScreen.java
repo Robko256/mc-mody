@@ -1,5 +1,6 @@
 package sk.realms.economy.client.ui;
 
+import com.mojang.blaze3d.platform.Window;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -37,6 +38,40 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     protected FramedScreen(T menu, Inventory inventory, Component title, boolean hasInventoryPanel) {
         super(menu, inventory, title, Ui.W, Ui.H);
         this.hasInventoryPanel = hasInventoryPanel;
+    }
+
+    // ---------------------------------------------------------------- príchod z hlavného menu
+
+    /**
+     * Kam má okno otvorené z hlavného menu skočiť: {@code go} vyberie stránku, keď sú údaje zo servera, a {@code pages} hovorí, koľko
+     * záložiek má v menu vlastnú dlaždicu. Keď všetky, okno záložky hore neukazuje; namiesto nich je cesta späť do menu.
+     */
+    public record Arrival(java.util.function.Consumer<FramedScreen<?>> go, int pages, long until) { }
+
+    private static @org.jspecify.annotations.Nullable Arrival next;
+    /** Otvorí hlavné menu tam, kde ho hráč opustil. */
+    public static Runnable home = () -> { };
+    private @org.jspecify.annotations.Nullable Arrival arrival;
+    private boolean asked, landed;
+
+    public static void arrive(java.util.function.Consumer<FramedScreen<?>> go, int pages) { next = new Arrival(go, pages, net.minecraft.util.Util.getMillis() + 3000); }
+
+    /** Údaje okna už prišli, stránka sa dá vybrať. */
+    protected boolean ready() { return true; }
+
+    /** Hlavné menu samo; to sa do menu nevracia. */
+    protected boolean isHome() { return false; }
+
+    /** Koľko záložiek má dlaždicu v menu; −1 = okno sa z menu neotvorilo. */
+    protected int covered() { return arrival == null ? -1 : arrival.pages; }
+
+    protected void goBack() { home.run(); }
+
+    /** Raz za tik klienta: vyberie stránku, na ktorú hráč v menu klikol. */
+    public void land() {
+        if (arrival == null || landed || !ready()) return;
+        landed = true;
+        arrival.go.accept(this);
     }
 
     /** Názvy záložiek (najviac {@link Ui#MAX_TABS}). */
@@ -137,11 +172,44 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     private final List<int[]> fields = new java.util.ArrayList<>();
     private final List<net.minecraft.client.gui.components.EditBox> fieldBoxes = new java.util.ArrayList<>();
 
+    /**
+     * Minecraft zväčší rozhranie aj tak, že na šírku ostane len 320 bodov (napr. 1920 × 1200 dá 384); okno má {@link Ui#W}.
+     * Kým je otvorené, mierka je najväčšia, pri ktorej sa zmestí celé.
+     */
+    private void fit() {
+        Window w = minecraft.getWindow();
+        int scale = w.calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
+        while (scale > 1 && (w.getWidth() / scale < Ui.W || w.getHeight() / scale < Ui.H)) scale--;
+        if (w.getGuiScale() != scale) w.setGuiScale(scale);
+        width = w.getGuiScaledWidth();
+        height = w.getGuiScaledHeight();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        Window w = minecraft.getWindow();
+        w.setGuiScale(w.calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode()));
+    }
+
     @Override
     protected void init() {
+        if (!asked && !isHome()) {
+            asked = true;
+            if (next != null && next.until > net.minecraft.util.Util.getMillis()) arrival = next;
+            next = null;
+        }
+        fit();
         super.init();
         List<Component> names = tabs();
         int x = Ui.LX0;
+        if (covered() >= 0 && !fullPage()) {
+            Component back = Component.translatable("realms_economy.hub.back");
+            int w = Ui.width(font, back.getString(), Ui.BOLD) + 1;
+            addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, back, UiButton.Kind.TAB, b -> goBack()).skin(skin()));
+            x += w + 14;
+            if (names.size() <= covered()) names = List.of();
+        }
         for (int i = 0; !fullPage() && i < names.size() && i < Ui.MAX_TABS; i++) {
             final int index = i;
             int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.BOLD) + 1);

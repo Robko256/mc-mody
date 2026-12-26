@@ -42,6 +42,8 @@ import sk.realms.civilization.menu.CivMenu;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.net.CivAction;
 import sk.realms.civilization.net.CivSnapshot;
+import sk.realms.civilization.world.BirdEntity;
+import sk.realms.civilization.world.BirdService;
 import sk.realms.civilization.world.CitizenEntity;
 import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
@@ -68,6 +70,7 @@ public final class CivGameTests {
         TESTS.register("civ_town_hall_relink", () -> WorkGameTests.loud(CivGameTests::townHallRelink));
         TESTS.register("civ_save_reload", () -> WorkGameTests.loud(CivGameTests::saveReload));
         TESTS.register("civ_sleep_in_bed", () -> WorkGameTests.loud(CivGameTests::sleepInBed));
+        TESTS.register("civ_birds", () -> WorkGameTests.loud(CivGameTests::birds));
         TESTS.register("civ_player_bed", () -> WorkGameTests.loud(CivGameTests::playerBed));
         TESTS.register("civ_stock_ledger", () -> WorkGameTests.loud(CivGameTests::stockLedger));
         TESTS.register("civ_build_and_raze", () -> WorkGameTests.loud(CivGameTests::buildAndRaze));
@@ -355,6 +358,43 @@ public final class CivGameTests {
         helper.succeed();
     }
 
+    /** Kŕdeľ sa doplní len do počtu a len pri hráčovi, človek ho vyplaší, semienka upokoja, úder nezraní a v noci odletí. */
+    @SuppressWarnings("removal")
+    static void birds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().overworld();
+        BlockPos chunk = new BlockPos(-9_000, 0, -9_000);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            level.setChunkForced((chunk.getX() >> 4) + x, (chunk.getZ() >> 4) + z, true);
+            level.getChunk((chunk.getX() >> 4) + x, (chunk.getZ() >> 4) + z);
+        }
+        BlockPos home = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, chunk);
+        Runnable fill = () -> { for (int i = 0; i < 60; i++) BirdService.flock(level, BirdEntity.Kind.PIGEON, home, 4, true); };
+        java.util.function.Supplier<List<BirdEntity>> flock = () -> BirdService.around(level, BirdEntity.Kind.PIGEON, home);
+        fill.run();
+        helper.assertTrue(flock.get().isEmpty(), "Vtáky vznikli bez hráča v okolí");
+        ServerPlayer p = player(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setServerLevel(level);
+        p.setPos(home.getX() + 30, home.getY(), home.getZ());
+        helper.startSequence().thenWaitUntil(() -> {
+            for (int x = -9; x <= 9; x += 9) for (int z = -9; z <= 9; z += 9) helper.assertTrue(BirdService.live(level, home.offset(x, 0, z)), "Okolie sa ešte načítava");
+        }).thenExecute(fill).thenIdle(2).thenExecute(() -> helper.assertTrue(flock.get().size() == 4, "Holubov má byť 4, je " + flock.get().size()))
+                .thenWaitUntil(() -> helper.assertTrue(flock.get().stream().allMatch(b -> b.act() != BirdEntity.Act.FLY), "Holuby ešte nepristáli")).thenExecute(() -> {
+                    BirdEntity b = flock.get().getFirst();
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 2));
+                    p.setPos(b.position().add(1, 0, 0));
+                    p.interactOn(b, net.minecraft.world.InteractionHand.MAIN_HAND, b.position());
+                    helper.assertTrue(b.fed() && p.getMainHandItem().getCount() == 1, "Semienka holuba nenakŕmili");
+                }).thenIdle(15).thenExecute(() -> {
+                    helper.assertTrue(flock.get().stream().filter(BirdEntity::fed).allMatch(b -> b.act() != BirdEntity.Act.FLY), "Nakŕmený holub sa bojí");
+                    BirdEntity b = flock.get().getFirst();
+                    float health = b.getHealth();
+                    b.hurtServer(level, level.damageSources().playerAttack(p), 50);
+                    helper.assertTrue(b.isAlive() && b.getHealth() == health && b.act() == BirdEntity.Act.FLY, "Úder holuba zranil alebo nevyplašil");
+                    BirdService.flock(level, BirdEntity.Kind.PIGEON, home, 4, false);
+                }).thenWaitUntil(() -> helper.assertTrue(flock.get().isEmpty(), "V noci holuby neodleteli")).thenSucceed();
+    }
+
     /** Posteľ, v ktorej má hráč bod oživenia, nedostane obyvateľ; po zrušení bodu sa vráti do bývania. */
     static void playerBed(GameTestHelper helper) {
         ServerPlayer player = player(helper);
@@ -578,7 +618,13 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
-        helper.assertTrue(plans.size() == 184, "Plánov má byť 184, je " + plans.size());
+        helper.assertTrue(plans.size() == 234, "Plánov má byť 234, je " + plans.size());
+        // Podoby domu sa na ulici striedajú, preto musia mať rovnaký pozemok aj rovnako postelí.
+        for (sk.realms.civilization.core.Focus f : sk.realms.civilization.core.Focus.values()) for (Blueprint.Kind k : Blueprint.Kind.values()) {
+            List<Blueprint> looks = Blueprint.looks(f, k).stream().filter(b -> b != hut).toList();
+            for (Blueprint b : looks) helper.assertTrue(b.width() == looks.getFirst().width() && b.depth() == looks.getFirst().depth() && b.beds() == looks.getFirst().beds(), "Podoba " + b.id() + " má iný pozemok alebo postele");
+            if (k.home() && f != sk.realms.civilization.core.Focus.CAPITAL) helper.assertTrue(looks.size() == 4, "Podôb " + f + " " + k + " je " + looks.size());
+        }
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
             Blueprint plan = plans.get(i / 4);
@@ -707,8 +753,8 @@ public final class CivGameTests {
         foreign.act(other, CivAction.of(2, CivAction.Kind.RENAME, null, 0, "Cudzie"));
         helper.assertTrue(!foreign.buildSnapshot(other).owner() && "Nové Mesto".equals(s.name()), "Cudzí hráč premenoval osadu");
         helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.FOCUS, null, sk.realms.civilization.core.Focus.CRAFT.ordinal(), "")) && s.focus() == sk.realms.civilization.core.Focus.CRAFT, "Zameranie sa nezmenilo");
-        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house2")), "Hráč dostal plán iného zamerania");
-        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house2")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
+        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house_a")), "Hráč dostal plán iného zamerania");
+        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house_a")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
                 && count(player, CivContent.BUILDING_PLAN.get()) == 1, "Hráč nemá práve jeden stavebný plán");
         cleanup(helper, s);
         helper.succeed();

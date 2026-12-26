@@ -20,10 +20,6 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
-repositories {
-    // Add here additional repositories if required by some of the dependencies below.
-}
-
 base {
     archivesName = mod_id
 }
@@ -71,7 +67,8 @@ neoForge {
             gameDirectory = project.file('run-review')
             // Vlastná vlastnosť: Economy beží v tom istom klientovi a na svoju by spustila aj svoj scenár.
             systemProperty 'realms.review.elite', file('build/review-captures').getAbsolutePath()
-            programArguments.addAll '--width', '1280', '--height', '720'
+            def size = (System.getenv('REVIEW_SIZE') ?: '1280x720').split('x')   // úzka obrazovka 16 : 10: REVIEW_SIZE=1152x720
+            programArguments.addAll '--width', size[0], '--height', size[1]
         }
 
         data {
@@ -191,6 +188,7 @@ idea {
 // Unit testy (JUnit 5) – čistá logika a kontrola aktív, bez spustenia Minecraftu.
 dependencies {
     implementation project(':economy')
+    jarJar(implementation("maven.modrinth:geckolib:${geckolib_version}"))
     // Hlasovanie v štáte: voliteľné, bez Governance sa nič nedeje.
     compileOnly project(':governance')
     localRuntime project(':governance')

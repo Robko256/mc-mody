@@ -33,7 +33,7 @@ P minecraft:spruce_log[axis=z]
 P realms_economy:city_craft_door[facing=east,half=upper,hinge=right,open=false,powered=false]
 P minecraft:tripwire_hook[attached=false,facing=south,powered=false]
 P minecraft:wall_torch[facing=north]
-P minecraft:flower_pot
+P minecraft:potted_poppy
 P realms_economy:lift
 P minecraft:potted_red_mushroom
 P minecraft:flowering_azalea_leaves[persistent=true]

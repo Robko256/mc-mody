@@ -22,7 +22,7 @@ public final class Outfits {
         ALL.put("leatherworker", Outfit.of("carpenter", Outfit.CAP));
         ALL.put("shepherd", Outfit.of("trader", Outfit.CAP).withCloak(0x6A5238).withPouch());
         // Práce obyvateľov osady; mlynár, pekár a ďalší bez výnimky majú čapicu.
-        for (String job : new String[]{"baker", "brewer", "builder", "carpenter", "clerk", "courier", "forester", "guard", "healer", "herbalist", "keeper", "miner", "priest", "scholar", "shipwright", "smith", "steward", "teacher", "trader", "fisher"}) ALL.put(job, Outfit.of(job, Outfit.CAP));
+        for (String job : new String[]{"baker", "brewer", "builder", "carpenter", "clerk", "courier", "forester", "guard", "healer", "herbalist", "keeper", "miner", "priest", "scholar", "shipwright", "smith", "steward", "teacher", "trader", "fisher", "bather", "gladiator"}) ALL.put(job, Outfit.of(job, Outfit.CAP));
         ALL.put("farmer", Outfit.of("farmer", Outfit.BRIMMED));
         ALL.put("cook", Outfit.of("cook", Outfit.TALL));
         ALL.put("innkeeper", Outfit.of("innkeeper", Outfit.BY_PERSON).withPouch());

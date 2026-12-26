@@ -46,7 +46,7 @@ public final class StewardService {
     /** Od koľkých obyvateľov má budova zmysel, v poradí dôležitosti. */
     private static final Map<Kind, Integer> WANTED = new EnumMap<>(Map.ofEntries(Map.entry(Kind.BUILDER, 2), Map.entry(Kind.WAREHOUSE, 2), Map.entry(Kind.FARM, 4), Map.entry(Kind.FORESTER, 4),
             Map.entry(Kind.KITCHEN, 8), Map.entry(Kind.SAWMILL, 10), Map.entry(Kind.MASONRY, 10), Map.entry(Kind.MINE, 12), Map.entry(Kind.SMITHY, 14), Map.entry(Kind.INFIRMARY, 15), Map.entry(Kind.SCHOOL, 15),
-            Map.entry(Kind.BAKERY, 16), Map.entry(Kind.TAVERN, 16), Map.entry(Kind.GUARDHOUSE, 20), Map.entry(Kind.MARKET, 20), Map.entry(Kind.BREWERY, 24), Map.entry(Kind.CEMETERY, 25), Map.entry(Kind.TREASURY, 30), Map.entry(Kind.CHURCH, 35), Map.entry(Kind.OFFICE, 40), Map.entry(Kind.ACADEMY, 50)));
+            Map.entry(Kind.BAKERY, 16), Map.entry(Kind.TAVERN, 16), Map.entry(Kind.GUARDHOUSE, 20), Map.entry(Kind.MARKET, 20), Map.entry(Kind.BREWERY, 24), Map.entry(Kind.CEMETERY, 25), Map.entry(Kind.TREASURY, 30), Map.entry(Kind.CHURCH, 35), Map.entry(Kind.OFFICE, 40), Map.entry(Kind.BATHS, 30), Map.entry(Kind.ARENA, 60), Map.entry(Kind.ACADEMY, 50)));
 
     private StewardService() {
     }
@@ -208,7 +208,7 @@ public final class StewardService {
         // Najprv staviteľ a sklad, potom bývanie, až potom ostatné.
         if (homes) ideas.add(Math.min(ideas.size(), (int) ideas.stream().filter(k -> k == Kind.BUILDER || k == Kind.WAREHOUSE).count()), people < 12 ? Kind.HOUSE : Kind.LARGE_HOUSE);
         for (Kind k : ideas.stream().limit(2).toList()) {
-            Blueprint plan = Blueprint.of(s.focus(), k);
+            Blueprint plan = Blueprint.of(s.focus(), k, (int) sites.stream().filter(x -> x.kind() != null && x.kind().home()).count());
             DistrictService.Lot lot = plan == null ? null : DistrictService.spot(level, s, plan);
             if (lot != null) return List.of(new Proposal(UUID.randomUUID(), Office.BUILD, Act.BUILD, plan.id(), plan.beds(), 0, Optional.of(lot.origin()), lot.facing().get2DDataValue()));
         }

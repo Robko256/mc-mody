@@ -2,13 +2,17 @@
 # Skutočné snímky z Minecraft klienta (bez displeja: Xvfb + Mesa llvmpipe).
 # Použitie: tools/review/capture.sh [modul] [jazyky]   napr. tools/review/capture.sh economy "sk_sk en_us"
 # Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (budova CB) alebo cbworld (jej samostavba v obyčajnom svete), podniky (návrhy stavieb podnikov, tools/art/podniky), stavby (tie isté stavby tak, ako ich postaví mod, obrys a výber).
-# Podnikateľský zápisník: REVIEW_SCENE=zapisnik, dvere stavieb: dvere, živé budovy: zive, ďalší krok a hlavné menu: cesta, kontrola budov podnikov po poschodiach: prehliadka, pečať a rady: pecat, jeden kus z veľkého bloku: kusy.
+# Podnikateľský zápisník: REVIEW_SCENE=zapisnik, dvere stavieb: dvere, živé budovy: zive, ďalší krok a hlavné menu: cesta, kontrola budov podnikov po poschodiach: prehliadka, pečať a rady: pecat, jeden kus z veľkého bloku: kusy, posuvné dvere a plagáty na tabuli: opravy. Obrázky do výberu budov: REVIEW_SCENE=prehliadka REVIEW_PICTURES=1, potom tools/art/podniky/obrazky.py.
+# Elite: REVIEW_SCENE=pohyb alebo pohyb_<1-6> (premeny a gestá členov s videami), kolesa (kolesá mocí), tvory (tvory svorky s videami), okna_clenov (okná a lístky členov na obrazovke 16 : 10).
 # Governance: REVIEW_SCENE=vojaci (len vojaci vo svete).
 # Civilization s Governance: REVIEW_SCENE=hranie (týždeň hry ako hráč v obyčajnom svete), dane (9 dní daní), miesta (kontrola pozemkov v obyčajnom svete).
-# Civilization: REVIEW_SCENE=stavby (70 stavieb zvonka), podniky (30 budov s prácou), osada (stavanie, C2), praca (práca a jedlo, C3) c3 (podniky aj praca), cesty (Hlavné mesto s cestami), mesto (jeho katalóg aj cesty), ludia (postavy, rodiny a obrazovky C4) rodiny (ludia aj 21 budov C4), dielne (remeslá a kuriéri, C5) alebo remesla (dielne aj 35 budov C5), trznice (14 budov C6) a peniaze (účet, obchod, parcely, C6), straznice (7 budov C7) a sprava (štvrť, hradby, stráže, správcovia, C7).
-# Elite: REVIEW_SCENE=autorita (schopnosti zakladateľa) alebo len moci, clenovia (skúšanie členov), polnoc (noviny Elity), nekromant, dimenzionista, prizrak, sudca, architekt, hmyz, podoba, premena, okno, pav (páv, mora a sentimonštrá).
+# Civilization: REVIEW_SCENE=vtaky (holuby a husi), zariadenie (izby s nábytkom), stavby (70 stavieb zvonka), podniky (30 budov s prácou), osada (stavanie, C2), praca (práca a jedlo, C3) c3 (podniky aj praca), cesty (Hlavné mesto s cestami), mesto (jeho katalóg aj cesty), ludia (postavy, rodiny a obrazovky C4) rodiny (ludia aj 21 budov C4), dielne (remeslá a kuriéri, C5) alebo remesla (dielne aj 35 budov C5), trznice (14 budov C6) a peniaze (účet, obchod, parcely, C6), straznice (7 budov C7) a sprava (štvrť, hradby, stráže, správcovia, C7).
+# Elite: REVIEW_SCENE=autorita (schopnosti zakladateľa) alebo len moci, clenovia (skúšanie členov), polnoc (noviny Elity), nekromant, dimenzionista, prizrak, sudca, architekt, hmyz, podoba, premena, okno, pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova).
+# Hlavné menu so všetkými modmi naraz: REVIEW_SCENE=menu tools/review/capture.sh religion sk_sk
+# Religion: REVIEW_SCENE=sudca, nekromant, dimenzionista, prizrak (celá krypta), postavy alebo postavy_<0-4> (všetky hodnosti jedného boha s videami pohybov).
 # Karta človeka (Civilization): REVIEW_SCENE=clovek.
 #   palac (palác do katalógu) a vecer (večer v paláci, videá tanca a obrazovky podsvetia, P2; video zloží tools/review/video.sh).
+# Okná účtu, bankomatu, banky a trhu bez blokov: REVIEW_SCENE=okna. Úzka obrazovka 16 : 10: REVIEW_SIZE=1152x720 (orezané texty: grep „skrátený text“ v logu).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)
 set -euo pipefail
 cd "$(dirname "$0")/../.."

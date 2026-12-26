@@ -66,6 +66,8 @@ public final class ShopBook {
         public double reach;
         /** Deň, do ktorého visí vlastný plagát predajne. */
         public long posterUntil;
+        /** Tabuľa, na ktorej plagát visí (kľúč miesta). */
+        public String posterAt = "";
         /** Posledný deň: koľko ľudí prišlo a koľko kúpilo podľa tried, tržba a náklady. */
         public int[] visitors = new int[3];
         public int[] bought = new int[3];

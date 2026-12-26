@@ -251,7 +251,11 @@ public final class BuildService {
                     BlockPos at = new BlockPos(x, o.getY() + y, z);
                     if (level.isOutsideBuildHeight(at)) break;
                     BlockState now = level.getBlockState(at);
-                    if (!now.canBeReplaced() && !now.getCollisionShape(level, at).isEmpty() && !now.is(BlockTags.LEAVES)) break;
+                    if (!now.canBeReplaced() && !now.getCollisionShape(level, at).isEmpty() && !now.is(BlockTags.LEAVES)) {
+                        // Kvet na kameni či piesku by hneď vypadol a stavba by sa nikdy nedokončila: pod ním sa zem vymení.
+                        if (n > 0 || lowest == null || !(lowest.getBlock() instanceof net.minecraft.world.level.block.VegetationBlock) || soil(now) || keep(level, at)) break;
+                        clear.add(new Op(Type.CLEAR, at, now, Cost.FREE));
+                    }
                     ground.add(new Op(Type.GROUND, at, wall ? Blocks.COBBLESTONE.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState(),
                             wall ? new Cost(Material.STONE, Material.UNITS) : Cost.FREE));
                 }
@@ -296,6 +300,8 @@ public final class BuildService {
     /** Hotový blok = rovnaký druh bloku; natočenie nechávame na hráča, ktorý pomáhal. */
     public static boolean matches(BlockState now, BlockState want) {
         if (now.getBlock() == want.getBlock() || soil(now) && soil(want)) return true;
+        // Osada postavená pred nábytkom má stoličky zo schodov a stoly z plotov; staviteľ ich pri oprave neberie ako chybu.
+        if (want.getBlock() instanceof sk.realms.civilization.content.Furniture.Seat && now.is(BlockTags.WOODEN_STAIRS) || want.getBlock() instanceof sk.realms.civilization.content.Furniture.Table && now.is(BlockTags.WOODEN_FENCES)) return true;
         return (want.is(Blocks.CAULDRON) || want.is(Blocks.WATER_CAULDRON)) && (now.is(Blocks.CAULDRON) || now.getBlock() instanceof LayeredCauldronBlock);
     }
 

@@ -73,6 +73,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private @Nullable ItemStackTemplate good;
     private @Nullable Focus viewed;
     private Blueprint.Kind kind = Blueprint.Kind.HOUSE;
+    /** Ktorá podoba domu sa v katalógu ukazuje. */
+    private int look;
     private boolean confirm;
     /** Podstránka záložky (plány v Stavbách, pozemky a hostia v Práci), {@code null} = záložka sama. */
     private @Nullable Tab sub;
@@ -171,6 +173,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         super.removed();
         map.close();
     }
+
+    @Override protected boolean ready() { return built; }
 
     @Override
     protected List<Component> tabs() {
@@ -399,6 +403,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         s.citizens().stream().max(java.util.Comparator.comparingInt(c -> kin(s, c).size())).ifPresent(c -> citizen = c.id());
     }
 
+    public void showPerson(UUID id) { citizen = id; }
+
     public void showChild() { menu.snapshot().citizens().stream().filter(c -> c.age() < Citizen.ADULT && c.age() >= Citizen.SCHOOL_AGE).findFirst().ifPresent(c -> citizen = c.id()); }
 
     /** Pre scenár snímok: vyberie stavbu, obyvateľa či plán bez klikania. */
@@ -495,7 +501,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 for (Job j : Job.values()) {
                     if (j == Job.STEWARD || j == Job.HOST) continue; // určujú ich stránky Správcovia a Ľudia paláca
                     Blueprint.Kind where = Blueprint.Kind.of(j);
-                    button(Ui.RX0 + at % 3 * 59, 78 + at++ / 3 * 15, 57, 14, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key() + (I18n.exists("realms_civilization.job.title." + j.key() + ".short") ? ".short" : "")), UiButton.Kind.SECONDARY,
+                    button(Ui.RX0 + at % 3 * 59, 78 + at++ / 3 * 13, 57, 12, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key() + (I18n.exists("realms_civilization.job.title." + j.key() + ".short") ? ".short" : "")), UiButton.Kind.SECONDARY,
                             () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.chosen() && c.job() == j.ordinal())
                             .active = where == null || s.works().stream().anyMatch(w -> plan(s, w.id()) != null && plan(s, w.id()).kind() == where);
                 }
@@ -657,9 +663,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
                         rebuildWidgets();
                     }).selected(k == kind);
                 }
+                int looks = Blueprint.looks(now, kind).size();
+                if (looks > 1) button(Ui.RX1 - 62, Ui.RTOP + 87, 62, 11, Component.translatable("realms_civilization.catalog.look", Math.floorMod(look, looks) + 1, looks), UiButton.Kind.SECONDARY, () -> {
+                    look = Math.floorMod(look, looks) + 1;
+                    rebuildWidgets();
+                });
                 if (!own) return;
                 if (now.ordinal() == s.focus()) primary(176, Component.translatable("realms_civilization.catalog.take"), () -> {
-                    send(CivAction.Kind.TAKE_PLAN, null, 0, Blueprint.of(now, kind).id());
+                    send(CivAction.Kind.TAKE_PLAN, null, 0, Blueprint.of(now, kind, look).id());
                     onClose();
                 });
                 else if (!s.focusLocked()) primary(176, Component.translatable("realms_civilization.catalog.choose"), () -> send(CivAction.Kind.FOCUS, null, now.ordinal(), ""));
@@ -902,7 +913,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (RingPages.has(t)) ring.background(g, s, t);
         if (RealmPages.has(t)) realm.background(g, s, t);
         if (t == Tab.ROADS) roads(g, s);
-        if (t == Tab.CATALOG) picture(g, viewed(s), kind);
+        if (t == Tab.CATALOG) photo(g, Blueprint.of(viewed(s), kind, look));
         if (t == Tab.SITES && site(s) != null) {
             CivSnapshot.SiteLine x = site(s);
             Blueprint b = Blueprint.get(x.plan());
@@ -917,7 +928,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     /** Budova hráča snímku nemá, namiesto nej je štítok. */
     private void picture(GuiGraphicsExtractor g, Blueprint b) {
         if (!b.own()) {
-            picture(g, b.focus(), b.kind());
+            photo(g, b);
             return;
         }
         Ui.card(g, Ui.RX0, Ui.RTOP, Ui.RX1, Ui.RTOP + 84);
@@ -926,8 +937,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     }
 
     /** Skutočná snímka stavby z hry (textures/gui/stavby). */
-    private void picture(GuiGraphicsExtractor g, Focus f, Blueprint.Kind k) {
-        Identifier id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "textures/gui/stavby/" + (k.shared() ? Focus.CAPITAL : f).key() + "_" + k.key() + ".png");
+    private void photo(GuiGraphicsExtractor g, Blueprint b) {
+        Identifier id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "textures/gui/stavby/" + b.id() + ".png");
         g.fill(Ui.RX0 - 1, Ui.RTOP - 1, Ui.RX1 + 1, Ui.RTOP + 85, Ui.CARD_EDGE);
         g.blit(RenderPipelines.GUI_TEXTURED, id, Ui.RX0, Ui.RTOP, 0, 0, 176, 84, 352, 168, 352, 168);
     }
@@ -1102,7 +1113,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (CivSnapshot.CitizenLine o : s.citizens()) if (c.life().parents().contains(o.id())) out.add(new Kin("parent", o));
         for (CivSnapshot.CitizenLine o : s.citizens()) if (o.life().parents().contains(c.id())) out.add(new Kin("child", o));
         for (CivSnapshot.CitizenLine o : s.citizens()) if (!o.id().equals(c.id()) && o.life().parents().stream().anyMatch(c.life().parents()::contains)) out.add(new Kin("sibling", o));
-        return out.size() > 10 ? out.subList(0, 10) : out;
+        return out.size() > 9 ? out.subList(0, 9) : out;
     }
 
     private void family(GuiGraphicsExtractor g, CivSnapshot s) {
@@ -1134,6 +1145,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
             Ui.text(g, font, o.name(), Ui.RX0, at, 176 - Ui.width(font, rel) - 6, Ui.INK);
         }
         if (kin.isEmpty()) Ui.wrap(g, font, Component.translatable("realms_civilization.family.none"), Ui.RX0, Ui.TOP, 176, SOFT, 3);
+        if (c.age() >= Citizen.ADULT) {
+            var partner = s.citizens().stream().filter(o -> o.id().equals(c.life().partner())).map(CivSnapshot.CitizenLine::female).findFirst();
+            row(g, "realms_civilization.citizen.likes", tr(sk.realms.civilization.core.People.likesKey(c.id(), c.female(), partner)), Ui.RX0, Ui.RX1, 194, Ui.INK);
+        }
         if (c.life().schooling() > 0) row(g, "realms_civilization.citizen.schooling", c.life().schooling() + " %", Ui.RX0, Ui.RX1, 208, Ui.INK);
     }
 
@@ -1211,7 +1226,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
         RealmSnapshot.Note note = s.realm().notes().stream().filter(n -> n.site().equals(w.id())).findFirst().orElse(null);
         if (b.kind() == Blueprint.Kind.PORT && note != null) row(g, "realms_civilization.work.water", note.water() < 0 ? "?" : note.water() + " %", Ui.RX0, Ui.RX1, 184, Ui.INK);
         int y = b.kind().care() > 0 ? 184 : 197;
-        if (note != null && !note.lines().isEmpty()) for (Component l : note.lines()) {
+        // Aréna: kedy sú najbližšie hry, pod tým čo budova robí.
+        if (b.kind() == Blueprint.Kind.ARENA && note != null && note.lines().size() == 1) {
+            Ui.text(g, font, note.lines().getFirst().getString(), Ui.RX0, y, 176, Ui.INK);
+            Ui.wrap(g, font, Component.translatable("realms_civilization.work.effect.arena"), Ui.RX0, y + 12, 176, SOFT, 2);
+        } else if (note != null && !note.lines().isEmpty()) for (Component l : note.lines()) {
             Ui.text(g, font, l.getString(), Ui.RX0, y, 176, Ui.INK);
             y += 12;
         }
@@ -1522,10 +1541,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     private void catalog(GuiGraphicsExtractor g, CivSnapshot s) {
         Focus f = viewed(s);
-        Blueprint b = Blueprint.of(f, kind);
+        Blueprint b = Blueprint.of(f, kind, look);
         int y = Ui.RTOP + 89;
         String size = tr("realms_civilization.catalog.size", b.width(), b.depth()) + (b.beds() > 0 ? " · " + tr("realms_civilization.catalog.beds", b.beds()) : "");
-        Ui.text(g, font, size, Ui.RX0, y, 176, SOFT);
+        Ui.text(g, font, size, Ui.RX0, y, Blueprint.looks(f, kind).size() > 1 ? 110 : 176, SOFT);
         Ui.wrap(g, font, Component.translatable("realms_civilization.about." + kind.key()), Ui.RX0, y + 12, 176, Ui.INK, 2);
         List<Integer> need = new ArrayList<>();
         for (Material m : Material.values()) need.add(Material.pieces(b.materials().getOrDefault(m, 0)));

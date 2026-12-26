@@ -78,7 +78,7 @@ class AssetIntegrityTest {
             assertTrue(Files.isRegularFile(ASSETS.resolve("items/" + b + ".json")));
         }
         for (String i : new String[]{"chronicle", "building_plan", "grapes", "beer", "wine", "brandy"}) assertTrue(Files.isRegularFile(ASSETS.resolve("textures/item/" + i + ".png")), i);
-        List<String> layers = new java.util.ArrayList<>(List.of("skin", "age", "eyes", "iris", "mouth", "lashes", "brow", "pants", "boots", "beard_1", "beard_2", "beard_3"));
+        List<String> layers = new java.util.ArrayList<>(List.of("skin", "age", "eyes", "iris", "nose_0", "nose_1", "nose_2", "mouth_0", "mouth_1", "mouth_2", "mouth_3", "lashes", "brow_0", "brow_1", "brow_2", "freckles", "patches", "scar", "glasses", "pants", "boots", "beard_1", "beard_2", "beard_3"));
         for (String who : List.of("m", "f")) {
             for (int i = 0; i < sk.realms.economy.people.Look.STYLES; i++) layers.add("hair_" + who + i);
             for (int i = 0; i < sk.realms.economy.people.Look.CUTS; i++) layers.addAll(List.of("cloth_" + who + i, "belt_" + who + i));

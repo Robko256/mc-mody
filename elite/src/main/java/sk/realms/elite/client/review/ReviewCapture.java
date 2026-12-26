@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -121,13 +121,17 @@ public final class ReviewCapture {
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
             if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
-            if (scene.equals("pav")) PlumeScene.script(this);
+            if (scene.equals("pav") || scene.equals("skaza")) PlumeScene.script(this, scene.equals("skaza"));
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             if (scene.equals("prizrak")) PhantomScene.script(this);
             if (scene.equals("sudca")) JudgeScene.script(this);
             if (scene.equals("architekt")) ArchitectScene.script(this);
             if (scene.equals("svorka")) BeastScene.script(this);
+            if (scene.startsWith("pohyb")) MotionScene.script(this, scene);
+            if (scene.equals("kolesa")) MotionScene.wheels(this);
+            if (scene.equals("okna_clenov")) MotionScene.windows(this);
+            if (scene.equals("tvory")) MotionScene.beasts(this);
             finish();
             return true;
         });
@@ -177,7 +181,7 @@ public final class ReviewCapture {
             EliteService.restore(p);
             sk.realms.elite.core.Order o = EliteService.order(srv);
             var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(p.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
-            body.person = sk.realms.economy.mind.Townsfolk.pick(p.getRandom());
+            body.person = sk.realms.economy.mind.Townsfolk.pick(p.level().getServer(), p.getRandom());
             body.setNoAi(true);
             body.snapTo(p.getX() + 2, p.getY(), p.getZ(), 0, 0);
             p.level().addFreshEntity(body);
@@ -401,6 +405,11 @@ public final class ReviewCapture {
         look(new Vec3(X - 0.9, Y + 1.55, Z + 0.7), new Vec3(X - 0.95, Y + 1.2, Z + 1.9));
         waitTicks(15);
         shot("hmyz/zblizka", "Zblízka", "world", null, null);
+        client("zásah", mc -> mc.level.entitiesForRendering().forEach(e -> {
+            if (e instanceof InsectEntity i) i.hurtTime = 60;
+        }));
+        waitTicks(8);
+        shot("hmyz/zasah", "Po zásahu sčervenejú", "world", null, null);
         command("kill @e[type=realms_elite:moth]", "kill @e[type=realms_elite:butterfly]");
     }
 
@@ -652,6 +661,29 @@ public final class ReviewCapture {
         });
     }
 
+    /** Snímka za každý tik hry; svet beží spomalene, aby ju stihol nakresliť. Video z nich zloží tools/review/video.sh. */
+    void film(String name, int frames) {
+        int[] n = {0};
+        long[] last = {-1};
+        steps.add(mc -> {
+            if (mc.level.getGameTime() == last[0]) return n[0] >= frames;
+            last[0] = mc.level.getGameTime();
+            Path file = out.resolve("video").resolve(name).resolve(String.format(Locale.ROOT, "%04d.png", n[0]++));
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(file.getParent());
+                    img.writeToFile(file);
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+            return n[0] >= frames;
+        });
+    }
+
     void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
         client("snímka " + name, mc -> {
             String file = name.replace('/', '_') + ".png";
@@ -696,8 +728,12 @@ public final class ReviewCapture {
         }
     }
 
+    /** Čo sa má diať každý tik popri scenári, napríklad chôdza na mieste. */
+    Consumer<Minecraft> always = mc -> { };
+
     private void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) always.accept(mc);
         if (!started) {
             if (mc.getOverlay() != null || mc.screen == null) return;
             started = true;

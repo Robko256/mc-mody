@@ -32,6 +32,8 @@ Pravidlo, údel a slabina každého sentimonštra sú v texte hry (`realms_elite
 
 **Virárium** (Dvor Siedmich, skleník): denná polovica pávov, nočná môr. Prvé vajce dostane klikom cit zakladateľa. Prvé modré vajce príde o deň, ďalšie z citov, ktoré sentimonštrá berú ľuďom (`Flock.drawn`). Mory sa vypustia raz a množia sa samy. Osobná vec človeka (klik v zakrádaní prázdnou rukou) nakŕmi húsenicu a jej mora ho nájde kdekoľvek.
 
+**Skaza a obnova** (26. 12., želanie zakladateľa): čo v meste zborí jeho sentimonštrum, sa zapamätá aj s obsahom truhlíc, bankomatov a obchodov. Keď ho zruší, zastaví alebo mu vezme údel, na záložke Sentimonštrá je tlačidlo **Obnoviť**; dom sa zloží odspodu nahor. Zborené bloky nevypadnú ako predmety, inak by po obnove boli dvakrát. Kde medzitým niekto staval, tam jeho stavba ostane a pôvodný blok vypadne ako predmet. Nenačítané miesta počkajú. Správca môže obnovu spustiť aj príkazom `/elita obnova`. Obrazy a rámčeky na zborenej stene sa nevracajú, vypadnú.
+
 **Skutoční hráči**: nikdy nie sú trvalo vzatí. Kukla a držanie najviac 8 s, pohltenie najviac minútu, premena na hráča neplatí.
 
 ## Návrh (zakladateľ ešte nepotvrdil)
@@ -45,6 +47,7 @@ Pravidlo, údel a slabina každého sentimonštra sú v texte hry (`realms_elite
 ## Kód
 - Pravda: `core/Flock` (pávy, mory, prestávky), `core/Senti` (pätnásť), `core/Reign.Servant.senti`.
 - Pravidlá: `reign/Plumes` (moci, palica, vejár), `reign/Sentis` (sentimonštrá, údel, slabiny), `reign/PlumeEvents`, `reign/Props` (kvety, koruna, kukly), `astral/Nursery` (virárium).
+- Skaza a obnova: `reign/Ruins` a uložená pamäť `reign/RuinsData`. **Každá moc, ktorá búra, musí ísť cez `Ruins.smash`**, nikdy cez `destroyBlock` (platí aj pre pripravovaného Behemotha).
 - Klient: `reign/client/{PlumeClient,PlumeWheel,PlumeHud}`, záložka v `ReignScreen`.
 - Modely: `tools/art/elite/vox/pav.mjs`, skleník `tools/art/elite/astral/rooms.py`. Sídlo má verziu 3, staré svety sa prestavia samy (`IslandUpgrade`, len kocky, na ktoré hráč nesiahol).
-- Testy: `reign_create`, `reign_fifteen`, `reign_plumes`, `elite_brood`, `FlockTest`. Snímky: `REVIEW_SCENE=pav`.
+- Testy: `reign_create`, `reign_fifteen`, `reign_plumes`, `reign_ruins`, `elite_brood`, `FlockTest`. Snímky: `REVIEW_SCENE=pav`.

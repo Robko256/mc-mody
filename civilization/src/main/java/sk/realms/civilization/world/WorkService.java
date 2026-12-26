@@ -91,11 +91,12 @@ public final class WorkService {
         assign(s, all, places, people);
         if (places.isEmpty()) return;
         long day = CivilizationService.day(level.getServer());
+        s.today = day;
         SupplyService.second(s, all, places, workTime(clock), day, time);
         Map<Material, Integer> reserve = reserve(all, places);
         for (Site x : ordered(places)) {
             Workplace w = x.workplace();
-            boolean open = x.kind() == Blueprint.Kind.GUARDHOUSE || (x.kind() == Blueprint.Kind.TAVERN ? evening(clock) : workTime(clock));
+            boolean open = x.kind() == Blueprint.Kind.GUARDHOUSE || (x.kind() == Blueprint.Kind.TAVERN ? evening(clock) : workTime(clock) || (x.kind() == Blueprint.Kind.BATHS || LeisureService.playing(x, day, clock)) && evening(clock));
             if (open && !w.staff.isEmpty()) {
                 int sum = 0;
                 for (Citizen c : w.staff) sum += c.output();
@@ -122,6 +123,11 @@ public final class WorkService {
                 case CHURCH -> work.serve(Status.SERVICE);
                 case ACADEMY -> work.serve(Status.LECTURE);
                 case OFFICE -> work.serve(Status.CLERKS);
+                case BATHS -> {
+                    if (open && !w.staff.isEmpty()) LeisureService.baths(level, s, x, people.size(), day);
+                    work.serve(w.fuel > 0 ? Status.BATHING : Status.COLD);
+                }
+                case ARENA -> work.serve(LeisureService.playing(x, day, clock) ? Status.GAMES : Status.TRAINING);
                 case MARKET -> work.market();
                 case BUILDER -> work.upkeep();
                 case GUARDHOUSE -> work.guard();
@@ -145,7 +151,7 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.HERBARY, Blueprint.Kind.PORT, Blueprint.Kind.SHIPYARD, Blueprint.Kind.OFFICE, Blueprint.Kind.CHURCH, Blueprint.Kind.ACADEMY, Blueprint.Kind.BUILDER);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.HERBARY, Blueprint.Kind.PORT, Blueprint.Kind.SHIPYARD, Blueprint.Kind.OFFICE, Blueprint.Kind.CHURCH, Blueprint.Kind.ACADEMY, Blueprint.Kind.BATHS, Blueprint.Kind.ARENA, Blueprint.Kind.BUILDER);
 
     /** Dôležitejšie pracoviská berú suroviny prvé; pri rovnakej dôležitosti ostáva poradie stavieb. */
     private static List<Site> ordered(List<Site> places) {

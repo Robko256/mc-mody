@@ -27,7 +27,8 @@ public record PersonSnapshot(int containerId, View view) implements CustomPacket
     public static final class View {
         public String id = "", name = "";
         public boolean female, talked, inside;
-        public int age, wealth, standing;
+        /** Vek v rokoch a vek tela (dlhoveký druh starne pomalšie). */
+        public int age, body, wealth, standing;
         public List<String> roles = new ArrayList<>(), places = new ArrayList<>();
         public List<Trait> traits = new ArrayList<>();
         public List<Feeling> feelings = new ArrayList<>();
@@ -39,6 +40,8 @@ public record PersonSnapshot(int containerId, View view) implements CustomPacket
         public int trust, affection;
         /** Čo práve povedal (kľúč prekladu), prázdne = nič. */
         public String say = "";
+        /** Hráč riadi jeho prácu a bývanie (obyvateľ vlastnej osady). */
+        public boolean book;
         /** Hráč ho môže osloviť. */
         public boolean near;
     }

@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * Zoznam stavieb je v pamäti stále (pár riadkov), bloky sa čítajú až pri stavaní a pamäť ich smie uvoľniť.
  */
 public final class VenuePlan {
-    /** Údaje do výberu. {@code kind} = typ firmy malými písmenami, {@code parts} = funkčné bloky a ich počet. */
+    /** Údaje do výberu. {@code kind} = typy firiem malými písmenami oddelené čiarkou (prvý určuje reči návštevníkov), {@code parts} = funkčné bloky a ich počet. */
     public record Info(String id, String kind, long price, int x0, int z0, int x1, int z1, int low, int top, Map<String, Integer> parts) {
         /** Cena stavby pri dnešnej mzde mesta (v pláne je napísaná pri počiatočnej). */
         @Override
@@ -40,6 +40,8 @@ public final class VenuePlan {
 
         public String nameKey() { return "realms_economy.venue." + id; }
         public String noteKey() { return nameKey() + ".note"; }
+        /** Prvý typ firmy: reči návštevníkov. */
+        public String mainKind() { return kind.split(",")[0]; }
         public int width() { return x1 - x0 + 1; }
         public int depth() { return z1 - z0 + 1; }
 
@@ -60,6 +62,8 @@ public final class VenuePlan {
     }
 
     private static final Map<String, Info> INDEX = index();
+    private static final java.util.Set<String> CITY_LOOK = INDEX.keySet().stream().filter(id -> VenuePlan.class.getResource("/data/realms_economy/podniky/" + id + "_finance.txt") != null)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Map<String, SoftReference<VenuePlan>> LOADED = new HashMap<>();
 
     public final Info info;
@@ -75,8 +79,8 @@ public final class VenuePlan {
 
     private static String base(String key) { return key.endsWith("@" + CITY) ? key.substring(0, key.length() - CITY.length() - 1) : key; }
 
-    /** Má táto stavba aj vzhľad mesta? Hala burzy nie. */
-    public static boolean hasCity(String key) { return !base(key).startsWith("burza"); }
+    /** Má táto stavba aj vzhľad mesta? Hala burzy a stavby v štýle Hlavného mesta nie. */
+    public static boolean hasCity(String key) { return CITY_LOOK.contains(base(key)); }
 
     private VenuePlan(Info info, boolean city) {
         this.info = info;
@@ -119,7 +123,10 @@ public final class VenuePlan {
         }
     }
 
+    /** Blok z modu, ktorý nie je nainštalovaný, ostane prázdny (Štátny dom bez Governance nikto neponúka). */
     private static BlockState state(String text) {
+        String mod = text.substring(0, text.indexOf(':'));
+        if (!mod.equals("minecraft") && !net.neoforged.fml.ModList.get().isLoaded(mod)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         try {
             return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, true).blockState();
         } catch (CommandSyntaxException e) {
@@ -129,9 +136,9 @@ public final class VenuePlan {
 
     public static Collection<Info> all() { return INDEX.values(); }
 
-    public static @Nullable Info info(String key) { return hasCity(key) ? INDEX.get(base(key)) : INDEX.get(key); }
+    public static @Nullable Info info(String key) { return !key.equals(base(key)) && hasCity(key) ? INDEX.get(base(key)) : INDEX.get(key); }
 
-    public static List<Info> of(String kind) { return INDEX.values().stream().filter(i -> i.kind.equals(kind)).toList(); }
+    public static List<Info> of(String kind) { return INDEX.values().stream().filter(i -> List.of(i.kind.split(",")).contains(kind)).toList(); }
 
     public static VenuePlan get(String id) {
         SoftReference<VenuePlan> r = LOADED.get(id);

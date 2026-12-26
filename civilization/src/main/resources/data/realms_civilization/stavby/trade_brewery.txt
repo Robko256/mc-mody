@@ -33,7 +33,7 @@ P minecraft:oak_log[axis=z]
 P realms_economy:city_trade_door[facing=east,half=upper,hinge=right,open=false]
 P minecraft:tripwire_hook[attached=false,facing=south,powered=false]
 P minecraft:wall_torch[facing=north]
-P minecraft:flower_pot
+P minecraft:potted_red_tulip
 P realms_economy:lift
 P minecraft:potted_red_mushroom
 P realms_economy:city_trade_shutter[facing=north,half=bottom,open=true]

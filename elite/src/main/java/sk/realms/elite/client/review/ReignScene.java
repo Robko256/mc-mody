@@ -34,7 +34,7 @@ final class ReignScene {
 
     static java.util.UUID person(ServerPlayer p, double x, double z) {
         var body = BuildingContent.VISITOR.get().create(p.level(), EntitySpawnReason.MOB_SUMMONED);
-        do body.person = Townsfolk.pick(p.getRandom()); while (!USED.add(body.person));
+        do body.person = Townsfolk.pick(p.level().getServer(), p.getRandom()); while (!USED.add(body.person));
         body.setNoAi(true);
         Vec3 at = ReviewCapture.spot(x, 0, z);
         body.snapTo(at.x, at.y, at.z, 180, 0);

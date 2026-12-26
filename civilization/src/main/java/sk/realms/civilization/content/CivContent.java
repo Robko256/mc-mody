@@ -84,6 +84,9 @@ public final class CivContent {
     // C9: pulty inštitúcií
     public static final DeferredBlock<DeskBlock> HARBOR_DESK = desk("harbor_desk", Place.WORK, 14), SHIP_TABLE = desk("ship_table", Place.WORK, 12), ALTAR = stoneDesk("altar", 0),
             RUNE_LECTERN = desk("rune_lectern", Place.WORK, 14), OFFICE_DESK = desk("office_desk", Place.WORK, 13);
+    /** Kúpele a aréna (docs/civilization/35). */
+    public static final DeferredBlock<BathStoveBlock> BATH_STOVE = BLOCKS.registerBlock("town_bath_stove", BathStoveBlock::new, p -> p.mapColor(MapColor.STONE).strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 11));
+    public static final DeferredBlock<DeskBlock> GAMES_GONG = desk("town_gong", Place.WORK, 16);
     // Podsvetie: kamenný palác
     public static final DeferredBlock<DeskBlock> GUEST_BOOK = desk("guest_book", Place.DEN, 14), DEN_BAR = desk("den_bar", Place.DEN, 13), SECRET_CABINET = desk("secret_cabinet", Place.DEN_SECRETS, 16),
             BOND_CHEST = desk("bond_chest", Place.DEN_PEOPLE, 13), DEN_TABLE = desk("den_table", Place.DEN_CELLAR, 15), LISTENING_TUBE = desk("listening_tube", Place.DEN_SECRETS, 16);
@@ -118,6 +121,10 @@ public final class CivContent {
     public static final DeferredBlock<StreetPartBlock> SIGNPOST = BLOCKS.registerBlock("signpost", p -> new StreetPartBlock(p, 2, 16), p -> iron(p).forceSolidOn());
     public static final DeferredBlock<net.minecraft.world.level.block.Block> STREET_DRAIN = BLOCKS.registerBlock("street_drain", net.minecraft.world.level.block.Block::new,
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
+    /** Nábytok osady v štyroch drevinách: {@code <drevina>_<kus>}. */
+    public static final List<DeferredItem<BlockItem>> FURNITURE_ITEMS = Furniture.WOODS.stream().flatMap(w -> furniture(w).stream()).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    /** Fasády mesta (docs/civilization/34): {@code town_<kus>}. */
+    public static final List<DeferredItem<BlockItem>> TOWN_ITEMS = town().stream().map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, HARBOR_DESK, SHIP_TABLE, ALTAR, RUNE_LECTERN, OFFICE_DESK, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
@@ -138,6 +145,64 @@ public final class CivContent {
     /** Návyk hráča; smrťou nezmizne, liečba ho vždy vynuluje. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<sk.realms.civilization.core.Habits.Habit>> HABIT = ATTACHMENTS.register("habit",
             () -> AttachmentType.builder(() -> new sk.realms.civilization.core.Habits.Habit()).serialize(sk.realms.civilization.core.Habits.Habit.CODEC.fieldOf("habit"), h -> !h.empty()).copyOnDeath().build());
+
+    private static List<DeferredBlock<?>> furniture(String wood) {
+        java.util.function.UnaryOperator<net.minecraft.world.level.block.state.BlockBehaviour.Properties> soft = p -> wooden(p).forceSolidOff();
+        return List.of(BLOCKS.registerBlock(wood + "_chair", p -> new Furniture.Seat(p, true), soft), BLOCKS.registerBlock(wood + "_bench", p -> new Furniture.Seat(p, false), soft),
+                BLOCKS.registerBlock(wood + "_table", Furniture.Table::new, p -> soft.apply(p).lightLevel(s -> s.getValue(Furniture.Table.SET) == 1 ? 7 : 0)),
+                BLOCKS.registerBlock(wood + "_counter", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.COUNTER), soft),
+                BLOCKS.registerBlock(wood + "_wall_shelf", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.SHELF), p -> soft.apply(p).noCollision()),
+                BLOCKS.registerBlock(wood + "_wardrobe", Furniture.Wardrobe::new, soft),
+                BLOCKS.registerBlock(wood + "_nightstand", Furniture.Nightstand::new, p -> soft.apply(p).lightLevel(s -> s.getValue(Furniture.Nightstand.LIT) ? 9 : 0)),
+                BLOCKS.registerBlock(wood + "_hanger", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.HANGER), p -> soft.apply(p).noCollision()),
+                BLOCKS.registerBlock(wood + "_curtain", Furniture.Curtain::new, p -> soft.apply(p).noCollision().strength(0.4F).sound(SoundType.WOOL).ignitedByLava()));
+    }
+
+    /** Kamenné a hlinené kusy mesta. */
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties masonry(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.QUARTZ).strength(1.8F, 6.0F).sound(SoundType.STONE);
+    }
+
+    /** Kus mestskej sady podľa mena bez predpony {@code town_}. */
+    public static net.minecraft.world.level.block.Block town(String name) {
+        net.minecraft.world.level.block.Block b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "town_" + name));
+        if (b == net.minecraft.world.level.block.Blocks.AIR) throw new IllegalStateException("Chýba blok town_" + name);
+        return b;
+    }
+
+    private static List<DeferredBlock<?>> town() {
+        List<DeferredBlock<?>> all = new java.util.ArrayList<>();
+        java.util.function.UnaryOperator<net.minecraft.world.level.block.state.BlockBehaviour.Properties> stone = CivContent::masonry, open = p -> masonry(p).noOcclusion(),
+                glass = p -> masonry(p).noOcclusion().sound(SoundType.GLASS).strength(0.6F).forceSolidOff().isRedstoneConductor((s, l, at) -> false).isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false),
+                hang = p -> wooden(p).strength(0.4F).noCollision().forceSolidOff();
+        for (String n : List.of("marble", "brick_red", "brick_amber", "paving")) all.add(BLOCKS.registerBlock("town_" + n, net.minecraft.world.level.block.Block::new, stone));
+        for (String c : Facade.PLASTERS) all.add(BLOCKS.registerBlock("town_plaster_" + c, net.minecraft.world.level.block.Block::new, stone));
+        for (String n : List.of("marble", "paving")) all.add(BLOCKS.registerBlock("town_" + n + "_stairs", p -> new net.minecraft.world.level.block.StairBlock(net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK.defaultBlockState(), p), stone));
+        all.add(BLOCKS.registerBlock("town_marble_slab", net.minecraft.world.level.block.SlabBlock::new, stone));
+        all.add(BLOCKS.registerBlock("town_column", p -> new Facade.Joined(p, Facade.Form.WALL, true), stone));
+        for (String n : List.of("mosaic", "cornice")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.WALL), stone));
+        all.add(BLOCKS.registerBlock("town_arch", p -> new Facade.Joined(p, Facade.Form.WALL, false), glass));
+        all.add(BLOCKS.registerBlock("town_glazing", p -> new Facade(p, Facade.Form.PANE), glass));
+        for (String n : List.of("window", "casement")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade.Joined(p, Facade.Form.WALL, true), glass));
+        for (String c : Facade.CLOTHS) all.add(BLOCKS.registerBlock("town_awning_" + c, p -> new Facade.Joined(p, Facade.Form.HANG, false), hang));
+        for (String c : Facade.CLOTHS) all.add(BLOCKS.registerBlock("town_banner_" + c, p -> new Facade.Joined(p, Facade.Form.HANG, true), hang));
+        for (String n : List.of("flower_box", "medallion")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.HANG), hang));
+        all.add(BLOCKS.registerBlock("town_lantern", p -> new Facade(p, Facade.Form.HANG), p -> hang.apply(p).lightLevel(s -> 15)));
+        all.add(BLOCKS.registerBlock("town_garland", p -> new Facade(p, Facade.Form.ROPE), hang));
+        all.add(BLOCKS.registerBlock("town_goods", Facade.Goods::new, p -> wooden(p).forceSolidOff()));
+        all.add(BLOCKS.registerBlock("town_balustrade", p -> new Facade(p, Facade.Form.RAIL), p -> open.apply(p).forceSolidOff()));
+        all.add(BLOCKS.registerBlock("town_pedestal", p -> new Facade(p, Facade.Form.FLOOR), p -> open.apply(p).forceSolidOff()));
+        // Verejné budovy (docs/civilization/35).
+        for (String n : List.of("clock", "tower_clock")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade.Clock(p, n.startsWith("tower")), hang));
+        all.add(BLOCKS.registerBlock("town_arcade", p -> new Facade.Joined(p, Facade.Form.WALL, false), p -> open.apply(p).forceSolidOff()));
+        all.add(BLOCKS.registerBlock("town_pillar", p -> new Facade.Joined(p, Facade.Form.POST, true), open));
+        for (String n : List.of("lion", "statue")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.STATUE), open));
+        all.add(BLOCKS.registerBlock("town_spout", Facade.Spout::new, hang));
+        all.add(BLOCKS.registerBlock("town_door", p -> new net.minecraft.world.level.block.DoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.COPPER, p), open));
+        all.add(BATH_STOVE);
+        all.add(GAMES_GONG);
+        return all;
+    }
 
     private static DeferredBlock<LabBlock> lab(String name, LabBlock.Use use, double height) { return BLOCKS.registerBlock(name, p -> new LabBlock(p, use, height), p -> use == LabBlock.Use.VENT || use == LabBlock.Use.KETTLE ? iron(p) : wooden(p)); }
 
@@ -165,6 +230,12 @@ public final class CivContent {
     public static final DeferredHolder<EntityType<?>, EntityType<CitizenEntity>> CITIZEN = ENTITIES.registerEntityType("citizen",
             CitizenEntity::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<sk.realms.civilization.world.BirdEntity>> BIRD = ENTITIES.registerEntityType("bird",
+            sk.realms.civilization.world.BirdEntity::new, MobCategory.MISC, b -> b.sized(0.4F, 0.5F).eyeHeight(0.4F).clientTrackingRange(5).noSave().noLootTable());
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, RealmsCivilization.MODID);
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> COO = SOUNDS.register("bird.coo", net.minecraft.sounds.SoundEvent::createVariableRangeEvent),
+            HONK = SOUNDS.register("bird.honk", net.minecraft.sounds.SoundEvent::createVariableRangeEvent);
+
     public static final DeferredHolder<MenuType<?>, MenuType<CivMenu>> TOWN_HALL_MENU = MENUS.register("town_hall",
             () -> new MenuType<>(CivMenu::new, FeatureFlags.VANILLA_SET));
 
@@ -180,6 +251,8 @@ public final class CivContent {
                         output.accept(HOME_BOOK_ITEM.get());
                         WORK_ITEMS.forEach(i -> output.accept(i.get()));
                         STREET_ITEMS.forEach(i -> output.accept(i.get()));
+                        TOWN_ITEMS.forEach(i -> output.accept(i.get()));
+                        FURNITURE_ITEMS.forEach(i -> output.accept(i.get()));
                         output.accept(GRAPES.get());
                         output.accept(BEER.get());
                         output.accept(WINE.get());
@@ -211,10 +284,14 @@ public final class CivContent {
         MENUS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
+        SOUNDS.register(modBus);
         TABS.register(modBus);
         sk.realms.economy.content.TabFill.register(modBus, RealmsCivilization.MODID, TAB.getKey(), i -> false);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
-        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CITIZEN.get(), CitizenEntity.attributes().build()));
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> {
+            e.put(CITIZEN.get(), CitizenEntity.attributes().build());
+            e.put(BIRD.get(), sk.realms.civilization.world.BirdEntity.attributes().build());
+        });
     }
 }

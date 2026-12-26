@@ -96,7 +96,7 @@ public final class FittingService {
                 else say(p, "desk." + p.getRandom().nextInt(3));
             }
             case WRITING, MEETING -> {
-                if (boss && !site.company.isEmpty()) HubService.open(p, HubService.Target.FIRM.ordinal(), site.company);
+                if (boss && !site.company.isEmpty() && VenueSponsor.of(site.company) == null) HubService.open(p, HubService.Target.FIRM.ordinal(), site.company);
                 else if (staff) HubService.open(p, HubService.Target.HUB.ordinal(), "");
                 else say(p, "desk." + p.getRandom().nextInt(3));
             }

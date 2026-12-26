@@ -99,7 +99,7 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 
 ## Ako pridať ďalšieho boha
 1. Riadok v `core/God` (pozícia, prípona, štyri príkazy).
-2. Ľudia v `people.cjs`, zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzory `bone.mjs`, `law.mjs`, `sky.mjs`, `mask.mjs`; bielej pod lampášmi navyše treba vlastný jas, inak zhnedne, vzor `God.PHANTOM` v `CultistRenderer` a `FurnitureRenderer`; striebro a modrú pod teplými lampášmi treba v `install.py` ochladiť, inak vyjdú béžové; pri žiarivej zlatej zapnúť v `bake` voľbu `keep`, inak svetlo prejde do zelenej).
+2. Ľudia v `concept.cjs` (`PEOPLE`, `HELD`), zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzory `bone.mjs`, `law.mjs`, `sky.mjs`, `mask.mjs`; bielej pod lampášmi navyše treba vlastný jas, inak zhnedne, vzor `God.PHANTOM` v `CultistRenderer` a `FurnitureRenderer`; striebro a modrú pod teplými lampášmi treba v `install.py` ochladiť, inak vyjdú béžové; pri žiarivej zlatej zapnúť v `bake` voľbu `keep`, inak svetlo prejde do zelenej).
 3. Materiály stavby v `crypt/Style`, farba okna v `CultScreen.SKINS`, pečať v `CultContent.SEALS`.
 4. Vlastné vety s príponou v jazykových súboroch (`core/Words` ich použije, ak existujú).
 5. Výber ľudí v `world/People.pick` a účinok v `CultService` (claim, send, finish).
@@ -110,6 +110,8 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - Kláves K: zavolať a poveriť ktoréhokoľvek člena na diaľku.
 - Ľudia v krypte nestoja: kňaz chodí k úradu, fanatici na obchôdzku, veriaci k oltáru a daru.
 - Veriaci a fanatici cez deň chodia po meste (stred osady, budovy podnikov, Centrálna banka, krycí obchod) ako obyčajní ľudia s malou morou na hrudi; dá sa s nimi hovoriť ako s každým. V noci a keď je boh v krypte, v meste nie sú (`world/TownLife`).
+- V pokoji má každá hodnosť vlastné gesto a každý človek svoj čas, fanatici sa obzerajú (`tools/art/motion/kult.py`).
+- Pivnica má stoličky, kotol, slamené lôžka, sudy, police a visiace lampáše, cely majú stoličky (`crypt/CryptPlan`).
 - **Nie je v kóde:** vlastný dom a práca každého veriaceho, kňazi mimo krypty a obchodu, príkaz celej hodnosti naraz.
 
 ## Prienik s EliNews
@@ -121,7 +123,9 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - `core/Cult` pravidlá bez hry, `core/CultData` uloženie, `world/CultService` všetky zmeny (server), `world/People` výber ľudí.
 - `crypt/CryptPlan` stavba ako zoznam blokov, `crypt/Crypt` stavba po ôsmich blokoch za tik.
 - `content/Cultist` je len podoba, neukladá sa; pravdu má `Cult`.
-- Modely: `tools/art/religion/people.cjs`, `furniture.mjs`, potom `install.py`. Predloha postáv `art/religion/koncept/postavy.html`.
+- Zariadenie: `tools/art/religion/furniture.mjs`, potom `install.py`.
+- Ľudia (26. 12., zakladateľ: „aby si prerobil tie náročné modely ako máš napr. tých mobov v krypte“): predloha `art/religion/koncept/postavy.html` sa už neštiepi na kocky. `mesh.cjs` vezme jej hladké plochy, zapečie tiene a rozdelí ich na kosti, `mesh.py` ich vloží do modu, `tools/art/motion/kult.py` napíše pohyby (stoj, gesto, chod, klak, uklon, zrod), `portrait.cjs` podobenky do okna. V hre ich hýbe GeckoLib cez `elite/client/mesh` (`MeshModel`, `MeshBone`): lakte, zápästia, kolená, a rúcho s plášťom sa ohýbajú plynule. Z tváre netrčí nos.
+- Poradie po zmene postavy: `mesh.cjs`, `mesh.py`, `kult.py`, `portrait.cjs`. Zhodu stráži `PeopleModelTest`, snímky a videá `REVIEW_SCENE=postavy` (alebo `postavy_0` až `postavy_4`).
 - `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených a svetlo archívu; `crypt/ShopPlan`, `crypt/Shop` a `world/ShopLife` krycí obchod. Zvuky: `tools/art/religion/sounds.py`.
 - Snímky: `tools/review/capture.sh religion sk_sk`, Nekromant s `REVIEW_SCENE=nekromant`, Sudca s `REVIEW_SCENE=sudca`, Dimenzionista s `REVIEW_SCENE=dimenzionista`, Prízrak s `REVIEW_SCENE=prizrak` (spoločná metóda `ReviewCapture.cult`). Testy: `:religion:test`, `:religion:runGameTestServer`.
 

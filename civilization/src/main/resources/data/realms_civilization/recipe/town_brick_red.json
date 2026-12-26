@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:bricks",
+  "result": {
+    "id": "realms_civilization:town_brick_red",
+    "count": 4
+  }
+}

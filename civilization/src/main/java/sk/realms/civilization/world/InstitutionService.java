@@ -137,6 +137,7 @@ public final class InstitutionService {
         for (int i = 0; i < people.size(); i++) people.get(i).attended = i < office;
         people.stream().filter(InstitutionService::student).sorted(Comparator.comparingInt((Citizen c) -> c.skill(c.job()))).limit(academy)
                 .forEach(c -> c.setSkill(c.job(), Math.min(LESSON_MAX, c.skill(c.job()) + LESSON)));
+        LeisureService.daily(level, state, s, people, day);
         moods(server, people);
         tax(server, state, s, office > 0, day);
     }
@@ -187,6 +188,10 @@ public final class InstitutionService {
     public static List<net.minecraft.network.chat.Component> lines(MinecraftServer server, CivilizationState state, Site x) {
         InstitutionRules rules = x.kind() == null ? null : CivilizationApi.rules(x.kind());
         List<net.minecraft.network.chat.Component> out = new ArrayList<>();
+        if (x.kind() == Blueprint.Kind.ARENA && !replaced(x.kind())) {
+            int days = LeisureService.daysToGames(x, CivilizationService.day(server));
+            out.add(days == 0 ? net.minecraft.network.chat.Component.translatable("realms_civilization.games.tonight") : net.minecraft.network.chat.Component.translatable("realms_civilization.games.in_days", days));
+        }
         if (rules != null) Hooks.guarded("riadky " + x.kind().key(), () -> out.addAll(rules.lines(server, CivilizationApi.info(state, x)).stream().limit(2).toList()));
         return out;
     }

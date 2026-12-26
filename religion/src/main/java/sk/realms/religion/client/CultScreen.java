@@ -58,6 +58,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private boolean choosing() { return menu.view() != null && menu.view().level == 0; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() {
         if (choosing()) return List.of(tr("tab.choose"));
@@ -401,7 +403,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
         }
         int y = 149;
         Ui.label(g, font, tr("ready.chosen"), Ui.LX0, y, PW, S.inkSoft());
-        if (v.chosen.isEmpty()) Ui.wrap(g, font, tr("ready.chosen.none"), Ui.LX0, y + 12, PW, S.inkSoft(), 4);
+        if (v.chosen.isEmpty()) Ui.wrap(g, font, tr("ready.chosen.none"), Ui.LX0, y + 12, PW, S.inkSoft(), 5);
         for (int i = 0; i < Math.min(2, v.chosen.size()); i++) {
             Row r = v.chosen.get(i);
             Ui.bold(g, font, name(r), Ui.LX0 + 5, 164 + i * 27, PW - 64, S.ink());
@@ -416,6 +418,12 @@ public class CultScreen extends FramedScreen<CultMenu> {
             Component why = r.cause.isEmpty() ? tr(r.reader ? "ready.reads" : "ready.nature") : Component.translatable(r.cause, r.who);
             Ui.text(g, font, tr("ready.why", why, r.days), Ui.RX0 + 5, c + 14, PW - 68, S.inkSoft());
         }
+    }
+
+    /** Riadok rozkazu je krátky: meno cieľa celé, z poslaného človeka stačí priezvisko. */
+    private static String surname(String who) {
+        String all = Folk.name(who).getString();
+        return all.substring(all.lastIndexOf(' ') + 1);
     }
 
     private void archive(GuiGraphicsExtractor g, CultMenu.View v) {
@@ -463,7 +471,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
         Ui.label(g, font, tr("orders.now", v.orders.size(), v.hands), Ui.RX0, y, PW, S.inkSoft());
         for (int i = 0; i < v.orders.size(); i++) {
             Row o = v.orders.get(i);
-            Ui.text(g, font, o.who.isEmpty() ? tr("orders.stuck", tr("task." + Cult.Task.of(o.rank).key()), name(o)) : tr("orders.line", Folk.name(o.who), tr("task." + Cult.Task.of(o.rank).key()), name(o), o.days), Ui.RX0, y + 9 + i * 9, PW, S.ink());
+            Ui.text(g, font, o.who.isEmpty() ? tr("orders.stuck", tr("task." + Cult.Task.of(o.rank).key()), name(o)) : tr("orders.line", surname(o.who), tr("task." + Cult.Task.of(o.rank).key()), name(o), o.days), Ui.RX0, y + 9 + i * 9, PW, S.ink());
         }
         if (god == God.FOUNDER) Ui.label(g, font, tr("ink"), Ui.RX0, 187, PW, S.inkSoft());
         else {

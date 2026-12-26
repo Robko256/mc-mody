@@ -66,8 +66,8 @@ final class FamilyGameTests {
             h.assertTrue(c.home() != null, c.fullName() + " nemá posteľ");
             // Dieťa narodené v posledný deň dostane dôvody spokojnosti až na ďalší.
             boolean newborn = s.events().stream().anyMatch(e -> e.kind() == LifeEvent.Kind.BIRTH && e.day() == 40 && e.who().equals(c.fullName()));
-            // Chorý bez práce v osade bez stráží (od C7 mínus 5) je najhorší prípad: 49.
-            h.assertTrue(c.mood >= 49 && (newborn || !c.why.isEmpty()), "Spokojnosť " + c.mood + " s dôvodmi " + c.why);
+            // Najhorší prípad: chorý (−12) bez práce (−8) v osade bez stráží (−5) so smútkom v srdci (−3) = 44.
+            h.assertTrue(c.mood >= 44 && (newborn || !c.why.isEmpty()), "Spokojnosť " + c.mood + " s dôvodmi " + c.why);
             if (c.partner == null) continue;
             Citizen p = WorkGameTests.state(h).citizen(c.partner);
             h.assertTrue(p != null && c.id().equals(p.partner), "Manželstvo nie je obojstranné");
@@ -183,6 +183,12 @@ final class FamilyGameTests {
         CitizenEntity adult = (CitizenEntity) level.getEntity(people(h, s).get(1).body());
         h.assertTrue(small.stage() == 0 && small.getAttributeValue(Attributes.SCALE) < 0.75 && small.getBbHeight() < adult.getBbHeight() * 0.8, "Dieťa nie je menšie");
         h.assertTrue(elder.stage() == 3, "Senior nemá šediny");
+        for (Citizen c : people(h, s)) if (c.body() != null && level.getEntity(c.body()) instanceof CitizenEntity e) h.assertTrue(e.age() == c.age(CivilizationService.time(level.getServer())), c.fullName() + ": telo má iný vek než karta");
+        // Ten istý záznam o štyridsať rokov neskôr: telo vyrástlo a zostarlo s ním.
+        Citizen later = new Citizen(kid.id(), s.id(), kid.firstName(), kid.lastName(), kid.female(), kid.skin(), 6, CivilizationService.time(level.getServer()) - 60L * Citizen.TICKS_PER_YEAR, Role.SETTLER);
+        CitizenEntity grown = sk.realms.civilization.content.CivContent.CITIZEN.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+        grown.refresh(later);
+        h.assertTrue(grown.age() == 66 && grown.stage() == 3 && grown.skin() == small.skin() && grown.getBbHeight() > small.getBbHeight() * 1.3, "Človek nezostarol");
         elder.snapTo(bench.getX() + 0.5, bench.getY(), bench.getZ() + 1.5);
         h.succeedWhen(() -> {
             h.assertTrue(elder.sitting() && elder.distanceToSqr(bench.getX() + 0.5, bench.getY() + 0.5, bench.getZ() + 0.5) < 0.5, "Senior nesedí na lavičke");

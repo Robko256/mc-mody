@@ -1,0 +1,38 @@
+{
+  "premena.necro": {
+    "subtitle": "realms_elite.sound.premena.necro",
+    "sounds": [
+      "realms_elite:premena/necro"
+    ]
+  },
+  "premena.dimen": {
+    "subtitle": "realms_elite.sound.premena.dimen",
+    "sounds": [
+      "realms_elite:premena/dimen"
+    ]
+  },
+  "premena.prizrak": {
+    "subtitle": "realms_elite.sound.premena.prizrak",
+    "sounds": [
+      "realms_elite:premena/prizrak"
+    ]
+  },
+  "premena.architekt": {
+    "subtitle": "realms_elite.sound.premena.architekt",
+    "sounds": [
+      "realms_elite:premena/architekt"
+    ]
+  },
+  "premena.sudca": {
+    "subtitle": "realms_elite.sound.premena.sudca",
+    "sounds": [
+      "realms_elite:premena/sudca"
+    ]
+  },
+  "premena.svorka": {
+    "subtitle": "realms_elite.sound.premena.svorka",
+    "sounds": [
+      "realms_elite:premena/svorka"
+    ]
+  }
+}

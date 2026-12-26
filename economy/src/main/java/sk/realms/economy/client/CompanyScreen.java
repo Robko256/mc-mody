@@ -138,6 +138,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         return page == Page.STEP1 || page == Page.STEP2 || page == Page.STEP3;
     }
 
+    @Override protected boolean ready() { return menu.snapshot() != null && HubScreen.openFirm.isEmpty(); }
+
     @Override
     protected List<Component> tabs() {
         if (companyPage()) {
@@ -724,7 +726,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 }
                 VenuePlan.Info v = venue();
                 for (int i = 0; i < venueButtons.size(); i++) venueButtons.get(i).selected(all.get(i) == v);
-                primaryButton.visible = lookOwn.visible = lookCity.visible = v != null;
+                primaryButton.visible = v != null;
+                // Stavby v štýle Hlavného mesta majú len jeden vzhľad.
+                if (v != null && !VenuePlan.hasCity(v.id())) venueCity = false;
+                lookOwn.visible = lookCity.visible = v != null && VenuePlan.hasCity(v.id());
                 lookOwn.selected(!venueCity);
                 lookCity.selected(venueCity);
                 if (v != null) {
@@ -877,7 +882,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     boolean on = allowed && f == form();
                     g.fill(R0, cy, R1, cy + FORM_H - 3, on ? Ui.STAMP : (allowed && hf == f.ordinal() ? Ui.INK_SOFT : Ui.CARD_EDGE));
                     g.fill(R0 + 1, cy + 1, R1 - 1, cy + FORM_H - 4,
-                            !allowed ? Ui.PAPER_DIM : (on ? Ui.ROW_SELECTED : (hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD)));
+                            !allowed ? Ui.PAPER_DIM : (on || hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD));
                 }
             }
             case STEP3 -> Ui.card(g, R0, Ui.RTOP, R1, Ui.RTOP + 54);

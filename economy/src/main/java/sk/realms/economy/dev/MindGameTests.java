@@ -35,6 +35,7 @@ public final class MindGameTests {
     static {
         TESTS.register("mind_talk", () -> MindGameTests::talk);
         TESTS.register("mind_offer", () -> MindGameTests::offer);
+        TESTS.register("mind_body", () -> MindGameTests::body);
         TESTS.register("mind_folk", () -> MindGameTests::folk);
         TESTS.register("mind_save_reload", () -> MindGameTests::saveReload);
     }
@@ -59,7 +60,11 @@ public final class MindGameTests {
         t.getLevel().addFreshEntity(v);
         t.assertTrue(PersonTalk.talk(p, v.person) != null, "s človekom vedľa mňa sa dá hovoriť");
         t.assertTrue(Minds.of(server, v.person).tie(p.getUUID().toString()).trust > 0, "rozhovor zvýši dôveru");
-        t.assertTrue(PersonTalk.talk(p, v.person).endsWith("enough"), "len raz za deň");
+        int trust = Minds.of(server, v.person).tie(p.getUUID().toString()).trust;
+        java.util.Set<String> said = new java.util.HashSet<>();
+        for (int i = 0; i < 8; i++) said.add(PersonTalk.talk(p, v.person));
+        t.assertTrue(!said.contains(null) && said.size() >= 6, "človek hovorí ďalej a neopakuje sa: " + said);
+        t.assertTrue(Minds.of(server, v.person).tie(p.getUUID().toString()).trust == trust, "dôvera rastie len raz za deň");
         t.assertTrue(Minds.met(p), "krok sprievodcu je splnený");
         t.assertFalse(PersonMenu.open(p, far), "karta cudzieho človeka na diaľku");
         t.assertTrue(PersonMenu.open(p, v.person) && p.containerMenu instanceof PersonMenu, "karta človeka");
@@ -67,6 +72,24 @@ public final class MindGameTests {
         PersonSnapshot.View view = PersonTalk.view(p, v.person);
         t.assertTrue(view.memories.isEmpty() && view.traits.size() == 2 && view.wish.isEmpty(), "cudzí vidí len povrch");
         v.discard();
+        t.succeed();
+    }
+
+    /** Telo každého mešťana sedí s jeho záznamom: vek, pohlavie aj výška; v meste sú deti aj starí. */
+    private static void body(GameTestHelper t) {
+        MinecraftServer server = t.getLevel().getServer();
+        int kids = 0, old = 0;
+        for (Folk.Person who : new Townsfolk().all(server)) {
+            VenueVisitor v = BuildingContent.VISITOR.get().create(t.getLevel(), EntitySpawnReason.EVENT);
+            v.person = who.id();
+            t.assertTrue(v.age() == who.age(), who.name() + ": telo má " + v.age() + ", okno " + who.age());
+            t.assertTrue(sk.realms.economy.people.Look.female(v.look()) == who.female(), who.name() + ": iné pohlavie než v okne");
+            t.assertTrue(Math.abs(v.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE) - sk.realms.economy.people.Life.growth(who.age())) < 0.001, who.name() + ": výška nesedí s vekom");
+            if (who.age() < 16) kids++;
+            if (who.age() >= 62) old++;
+            v.discard();
+        }
+        t.assertTrue(kids >= 3 && old >= 3, "v meste chýbajú deti (" + kids + ") alebo starí (" + old + ")");
         t.succeed();
     }
 

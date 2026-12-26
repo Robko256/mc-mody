@@ -57,6 +57,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
     private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** Vek tela v rokoch. */
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
@@ -80,7 +82,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         super.defineSynchedData(builder);
         builder.define(ACT, 0);
         builder.define(SKIN, 0);
-        builder.define(LOOKS, 1 << 5);
+        builder.define(LOOKS, 0);
+        builder.define(AGE, 28);
     }
 
     @Override
@@ -109,12 +112,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     /** Zosúladí vzhľad so záznamom: meno po sobáši, práca, vek a vzrast. */
     public void refresh(Citizen c) {
         entityData.set(SKIN, c.skin());
-        int stage = c.child() ? 0 : c.years < 45 ? 1 : c.years < 62 ? 2 : 3;
-        entityData.set(LOOKS, c.job().ordinal() | stage << 5 | (sitting() ? SITTING : 0));
+        // Vek podľa hodín osád, nie podľa záznamu z poslednej dávky: po načítaní sveta by telo na chvíľu omladlo.
+        if (level() instanceof ServerLevel sl) c.grow(CivilizationService.time(sl.getServer()));
+        entityData.set(AGE, c.bodyAge());
+        entityData.set(LOOKS, c.job().ordinal() | (sitting() ? SITTING : 0));
         if (getCustomName() == null || !getCustomName().getString().equals(c.fullName())) setCustomName(Component.literal(c.fullName()));
-        // Výška sa u dospelých mierne líši, deti rastú do šestnástich.
-        double adult = 0.95 + Math.floorMod(c.id().hashCode(), 9) * 0.01 + (c.female() ? -0.02 : 0.02);
-        double size = c.years >= Citizen.ADULT ? adult : 0.42 + (adult - 0.42) * c.years / Citizen.ADULT;
+        // Rast je tu, aby malé dieťa malo aj malé telo; vlastnú výšku človeka pridá vykreslenie (Life.tall).
+        double size = sk.realms.economy.people.Life.growth(c.bodyAge());
         var attribute = getAttribute(Attributes.SCALE);
         if (attribute != null && Math.abs(attribute.getBaseValue() - size) > 0.001) {
             attribute.setBaseValue(size);
@@ -123,10 +127,9 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     }
 
     public int job() { return entityData.get(LOOKS) & 31; }
-    /** 0 dieťa, 1 dospelý, 2 prešedivený, 3 senior. */
-    @Override public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
+    @Override public int age() { return entityData.get(AGE); }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
-    void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
+    public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 
     /** Čo postava v paláci práve predvádza. */
     public sk.realms.civilization.core.Act act() { return sk.realms.civilization.core.Act.values()[Math.floorMod(entityData.get(ACT), sk.realms.civilization.core.Act.values().length)]; }
@@ -256,7 +259,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level() instanceof ServerLevel sl) {
             Citizen c = citizen();
-            if (c != null && !(player instanceof net.minecraft.server.level.ServerPlayer sp && CivilizationService.openCitizen(sp, c)) && !(player instanceof net.minecraft.server.level.ServerPlayer near && sk.realms.economy.menu.PersonMenu.open(near, c.id()))) {
+            // Najprv človek: pozdraví a dá sa s ním hovoriť. Práca a bývanie sú o jeden klik ďalej (PersonMenu.addBook).
+            if (c != null && !(player instanceof net.minecraft.server.level.ServerPlayer sp && (sk.realms.economy.menu.PersonMenu.open(sp, c.id()) || CivilizationService.openCitizen(sp, c)))) {
                 long time = CivilizationService.time(sl.getServer());
                 Component home = c.home() == null
                         ? Component.translatable("realms_civilization.citizen.no_home")
@@ -571,6 +575,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** {@code post} je pult či políčko, {@code target} miesto, kde pri ňom stojí. */
         private BlockPos target, post, stood;
         private Site work;
+        /** S kým je na večernej prechádzke: stoja pri sebe a pozerajú na seba. */
+        private @org.jspecify.annotations.Nullable CitizenEntity mate;
         /** Čo nesie kuriér. */
         private ItemStack load = ItemStack.EMPTY;
 
@@ -594,7 +600,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             load = trip == null || trip.item() == null ? ItemStack.EMPTY : trip.item().create();
             Settlement.Gathering g = s.gatherings.peekFirst();
             int seat = g != null && g.at.equals(now) ? g.people.indexOf(c.id()) : -1;
-            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : around(level, now, seat);
+            boolean walk = WorkService.evening(clock) && now != null && now.equals(FamilyService.stroll(s, c));
+            if (walk) seat = c.id().compareTo(c.partner) < 0 ? 0 : 1;
+            mate = walk ? level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(5)).stream().filter(o -> c.partner.equals(o.citizenId())).findFirst().orElse(null) : null;
+            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : walk ? beside(level, now, seat, c.id().hashCode() ^ c.partner.hashCode()) : around(level, now, seat);
             post = now;
             target = now == null ? null : stood;
             if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
@@ -604,6 +613,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Pri pulte sa ľudia rozostúpia po miestnosti, nestoja všetci na jednom mieste. Mimo pultu ostáva miesto, ako je. */
         private BlockPos stand(ServerLevel level, BlockPos at) {
             if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return at;
+            if (LeisureService.seat(level.getBlockState(at))) return at.above();                    // sedadlo v aréne: treba naň vyjsť
+            List<BlockPos> free = free(level, at);
+            return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
+        }
+
+        /** Voľné miesta do troch blokov, odkiaľ na cieľ vidno. */
+        private List<BlockPos> free(ServerLevel level, BlockPos at) {
             List<BlockPos> free = new ArrayList<>();
             Vec3 from = Vec3.atBottomCenterOf(at).add(0, 1.4, 0);
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 0, 3))) {
@@ -612,7 +628,15 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
                 Vec3 to = Vec3.atBottomCenterOf(p).add(0, 1.4, 0);
                 if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS) free.add(p.immutable());
             }
-            return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
+            return free;
+        }
+
+        /** Pár na prechádzke: dve voľné miesta hneď vedľa seba, každý pár má svoje. */
+        private BlockPos beside(ServerLevel level, BlockPos at, int seat, int pair) {
+            List<BlockPos> free = free(level, at);
+            if (free.isEmpty()) return at;
+            BlockPos first = free.get(Math.floorMod(pair, free.size()));
+            return seat == 0 ? first : free.stream().filter(p -> !p.equals(first)).min(java.util.Comparator.comparingDouble(p -> p.distSqr(first))).orElse(first);
         }
 
         /** Zhromaždenie: prví dvaja stoja v strede, ostatní v kruhu okolo nich, každý na svojom mieste. */
@@ -688,6 +712,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Lavička: dosadne si a pozerá smerom, ktorým je otočená. */
         private boolean bench() {
             BlockState b = mob.level().getBlockState(post);
+            if (work == null && LeisureService.seat(b)) return stands(b);
             if (!b.is(sk.realms.civilization.content.CivContent.STREET_BENCH.get())) return false;
             if (mob.sitting()) return true;
             if (mob.blockPosition().distSqr(post) > 5) return false;
@@ -702,19 +727,54 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             return true;
         }
 
+        /** Divák v aréne: sadne si na stupeň hľadiska tvárou k piesku. */
+        private boolean stands(BlockState b) {
+            if (mob.sitting()) return true;
+            if (mob.blockPosition().distSqr(post) > 5) return false;
+            mob.getNavigation().stop();
+            mob.sit(true);
+            mob.setDeltaMovement(Vec3.ZERO);
+            Direction front = b.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite();
+            mob.snapTo(post.getX() + 0.5 + front.getStepX() * 0.2, post.getY() + 0.5, post.getZ() + 0.5 + front.getStepZ() * 0.2, front.toYRot(), 0);
+            mob.setYBodyRot(front.toYRot());
+            mob.setYHeadRot(front.toYRot());
+            mob.hold(ItemStack.EMPTY);
+            return true;
+        }
+
+        /** Gladiátor stojí tvárou k súperovi; na hrách sa striedajú údery, pri výcviku menej často a potichu. */
+        private void fight() {
+            mob.hold(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            ServerLevel level = (ServerLevel) mob.level();
+            java.util.UUID rival = LeisureService.rival(work, mob.citizenId);
+            CitizenEntity foe = rival == null ? null : level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(4)).stream().filter(o -> rival.equals(o.citizenId())).findFirst().orElse(null);
+            if (foe == null) return;
+            mob.getLookControl().setLookAt(foe);
+            boolean games = WorkService.evening(WorkService.clock(level));
+            int beat = games ? 24 : 60, turn = mob.citizenId.compareTo(rival) < 0 ? 0 : beat / 2;
+            if (level.getGameTime() % beat != turn) return;
+            mob.swing(InteractionHand.MAIN_HAND);
+            if (!games) return;
+            level.playSound(null, mob.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.5F, 0.9F + mob.getRandom().nextFloat() * 0.3F);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, foe.getX(), foe.getY() + 1.2, foe.getZ(), 4, 0.2, 0.3, 0.2, 0.1);
+        }
+
         @Override
         public void tick() {
             if (target == null) return;
             ticks++;
             if (palace()) return;
-            if (bench()) return;
+            if (mate == null && bench()) return;
             mob.sit(false);
             double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
             if (d < 9) {
                 stuck = 0;
                 if (d < 0.6 || d < 5 && target.equals(post)) mob.getNavigation().stop();
                 else if (mob.getNavigation().isDone() && ticks % 40 == 0) mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.65);
-                mob.getLookControl().setLookAt(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5);
+                if (mate != null && mate.isAlive()) {
+                    mob.getLookControl().setLookAt(mate);
+                    if (ticks % 160 == 0) ((ServerLevel) mob.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.5, mob.getZ(), 1, 0.15, 0.05, 0.15, 0);
+                } else mob.getLookControl().setLookAt(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5);
             } else {
                 stuck++;
                 if (mob.getNavigation().isDone() && ticks % 10 == 0 || ticks % 60 == 0) {
@@ -732,6 +792,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             }
             if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.WAREHOUSE) {
                 mob.hold(load);
+                return;
+            }
+            if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.ARENA) {
+                fight();
                 return;
             }
             mob.hold(new ItemStack(switch (work.kind()) {

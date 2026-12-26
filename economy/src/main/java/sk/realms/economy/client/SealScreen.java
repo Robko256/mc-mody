@@ -158,6 +158,13 @@ public class SealScreen extends PowerScreen {
         return n.subject().isEmpty() ? power(n.key()).getString() : word(n.subject());
     }
 
+    /** Ďalšie dve čísla skupiny; keď sa nezmestia celé, len prvé z nich. */
+    private String others(List<Num> l) {
+        List<String> all = l.stream().skip(1).limit(2).map(x -> label(x) + " " + brief(x)).toList();
+        String both = String.join(", ", all);
+        return Ui.width(font, both) <= MW ? both : all.getFirst();
+    }
+
     /** Krátky názov čísla v rámci svojej skupiny. */
     private static String label(Num n) {
         if (type(n).equals("shopprice")) return item(n.id().split("\\|", 3)[2]);
@@ -419,7 +426,7 @@ public class SealScreen extends PowerScreen {
             Num first = l.getFirst();
             boolean held = v.pins.stream().anyMatch(p -> l.stream().anyMatch(x -> x.id().equals(p.id()))) || v.plans.stream().anyMatch(p -> l.stream().anyMatch(x -> x.id().equals(p.number())));
             line(g, lit(heading(l)), brief(first), MX, MW, y, on ? Ui.INK : 0xFFD4D7DB, on ? Ui.INK : Ui.INK_SOFT);
-            Ui.text(g, font, held ? tr("held") : lit(l.size() > 1 ? String.join(", ", l.stream().skip(1).limit(2).map(x -> label(x) + " " + brief(x)).toList()) : note(first)), MX, y + 10, MW, held ? Ui.RED : Ui.INK_DISABLED);
+            Ui.text(g, font, held ? tr("held") : lit(l.size() > 1 ? others(l) : note(first)), MX, y + 10, MW, held ? Ui.RED : Ui.INK_DISABLED);
         }, i -> pick(() -> {
             group = keys.get(i);
             number = "";

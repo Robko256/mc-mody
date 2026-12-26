@@ -1,5 +1,5 @@
-"""python3 install.py <výstup modelov> [<priečinok s portrétmi>]: modely z people.cjs a furniture.mjs dá do modu Religion.
-Portréty do okna: tools/art/elite/vox/shot.cjs s parametrami bg=none&floor=0, súbory p_<meno>.png."""
+"""python3 install.py <výstup modelov> [<priečinok s portrétmi>]: modely z furniture.mjs dá do modu Religion (ľudia: mesh.cjs a mesh.py).
+Ikony: tools/art/elite/vox/shot.cjs s parametrami bg=none&floor=0."""
 import json, pathlib, shutil, sys
 from PIL import Image, ImageChops
 src = pathlib.Path(sys.argv[1]); res = pathlib.Path(__file__).parents[3] / 'religion/src/main/resources/assets/realms_religion'

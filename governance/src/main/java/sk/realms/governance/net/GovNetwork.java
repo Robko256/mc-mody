@@ -49,7 +49,9 @@ public final class GovNetwork {
         /** G7: územie, provincie, vojsko a vojna. */
         CLAIM, PROVINCE, ASSIGN, RULE, GOVERNOR, RECRUIT, MARCH, DISBAND, WAR, PEACE, ANSWER_PEACE,
         /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
-        SWITCH }
+        SWITCH,
+        /** Stavebný plán Štátneho domu a jeho zbúranie. */
+        SEAT, RAZE_SEAT }
 
     private GovNetwork() {
     }

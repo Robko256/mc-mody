@@ -78,6 +78,7 @@ public final class BeastService {
         if (r != Refusal.NONE) return r;
         dirty(server);
         Pack.adopted(server, sp);
+        EliteNetwork.shift(sp);
         show(sp);
         hud(sp);
         sp.sendSystemMessage(Component.translatable("realms_elite.beast.appointed"));
@@ -133,8 +134,8 @@ public final class BeastService {
     public static int look(MinecraftServer server) { return LOOK + record(server).form(Wild.worn()); }
 
     static void show(ServerPlayer sp) {
+        // Skutočnému členovi drží podobu Trial.
         if (EliteService.founder(sp)) Trial.show(sp);
-        else EliteNetwork.look(sp, is(sp) ? look(sp.level().getServer()) : -1);
     }
 
     private static void add(ServerPlayer sp, Holder<Attribute> a, double amount, Operation op) {

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/furniture/birch_chair"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/furniture/birch_chair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/furniture/birch_chair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/furniture/birch_chair",
+      "y": 270
+    }
+  }
+}

@@ -28,6 +28,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.motion.Gesture;
+import sk.realms.economy.motion.Motion;
 import sk.realms.elite.judge.Judge.Kind;
 import sk.realms.elite.judge.Judge.Oath;
 import sk.realms.elite.judge.Judge.Party;
@@ -174,6 +176,12 @@ public final class Edict {
             default -> tribunal(sp);
         };
         if (r != Refusal.NONE && r != Refusal.WAITING) return JudgeService.refuse(sp, r);
+        Motion.play(sp, switch (p) {
+            case OATH, VOW -> Gesture.PRISAHA;
+            case MARK, DUEL -> Gesture.UKAZ;
+            case WARD -> Gesture.ZASTAV;
+            case TRIBUNAL -> Gesture.UDER;
+        });
         if (r == Refusal.WAITING) JudgeService.say(sp, "waiting");
         else if (p != Power.DUEL) spend(sp, p);
         JudgeService.dirty(server);

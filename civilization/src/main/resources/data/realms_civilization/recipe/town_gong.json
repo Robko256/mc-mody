@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:gold_ingot",
+  "result": {
+    "id": "realms_civilization:town_gong",
+    "count": 1
+  }
+}

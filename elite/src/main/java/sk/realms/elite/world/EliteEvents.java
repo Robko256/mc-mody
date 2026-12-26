@@ -30,6 +30,7 @@ public final class EliteEvents {
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             EliteService.reset();
+            sk.realms.elite.trial.Trial.forget();
             Press.reset();
             sk.realms.elite.astral.AstralService.reset();
             sk.realms.elite.astral.Meeting.reset();
@@ -53,7 +54,7 @@ public final class EliteEvents {
         bus.addListener(PlayerEvent.StartTracking.class, e -> {
             if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen) {
                 int look = EliteService.shown(seen);
-                if (look >= 0) EliteNetwork.lookTo(watcher, seen, look);
+                if (look >= 0 || sk.realms.elite.trial.Trial.known(seen)) EliteNetwork.lookTo(watcher, seen, look);
             }
         });
         bus.addListener(LivingDeathEvent.class, e -> {
@@ -73,6 +74,15 @@ public final class EliteEvents {
                     c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.appointed", p.getDisplayName()), true);
                     return Command.SINGLE_SUCCESS;
                 })))
+                .then(Commands.literal("obnova").executes(c -> {
+                    int n = sk.realms.elite.reign.Ruins.restore(c.getSource().getServer());
+                    if (n == 0) {
+                        c.getSource().sendFailure(Component.translatable("realms_elite.command.no_ruins"));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.ruins", n), true);
+                    return n;
+                }))
                 .then(Commands.literal("uvolni").executes(c -> {
                     Order.Refusal r = EliteService.dismiss(c.getSource().getServer());
                     if (r != Order.Refusal.NONE) {

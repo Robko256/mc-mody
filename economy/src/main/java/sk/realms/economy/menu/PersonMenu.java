@@ -22,6 +22,21 @@ public class PersonMenu extends AbstractContainerMenu {
 
     public PersonMenu(int containerId) { super(PersonContent.MENU.get(), containerId); }
 
+    /** Iný mod vie o človeku viac (osada: práca a bývanie). Vráti {@code null}, ak to nie je jeho človek. */
+    public interface Book { @Nullable Runnable open(ServerPlayer sp, UUID person); }
+
+    private static final java.util.List<Book> BOOKS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addBook(Book book) { BOOKS.add(book); }
+
+    public static @Nullable Runnable book(ServerPlayer sp, UUID person) {
+        for (Book b : BOOKS) {
+            Runnable r = b.open(sp, person);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
     /** Otvorí kartu; {@code false}, ak človek neexistuje alebo ho hráč nemá odkiaľ poznať. */
     public static boolean open(ServerPlayer sp, UUID person) {
         if (Folk.find(sp.level().getServer(), person) == null || !Folk.reaches(sp, person) && !Minds.sees(sp)) return false;
@@ -30,7 +45,7 @@ public class PersonMenu extends AbstractContainerMenu {
             m.person = person;
             return m;
         }, Component.translatable("container.realms_economy.person")));
-        send(sp, "");
+        send(sp, PersonTalk.greet(sp, person));
         return true;
     }
 

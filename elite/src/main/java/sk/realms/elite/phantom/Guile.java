@@ -29,6 +29,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
+import sk.realms.economy.motion.Gesture;
+import sk.realms.economy.motion.Motion;
 import sk.realms.economy.people.Person;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.phantom.Phantom.Face;
@@ -141,6 +143,14 @@ public final class Guile {
             case DEATH -> death(sp);
         };
         if (r != Refusal.NONE) return PhantomService.refuse(sp, r);
+        // Pri predstieranej smrti sa telo nesmie pohnúť.
+        if (p != Power.DEATH) Motion.play(sp, switch (p) {
+            case STEAL -> Gesture.PRITIAHNI;
+            case DECOYS -> Gesture.OTVOR;
+            case WALL -> Gesture.ZDVIH;
+            case ARMY -> Gesture.POVEL;
+            default -> Gesture.TVAR;
+        });
         if (!free) {
             if (p.daily()) ph.spend(p, EconomyService.day(server));
             else READY.put(p, server.getTickCount() + p.wait * 20);

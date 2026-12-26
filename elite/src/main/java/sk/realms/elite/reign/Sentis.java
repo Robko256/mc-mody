@@ -521,7 +521,7 @@ public final class Sentis {
                     RUNS.remove(s.id);
                     continue;
                 }
-                level.destroyBlock(p.immutable(), true, b);
+                Ruins.smash(level, p, s, b);
                 wall = true;
                 r.broken++;
             }

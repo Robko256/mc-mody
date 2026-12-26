@@ -437,7 +437,7 @@ final class TownGameTests {
         List<Citizen> people = state(h).citizensOf(s);
         StewardService.appoint(state(h), s, Office.CITY, people.getLast().id());
         s.admin().stewards.put(Office.CITY, new Admin.Steward(people.getLast().id(), Freedom.BUDGET, 321));
-        s.admin().proposals.add(new Admin.Proposal(UUID.randomUUID(), Office.BUILD, Admin.Act.BUILD, "trade_house2", 2, 0, java.util.Optional.of(c), 3));
+        s.admin().proposals.add(new Admin.Proposal(UUID.randomUUID(), Office.BUILD, Admin.Act.BUILD, "trade_house_a", 2, 0, java.util.Optional.of(c), 3));
         s.admin().write(new Admin.Entry(4, Office.STORE, Admin.Act.BUY, "minecraft:bread", 64, 120, true));
         s.admin().repelled = 7;
         h.assertTrue(WallService.order(level, s, c.getX() - 20, c.getZ() - 20, c.getX() + 20, c.getZ() + 20).isEmpty(), "Hradby sa nezadali");

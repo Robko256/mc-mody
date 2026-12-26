@@ -313,13 +313,15 @@ public final class GovService {
         GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : place == Place.GLOBE ? Window.WORLD : place == Place.BELL ? Window.UNREST : place == Place.MAP ? Window.MAP : Window.STATE);
     }
 
-    public static void openSeal(ServerPlayer sp) {
+    public static void openSeal(ServerPlayer sp) { openSeal(sp, Window.STATE); }
+
+    public static void openSeal(ServerPlayer sp, Window window) {
         Realm realm = realm(sp.level().getServer());
         State own = realm.ofHead(sp.getUUID());
         // Kto vládu stratil, otvorí pečaťou štát, ktorý založil.
         if (own == null) own = realm.states.stream().filter(s -> s.founder.equals(sp.getUUID())).findFirst().orElse(null);
         if (own == null) sp.sendOverlayMessage(Component.translatable("realms_governance.open.seal_empty"));
-        else GovMenu.open(sp, Place.SEAL, own.id, null, Window.STATE);
+        else GovMenu.open(sp, Place.SEAL, own.id, null, window);
     }
 
     // ------------------------------------------------------------------ okno
@@ -343,6 +345,9 @@ public final class GovService {
         checkCourt(server, s);
         v.state = s;
         v.head = s.isHead(sp.getUUID());
+        var seat = StateHouse.of(server, s);
+        v.seat = seat.isEmpty() ? 0 : seat.getFirst().done() ? 2 : 1;
+        v.seatCost = StateHouse.cost();
         v.sovereign = s.founder.equals(sp.getUUID()) && s.constitution.regime == Regime.SOVEREIGN;
         v.treasury = EconomyService.state(server).ledger().balance(s.account());
         for (Motion m : s.motions) if (m.status == Motion.Status.OPEN) v.estimates.put(m.id, Realm.estimate(s, m).percent());
@@ -607,6 +612,8 @@ public final class GovService {
             case WAR -> r.number() < 0 || r.number() >= War.Aim.values().length ? Realm.Refusal.NOT_FOUND : realm.war(s, who, r.text(), War.Aim.values()[r.number()], day);
             case PEACE -> r.number() < 0 || r.number() % 10 >= War.Peace.values().length ? Realm.Refusal.NOT_FOUND : realm.peace(s, who, r.number() / 10, War.Peace.values()[r.number() % 10], env(server, s));
             case ANSWER_PEACE -> realm.answerPeace(s, who, r.number(), r.text().equals("yes"), env(server, s));
+            case SEAT -> StateHouse.plan(sp, s);
+            case RAZE_SEAT -> StateHouse.raze(sp, s);
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         });
         boolean waits = switch (action) {

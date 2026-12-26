@@ -65,7 +65,7 @@ public record Cost(Material material, int units) {
             case "cauldron", "water_cauldron", "lift" -> { return c(Material.IRON, 16); }
             case "furnace", "smoker", "stove" -> { return c(Material.STONE, 32); }
             // Seno si čata nakosí na pozemku: prvý statok nesmie čakať na pšenicu, ktorú má sám dopestovať.
-            case "hay_block" -> { return FREE; }
+            case "hay_block", "bamboo_mosaic", "bamboo_mosaic_stairs", "bamboo_mosaic_slab" -> { return FREE; }
             case "flower_pot" -> { return c(Material.CLAY, 4); }
             case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet", "saw_bench", "ore_board", "market_stall", "city_treasury", "cadastre_book", "guard_post", "den_bar", "guest_book", "secret_cabinet", "bond_chest", "den_table", "herb_counter", "hidden_bed", "night_hive", "drying_rack", "spark_mill", "copper_kettle", "seal_table", "vent_shaft", "spark_fungus", "harbor_desk", "ship_table", "rune_lectern", "office_desk" -> { return c(Material.WOOD, 8); }
             case "crafting_table", "loom", "composter", "lectern", "bookshelf" -> { return c(Material.WOOD, 6); }
@@ -85,6 +85,12 @@ public record Cost(Material material, int units) {
             case "street_planter", "street_drain" -> { return c(Material.STONE, 4); }
             case "ladder" -> { return c(Material.WOOD, 1); }
             default -> { }
+        }
+        if (b instanceof sk.realms.civilization.content.Furniture || b instanceof sk.realms.civilization.content.Furniture.Table) return n.endsWith("_curtain") ? c(Material.WOOL, 1) : c(Material.WOOD, n.endsWith("_counter") || n.endsWith("_wardrobe") ? 2 : 1);
+        if (n.startsWith("town_")) {
+            Material m = n.contains("window") || n.contains("casement") || n.contains("glazing") || n.equals("town_arch") ? Material.SAND : n.contains("awning") || n.contains("banner") || n.contains("garland") ? Material.WOOL
+                    : n.contains("brick") || n.contains("plaster") ? Material.CLAY : n.contains("goods") || n.contains("flower") ? Material.WOOD : n.contains("lantern") || n.contains("clock") || n.contains("medallion") || n.contains("lion") || n.contains("spout") || n.contains("gong") || n.contains("door") ? Material.IRON : Material.STONE;
+            return c(m, m == Material.CLAY || m == Material.STONE ? shape(n, m) : 2);
         }
         if (n.startsWith("potted_")) return c(Material.CLAY, 4);
         if (s.is(BlockTags.BEDS)) return c(Material.WOOL, 12);

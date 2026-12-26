@@ -25,7 +25,8 @@ public enum Job {
     /** Správca úradu: určuje ho len hráč a pracovisko nemá. */ STEWARD,
     /** Človek kamenného paláca; čo v ňom robí, určuje {@link House.Post}. */ HOST,
     HERBALIST,
-    /** Povolania inštitúcií (C9); pravidlá im môže zmeniť ďalší mod. */ FISHER, SHIPWRIGHT, PRIEST, SCHOLAR, CLERK;
+    /** Povolania inštitúcií (C9); pravidlá im môže zmeniť ďalší mod. */ FISHER, SHIPWRIGHT, PRIEST, SCHOLAR, CLERK,
+    /** Kúpele a aréna. */ BATHER, GLADIATOR;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 

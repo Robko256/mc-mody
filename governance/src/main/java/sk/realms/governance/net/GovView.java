@@ -28,6 +28,9 @@ public final class GovView {
     /** Vklad pri založení zaplatí pokladnica osady hráča ({@code funds} je jej zostatok). */
     public boolean purse;
     public int cost, radius, population;
+    /** Štátny dom: 0 = nemá, 1 = stavia sa, 2 = stojí; cena stavby. */
+    public int seat;
+    public long seatCost;
     /** Odhad súhlasu v % pre čakajúce návrhy. */
     public Map<Integer, Integer> estimates = new HashMap<>();
     /** Hráč v tomto štáte: pobyt, občianstvo, strana, hlas. */

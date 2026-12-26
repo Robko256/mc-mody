@@ -46,7 +46,8 @@ public final class Blueprint {
         HOUSE, LARGE_HOUSE, BUILDER(Job.KEEPER, 2), WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
         SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF), HERBARY(Job.HERBALIST, 6),
         // C9: inštitúcie. Budovu a ľudí má Civilization, pravidlá smie dodať ďalší mod (api/InstitutionRules).
-        PORT(Job.FISHER, 4), SHIPYARD(Job.SHIPWRIGHT, 4), CHURCH(Job.PRIEST, 2), ACADEMY(Job.SCHOLAR, 3), OFFICE(Job.CLERK, 3);
+        PORT(Job.FISHER, 4), SHIPYARD(Job.SHIPWRIGHT, 4), CHURCH(Job.PRIEST, 2), ACADEMY(Job.SCHOLAR, 3), OFFICE(Job.CLERK, 3),
+        BATHS(Job.BATHER, 2), ARENA(Job.GLADIATOR, 4);
 
         private final Job job;
         private final int seats;
@@ -76,7 +77,7 @@ public final class Blueprint {
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String translationKey() { return "realms_civilization.building." + key(); }
-        /** Koľko ľudí obslúži jeden učiteľ, liečiteľ, kňaz, učenec alebo úradník. */
+        /** Koľko ľudí obslúži jeden učiteľ, liečiteľ, kňaz, učenec, úradník, kúpeľník alebo gladiátor. */
         public int care() {
             return switch (this) {
                 case SCHOOL -> 14;
@@ -84,6 +85,8 @@ public final class Blueprint {
                 case CHURCH -> 60;
                 case ACADEMY -> 10;
                 case OFFICE -> 80;
+                case BATHS -> 60;
+                case ARENA -> 40;
                 default -> 0;
             };
         }
@@ -98,8 +101,8 @@ public final class Blueprint {
 
     private static final String DIR = "/data/realms_civilization/stavby/";
     private static final Map<String, Blueprint> ALL = new LinkedHashMap<>();
-    /** Platný plán pre zameranie a druh budovy; {@link #ALL} pozná aj nahradené plány starších osád. */
-    private static final Map<String, Blueprint> CURRENT = new LinkedHashMap<>();
+    /** Platné plány pre zameranie a druh budovy, domy majú viac podôb s rovnakým pozemkom; {@link #ALL} pozná aj nahradené plány starších osád. */
+    private static final Map<String, List<Blueprint>> CURRENT = new LinkedHashMap<>();
 
     private final String id;
     private final Focus focus;
@@ -130,7 +133,10 @@ public final class Blueprint {
     }
 
     static {
-        for (String line : read("stavby.txt")) CURRENT.put(key(register(line, null)), ALL.get(line.split(" ")[0]));
+        for (String line : read("stavby.txt")) {
+            Blueprint b = register(line, null);
+            CURRENT.computeIfAbsent(key(b), k -> new ArrayList<>()).add(b);
+        }
         // Pôvodné domy: už postavené sa podľa nich opravujú a búrajú, nové sa podľa nich nestavajú.
         for (String line : read("stare.txt")) register(line, null);
     }
@@ -183,8 +189,15 @@ public final class Blueprint {
     }
 
     public static @Nullable Blueprint get(String id) { return own(id) ? OWNED.computeIfAbsent(id, Blueprint::parse) : ALL.get(id); }
-    public static Collection<Blueprint> all() { return java.util.Collections.unmodifiableCollection(CURRENT.values()); }
-    public static Blueprint of(Focus focus, Kind kind) { return CURRENT.get((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key()); }
+    public static Collection<Blueprint> all() { return CURRENT.values().stream().flatMap(List::stream).toList(); }
+    /** Všetky podoby budovy, ktoré sa dnes stavajú; prvá je základná. */
+    public static List<Blueprint> looks(Focus focus, Kind kind) { return CURRENT.getOrDefault((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key(), List.of()); }
+    public static @Nullable Blueprint of(Focus focus, Kind kind) { return of(focus, kind, 0); }
+    /** Podoba číslo {@code n} dookola, aby na ulici nestáli vedľa seba rovnaké domy. */
+    public static @Nullable Blueprint of(Focus focus, Kind kind, int n) {
+        List<Blueprint> all = looks(focus, kind);
+        return all.isEmpty() ? null : all.get(Math.floorMod(n, all.size()));
+    }
     /** Dá sa plán stavať v osade s týmto zameraním? */
     public boolean fits(Focus f) { return focus == f || kind.shared(); }
 

@@ -65,6 +65,8 @@ public class JudgeScreen extends FramedScreen<JudgeMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() {
         JudgeMenu.View v = menu.view();

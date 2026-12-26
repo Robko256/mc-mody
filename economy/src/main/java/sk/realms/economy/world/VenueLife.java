@@ -141,7 +141,11 @@ public final class VenueLife {
 
     private static void shift(ServerLevel level, VenueData d, VenueData.Site s, boolean open) {
         staff(level, s).forEach(Entity::discard);
-        if (open) VenueSite.clerks(level, s, VenuePlan.get(s.venue));
+        if (open) {
+            VenuePlan plan = VenuePlan.get(s.venue);
+            VenueSite.clerks(level, s, plan);
+            GuestFurniture.refit(level, s.origin, VenuePlan.turn(s.facing), plan.pos, plan.state);
+        }
         s.access.empty = !open;
         lights(s, open);
         d.setDirty();
@@ -230,9 +234,11 @@ public final class VenueLife {
         v.setInvulnerable(true);
         v.addTag(VenueSite.TAG);
         RandomSource r = level.getRandom();
-        v.person = sk.realms.economy.mind.Townsfolk.pick(r);
+        v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, 8);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
-        v.setVillagerData(new VillagerData(type, BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow(), 1 + r.nextInt(3)));
+        // Deti a starí do budovy nechodia v pracovnom odeve.
+        var work = v.stage() == 0 || v.stage() == 3 ? BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE) : BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow();
+        v.setVillagerData(new VillagerData(type, work, 1 + r.nextInt(3)));
         if (level.addFreshEntity(v)) l.guests.add(g);
     }
 
@@ -296,7 +302,13 @@ public final class VenueLife {
         });
     }
 
-    private static Component line(RandomSource r, VenueData.Site s) { return Component.translatable("realms_economy.visitor." + VenuePlan.info(s.venue).kind() + "." + r.nextInt(LINES)); }
+    /** Čo povie návštevník: finančné podniky majú všetky vety svoje, ostatné tri a spoločné. */
+    private static Component line(RandomSource r, VenueData.Site s) {
+        String kind = VenuePlan.info(s.venue).mainKind();
+        int n = r.nextInt(LINES);
+        boolean own = n < 3 || java.util.Set.of("bank", "insurance", "investment_company", "exchange").contains(kind);
+        return Component.translatable("realms_economy.visitor." + (own ? kind : "any") + "." + n);
+    }
 
     /** Klik na návštevníka: je to konkrétny mešťan, otvorí sa jeho karta. */
     static void talk(ServerPlayer p, VenueVisitor v) {

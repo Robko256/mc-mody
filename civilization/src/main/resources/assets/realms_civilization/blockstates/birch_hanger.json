@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0"
+    },
+    "facing=north,kind=1": {
+      "model": "realms_civilization:block/furniture/birch_hanger_1"
+    },
+    "facing=north,kind=2": {
+      "model": "realms_civilization:block/furniture/birch_hanger_2"
+    },
+    "facing=north,kind=3": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0"
+    },
+    "facing=east,kind=0": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0",
+      "y": 90
+    },
+    "facing=east,kind=1": {
+      "model": "realms_civilization:block/furniture/birch_hanger_1",
+      "y": 90
+    },
+    "facing=east,kind=2": {
+      "model": "realms_civilization:block/furniture/birch_hanger_2",
+      "y": 90
+    },
+    "facing=east,kind=3": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0",
+      "y": 180
+    },
+    "facing=south,kind=1": {
+      "model": "realms_civilization:block/furniture/birch_hanger_1",
+      "y": 180
+    },
+    "facing=south,kind=2": {
+      "model": "realms_civilization:block/furniture/birch_hanger_2",
+      "y": 180
+    },
+    "facing=south,kind=3": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0",
+      "y": 270
+    },
+    "facing=west,kind=1": {
+      "model": "realms_civilization:block/furniture/birch_hanger_1",
+      "y": 270
+    },
+    "facing=west,kind=2": {
+      "model": "realms_civilization:block/furniture/birch_hanger_2",
+      "y": 270
+    },
+    "facing=west,kind=3": {
+      "model": "realms_civilization:block/furniture/birch_hanger_0",
+      "y": 270
+    }
+  }
+}

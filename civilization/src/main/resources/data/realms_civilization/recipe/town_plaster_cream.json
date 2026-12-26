@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:white_terracotta",
+  "result": {
+    "id": "realms_civilization:town_plaster_cream",
+    "count": 4
+  }
+}

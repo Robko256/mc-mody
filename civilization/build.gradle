@@ -21,14 +21,6 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
-repositories {
-    // Len GeckoLib (MIT, animácie postáv v paláci); iné knižnice sa odtiaľto nesťahujú.
-    exclusiveContent {
-        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
-    }
-}
-
 base {
     archivesName = mod_id
 }
@@ -78,7 +70,8 @@ neoForge {
             gameDirectory = project.file('run-review')
             // Vlastná vlastnosť: Economy beží v tom istom klientovi a na svoju by spustila aj svoj scenár.
             systemProperty 'realms.review.civilization', file('build/review-captures').getAbsolutePath()
-            programArguments.addAll '--width', '1280', '--height', '720'
+            def size = (System.getenv('REVIEW_SIZE') ?: '1280x720').split('x')   // úzka obrazovka 16 : 10: REVIEW_SIZE=1152x720
+            programArguments.addAll '--width', size[0], '--height', size[1]
         }
 
         data {

@@ -123,15 +123,17 @@ public final class CentralBankGameTests {
         return be;
     }
 
-    /** Otvorí vstupné dvere rukou, ako hráč; vráti ich počet. */
+    /** Posuvné dvere vchodu sa rozostúpia; vráti počet voľných buniek v nich. */
     private static int entrance(ServerLevel level, BlockPos o) {
         int n = 0;
         CentralBankPlan plan = CentralBankPlan.get();
         for (int i = 0; i < plan.pos.length; i++) {
-            if (!(plan.state[i].getBlock() instanceof net.minecraft.world.level.block.DoorBlock door) || plan.state[i].getValue(net.minecraft.world.level.block.DoorBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) continue;
+            if (!(plan.state[i].getBlock() instanceof sk.realms.economy.content.SlidingDoorBlock)) continue;
             BlockPos p = o.offset(plan.pos[i]);
-            if (door.type().canOpenByHand()) door.setOpen(null, level, level.getBlockState(p), p, true);
-            if (level.getBlockState(p).getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) n++;
+            if (level.getBlockEntity(p) instanceof sk.realms.economy.content.SlidingDoorEntity door) door.move(true);
+        }
+        for (int i = 0; i < plan.pos.length; i++) {
+            if (plan.state[i].getBlock() instanceof sk.realms.economy.content.SlidingDoorBlock && level.getBlockState(o.offset(plan.pos[i])).getValue(sk.realms.economy.content.SlidingDoorBlock.OPEN)) n++;
         }
         return n;
     }
@@ -141,7 +143,7 @@ public final class CentralBankGameTests {
         BlockPos o = site(h);
         ServerLevel level = h.getLevel().getServer().overworld();
         vault(level, o, false);
-        h.assertTrue(entrance(level, o) == 3, "Vchod má mať troje skutočných dverí");
+        h.assertTrue(entrance(level, o) == 9, "Vchod má mať posuvné dvere 3 × 3, ktoré sa celé otvoria");
         double[] vaultFloor = {0, -3, 1.5}, back = {-5, 3, -12};
         Set<Long> closed = reach(level, o);
         h.assertTrue(!has(closed, vaultFloor, 1.5) && !has(closed, back, 1.5), "Cez zatvorený trezor sa nesmie prejsť");

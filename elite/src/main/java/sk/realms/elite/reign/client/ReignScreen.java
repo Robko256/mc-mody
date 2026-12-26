@@ -56,6 +56,8 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.people"), tr("tab.offer"), tr("tab.servants"), tr("tab.senti")); }
 
@@ -126,6 +128,10 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             case PEOPLE -> people(v);
             case OFFER -> offer(v);
             case SERVANTS -> servants(v);
+            // Prázdne políčko za poslednou sentimonštrou.
+            case SENTI -> {
+                if (v.ruins > 0) button(Ui.LX0 + 3 * CELL, Ui.TOP + 3 * 44 + 22, CELL - 2, 16, tr("ruins"), UiButton.Kind.PRIMARY, () -> send(Action.RESTORE, 0));
+            }
             default -> { }
         }
     }
@@ -504,6 +510,11 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             int x = Ui.LX0 + i % 4 * CELL, y = Ui.TOP + i / 4 * 44;
             PlumeClient.draw(g, "senti_" + Senti.of(i).key(), x + 6, y + 1, 30, -1);
             Ui.snug(g, font, Component.translatable("realms_elite.senti." + Senti.of(i).key()).getString(), x + (CELL - 2) / 2, y + 32, CELL - 4, i == senti ? 0xFFFFFFFF : S.inkSoft(), Ui.BODY);
+        }
+        if (v.ruins + v.mending > 0) {
+            int x = Ui.LX0 + 3 * CELL + (CELL - 2) / 2, y = Ui.TOP + 3 * 44;
+            Ui.snug(g, font, Integer.toString(v.ruins > 0 ? v.ruins : v.mending), x, y + 2, CELL - 4, 0xFFFFFFFF, Ui.BODY);
+            Ui.snug(g, font, tr(v.ruins > 0 ? "ruins.count" : "ruins.mending").getString(), x, y + 12, CELL - 4, S.inkSoft(), Ui.BODY);
         }
         Senti k = Senti.of(senti);
         String key = "realms_elite.senti." + k.key();

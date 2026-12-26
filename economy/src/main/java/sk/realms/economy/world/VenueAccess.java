@@ -38,7 +38,11 @@ public final class VenueAccess {
     }
 
     /** Majiteľ; stavbu bez majiteľa (príkaz operátora) spravuje operátor. */
-    public static boolean manages(ServerPlayer p, VenueData.Site s) { return s.owner.isEmpty() ? PowerService.operator(p) : s.owner.equals(p.getUUID().toString()); }
+    public static boolean manages(ServerPlayer p, VenueData.Site s) {
+        VenueSponsor by = VenueSponsor.of(s.company);
+        if (by != null) return by.may(p, VenueSponsor.id(s.company));
+        return s.owner.isEmpty() ? PowerService.operator(p) : s.owner.equals(p.getUUID().toString());
+    }
 
     /** Smie do zázemia: majiteľ, pustený človek, a v budove bez majiteľa každý. */
     public static boolean may(ServerPlayer p, VenueData.Site s) {
@@ -61,9 +65,10 @@ public final class VenueAccess {
     static boolean door(ServerPlayer p, BlockPos pos) {
         ServerLevel level = p.level();
         BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof DoorBlock) || level != level.getServer().overworld()) return false;
+        boolean sliding = state.getBlock() instanceof sk.realms.economy.content.SlidingDoorBlock;
+        if (!sliding && !(state.getBlock() instanceof DoorBlock) || level != level.getServer().overworld()) return false;
         VenueData.Site s = VenueSite.at(VenueData.get(level.getServer()), pos);
-        if (s == null || !s.done || VenueLife.open(level, s) || may(p, s) || state.getValue(DoorBlock.OPEN)) return false;
+        if (s == null || !s.done || VenueLife.open(level, s) || may(p, s) || state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) return false;
         String pass = p.getUUID() + "|" + s.origin.asLong();
         if (PASSES.getOrDefault(pass, 0L) > level.getGameTime()) return false;
         if (s.access.pin.isEmpty()) {
@@ -85,6 +90,14 @@ public final class VenueAccess {
             return true;
         });
         return true;
+    }
+
+    /** Otvoria sa pred ním posuvné dvere? Zatvorená budova pustí len svojich a toho, kto zadal PIN. */
+    public static boolean opensFor(ServerPlayer p, BlockPos pos) {
+        ServerLevel level = p.level();
+        if (level != level.getServer().overworld()) return true;
+        VenueData.Site s = VenueSite.at(VenueData.get(level.getServer()), pos);
+        return s == null || !s.done || VenueLife.open(level, s) || may(p, s) || s.lot().isInside(p.blockPosition()) || PASSES.getOrDefault(p.getUUID() + "|" + s.origin.asLong(), 0L) > level.getGameTime();
     }
 
     /** Cudzí hráč v budove nič nerozbije ani nepostaví; kreatívny smie všetko. */

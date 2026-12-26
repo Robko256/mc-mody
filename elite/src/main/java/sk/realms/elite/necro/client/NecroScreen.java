@@ -36,6 +36,8 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
     @Override
     protected Skin skin() { return ScytheHud.skin(menu.view() == null ? ScytheHud.now == null ? 0 : ScytheHud.now.color() : menu.view().color); }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.scythe"), tr("tab.army"), tr("tab.orders")); }
 

@@ -10,6 +10,7 @@ public final class EconomyClient {
     }
 
     public static void init(IEventBus modBus) {
+        sk.realms.economy.client.motion.Motions.init();
         modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
                 event -> {
                     event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new);
@@ -20,12 +21,11 @@ public final class EconomyClient {
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CapitalContent.CAPITAL_BE.get(), CapitalRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CentralBankContent.BLOCK_ENTITY.get(), CentralBankRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.BuildingContent.VAULT_BE.get(), VaultRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.BuildingContent.SLIDING_BE.get(), SlidingDoorRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.CentralBankContent.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.VISITOR.get(), sk.realms.economy.client.people.PersonRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.STAFF.get(), sk.realms.economy.client.people.PersonRenderer::new);
                 });
-        modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions.class,
-                event -> event.registerLayerDefinition(sk.realms.economy.client.people.PersonRenderer.LAYER, sk.realms.economy.client.people.PersonModel::layer));
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
             event.register(sk.realms.economy.content.CentralBankContent.BOOK_MENU.get(), CentralBookScreen::new);
@@ -51,7 +51,14 @@ public final class EconomyClient {
             sk.realms.economy.content.PowerContent.MENU.values().forEach(m -> event.register(m.get(), PowerScreen::create));
             sk.realms.economy.content.CapitalContent.MENU.values().forEach(m -> event.register(m.get(), CapitalScreen::create));
         });
-        modBus.addListener(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent.class, event -> event.register(HubScreen.KEY));
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent.class, event -> {
+            event.register(HubScreen.KEY);
+            event.register(HubScreen.KEY_DONE);
+            event.register(HubScreen.KEY_HIDE);
+        });
+        HubScreen.setup();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, GuideHudLayer::makeRoom);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post.class, GuideHudLayer::giveBack);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, event -> HubScreen.tick(net.minecraft.client.Minecraft.getInstance()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent.class, ObjectOutline::extract);

@@ -49,6 +49,12 @@ public final class MindLink implements Folk.Source {
 
     public static void register(IEventBus bus) {
         Folk.add(new MindLink());
+        // Z karty človeka vedie tlačidlo na jeho prácu a bývanie v knihe osady.
+        sk.realms.economy.menu.PersonMenu.addBook((sp, id) -> {
+            sk.realms.civilization.core.Citizen c = CivilizationService.state(sp.level().getServer()).citizen(id);
+            sk.realms.civilization.core.Settlement s = c == null ? null : CivilizationService.state(sp.level().getServer()).settlement(c.settlement());
+            return s == null || !s.owner().equals(sp.getUUID()) ? null : () -> CivilizationService.openCitizen(sp, c);
+        });
         bus.addListener(ServerStoppedEvent.class, e -> BEFORE.clear());
         bus.addListener(ServerStartedEvent.class, e -> {
             CivilizationState state = CivilizationService.state(e.getServer());
@@ -166,9 +172,17 @@ public final class MindLink implements Folk.Source {
         return s == null ? null : person(s, c);
     }
 
+    @Override
+    public Folk.@Nullable Face face(MinecraftServer server, UUID id) {
+        Citizen c = CivilizationService.state(server).person(id);
+        if (c == null) return null;
+        c.grow(CivilizationService.time(server));
+        return new Folk.Face(c.skin(), c.bodyAge());
+    }
+
     private static Folk.Person person(Settlement s, Citizen c) {
         String role = c.child() ? "realms_civilization.folk.child." + (c.female() ? "f" : "m") : c.job() == Job.NONE ? c.role().translationKey(c.female()) : c.job().translationKey(c.female());
-        int standing = c.child() ? 0 : 10 + (c.role() == Role.FOUNDER ? 25 : 0) + (c.job() == Job.STEWARD ? 35 : 0) + (c.job() == Job.NONE ? 0 : c.skill(c.job()) / 5);
+        int standing = c.child() ? 0 : 10 + (c.role() == Role.FOUNDER ? 25 : 0) + (c.job() == Job.STEWARD ? 35 : 0) + (c.job() == Job.NONE ? 0 : c.skill(c.job()) / 5) + c.schooling / 5;
         int wealth = (int) Math.min(100, 5 + Math.max(0, c.purse()) / 40 + (c.ownHome ? 20 : 0));
         return new Folk.Person(c.id(), c.fullName(), c.female(), c.years, List.of(new Folk.Role(role, s.name())), wealth, standing, s.hall());
     }

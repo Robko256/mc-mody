@@ -40,6 +40,7 @@ public final class EliteGuide {
                 Guide.step("step", reign(r -> r.stepped)),
                 Guide.step("project", reign(r -> r.projected)).opens(ReignMenu::open),
                 Guide.tip("anchor"),
+                Guide.tip("ruins"),
                 Guide.step("egg", reign(r -> r.flock.white)),
                 Guide.step("larva", reign(r -> r.flock.fed)),
                 Guide.step("manor", p -> EliteService.founder(p) && EliteService.order(p.level().getServer()).manor != null).opens(EliteMenu::open),
@@ -52,5 +53,12 @@ public final class EliteGuide {
         HubService.secret("realms_elite.hub.reign");
         HubService.add(new HubService.Entry("realms_elite.hub.reign", EliteService::acting, ReignMenu::open));
         HubService.add(new HubService.Entry("realms_elite.hub", EliteService::founder, EliteMenu::open));
+        HubService.notes((p, notes) -> {
+            if (!EliteService.founder(p)) return;
+            var r = sk.realms.elite.reign.ReignService.reign(p.level().getServer());
+            notes.put("realms_elite.hub#realms_elite.screen.tab.cane", "realms_elite.hub.note.moths|" + EliteService.member(p).cane.size() + "|" + r.feathers());
+            notes.put("realms_elite.hub.reign#realms_elite.reign.tab.servants", "realms_elite.hub.note.agents|" + r.servants.stream().filter(s -> s.senti == 0).count());
+            notes.put("realms_elite.hub.reign#realms_elite.reign.tab.senti", "realms_elite.hub.note.agents|" + r.servants.stream().filter(s -> s.senti > 0).count());
+        });
     }
 }

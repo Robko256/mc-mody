@@ -3,8 +3,15 @@ tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-// GPL-3.0 a OFL: znenie licencií a autori musia ísť s každým JAR súborom.
+// Spoločné pre všetky moduly. GPL-3.0 a OFL: znenie licencií a autori musia ísť s každým JAR súborom.
 subprojects {
+    // Externé knižnice (docs/dev/kniznice.md): len z Modrinth, verzie v gradle.properties.
+    repositories {
+        exclusiveContent {
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeGroup 'maven.modrinth' }
+        }
+    }
     tasks.withType(Jar).configureEach {
         from(rootProject.files('LICENSE', 'NOTICE.md')) { into 'META-INF' }
         from(rootProject.file('economy/licenses')) { into 'META-INF/licenses' }

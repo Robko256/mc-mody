@@ -245,6 +245,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     /** Obsah záložky podľa poradia: v knihe je na štvrtom mieste Maklér. */
     private int page(int tab) { return menu.isRemote() && tab == TAB_FIRM ? TAB_BROKER : tab; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() {
         if (menu.isRemote()) return List.of(tr("tab.stocks"), tr("tab.funds"), tr("tab.portfolio"), tr("tab.broker"));
@@ -1065,7 +1067,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         ExchangeSnapshot.Offer o = offer();
         if (o != null) kv(g, tr(drafted(o) ? "manage.share_draft" : "manage.share"), expected(o) + " %", RX0, RX1, 183, Ui.INK);
         tip(g, o, 194);
-        Ui.wrap(g, font, tr("desk.hint"), RX0, 206, RW, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("desk.hint"), RX0, 206, RW, Ui.INK_SOFT, 1);
     }
 
     private static final int TOWN_H = 57;

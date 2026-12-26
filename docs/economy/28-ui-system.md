@@ -35,3 +35,10 @@
   - kniha = register firiem; banka (prepážka, pokladňa CB) = kamenné stĺpy, mramorový pult, mosadzná mriežka; bankomat = oceľová skriňa so štítom a výdajom; terminál = tmavé zariadenie s farebnými tlačidlami a bločkom; nástenka = dubový rám, korok, pripnuté listy, lístky ako záložky; trhovisko = stĺpiky a pruhovaná markíza, vlajky ako záložky; Ekonomika mesta = úradná listina s modrým rámom a pečaťou.
   - Nová obrazovka si vyberie existujúci `Skin` (alebo sa pridá nový v `Skin.java`); vlastné kreslenie rámu v obrazovke je zakázané.
 - **Mapa a celá obrazovka** (22. 12.): `client/ui/TownMap` je spoločná mapa (ťahanie, približovanie, zhluky, filter), `client/ui/HousePicture` náčrt stavby z jej blokov. Obrazovka, ktorá potrebuje celé okno, prepíše `FramedScreen.fullPage()`.
+
+## Úzke obrazovky (25. 12.)
+- Minecraft pri automatickej mierke nechá na šírku aj len 320 bodov; 16 : 10 pri 1920 × 1200 dá 384 a okno má 400. `FramedScreen` preto na čas otvorenia zníži mierku tak, aby sa okno zmestilo celé, a po zatvorení ju vráti.
+- Lístok v pravom dolnom rohu obrazovky si berie spodný okraj z `Ui.corner(g, w)`: keď by prekryl výbavu, životy alebo jedlo, stojí nad nimi (týka sa to aj mierky 427 bodov, teda bežného MacBooku).
+- Kontrola okien členov Elity po slovensky aj anglicky: `REVIEW_SCENE=okna_clenov`.
+- Každé nové alebo zmenené okno skontroluj aj na úzkej obrazovke a po anglicky: `REVIEW_SIZE=1152x720 REVIEW_SCENE=<scéna> tools/review/capture.sh <modul> en_us`, potom v logu hľadaj „skrátený text“. Orezaný text sa skracuje v preklade, nie menším písmom.
+- Vybraná karta: rám farbou miesta, výplň `PAPER_HI`. `ROW_SELECTED` je priesvitný, na farebnej ploche by bol text nečitateľný.

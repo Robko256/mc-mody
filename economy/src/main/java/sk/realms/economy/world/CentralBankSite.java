@@ -20,6 +20,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -192,7 +193,7 @@ public final class CentralBankSite {
             for (; d.progress < to; d.progress++) ground(level, o, plan, d.progress % width() + plan.x0 - MARGIN, d.progress / width() + plan.z0 - MARGIN);
         } else {
             int to = Math.min(columns + plan.pos.length, d.progress + BLOCKS_PER_TICK);
-            for (; d.progress < to; d.progress++) place(level, o.offset(plan.pos[d.progress - columns]), plan.state[d.progress - columns]);
+            for (; d.progress < to; d.progress++) place(level, o.offset(plan.pos[d.progress - columns]), GuestFurniture.pick(plan.state[d.progress - columns]));
             if (d.progress == columns + plan.pos.length) finish(level, d);
         }
         d.setDirty();
@@ -287,6 +288,7 @@ public final class CentralBankSite {
             level.addFreshEntity(v);
         }
         old.forEach(Villager::discard);
+        GuestFurniture.refit(level, o, Rotation.NONE, CentralBankPlan.get().pos, CentralBankPlan.get().state);
         clerksChecked = true;
     }
 

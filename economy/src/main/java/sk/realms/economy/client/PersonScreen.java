@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.menu.PersonMenu;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.net.PersonRequest;
@@ -25,7 +26,7 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     }
 
     /** Otvorí kartu odkiaľkoľvek; či sa to smie, rozhodne server. */
-    public static void open(UUID person) { ClientPacketDistributor.sendToServer(new PersonRequest(person, false)); }
+    public static void open(UUID person) { ClientPacketDistributor.sendToServer(new PersonRequest(person, PersonRequest.CARD)); }
 
     /** Záložka so spomienkami a vzťahmi. */
     public void showLife() { reopen(1); }
@@ -45,14 +46,16 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     protected Component heading() { return loaded() ? Folk.name(menu.view().name) : super.heading(); }
 
     @Override
-    protected Component subtitle() { return loaded() ? tr("age", menu.view().age) : super.subtitle(); }
+    protected Component subtitle() { return loaded() ? tr("age", menu.view().age, Component.translatable(sk.realms.economy.people.Life.phase(menu.view().body).key())) : super.subtitle(); }
 
     @Override
     protected void widgets(int tab) {
         View v = menu.view();
         if (tab != 0) return;
-        main = primary(PW, tr(v.talked ? "talked" : v.near ? "talk" : "far"), () -> ClientPacketDistributor.sendToServer(new PersonRequest(UUID.fromString(v.id), true)));
-        main.active = v.near && !v.talked;
+        UUID id = UUID.fromString(v.id);
+        main = primary(PW, tr(!v.near ? "far" : v.talked ? "talk.more" : "talk"), () -> ClientPacketDistributor.sendToServer(new PersonRequest(id, PersonRequest.TALK)));
+        main.active = v.near;
+        if (v.book) button(LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr("book"), UiButton.Kind.SECONDARY, () -> ClientPacketDistributor.sendToServer(new PersonRequest(id, PersonRequest.BOOK)));
     }
 
     @Override

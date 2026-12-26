@@ -53,7 +53,7 @@ public final class DistrictService {
     }
 
     private static final List<Kind> WORKPLACES = List.of(Kind.FARM, Kind.FORESTER, Kind.KITCHEN, Kind.SAWMILL, Kind.MASONRY, Kind.MINE, Kind.SMITHY, Kind.BAKERY, Kind.WAREHOUSE, Kind.MARKET,
-            Kind.GUARDHOUSE, Kind.BREWERY, Kind.TAVERN, Kind.INFIRMARY, Kind.SCHOOL, Kind.TREASURY, Kind.CHURCH, Kind.OFFICE, Kind.ACADEMY, Kind.BUILDER);
+            Kind.GUARDHOUSE, Kind.BREWERY, Kind.TAVERN, Kind.INFIRMARY, Kind.SCHOOL, Kind.TREASURY, Kind.CHURCH, Kind.OFFICE, Kind.ACADEMY, Kind.BATHS, Kind.ARENA, Kind.BUILDER);
 
     private DistrictService() {
     }
@@ -88,6 +88,8 @@ public final class DistrictService {
         final LongPredicate known;
         final CivilizationState state;
         int checks = CHECKS / 2, homes;
+        /** Koľko domov už stojí: podoby pokračujú tam, kde osada skončila. */
+        private int built;
 
         Plan(ServerLevel level, Settlement s, Purpose purpose, int x0, int z0, int x1, int z1, boolean alongX) {
             this.level = level;
@@ -107,7 +109,10 @@ public final class DistrictService {
         Draft draw() {
             Deque<Kind> work = new ArrayDeque<>();
             Set<Kind> have = EnumSet.noneOf(Kind.class);
-            for (Site x : state.sitesOf(s.id())) if (x.kind() != null) have.add(x.kind());
+            for (Site x : state.sitesOf(s.id())) if (x.kind() != null) {
+                have.add(x.kind());
+                if (x.kind().home()) built++;
+            }
             if (purpose != Purpose.HOMES) for (Kind k : WORKPLACES) if (!have.contains(k) && plan(k) != null) work.add(k);
             // Budova, ktorá by sa s ulicou do šírky nezmestila, sa vynechá.
             work.removeIf(k -> plan(k).depth() + STREET > width);
@@ -151,7 +156,7 @@ public final class DistrictService {
                 if (order.isEmpty()) return last;
                 Lot lot = null;
                 for (Kind k : order) {
-                    Blueprint p = plan(k);
+                    Blueprint p = k.home() ? Blueprint.of(s.focus(), k, built + homes) : plan(k);
                     if (u + p.width() > length || p.depth() > (below ? front + 1 : width - front)) continue;
                     lot = place(p, u + p.width() / 2, front, facing);
                     if (lot == null) continue;

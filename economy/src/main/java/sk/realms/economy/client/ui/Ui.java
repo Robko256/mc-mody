@@ -161,6 +161,11 @@ public final class Ui {
     /** Výška riadku textu. */
     public static final int LINE = 11;
 
+    /** Spodný okraj lístka širokého {@code w} v pravom dolnom rohu obrazovky. Na úzkej obrazovke stojí nad výbavou, životmi a jedlom, nie cez ne. */
+    public static int corner(GuiGraphicsExtractor g, int w) {
+        return g.guiHeight() - (g.guiWidth() - w - 4 < g.guiWidth() / 2 + 95 ? 54 : 4);
+    }
+
     // ---------------------------------------------------------------- text
     /** Skráti text na šírku s „…“ (nič nepreteká). Skrátenie zapíše do logu kvôli kontrole screenshotov. */
     public static String fit(Font font, String s, int maxWidth, FontDescription f) {
@@ -188,6 +193,22 @@ public final class Ui {
         g.pose().translate(center - width(font, label, f) * k / 2, y + 4.5F * (1 - k));
         g.pose().scale(k, k);
         g.text(font, in(f, label), 0, 0, color, false);
+        g.pose().popMatrix();
+    }
+
+    /** Text zľava; čo sa nezmestí, sa najprv zmenší (najviac na 70 %), až potom skráti. */
+    public static void tight(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color, FontDescription f) {
+        int w = width(font, s, f);
+        float k = w <= maxWidth ? 1 : Math.max(0.7F, maxWidth / (float) w);
+        if (k == 1) {
+            g.text(font, in(f, s), x, y, tone(color), false);
+            return;
+        }
+        String label = fit(font, s, (int) Math.ceil(maxWidth / k), f);
+        g.pose().pushMatrix();
+        g.pose().translate(x, y + 4.5F * (1 - k));
+        g.pose().scale(k, k);
+        g.text(font, in(f, label), 0, 0, tone(color), false);
         g.pose().popMatrix();
     }
 

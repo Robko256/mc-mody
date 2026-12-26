@@ -140,10 +140,13 @@ public final class CommerceGameTests {
         // Vlastný plagát: prvý klik na tabuľu len povie cenu, druhý ho kúpi z účtu firmy a visí 7 dní.
         BlockPos board = helper.absolutePos(new BlockPos(1, 2, 1));
         long day = sk.realms.economy.world.EconomyService.day(helper.getLevel().getServer()), firm = eco(helper).ledger().balance(co.accountId());
+        sk.realms.economy.content.PanelBlock.placeAt(helper.getLevel(), sk.realms.economy.content.PowerContent.POSTER_BOARD.get(), board, net.minecraft.core.Direction.NORTH);
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         helper.assertTrue(s.posterUntil == 0 && eco(helper).ledger().balance(co.accountId()) == firm, "Prvý klik plagát nekúpi");
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         helper.assertTrue(s.posterUntil == day + ShopBook.POSTER_DAYS && eco(helper).ledger().balance(co.accountId()) < firm, "Druhý klik plagát kúpi: visí do " + s.posterUntil + ", firma " + firm + " -> " + eco(helper).ledger().balance(co.accountId()));
+        helper.assertTrue(helper.getLevel().getBlockEntity(board) instanceof sk.realms.economy.content.PowerBlockEntity b && sk.realms.economy.world.PowerService.Sign.parse(b.text()).items.getFirst().equals("poster_shop|" + co.name() + "|" + BREAD),
+                "Plagát predajne visí na tabuli hneď po kúpe");
         long paid = eco(helper).ledger().balance(co.accountId());
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
@@ -160,10 +163,22 @@ public final class CommerceGameTests {
         Guide.Chapter firm = Guide.chapter("realms_economy.guide.firm"), big = Guide.chapter("realms_economy.guide.big");
         helper.assertTrue(!Guide.unlocked(firm, p) && !Guide.unlocked(big, p), "Firma a veľké podniky sú na začiatku zamknuté");
         GuideTrack.choose(p, firm.key());
-        helper.assertTrue(GuideTrack.chosen(p).isEmpty(), "Zamknutá cesta sa sledovať nedá");
+        helper.assertTrue(GuideTrack.chosen(p).equals(firm.key()) && GuideTrack.now(p).chapter() == firm, "Hráč si vyberie aj cestu, ktorú by mu hra ešte neponúkla");
+        GuideTrack.mark(p, firm.key() + "|found");
+        helper.assertTrue(GuideTrack.now(p).step().key().equals("shop") && Guide.look(firm, firm.steps().getFirst(), p) == Guide.MINE, "Krok odškrtnutý hráčom je hotový");
+        GuideTrack.mark(p, firm.key() + "|found");
+        helper.assertTrue(GuideTrack.now(p).step().key().equals("found"), "Odškrtnutie sa dá zrušiť");
+        GuideTrack.choose(p, "");
+        HubService.open(p, HubService.Target.PIN.ordinal(), "market.city");
+        helper.assertTrue(HubService.view(p).pins.equals(List.of("market.city")), "Stránka sa dá pripnúť");
+        for (int i = 0; i < 6; i++) HubService.open(p, HubService.Target.PIN.ordinal(), "x" + i);
+        helper.assertTrue(HubService.view(p).pins.size() == HubService.MAX_PINS && !HubService.view(p).pins.contains("market.city"), "Najviac päť pripnutých, najstaršia odíde");
+        sk.realms.economy.net.PurseHud purse = sk.realms.economy.world.PurseService.of(p);
+        helper.assertTrue(purse.balance() == EconomyService.account(p).balance() && purse.today() == 0, "Peniaze na obrazovke sú zostatok účtu");
         var view = HubService.view(p);
         helper.assertTrue(view.paths.size() >= 4 && view.paths.get(1).locked() && view.tracked.equals("realms_economy.guide.start"), "Zápisník ukazuje cesty a zámky");
         eco(helper).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), 50_000)), "test", null, EconomyService.day(server(helper)), 0);
+        helper.assertTrue(sk.realms.economy.world.PurseService.of(p).today() == 50_000, "Dnešná zmena je príjem");
         n = GuideTrack.now(p);
         helper.assertTrue(n.step().key().equals("card") && n.step().open() != null && Guide.unlocked(firm, p), "Po prvých peniazoch ide karta a odomkne sa firma");
         GuideTrack.choose(p, firm.key());

@@ -296,11 +296,18 @@ public class GovScreen extends StateScreen {
         Ui.wrap(g, font, Component.literal(s.chancellor == null ? text("vacant") : s.chancellor.name), tx, Ui.TOP + 37, tw, Ui.INK, 2);
         int y = Ui.TOP + 62;
         left(g, tr("people"), Integer.toString(s.population), y, Ui.INK);
-        left(g, tr("treasury"), money(view().treasury), y + 13, Ui.INK);
-        left(g, tr("model"), text("model." + key(c.model)), y + 26, Ui.INK);
-        left(g, tr("regime"), text("regime." + key(c.regime)), y + 39, Ui.INK);
-        left(g, tr("territory"), text("blocks", s.radius * 2 + 1), y + 52, Ui.INK);
-        left(g, tr("centre"), s.x + ", " + s.z, y + 65, Ui.INK);
+        left(g, tr("treasury"), money(view().treasury), y + 11, Ui.INK);
+        left(g, tr("model"), text("model." + key(c.model)), y + 22, Ui.INK);
+        left(g, tr("regime"), text("regime." + key(c.regime)), y + 33, Ui.INK);
+        left(g, tr("territory"), text("blocks", s.radius * 2 + 1), y + 44, Ui.INK);
+        left(g, tr("centre"), s.x + ", " + s.z, y + 55, Ui.INK);
+        if (head() && view().seat == 0) {
+            row(g, LX0 - 2, y + 65, PW + 4, 12, false, () -> send(Action.SEAT, 0, ""));
+            left(g, tr("seat.build"), money(view().seatCost), y + 66, Ui.STAMP);
+        } else if (head() && view().seat == 2) {
+            row(g, LX0 - 2, y + 65, PW + 4, 12, false, this::razeSeat);
+            left(g, tr(confirm ? "seat.raze_sure" : "seat.raze"), text(confirm ? "sure" : "seat.2"), y + 66, confirm ? Ui.RED : Ui.STAMP);
+        } else left(g, tr("seat"), text("seat." + view().seat), y + 66, Ui.INK);
 
         int top = head() ? advice(g, s) : Ui.RTOP;
         label(g, tr("chronicle"), RX0, top);
@@ -316,6 +323,9 @@ public class GovScreen extends StateScreen {
             Ui.text(g, font, tr(i >= 0 ? "older" : "newest"), RX0, bottom, PW, Ui.STAMP);
         }
     }
+
+    /** Prvý klik sa spýta, druhý dom zbúra. */
+    public void razeSeat() { confirmed(() -> send(Action.RAZE_SEAT, 0, "")); }
 
     /** Rada pre hlavu štátu: čo dnes najviac horí a kam kliknúť. */
     private record Advice(String key, Object[] args, @org.jspecify.annotations.Nullable Window to, int tab) {
@@ -695,7 +705,7 @@ public class GovScreen extends StateScreen {
     private void tile(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, Runnable change) {
         row(g, x, y, w, h, false, () -> pick(change));
         g.fill(x, y, x + w, y + h, on ? Ui.STAMP : Ui.CARD_EDGE);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, on ? Ui.ROW_SELECTED : Ui.PAPER_CARD);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, on ? Ui.PAPER_HI : Ui.PAPER_CARD);
     }
 
     private static void emblem(GuiGraphicsExtractor g, Flag.Emblem e, int x, int y) {

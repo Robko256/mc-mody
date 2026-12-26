@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "minecraft:dark_oak_planks"
+  },
+  "pattern": [
+    "PPP",
+    "WWW",
+    "WWW"
+  ],
+  "result": {
+    "id": "realms_civilization:dark_oak_curtain",
+    "count": 4
+  },
+  "group": "realms_civilization_curtain"
+}

@@ -2,7 +2,7 @@
 """Vrstvy vzhľadu obyvateľov (C4). Hra ich skladá do jednej textúry podľa pleti, vlasov, veku, odevu a práce.
 
 Sivé vrstvy (skin, hair_*, beard_*, cloth_*, iris, brow, pants) farbí hra, ostatné majú vlastnú farbu.
-Rozloženie 128×64: vľavo postava hráča (64×64), vpravo doplnky (nos, drdol, vrkoč, dlhé vlasy, brada, klobúky, sukňa).
+Rozloženie 128×64: vľavo postava hráča (64×64), vpravo doplnky (drdol, vrkoč, dlhé vlasy, brada, klobúky, sukňa).
 Spustenie: python3 tools/art/civ/postavy.py [--nahlad subor.png]
 """
 import random
@@ -18,7 +18,7 @@ BOX = {
     "head": (0, 0, 8, 8, 8), "hat": (32, 0, 8, 8, 8), "body": (16, 16, 8, 12, 4), "jacket": (16, 32, 8, 12, 4),
     "arm_r": (40, 16, 4, 12, 4), "arm_l": (32, 48, 4, 12, 4), "sleeve_r": (40, 32, 4, 12, 4), "sleeve_l": (48, 48, 4, 12, 4),
     "leg_r": (0, 16, 4, 12, 4), "leg_l": (16, 48, 4, 12, 4), "pants_r": (0, 32, 4, 12, 4), "pants_l": (0, 48, 4, 12, 4),
-    "nose": (64, 0, 2, 2, 1), "bun": (72, 0, 4, 4, 3), "braid": (88, 0, 2, 10, 2), "long": (96, 0, 8, 7, 2), "beard": (64, 8, 6, 4, 1),
+    "bun": (72, 0, 4, 4, 3), "braid": (88, 0, 2, 10, 2), "long": (96, 0, 8, 7, 2), "beard": (64, 8, 6, 4, 1),
     "brim": (64, 16, 14, 1, 14), "crown": (64, 32, 8, 4, 8), "cap": (96, 32, 8, 2, 8), "skirt": (64, 46, 9, 11, 5),
     "cloak": (92, 46, 8, 13, 1), "pack": (110, 46, 6, 6, 3), "pouch": (110, 56, 3, 3, 1), "stick": (120, 56, 1, 7, 1),
 }
@@ -87,8 +87,6 @@ def skin():
         for s in SIDES:
             for x in range(4):
                 l.px(p, s, x, 11, g(216), 2)
-    l.cube("nose", g(228), 2)
-    l.fill("nose", "bottom", g(196))
     l.save("skin")
 
 
@@ -101,20 +99,57 @@ def face():
     for x in (2, 5):
         l.px("head", "front", x, 4, g(235))
     l.save("iris")
-    l = Layer("mouth")
-    for x in (3, 4):
-        l.px("head", "front", x, 6, (120, 48, 40, 120))
-    l.save("mouth")
+    # Nos je len jemný tieň na tvári, nič z nej netrčí.
+    for i, dots in enumerate((((3, 5, 40), (4, 5, 40)), ((3, 5, 26), (4, 5, 52)), ((3, 4, 18), (4, 4, 18), (3, 5, 46), (4, 5, 46)))):
+        l = Layer(f"nose{i}")
+        for x, y, a in dots:
+            l.px("head", "front", x, y, (96, 44, 30, a))
+        l.save(f"nose_{i}")
+    # Ústa: pokojné, úsmev, široké a malé.
+    for i, dots in enumerate((((3, 6, 120), (4, 6, 120)), ((2, 6, 90), (3, 6, 135), (4, 6, 135), (5, 6, 90), (2, 5, 34), (5, 5, 34)),
+                              ((2, 6, 105), (3, 6, 125), (4, 6, 125), (5, 6, 105)), ((3, 6, 145), (4, 6, 70)))):
+        l = Layer(f"mouth{i}")
+        for x, y, a in dots:
+            l.px("head", "front", x, y, (120, 48, 40, a))
+        l.save(f"mouth_{i}")
+    l = Layer("freckles")
+    for x, y in ((1, 5), (2, 5), (5, 5), (6, 5), (0, 6), (7, 5)):
+        l.px("head", "front", x, y, (150, 78, 40, 74 if (x + y) % 2 else 48))
+    l.save("freckles")
+    l = Layer("patches")                                             # svetlejšie miesta na pleti (vitiligo)
+    for part, side, x0, y0, x1, y1 in (("head", "front", 5, 2, 8, 5), ("head", "front", 0, 6, 3, 8), ("head", "left", 0, 2, 2, 6), ("arm_r", "front", 1, 8, 3, 12),
+                                       ("arm_r", "right", 0, 7, 3, 10), ("arm_l", "front", 0, 9, 2, 12), ("arm_l", "left", 1, 8, 4, 11)):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                if l.rng.random() < .8:
+                    l.px(part, side, x, y, (246, 220, 204, 170), 4)
+    l.save("patches")
+    l = Layer("scar")
+    for x, y in ((5, 2), (5, 3), (6, 5), (6, 6)):
+        l.px("head", "front", x, y, (196, 96, 84, 120))
+    l.save("scar")
+    l = Layer("glasses")
+    wire = (70, 58, 40)
+    for x in (0, 3, 4, 7):
+        l.px("head", "front", x, 4, wire, 6)
+    for x in (1, 2, 5, 6):
+        l.px("head", "front", x, 5, wire + (150,), 6)
+    for s in ("right", "left"):
+        for x in range(4, 8) if s == "right" else range(4):
+            l.px("head", s, x, 4, wire, 6)
+    l.save("glasses")
     l = Layer("lashes")
     for x in (1, 6):
         l.px("head", "front", x, 3, (40, 26, 20, 90))
     for x in (3, 4):
         l.px("head", "front", x, 6, (170, 52, 56, 120))
     l.save("lashes")
-    l = Layer("brow")
-    for x in (1, 2, 5, 6):
-        l.px("head", "front", x, 3, g(150) + (210,))
-    l.save("brow")
+    # Obočie: bežné, jemné a husté.
+    for i, (a, xs) in enumerate(((210, (1, 2, 5, 6)), (120, (1, 2, 5, 6)), (255, (0, 1, 2, 5, 6, 7)))):
+        l = Layer(f"brow{i}")
+        for x in xs:
+            l.px("head", "front", x, 3, g(150 if x not in (0, 7) else 165) + (a if x not in (0, 7) else 150,))
+        l.save(f"brow_{i}")
     l = Layer("age")
     for x, y in ((0, 5), (7, 5), (2, 5), (5, 5), (2, 2), (4, 2), (5, 2), (1, 6), (6, 6)):
         l.px("head", "front", x, y, (70, 40, 30, 46))
@@ -150,8 +185,31 @@ def cover(l, side, back, front, volume=True):
         fringe(l, part, front)
 
 
+def coils(l):
+    """Husté drobné kučery okolo celej hlavy; objem im dá model."""
+    cover(l, 6, 7, (4, 3, 2, 2, 2, 2, 3, 4))
+    for part in ("head", "hat"):
+        for s in SIDES + ("top",):
+            u, v, w, h = rect(part, s)
+            for y in range(h):
+                for x in range(w):
+                    if l.im.getpixel((u + x, v + y))[3]:
+                        l.px(part, s, x, y, g(l.rng.choice((150, 178, 205, 236))), 6)
+
+
 def hair():
     for who in "mf":
+        l = Layer(f"hair{who}6")
+        if who == "m":                                              # zviazané dozadu do uzla
+            cover(l, 4, 7, (3, 2, 1, 1, 1, 1, 2, 3), False)
+            for s in SIDES + ("top", "bottom"):
+                strands(l, "bun", s, 0, rect("bun", s)[3])
+        else:                                                       # na krátko s ofinou nabok
+            cover(l, 3, 5, (1, 1, 2, 2, 3, 3, 3, 4))
+        l.save(f"hair_{who}6")
+        l = Layer(f"hair{who}7")
+        coils(l)
+        l.save(f"hair_{who}7")
         for i in range(6):
             l = Layer(f"hair{who}{i}")
             if who == "m":
@@ -218,8 +276,7 @@ def beards():
     for part in ("head",):
         for x in range(8):
             for y in (6, 7) if 1 < x < 6 else (5, 6, 7):
-                if not (x in (3, 4) and y == 6):
-                    l.px(part, "front", x, y, g(188) + (235,), 12)
+                l.px(part, "front", x, y, g(104 if x in (3, 4) and y == 6 else 188) + (235,), 12)
         for s in ("right", "left"):
             for y in (5, 6, 7):
                 for x in range(5, 8) if s == "right" else range(3):
@@ -399,7 +456,7 @@ def jobs():
     for x in range(1, 7):
         l.px("jacket", "front", x, 7, (196, 150, 70), 6)
     l.save("job_brewer")
-    for name, robe, trim, cap in (("teacher", (52, 58, 88), (206, 172, 88), (40, 44, 70)), ("healer", (228, 230, 224), (70, 138, 122), (238, 238, 232)), ("herbalist", (92, 116, 70), (206, 190, 130), (70, 92, 56)), ("priest", (238, 234, 222), (198, 158, 70), (150, 46, 48)), ("scholar", (84, 64, 122), (150, 214, 226), (62, 46, 94)), ("clerk", (58, 62, 70), (214, 176, 84), (40, 42, 50))):
+    for name, robe, trim, cap in (("teacher", (52, 58, 88), (206, 172, 88), (40, 44, 70)), ("healer", (228, 230, 224), (70, 138, 122), (238, 238, 232)), ("herbalist", (92, 116, 70), (206, 190, 130), (70, 92, 56)), ("priest", (238, 234, 222), (198, 158, 70), (150, 46, 48)), ("scholar", (84, 64, 122), (150, 214, 226), (62, 46, 94)), ("clerk", (58, 62, 70), (214, 176, 84), (40, 42, 50)), ("bather", (238, 236, 228), (58, 140, 146), (240, 238, 232))):
         l = Layer(name)
         l.cube("jacket", robe, 5)
         folds(l, "jacket", 2, 12, 12)
@@ -423,7 +480,7 @@ def jobs():
         l.wrap("cap", trim, 1, 2)
         l.save("job_" + name)
     # C5: remeselníci, baník a kuriér. Zástera, čapica a pás s náradím; kuriér má krošňu na chrbte.
-    for name, front, cap, trim in (("fisher", (74, 112, 134), (214, 176, 62), (236, 230, 212)), ("shipwright", (126, 92, 58), (48, 74, 112), (236, 230, 212)), ("carpenter", (150, 112, 66), (96, 118, 70), (214, 178, 116)), ("smith", (70, 54, 46), (52, 50, 54), (150, 153, 160)), ("mason", (176, 170, 158), (120, 116, 108), (222, 218, 208)), ("baker", (240, 234, 220), (244, 242, 234), (202, 142, 72))):
+    for name, front, cap, trim in (("fisher", (74, 112, 134), (214, 176, 62), (236, 230, 212)), ("shipwright", (126, 92, 58), (48, 74, 112), (236, 230, 212)), ("carpenter", (150, 112, 66), (96, 118, 70), (214, 178, 116)), ("smith", (70, 54, 46), (52, 50, 54), (150, 153, 160)), ("mason", (176, 170, 158), (120, 116, 108), (222, 218, 208)), ("baker", (240, 234, 220), (244, 242, 234), (202, 142, 72)), ("gladiator", (112, 70, 42), (176, 132, 62), (206, 164, 84))):
         l = Layer(name)
         apron(l, front)
         headwear(l, "cap", cap)

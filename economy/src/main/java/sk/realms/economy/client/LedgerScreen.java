@@ -48,6 +48,8 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
     /** Prehľad zo servera už prišiel. */
     protected abstract boolean loaded();
 
+    @Override protected boolean ready() { return loaded(); }
+
     protected abstract long balance();
 
     /** Posledná správa servera; {@code null} = žiadna. */
@@ -222,6 +224,13 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
     }
 
     // ---------------------------------------------------------------- kreslenie
+
+    /** Miesto, na ktoré sa dá kliknúť, bez kreslenia; vráti, či je nad ním myš. */
+    protected boolean zone(int x, int y, int w, int h, Runnable action) {
+        Zone z = new Zone(x, y, w, h, action);
+        zones.add(z);
+        return z.has(mouseX() - leftPos, mouseY() - topPos);
+    }
 
     protected void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, Runnable action) {
         Zone z = new Zone(x, y, w, h, action);

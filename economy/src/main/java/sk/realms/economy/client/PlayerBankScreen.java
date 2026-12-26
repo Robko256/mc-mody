@@ -71,6 +71,8 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         return tab == 0 ? TAB_PRODUCTS : TAB_CLIENT;
     }
 
+    @Override protected boolean ready() { return menu.snapshot() != null; }
+
     @Override
     protected List<Component> tabs() {
         if (!owner()) return List.of(tr("pbank.tab.prices"), tr("pbank.tab.account"));

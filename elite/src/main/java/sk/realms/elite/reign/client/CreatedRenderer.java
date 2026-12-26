@@ -6,16 +6,14 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import sk.realms.economy.client.people.Outfit;
-import sk.realms.economy.client.people.PersonLooks;
 import sk.realms.economy.client.people.PersonModel;
-import sk.realms.economy.client.people.PersonRenderer;
 import sk.realms.economy.client.people.PersonState;
 import sk.realms.economy.people.Look;
 import sk.realms.elite.reign.FormEntity;
 
 /** Stvorená bytosť v ľudskej podobe: na nerozoznanie od obyvateľov sveta. */
 public class CreatedRenderer extends MobRenderer<FormEntity, PersonState, PersonModel<PersonState>> {
-    public CreatedRenderer(EntityRendererProvider.Context context) { super(context, new PersonModel<>(context.bakeLayer(PersonRenderer.LAYER)), 0.5F); }
+    public CreatedRenderer(EntityRendererProvider.Context context) { super(context, new PersonModel<>(), 0.5F); }
 
     @Override
     public PersonState createRenderState() { return new PersonState(); }
@@ -25,13 +23,13 @@ public class CreatedRenderer extends MobRenderer<FormEntity, PersonState, Person
         super.extractRenderState(entity, state, partialTicks);
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTicks, itemModelResolver);
         state.look = entity.look();
-        state.stage = entity.stage();
+        state.age = entity.age();
         state.outfit = Outfit.PLAIN;
         state.isCrouching = entity.down();
     }
 
     @Override
-    public Identifier getTextureLocation(PersonState state) { return PersonLooks.texture(state.look, state.stage, state.outfit, false); }
+    public Identifier getTextureLocation(PersonState state) { return PersonModel.TEXTURE; }
 
     @Override
     protected void scale(PersonState state, PoseStack pose) { pose.scale(0.9375F, 0.9375F * Look.height(state.look) / 100F, 0.9375F); }
