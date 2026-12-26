@@ -60,7 +60,7 @@ final class PlumeHud {
             case Reign.STEER -> "reign.steer.keys";
             default -> "reign.project.keys";
         }, PlumeClient.KEY.getTranslatedKeyMessage(), sk.realms.elite.client.EliteClient.KEY_CHANGE.getTranslatedKeyMessage());
-        int w = Math.min(g.guiWidth() - 20, Ui.width(font, text.getString()) + 16), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - (mode < Reign.WATCH ? 94 : 24);
+        int w = Math.min(g.guiWidth() - 20, Ui.width(font, text.getString()) + 16), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - (mode < Reign.WATCH ? 106 : 24);
         S.panel(g, x, y, x + w, y + 18, false);
         Ui.text(g, font, text, x + 8, y + 5, w - 10, S.ink());
     }
