@@ -133,8 +133,9 @@ public final class PowerGameTests {
         ServerPlayer p = player(helper, 0);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_AXE));
-        // Ďaleko od ostatných skúšok: v tej istej výške susedí skúška trezora a v jeho miestnosti cudzí hráč nič nerozbije.
-        BlockPos o = helper.absolutePos(new BlockPos(6, 30, 6)).offset(30_000, 0, 0);
+        // Vysoko nad ostatnými skúškami: v bežnej výške susedí skúška trezora a v jeho miestnosti cudzí hráč nič nerozbije.
+        // Vodorovne sa posunúť nedá, v nenačítanom kuse sveta by sa padnuté predmety nemuseli dať nájsť.
+        BlockPos o = helper.absolutePos(new BlockPos(6, 150, 6));
         var area = new net.minecraft.world.phys.AABB(o).inflate(9);
         for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             if (!(block instanceof PanelBlock b)) continue;
