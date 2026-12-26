@@ -24,10 +24,13 @@ public final class CommerceState {
     public ForwardBook forwards = new ForwardBook();
     public DealBook deals = new DealBook();
     public MarketEvents events = new MarketEvents();
+    public ShopLive live = new ShopLive();
     public FairPrice fair = new FairPrice();
 
     /** Ako noviny a operátor menia dopyt po tovare (1 = bežný); dodá ho míľnik 4. */
     public transient java.util.function.BiFunction<String, Long, Double> demand;
+
+    private transient long used = -2;
 
     private CityMarket.Supply supply() {
         CityMarket.Supply base = events.supply();
@@ -49,6 +52,12 @@ public final class CommerceState {
     public ShopPort port(Supplier<Finance.Ctx> ctx, CommerceRules rules) {
         return new ShopPort() {
             @Override public List<Storefront> open(Sector sector, long unitPrice) { return shops.shops.isEmpty() ? List.of() : shops.fronts(ctx.get(), rules, sector, unitPrice); }
+            @Override public Live live() {
+                // Len raz za dávku: pri dobiehaní viacerých dní patrí dnešok prvému z nich.
+                if (used == live.day || live.upTo <= 0) return Live.NONE;
+                used = live.day;
+                return new Live(live.covered(), live.units, live.spent);
+            }
             @Override public double nameOf(NpcFirm f) { return shops.npcNames.getOrDefault(f.id(), 0.5); }
             @Override public double nearBonus(NpcFirm f) { return places.nearBonus(f.id()); }
         };
@@ -57,6 +66,7 @@ public final class CommerceState {
     /** Denná dávka po NPC ekonomike, burze a míľniku 2. */
     public void onNewDay(Finance.Ctx c, CommerceRules r) {
         shops.onNewDay(c, r);
+        live.begin(c.day());
         places.onNewDay(c, r);
         forwards.onNewDay(c, r);
         events.onNewDay(c.events(), c.random(), c.day(), r.eventBps());

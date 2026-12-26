@@ -149,6 +149,51 @@ class CommerceTest {
         assertEquals(before + shop.revenue - shop.materialsCost - shop.running, state.ledger().balance(account));
     }
 
+    /** Predaj naživo: peniaze prídu hneď, dávka tých istých ľudí už neobslúži a za deň sa predá približne to, čo v dávke. */
+    @Test
+    void liveCustomersPayAtOnceAndAreNotServedTwice() {
+        ShopBook.Shop shop = bakery("Zlatá kôrka", aliceId, alice, "a");
+        staff(shop, 3, 100);
+        soldIn(shop, 6);
+        int batch = soldIn(shop, 7)[3], live = 0;
+        for (int d = 0; d < 7; d++) {
+            shop.line(BREAD).stock = 2_000;
+            String account = Company.accountId(shop.company);
+            long cash = state.ledger().balance(account), people = 0;
+            for (int t = 100; t <= 24_000; t += 100) people += s.live.run(ctx(), rules, s.shops, day, t, random).size();
+            assertEquals(1, s.live.covered());
+            assertEquals(cash + shop.now.revenue, state.ledger().balance(account));
+            assertEquals(people, shop.now.visitors[0] + shop.now.visitors[1] + shop.now.visitors[2]);
+            int items = shop.now.items;
+            assertEquals(2_000 - items, shop.line(BREAD).stock);
+            run(1);
+            assertEquals(items, shop.soldItems, "dávka predala tým istým ľuďom znova");
+            live += items;
+        }
+        int all = live;
+        assertTrue(live > batch * 0.75 && live < batch * 1.25, () -> "naživo " + all + ", v dávke " + batch);
+        // Pol dňa naživo a noc prespaná: zvyšok dopočíta dávka.
+        s.live.run(ctx(), rules, s.shops, day, ShopLive.OPEN_TICKS / 2, random);
+        int half = shop.now.items;
+        run(1);
+        assertTrue(shop.soldItems > half, () -> "po spánku " + shop.soldItems + ", dopoludnia " + half);
+    }
+
+    /** Odhad v okne podniku sa zhoduje s tým, čo sa naozaj predá, a nezmyselnú cenu ukáže ako nulu. */
+    @Test
+    void forecastMatchesSales() {
+        ShopBook.Shop shop = bakery("Zlatá kôrka", aliceId, alice, "a");
+        staff(shop, 3, 100);
+        soldIn(shop, 10);
+        shop.line(BREAD).stock = 2_000;
+        Forecast f = s.live.forecast(ctx(), rules, shop, shop.line(BREAD));
+        double expected = f.sold(shop.line(BREAD).price), sold = soldIn(shop, 7)[3] / 7.0;
+        assertTrue(sold > expected * 0.7 && sold < expected * 1.4, () -> "odhad " + expected + ", predané " + sold);
+        assertEquals(0, f.sold(f.usual * 20));
+        assertTrue(f.people(f.usual * 20)[1] > 0);
+        assertTrue(f.profit(f.best()) >= f.profit(f.usual));
+    }
+
     @Test
     void betterShopKeepsCustomersAtHigherPrice() {
         ShopBook.Shop good = bakery("Zlatá kôrka", aliceId, alice, "a");

@@ -10,6 +10,13 @@ public interface ShopPort {
     /** Predajne hráčov, ktoré dnes predávajú tovar sektora. {@code unitPrice} = bežná cena jednotky v meste (stotiny eura). */
     default List<Storefront> open(Sector sector, long unitPrice) { return List.of(); }
 
+    /** Čo si domácnosti dnes už kúpili naživo pri pultoch a aká časť dňa je tým predaná. */
+    record Live(double covered, java.util.Map<String, long[]> units, java.util.Map<String, Long> spent) {
+        public static final Live NONE = new Live(0, java.util.Map.of(), java.util.Map.of());
+    }
+
+    default Live live() { return Live.NONE; }
+
     /** Dobré meno NPC firmy (0 až 1). */
     default double nameOf(NpcFirm f) { return 0.5; }
 

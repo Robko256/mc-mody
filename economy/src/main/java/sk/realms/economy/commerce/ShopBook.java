@@ -47,6 +47,22 @@ public final class ShopBook {
         public int sold;
         public long usual;
         public int missed;
+        /** Dnes naživo: predané kusy a ľudia, na ktorých sa nedostalo. */
+        public int nowSold;
+        public int nowMissed;
+    }
+
+    /** Dnešok naživo ({@link ShopLive}); pri dennej uzávierke prejde do čísel predajne. */
+    public static final class Today {
+        public int[] visitors = new int[3];
+        public int[] bought = new int[3];
+        public long revenue;
+        public int items;
+        public int leftPrice;
+        public int leftStock;
+        public int leftQueue;
+        /** Koľko dennej potreby už ľudia za pultom predali. */
+        public int served;
     }
 
     /** Vlastný plagát: o koľko zdvihne dosah reklamy a koľko dní visí. */
@@ -84,6 +100,7 @@ public final class ShopBook {
         public double nameChange;
         public long lastDay = -1;
         public List<Long> profits = new ArrayList<>();
+        public Today now = new Today();
         /** Predaj hráčom od poslednej dávky. */
         public long playerRevenue;
         public int playerItems;
@@ -309,7 +326,13 @@ public final class ShopBook {
         return r.serveOwner() + (int) Math.round(r.serveWorker() * n * pace);
     }
 
-    private static boolean active(Finance.Ctx c, Shop s) {
+    /** Veľkosť predajne v pracovníkoch mestskej firmy, na jeden tovar. */
+    static double size(Finance.Ctx c, CommerceRules r, Shop s, Sector sector) {
+        long goods = s.lines.stream().filter(l -> l.price > 0 && r.product(l.item) != null).count();
+        return serves(r, c.npcRules(), c.companies(), s) / (double) Math.max(1, goods) * r.serveUnit() / c.npcRules().productivity[sector.ordinal()];
+    }
+
+    static boolean active(Finance.Ctx c, Shop s) {
         return !s.places.isEmpty() && c.companies().company(s.company).map(Company::active).orElse(false);
     }
 
@@ -321,8 +344,7 @@ public final class ShopBook {
         for (Shop s : shops.values()) {
             if (!active(c, s)) continue;
             int serves = serves(r, c.npcRules(), c.companies(), s);
-            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(serves * r.serveUnit()));
-            long sameSector = s.lines.stream().filter(l -> l.price > 0 && r.product(l.item) != null).count();
+            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(Math.max(0, serves * r.serveUnit() - s.now.served)));
             Appeal.Traits t = traits(c.npcRules(), r, c.companies(), s);
             for (Line l : s.lines) {
                 ShopProduct p = r.product(l.item);
@@ -330,7 +352,7 @@ public final class ShopBook {
                 if (p == null || p.sector() != sector || today.containsValue(l)) continue;
                 l.usual = usualPrice(p, unitPrice);
                 // Predavači sa delia medzi tovary, takže viac tovarov nezväčší predajňu, len ponuku.
-                double size = serves / (double) Math.max(1, sameSector) * r.serveUnit() / c.npcRules().productivity[sector.ordinal()];
+                double size = size(c, r, s, sector);
                 Storefront f = new Storefront(Company.accountId(s.company), t, p.unit(), l.price, l.stock, till, size);
                 today.put(f, l);
                 owners.put(f, s);
@@ -349,21 +371,30 @@ public final class ShopBook {
     /** Po nákupoch domácností: sklad, suroviny, reklama, nájom, dokúpenie, dobré meno. */
     void onNewDay(Finance.Ctx c, CommerceRules r) {
         for (Shop s : shops.values()) {
-            s.visitors = new int[3];
-            s.bought = new int[3];
-            s.revenue = s.playerRevenue;
-            s.soldItems = s.playerItems;
+            Today live = s.now;
+            s.now = new Today();
+            s.visitors = live.visitors;
+            s.bought = live.bought;
+            s.revenue = s.playerRevenue + live.revenue;
+            s.soldItems = s.playerItems + live.items;
             s.playerRevenue = 0;
             s.playerItems = 0;
             s.materialsCost = s.refillCost = s.wages = s.running = 0;
-            s.leftPrice = s.leftStock = 0;
-            for (Line l : s.lines) l.sold = l.missed = 0;
+            s.leftPrice = live.leftPrice;
+            s.leftStock = live.leftStock + live.leftQueue;
+            for (Line l : s.lines) {
+                l.sold = l.nowSold;
+                l.missed = l.nowMissed;
+                l.nowSold = l.nowMissed = 0;
+                s.materialsCost += material(r, s, l, l.sold);
+            }
         }
         for (Map.Entry<Storefront, Line> e : today.entrySet()) {
             Storefront f = e.getKey();
             Line l = e.getValue();
             Shop s = owners.get(f);
-            l.sold = f.sold();
+            int missed = 0;
+            l.sold += f.sold();
             l.stock -= f.sold();
             l.bulk = Math.max(0, l.bulk - f.sold());
             s.soldItems += f.sold();
@@ -371,16 +402,21 @@ public final class ShopBook {
             for (int k = 0; k < 3; k++) {
                 s.visitors[k] += f.visitors[k];
                 s.bought[k] += f.bought[k];
-                l.missed += f.wanted[k] - f.bought[k];
+                missed += f.wanted[k] - f.bought[k];
                 s.leftPrice += f.visitors[k] - f.wanted[k];
             }
-            s.leftStock += l.missed;
+            l.missed += missed;
+            s.leftStock += missed;
             // Lepšie suroviny platí firma z každého predaného kusu.
-            s.materialsCost += Math.round(f.sold() * l.usual * r.materialsBps().get(Math.min(s.materials, r.materialsBps().size() - 1)) / 10_000.0);
+            s.materialsCost += material(r, s, l, f.sold());
         }
         for (Shop s : shops.values()) if (active(c, s)) close(c, r, s);
         begin();
         npcReputation(c);
+    }
+
+    private static long material(CommerceRules r, Shop s, Line l, int n) {
+        return Math.round(n * l.usual * r.materialsBps().get(Math.min(s.materials, r.materialsBps().size() - 1)) / 10_000.0);
     }
 
     private void close(Finance.Ctx c, CommerceRules r, Shop s) {
