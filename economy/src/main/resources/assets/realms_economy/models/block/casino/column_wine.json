@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_column","textures":{"side":"realms_economy:block/casino/column_wine","end":"minecraft:block/polished_blackstone"}}
+{"parent":"minecraft:block/cube_column","textures":{"side":"realms_economy:block/casino/column_wine","end":"realms_economy:block/casino/tile_dark"}}

@@ -16,7 +16,7 @@ const B = {
   desk: ['pokladna(g,0,0)', [.81, .82, .9], [0, 0, 0]],
   stool: ['stolicka(g,0,0,0)', [1, .86, 1], [0, 0, 0]],
   gate: ['brana(g,0,0,0,30,0)', [1.02, 1.02, 1.02], [0, 37, 0]],
-  gate_open: ['brana(g,0,0,0,30,1)', [1.02, 1.02, 1.02], [0, 37, 0]],
+  gate_open: ['brana(g,0,0,0,30,1);g.children.slice(13,22).forEach(c=>g.remove(c))', [1.02, 1.02, 1.02], [0, 37, 0]],
   wheel: ['jamaKolo(g)', [1, 1, 1], [0, 0, 0]],
   wheel_rotor: ['rotor(g,36)', [1, .95, 1], [0, 0, 0]],
   roulette_rotor: ['rotor(g,15)', [.75, .8, .74], [0, 0, 0]],

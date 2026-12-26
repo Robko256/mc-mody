@@ -190,6 +190,19 @@ public final class DareService {
     /** Niekto pri ňom veľa vyhral. */
     static void cheer(ServerLevel level) { if (body != null && seated && path.isEmpty() && body.act() != Act.SPI) once(level, Act.OSLAVA); }
 
+    /** Hneď zahrá daný pohyb na tróne (snímky a videá). */
+    public static void perform(Act a) {
+        if (body == null || !(body.level() instanceof ServerLevel l)) return;
+        path = List.of();
+        if (throne != null) {
+            body.setPos(throne);
+            turn(throneYaw);
+        }
+        seated = true;
+        if (a.ticks > 0) once(l, a);
+        else rest(a, 200);
+    }
+
     private static void effects(ServerLevel level, RandomSource r) {
         Act a = body.act();
         if (a == Act.TANEC && body.tickCount % 7 == 0) level.sendParticles(ParticleTypes.NOTE, body.getX(), body.getY() + 2.6, body.getZ(), 1, .5, .2, .5, 1);

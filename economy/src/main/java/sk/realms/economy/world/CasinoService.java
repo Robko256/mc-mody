@@ -139,6 +139,7 @@ public final class CasinoService {
             BlockPos q = site.origin.offset(plan.pos[i].rotate(VenuePlan.turn(site.facing)));
             gate(level, q, level.getBlockState(q));
         }
+        VenueLife.rewalk(site);
     }
 
     public static void gate(ServerLevel level, BlockPos pos, BlockState s) {
@@ -656,7 +657,7 @@ public final class CasinoService {
                 sk.realms.economy.guide.Guide.step("till", p -> of(p).founded && EconomyService.state(p.level().getServer()).ledger().balance(CasinoState.HOUSE) >= 5_000).opens(CasinoService::openOwner),
                 sk.realms.economy.guide.Guide.tip("returns"),
                 sk.realms.economy.guide.Guide.step("night", p -> !of(p).evenings.isEmpty()).opens(CasinoService::openOwner),
-                sk.realms.economy.guide.Guide.step("dare", p -> of(p).evenings.stream().anyMatch(e -> e.dare)).opens(CasinoService::openOwner))).after(CasinoService::founder));
+                sk.realms.economy.guide.Guide.step("dare", p -> of(p).dare != CasinoState.NOWHERE).opens(CasinoService::openOwner))).after(CasinoService::founder));
     }
 
     private static CasinoState of(ServerPlayer p) { return state(p.level().getServer()); }

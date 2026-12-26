@@ -61,7 +61,7 @@ public final class VenueLife {
     private static final class Life {
         int[] lamps;
         int lamp = -1;
-        boolean near;
+        boolean near, filled;
         VenueWalk walk;
         long walked;
         int next = 20, ring;
@@ -83,7 +83,13 @@ public final class VenueLife {
 
     private static Life life(VenueData.Site s) { return LIVES.computeIfAbsent(s, k -> new Life()); }
 
-    static void forget(VenueData.Site s) {
+    /** Otvorila alebo zavrela sa brána: cesty hostí sa počítajú znova. */
+    static void rewalk(VenueData.Site s) {
+        Life l = LIVES.get(s);
+        if (l != null) l.walk = null;
+    }
+
+    public static void forget(VenueData.Site s) {
         Life l = LIVES.remove(s);
         if (l != null) l.guests.forEach(g -> g.body.discard());
     }
@@ -205,7 +211,7 @@ public final class VenueLife {
             // V kasíne je rušno od večera do rána, s Dare po celý deň.
             int m = VenueAccess.minute(server.overworld());
             boolean dare = CasinoService.dare(server);
-            return Math.min(l.walk.spots.size(), dare ? 24 : m >= OPENS && m < 17 * 60 ? 3 : 10);
+            return Math.min(l.walk.spots.size(), dare ? 34 : m >= OPENS && m < 17 * 60 ? 3 : 10);
         }
         for (NpcBank b : PlayerBankService.wire(server).playerBanks()) {
             if (b.companyId().equals(s.company)) return Math.min(room, b.active() ? 1 + NpcService.city(server).clients(b.id()) / 40 : 0);
@@ -219,16 +225,23 @@ public final class VenueLife {
             l.walked = now;
         }
         RandomSource r = level.getRandom();
+        if (!l.filled && s.company.equals(CasinoHouse.BUILDER)) {
+            // Hráč prišiel: v kasíne sa už hrá, hostia sedia pri hrách. Ďalší prichádzajú dverami.
+            l.filled = true;
+            for (int n = open ? crowd(level.getServer(), s, l) * 3 / 4 : 0; n > 0; n--) {
+                arrive(level, l, choose(level, s, l, r), true);
+                if (l.guests.isEmpty()) break;
+                Guest g = l.guests.getLast();
+                if (g.wait == 0) {
+                    g.at = g.path.size();
+                    g.body.setPos(g.path.getLast());
+                }
+            }
+        }
         if (open && --l.next <= 0 && l.lamp < 0) {
             boolean busy = s.company.equals(CasinoHouse.BUILDER);
             l.next = busy ? 20 + r.nextInt(50) : 60 + r.nextInt(140);
-            List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
-            // Keď je tu Dare, väčšina hostí ide rovno dolu do ALL IN.
-            if (s.company.equals(CasinoHouse.BUILDER) && CasinoService.dare(level.getServer()) && r.nextInt(3) > 0) {
-                List<VenueWalk.Spot> down = free.stream().filter(q -> q.cell().getY() < s.origin.getY()).toList();
-                if (!down.isEmpty()) free = down;
-            }
-            if (!free.isEmpty() && l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, free.get(r.nextInt(free.size())), s.company.equals(CasinoHouse.BUILDER));
+            if (l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, choose(level, s, l, r), s.company.equals(CasinoHouse.BUILDER));
         }
         for (Iterator<Guest> it = l.guests.iterator(); it.hasNext(); ) {
             Guest g = it.next();
@@ -240,7 +253,21 @@ public final class VenueLife {
         if (now % 10 == 0) doors(level, l, now);
     }
 
-    private static void arrive(ServerLevel level, Life l, VenueWalk.Spot spot, boolean casino) {
+    /** Voľné miesto pre ďalšieho návštevníka; {@code null} = plno. */
+    private static VenueWalk.@org.jspecify.annotations.Nullable Spot choose(ServerLevel level, VenueData.Site s, Life l, RandomSource r) {
+        List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
+        // Keď je tu Dare, väčšina hostí ide rovno dolu do ALL IN a tam najradšej k obriemu kolesu.
+        if (s.company.equals(CasinoHouse.BUILDER) && CasinoService.dare(level.getServer()) && r.nextInt(3) > 0) {
+            List<VenueWalk.Spot> down = free.stream().filter(q -> q.cell().getY() < s.origin.getY()).toList();
+            List<VenueWalk.Spot> wheel = down.stream().filter(q -> q.game() != null && level.getBlockState(q.game()).getBlock() instanceof sk.realms.economy.content.CasinoBlock b && b.piece == sk.realms.economy.content.CasinoBlock.Piece.WHEEL).toList();
+            if (!wheel.isEmpty() && r.nextInt(5) > 1) down = wheel;
+            if (!down.isEmpty()) free = down;
+        }
+        return free.isEmpty() ? null : free.get(r.nextInt(free.size()));
+    }
+
+    private static void arrive(ServerLevel level, Life l, VenueWalk.@org.jspecify.annotations.Nullable Spot spot, boolean casino) {
+        if (spot == null) return;
         VenueVisitor v = BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT);
         if (v == null) return;
         Guest g = new Guest();

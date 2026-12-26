@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"realms_economy:block/casino/tile_wine"}}
+{"parent":"minecraft:block/cube_bottom_top","textures":{"side":"realms_economy:block/casino/tile_wine","top":"realms_economy:block/casino/tile_wine","bottom":"realms_economy:block/casino/coffer_wood"}}

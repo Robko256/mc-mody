@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -42,6 +43,8 @@ public final class CasinoDecor {
             for (String n : List.of("runner_", "runner_side_")) blocks.registerBlock("casino_" + n + c, Runner::new, p -> p.mapColor(MapColor.COLOR_RED).strength(.1F).sound(SoundType.WOOL).noOcclusion());
             blocks.registerBlock("casino_drape_" + c, Drape::new, p -> p.mapColor(MapColor.COLOR_RED).strength(.4F).sound(SoundType.WOOL).noOcclusion().noCollision());
         }
+        blocks.registerBlock("casino_stairs_dark", p -> new StairBlock(net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.8F, 6F).sound(SoundType.STONE));
+        blocks.registerBlock("casino_rail", Rail::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.5F, 6F).sound(SoundType.STONE).noOcclusion());
         for (String c : List.of("warm", "violet")) blocks.registerBlock("casino_sconce_" + c, Hung::new, p -> p.mapColor(MapColor.GOLD).strength(.5F).sound(SoundType.METAL).noOcclusion().noCollision().lightLevel(s -> 14));
     }
 
@@ -74,6 +77,16 @@ public final class CasinoDecor {
         Runner(Properties p) { super(p); }
 
         @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext c) { return Block.box(0, 0, 0, 16, 1, 16); }
+    }
+
+    /** Zábradlie galérie: kamenné kuželky a drevené držadlo, beží naprieč smerom {@code facing}; preskočiť sa nedá. */
+    static final class Rail extends Hung {
+        Rail(Properties p) { super(p); }
+
+        private static VoxelShape bar(BlockState s, double high) { return s.getValue(FACING).getAxis() == Direction.Axis.Z ? Block.box(0, 0, 5.5, 16, high, 10.5) : Block.box(5.5, 0, 0, 10.5, high, 16); }
+
+        @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext c) { return bar(s, 16); }
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext c) { return bar(s, 24); }
     }
 
     static final class Drape extends Hung {

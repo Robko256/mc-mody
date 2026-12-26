@@ -93,7 +93,7 @@ public final class CasinoGameTests {
         h.assertTrue(house == till + 50_050 || house == till + 49_950, "platí len povolená stávka: " + (house - till));
         p.closeContainer();
         h.assertTrue(ledger.balance(chips) == 0 && ledger.balance(me) == total + (house > till + 50_000 ? -50 : 50) && ledger.checksum() == 0, "stávka ide z účtu, výhra na účet");
-        h.assertTrue(level.getEntitiesOfClass(sk.realms.economy.content.StaffPerson.class, net.minecraft.world.phys.AABB.of(site.whole())).size() == 20, "personál stojí aj v suteréne");
+        h.assertTrue(level.getEntitiesOfClass(sk.realms.economy.content.StaffPerson.class, net.minecraft.world.phys.AABB.of(site.whole())).size() == 21, "personál stojí aj v suteréne");
         VenueSite.razeNow(level, site);
         h.assertTrue(level.getEntitiesOfClass(sk.realms.economy.content.StaffPerson.class, net.minecraft.world.phys.AABB.of(site.whole())).isEmpty(), "personál odišiel aj zo suterénu");
         h.assertTrue(CasinoHouse.site(server) == null, "po zbúraní sa dá stavať znova");

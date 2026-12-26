@@ -212,12 +212,28 @@ def main():
         dump(md / f"{n}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": ref(n)}})
         dump(st / f"casino_{n}.json", {"variants": {"": {"model": ref(n)}}})
     # obklad a rímsa majú navrchu a naspodku drevo či zlato, nie rez vzorom
-    for n, top in (("panel_wine", "minecraft:block/dark_oak_planks"), ("panel_plum", "minecraft:block/polished_blackstone"), ("cornice_light", "minecraft:block/gold_block"), ("cornice_dark", "minecraft:block/gold_block")):
+    for n, top in (("panel_wine", "minecraft:block/dark_oak_planks"), ("panel_plum", "minecraft:block/polished_blackstone"), ("cornice_light", ref("tile_light")), ("cornice_dark", ref("tile_dark"))):
         dump(md / f"{n}.json", {"parent": "minecraft:block/cube_column", "textures": {"side": ref(n), "end": top}})
+    for n in ("light", "dark", "wine", "plum"):                 # dlažba: zospodu ako strop miestnosti pod ňou je kazeta
+        dump(md / f"tile_{n}.json", {"parent": "minecraft:block/cube_bottom_top", "textures": {"side": ref(f"tile_{n}"), "top": ref(f"tile_{n}"), "bottom": ref("coffer_wood")}})
+    for n in ("", "_inner", "_outer"):                          # schody z čierneho mramoru, stavy ako pri schodoch z hry
+        dump(md / f"stairs{n}.json", {"parent": f"minecraft:block/{n[1:] + '_' if n else ''}stairs", "textures": {k: ref("tile_dark") for k in ("bottom", "side", "top")}})
+    var = {}
+    for f, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
+        for half in ("bottom", "top"):
+            for shape in ("straight", "inner_left", "inner_right", "outer_left", "outer_right"):
+                kind, _, side = shape.partition("_")
+                a = (y + (0 if not side else 270 if (half == "bottom") == (side == "left") and side == "left" else 90 if half == "top" and side == "right" else 0)) % 360
+                var[f"facing={f},half={half},shape={shape}"] = {"model": ref("stairs" + ("" if kind == "straight" else "_" + kind)), **({"x": 180} if half == "top" else {}), **({"y": a} if a else {}), **({"uvlock": True} if a or half == "top" else {})}
+    dump(st / "casino_stairs_dark.json", {"variants": var})
+    el = [box([0, 0, 6], [16, 2, 10], "#s"), box([0, 13, 5.5], [16, 16, 10.5], "#w"), box([0, 12, 6.5], [16, 13, 9.5], "#g")]
+    for x in (2.7, 8, 13.3): el += [box([x - 1, 2, 7], [x + 1, 12, 9], "#s"), box([x - 1.6, 4, 6.4], [x + 1.6, 7, 9.6], "#s")]
+    dump(md / "rail.json", {"parent": "minecraft:block/block", "textures": {"s": "minecraft:block/quartz_block_bottom", "w": "minecraft:block/dark_oak_planks", "g": "minecraft:block/gold_block", "particle": "minecraft:block/quartz_block_bottom"}, "elements": el})
+    dump(st / "casino_rail.json", {"variants": {f"facing={f}": {"model": ref("rail"), "y": y} for f, y in FACE.items()}})
     for k, P in (("dark", INK), ("wine", WINE)):
         save(f"column_{k}", img(column(P))); save(f"capital_{k}", img(capital(P)))
         for n in ("column", "capital"):
-            dump(md / f"{n}_{k}.json", {"parent": "minecraft:block/cube_column", "textures": {"side": ref(f"{n}_{k}"), "end": "minecraft:block/gold_block" if n == "capital" else "minecraft:block/polished_blackstone"}})
+            dump(md / f"{n}_{k}.json", {"parent": "minecraft:block/cube_column", "textures": {"side": ref(f"{n}_{k}"), "end": ref("tile_dark")}})
             dump(st / f"casino_{n}_{k}.json", {"variants": {"": {"model": ref(f"{n}_{k}")}}})
     for k, P in CLOTHS.items():
         for n, edge in (("runner", 0), ("runner_side", 1)):
@@ -239,7 +255,7 @@ def main():
         for x, y in ((3, 0), (8, 2), (13, 0)):
             el += [box([x - 1.6, 6.2 + y, 2.6], [x + 1.6, 7 + y, 5.8], "#g"), box([x - .9, 7 + y, 3.3], [x + .9, 11 + y, 5.1], "#c"), box([x - .6, 11 + y, 3.6], [x + .6, 13.2 + y, 4.8], "#f", light_emission=15, shade=False)]
         el.append(box([7.3, 6, 3.5], [8.7, 8.4, 4.9], "#g"))
-        dump(md / f"sconce_{k}.json", {"parent": "minecraft:block/block", "textures": {"g": "minecraft:block/gold_block", "c": "minecraft:block/smooth_quartz", "f": ref(f"flame_{k}"), "particle": "minecraft:block/gold_block"}, "elements": el})
+        dump(md / f"sconce_{k}.json", {"parent": "minecraft:block/block", "textures": {"g": "minecraft:block/gold_block", "c": "minecraft:block/quartz_block_bottom", "f": ref(f"flame_{k}"), "particle": "minecraft:block/gold_block"}, "elements": el})
         dump(st / f"casino_sconce_{k}.json", {"variants": {f"facing={f}": {"model": ref(f"sconce_{k}"), "y": y} for f, y in FACE.items()}})
     if len(sys.argv) > 1:
         S = Image.new("RGB", (8 * 200, -(-len(sheet) // 8) * 200))

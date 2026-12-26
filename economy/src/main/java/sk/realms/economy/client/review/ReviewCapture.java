@@ -11,6 +11,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
@@ -1348,7 +1349,7 @@ public final class ReviewCapture {
     /** Chrám Fortúny (docs/economy/59): kasino = všetko, kasino_dom = len stavba a miestnosti, kasino_okna = len okná. */
     private void casinoScript(String scene) {
         cbWindow();
-        boolean house = !scene.equals("kasino_okna"), windows = !scene.equals("kasino_dom");
+        boolean moves = scene.equals("kasino_pohyb"), house = !scene.equals("kasino_okna") && !moves, windows = !scene.equals("kasino_dom") && !moves;
         command("gamemode spectator @a", "time set 5000", "gamerule advance_time false", "forceload add -64 -64 63 63");
         waitTicks(40);
         BlockPos o = new BlockPos(0, -40, 0);
@@ -1356,7 +1357,7 @@ public final class ReviewCapture {
         server(srv -> {
             var level = srv.overworld();
             for (BlockPos q : BlockPos.betweenClosed(-60, -41, -50, 60, -41, 60)) level.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
-            for (BlockPos q : BlockPos.betweenClosed(-24, -50, -28, 24, -42, 26)) level.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(-24, -57, -28, 24, -42, 26)) level.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         });
         waitTicks(20);
         server(srv -> {
@@ -1376,15 +1377,20 @@ public final class ReviewCapture {
                     {"automaty", -9.2, 5., 2., 160f, 6f}, {"vip", -9.5, 12., 2.5, 150f, 14f}, {"bar", -2.5, 12., 5.5, 70f, 14f}, {"salon", 9.6, 12., 2.6, -150f, 14f}, {"brana", .5, 5., -10., 180f, 0f}};
             for (Object[] v : rooms) casinoLook(o, v);
             // Večer s hosťami: ľudia prídu, keď je hráč pri budove.
+            server(srv -> sk.realms.economy.world.VenueLife.forget(sk.realms.economy.world.CasinoHouse.site(srv)));
             look(.5, o.getY() + 66, 3.2, 180f, 12f);
-            waitTicks(1_200);
+            waitTicks(200);
             for (Object[] v : new Object[][] {{"vecer_sala", .5, 6.5, 3.2, 180f, 12f}, {"vecer_stol", -.5, 5.2, 2.6, 125f, 22f}, {"vecer_vip", -9.5, 12., 2.5, 150f, 14f}}) casinoLook(o, v);
-            server(srv -> sk.realms.economy.api.CasinoApi.dare(srv, true));
-            look(.5, o.getY() + 57.5, -15.5, 0f, 16f);
-            waitTicks(900);
-            for (Object[] v : new Object[][] {{"brana_otvorena", .5, 5., -10., 180f, 0f}, {"allin", .5, -2.5, -15.5, 0f, 16f}, {"allin_kut", 12.5, -2., 1.5, 125f, 15f}, {"allin_schody", 2.5, 4., -18.5, -90f, 25f}}) casinoLook(o, v);
+            server(srv -> {
+                sk.realms.economy.api.CasinoApi.dare(srv, true);
+                sk.realms.economy.world.VenueLife.forget(sk.realms.economy.world.CasinoHouse.site(srv));
+            });
+            look(.5, o.getY() + 60 - 5, -14.5, 0f, 12f);
+            waitTicks(200);
+            for (Object[] v : new Object[][] {{"brana_otvorena", .5, 5., -10., 180f, 0f}, {"allin", .5, -6., -11.5, 0f, 12f}, {"allin_schody", 12.5, -4.2, -17., 25f, 18f}, {"allin_bar", .5, -8.5, 2., 180f, 8f}, {"allin_tron", .5, -8.6, 2.5, 0f, 4f}, {"allin_kut", -12., -7., 9., -130f, 14f}}) casinoLook(o, v);
             server(srv -> sk.realms.economy.dev.VenueAudit.run(srv.overworld(), sk.realms.economy.world.CasinoHouse.site(srv)).toString().lines().forEach(l -> RealmsEconomy.LOGGER.info("[review] kontrola {}", l)));
         }
+        if (scene.equals("kasino_pohyb")) casinoFilms(o);
         if (windows) casinoWindows(o);
     }
 
@@ -1392,6 +1398,34 @@ public final class ReviewCapture {
         look((double) v[1], o.getY() + 60 + (double) v[2], (double) v[3], (float) v[4], (float) v[5]);
         waitTicks(12);
         shot("kasino/" + v[0], (String) v[0], "world", null, null);
+    }
+
+    /** Pohyby do videa: Dare na tróne, automaty, ruleta a koleso s hosťami. */
+    private void casinoFilms(BlockPos o) {
+        command("time set 14500");
+        server(srv -> {
+            sk.realms.economy.api.CasinoApi.dare(srv, true);
+            sk.realms.economy.world.VenueLife.forget(sk.realms.economy.world.CasinoHouse.site(srv));
+        });
+        look(.5, o.getY() + 60 - 6, -10.5, 0f, 12f);
+        waitTicks(160);
+        command("tick rate 8");
+        look(.5, o.getY() + 60 - 7.6, 4.2, 0f, 7f);
+        waitTicks(15);
+        for (var a : List.of(sk.realms.economy.content.DareEntity.Act.PIJE, sk.realms.economy.content.DareEntity.Act.SMIECH, sk.realms.economy.content.DareEntity.Act.MINCA, sk.realms.economy.content.DareEntity.Act.OSLAVA, sk.realms.economy.content.DareEntity.Act.OPITY)) {
+            server(srv -> sk.realms.economy.world.DareService.perform(a));
+            film("dare_" + a.name().toLowerCase(Locale.ROOT), a.ticks > 0 ? a.ticks + 6 : 90);
+        }
+        look(.5, o.getY() + 60 - 6, -11.5, 0f, 14f);
+        waitTicks(15);
+        film("allin", 240);
+        look(-9.2, o.getY() + 60 + 5, 2., 125f, 8f);
+        waitTicks(60);
+        film("automaty", 200);
+        look(-1.2, o.getY() + 60 + 5.6, 2.4, 135f, 24f);
+        waitTicks(15);
+        film("ruleta", 200);
+        command("tick rate 20");
     }
 
     private void casinoWindows(BlockPos o) {
@@ -3939,6 +3973,29 @@ public final class ReviewCapture {
         steps.add(mc -> {
             lastGuiShot = state;
             return true;
+        });
+    }
+
+    /** Snímka za každý tik hry; svet beží spomalene, aby ju stihol nakresliť. Video z nich zloží tools/review/video.sh. */
+    private void film(String name, int frames) {
+        int[] n = {0};
+        long[] last = {-1};
+        steps.add(mc -> {
+            if (mc.level.getGameTime() == last[0]) return n[0] >= frames;
+            last[0] = mc.level.getGameTime();
+            Path file = out.resolve("video").resolve(name).resolve(String.format(Locale.ROOT, "%04d.png", n[0]++));
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(file.getParent());
+                    img.writeToFile(file);
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+            return n[0] >= frames;
         });
     }
 
