@@ -50,8 +50,8 @@ public final class GovNetwork {
         CLAIM, PROVINCE, ASSIGN, RULE, GOVERNOR, RECRUIT, MARCH, DISBAND, WAR, PEACE, ANSWER_PEACE,
         /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
         SWITCH,
-        /** Stavebný plán Štátneho domu. */
-        SEAT }
+        /** Stavebný plán Štátneho domu a jeho zbúranie. */
+        SEAT, RAZE_SEAT }
 
     private GovNetwork() {
     }

@@ -41,6 +41,14 @@ public final class StateHouse implements VenueSponsor {
         return VenueSite.givePlan(p, ALL.get(KIND), builder(s), s.name, PLAN).ok() ? Realm.Refusal.NONE : Realm.Refusal.TREASURY;
     }
 
+    /** Hlava štátu dá dom zbúrať; peniaze sa nevracajú a potom sa dá postaviť inde. */
+    static Realm.Refusal raze(ServerPlayer p, State s) {
+        if (!s.isHead(p.getUUID())) return Realm.Refusal.NOT_HEAD;
+        if (!VenueSite.raze(p, builder(s)).ok()) return Realm.Refusal.NOT_FOUND;
+        s.record(GovService.day(p.level().getServer()), "seat_razed");
+        return Realm.Refusal.NONE;
+    }
+
     private static @Nullable State state(MinecraftServer server, String id) {
         try {
             return GovService.realm(server).byId(UUID.fromString(id));

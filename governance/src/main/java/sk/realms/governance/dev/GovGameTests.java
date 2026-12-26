@@ -246,7 +246,15 @@ public final class GovGameTests {
             var report = sk.realms.economy.dev.VenueAudit.run(level, site);
             helper.assertTrue(!report.broken(), "dom má chyby: " + report);
             helper.assertTrue(sk.realms.economy.world.VenueAccess.manages(p, site) && !sk.realms.economy.world.VenueAccess.manages(other, site), "dom spravuje hlava štátu");
-            helper.assertTrue(sk.realms.economy.world.VenueSite.raze(p, StateHouse.builder(s)).ok(), "hlava štátu dom nezbúra");
+            GovNetwork.Request raze = GovNetwork.Request.of(0, Action.RAZE_SEAT, 0, "");
+            GovService.handle(other, menu, Action.RAZE_SEAT, raze);
+            helper.assertTrue(site.done() && !StateHouse.of(server, s).isEmpty(), "dom zbúral cudzí hráč");
+            long money = ledger.balance(s.account());
+            GovService.handle(p, menu, Action.RAZE_SEAT, raze);
+            helper.assertTrue(StateHouse.of(server, s).isEmpty() && s.records.getLast().key().equals("seat_razed"), "hlava štátu dom nezbúra");
+            int entries = s.records.size();
+            GovService.handle(p, menu, Action.RAZE_SEAT, raze);
+            helper.assertTrue(s.records.size() == entries && ledger.balance(s.account()) == money, "dom sa dá zbúrať dvakrát alebo zbúranie hýbe peniazmi");
         }).thenWaitUntil(() -> helper.assertTrue(sk.realms.economy.world.VenueData.get(server).of(StateHouse.builder(s)).isEmpty() && level.getBlockState(o.offset(0, 1, -5)).isAir(), "dom ešte nie je zbúraný")).thenExecute(() -> cleanup(helper, s)).thenSucceed();
     }
 
