@@ -47,6 +47,7 @@ public final class EliteClient {
     private static void menu() {
         String e = "realms_elite.", s = e + "screen.tab.", r = e + "reign.tab.";
         HubPages.section("elite", e + "hub.part", HubPages.item("realms_elite", "ultrakuma"), sk.realms.economy.client.ui.Skin.ELITE, 30);
+        HubPages.home("elite");
         HubPages.window(e + "hub", "elite", HubPages.item("realms_elite", "ring")).portrait()
                 .tab(s + "look", art("moth_0")).tab(s + "cane", HubPages.item("realms_elite", "cane")).tab(s + "order", HubPages.item("realms_elite", "ring"))
                 .tab(s + "world", art("tab_city")).tab(s + "name", art("tab_name")).tab(s + "press", HubPages.icon("news"));

@@ -148,8 +148,8 @@ public final class Influence {
     }
 
     /**
-     * Vypustí amoka (motýľ: pokoj) alebo akumu (mora: strach) na celé miesto. Hmyz sa minie; na jednom mieste drží naraz len
-     * jeden vplyv.
+     * Vypustí amok (pierko: pokoj) alebo akumu (mora: strach) na celé miesto. Mora sa minie; na jednom mieste drží naraz len
+     * jeden vplyv, opačný ho nahradí.
      */
     public static Refusal sway(ServerPlayer sp, int placeHash, int kind) {
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
@@ -165,12 +165,18 @@ public final class Influence {
         if (people == null || people.isEmpty()) return Refusal.NO_PLACE;
         Order o = EliteService.order(server);
         long day = Minds.day(server);
-        if (o.sway(place, day) != null) return Refusal.ACTIVE;
-        int piece = o.best(sp.getUUID(), Order.MOTH);
-        if (o.spend(sp.getUUID(), Order.MOTH) != Order.Refusal.NONE) return Refusal.NO_INSECT;
-        // Pokoj aj strach nesie mora; ktorý z nich, určí zakladateľ.
-        int level = Order.power(piece), days = Order.days(piece);
+        // Opačný vplyv ten starý nahradí; ten istý by moru len zmaril.
+        Order.Sway held = o.sway(place, day);
+        if (held != null && held.kind == kind) return Refusal.ACTIVE;
+        // Pokoj nesie amok (pierko, ktoré sa neminie), strach akuma z palice.
         boolean calm = kind == Order.BUTTERFLY;
+        int level = LEVEL, days = DAYS;
+        if (!calm) {
+            int piece = o.best(sp.getUUID(), Order.MOTH);
+            if (o.spend(sp.getUUID(), Order.MOTH) != Order.Refusal.NONE) return Refusal.NO_INSECT;
+            level = Order.power(piece);
+            days = Order.days(piece);
+        } else o.member(sp.getUUID()).swayed++;
         String who = sp.getUUID().toString();
         for (UUID id : people) {
             Minds.impose(server, id, calm ? Emotion.CONTENT : Emotion.FEAR, level, "", who, days);
@@ -179,7 +185,7 @@ public final class Influence {
         }
         o.sway(place, kind, day + days);
         EliteSavedData.get(server).setDirty();
-        fly(sp, Order.MOTH);
+        fly(sp, kind);
         return Refusal.NONE;
     }
 
@@ -204,7 +210,7 @@ public final class Influence {
 
     /** Hmyz vyletí z palice a rozplynie sa; nikto iný nevie kam. */
     private static void fly(ServerPlayer sp, int kind) {
-        sp.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(kind == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.9F), sp.getX(), sp.getEyeY() + 0.3, sp.getZ(), 26, 0.25, 0.5, 0.25, 0.04);
+        sp.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(kind == Order.MOTH ? 0x8A3FF0 : 0x2F5BFF, 0.9F), sp.getX(), sp.getEyeY() + 0.3, sp.getZ(), 26, 0.25, 0.5, 0.25, 0.04);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, 0.4F, 1.9F);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, kind == Order.MOTH ? 0.7F : 1.5F);
     }

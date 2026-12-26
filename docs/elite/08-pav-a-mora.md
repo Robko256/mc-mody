@@ -49,5 +49,5 @@ Pravidlo, údel a slabina každého sentimonštra sú v texte hry (`realms_elite
 - Pravidlá: `reign/Plumes` (moci, palica, vejár), `reign/Sentis` (sentimonštrá, údel, slabiny), `reign/PlumeEvents`, `reign/Props` (kvety, koruna, kukly), `astral/Nursery` (virárium).
 - Skaza a obnova: `reign/Ruins` a uložená pamäť `reign/RuinsData`. **Každá moc, ktorá búra, musí ísť cez `Ruins.smash`**, nikdy cez `destroyBlock` (platí aj pre pripravovaného Behemotha).
 - Klient: `reign/client/{PlumeClient,PlumeWheel,PlumeHud}`, záložka v `ReignScreen`.
-- Modely: `tools/art/elite/vox/pav.mjs`, skleník `tools/art/elite/astral/rooms.py`. Sídlo má verziu 3, staré svety sa prestavia samy (`IslandUpgrade`, len kocky, na ktoré hráč nesiahol).
+- Modely: `tools/art/elite/vox/pav.mjs`, skleník `tools/art/elite/astral/rooms.py`. Sídlo má verziu 4, staré svety sa prestavia samy (`IslandUpgrade`, len kocky, na ktoré hráč nesiahol).
 - Testy: `reign_create`, `reign_fifteen`, `reign_plumes`, `reign_ruins`, `elite_brood`, `FlockTest`. Snímky: `REVIEW_SCENE=pav`.

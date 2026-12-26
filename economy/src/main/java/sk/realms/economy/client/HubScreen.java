@@ -58,6 +58,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     static String openFirm = "";
     /** Kde hráč menu opustil. */
     private static String section = QUESTS, firm = "";
+    /** Časť, ktorá bola otvorená, než menu skúsilo začať na {@link HubPages#home}. */
+    private static String last = QUESTS;
 
     /** Časť menu; {@code locked} = kľúč vety, prečo ešte nič neobsahuje. */
     private record Part(String id, Component name, Identifier icon, Skin skin, @Nullable String locked) { }
@@ -92,7 +94,13 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     /** Raz za tik klienta: klávesy, prechod na kartu vybranej firmy a na stránku, na ktorú hráč klikol. */
     static void tick(Minecraft mc) {
         boolean free = mc.player != null && mc.screen == null;
-        while (KEY.consumeClick()) if (free) send(Target.HUB, "");
+        while (KEY.consumeClick()) if (free) {
+            if (!HubPages.home().isEmpty() && !section.equals(HubPages.home())) {
+                last = section;
+                section = HubPages.home();
+            }
+            send(Target.HUB, "");
+        }
         while (KEY_HIDE.consumeClick()) if (free) send(Target.PATH_HUD, "");
         while (KEY_DONE.consumeClick()) {
             var now = GuideHudLayer.now();
@@ -267,6 +275,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
 
     private Part part() {
         List<Part> all = parts();
+        for (Part p : all) if (p.id().equals(section)) return p;
+        section = section.equals(HubPages.home()) ? last : QUESTS;
         for (Part p : all) if (p.id().equals(section)) return p;
         section = QUESTS;
         return all.getFirst();
