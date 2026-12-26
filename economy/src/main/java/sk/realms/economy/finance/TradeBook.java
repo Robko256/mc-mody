@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.TxType;
@@ -121,7 +122,7 @@ public final class TradeBook {
 
     public Roads roads() { return roads == null ? Roads.NONE : roads; }
 
-    public int days(City city) { return Math.max(1, city.days - roads().saves(city)); }
+    public int days(City city) { return Math.max(1, city.days - roads().saves(city) - Tuning.get("trade.fast", 0)); }
 
     public long nextId = 1;
     public List<Shipment> shipments = new ArrayList<>();
@@ -139,6 +140,7 @@ public final class TradeBook {
     public double factor(Ctx c, City city, String good) {
         double f = city.pct(good) / 100.0 * (1 + drift.getOrDefault(key(city, good), 0.0));
         for (News n : news) if (n.city == city.ordinal() && n.good.equals(good)) f *= n.pct / 100.0;
+        f *= (10_000 + Tuning.get("trade|" + city.name(), 0)) / 10_000.0;
         // Obchodná bilancia: komu mesto dlhuje veľa, od toho kupuje lacnejšie.
         double balance = -c.ledger().balance(city.account()) / 1_200_000.0;
         return f * (1 - Math.max(-0.25, Math.min(0.25, balance)));

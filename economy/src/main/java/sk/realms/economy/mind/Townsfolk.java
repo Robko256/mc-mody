@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.api.CityApi;
 import sk.realms.economy.content.VenueVisitor;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.npc.Education;
 import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.Temperament;
@@ -89,14 +90,14 @@ public final class Townsfolk implements Folk.Source {
 
     /** Náhodný mešťan, ktorý má aspoň {@code from} rokov. */
     public static UUID pick(MinecraftServer server, RandomSource r, int from) {
-        List<Face> some = faces(server).values().stream().filter(f -> f.age >= from).toList();
+        List<Face> some = faces(server).values().stream().filter(f -> f.age >= from && !away(f)).toList();
         return some.get(r.nextInt(some.size())).id;
     }
 
     @Override
     public Collection<Folk.Person> all(MinecraftServer server) {
         List<Folk.Person> out = new ArrayList<>();
-        for (Face f : faces(server).values()) out.add(person(server, f));
+        for (Face f : faces(server).values()) if (!away(f)) out.add(person(server, f));
         for (MagnateBook.Magnate m : PowerService.state(server).magnates.active()) out.add(person(server, m));
         return out;
     }
@@ -112,6 +113,23 @@ public final class Townsfolk implements Folk.Source {
     private static @Nullable HouseholdGroup group(MinecraftServer server, Face f) {
         for (HouseholdGroup g : NpcService.city(server).groups()) if (g.education() == f.at.education && g.temperament() == f.at.temperament) return g;
         return null;
+    }
+
+    /** Operátor ho poslal z mesta; vráti sa, keď sa zásah skončí. */
+    private static boolean away(Face f) { return Tuning.get("away|" + f.id, 0) != 0; }
+
+    /** Účet domácností, z ktorých človek je; prázdne = nie je mešťan. */
+    public static String account(MinecraftServer server, UUID id) {
+        Face f = faces(server).get(id);
+        HouseholdGroup g = f == null ? null : group(server, f);
+        return g == null ? "" : g.accountId();
+    }
+
+    /** Človek dostane alebo stratí prácu a zapamätá si to. */
+    public static void work(MinecraftServer server, UUID id, boolean has) {
+        MindData d = MindData.get(server);
+        if (has ? d.book.jobless.remove(id.toString()) : d.book.jobless.add(id.toString())) Minds.happen(server, id, has ? Happening.GOT_JOB : Happening.LOST_JOB);
+        d.setDirty();
     }
 
     private static Folk.Person person(MinecraftServer server, Face f) {
@@ -159,6 +177,8 @@ public final class Townsfolk implements Folk.Source {
             }
             // Prvý z trojice príde o prácu, keď je bez nej štvrtina skupiny, posledný až pri troch štvrtinách.
             boolean idle = g.unemployed() * 4L >= g.households() * (f.at.seat + 1L);
+            int told = Tuning.get("job|" + f.id, -1);
+            if (told >= 0) idle = told == 0;
             if (idle && book.jobless.add(key)) Minds.happen(server, f.id, Happening.LOST_JOB);
             else if (!idle && book.jobless.remove(key)) Minds.happen(server, f.id, Happening.GOT_JOB);
             if (g.fulfilledBps() < 5_000 + f.at.seat * 1_000) Minds.happen(server, f.id, Happening.HUNGER);

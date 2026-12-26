@@ -395,7 +395,7 @@ public final class CityMarket {
      */
     public Result buyNow(Ctx c, String owner, String account, String good, long units, long limit) {
         MarketGood g = c.rules().good(good);
-        if (g == null) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
+        if (g == null || Tuning.get("ban|" + good, 0) != 0) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
         if (units <= 0 || units > MAX_UNITS || limit <= 0) return Result.fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
         if (!c.ledger().hasAccount(account)) return Result.fail(TxResult.Reject.UNKNOWN_ACCOUNT);
         long left = units;
@@ -465,7 +465,7 @@ public final class CityMarket {
      */
     public Result sellNow(Ctx c, String owner, String account, String good, long units, long limit) {
         MarketGood g = c.rules().good(good);
-        if (g == null) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
+        if (g == null || Tuning.get("ban|" + good, 0) != 0) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
         if (units <= 0 || units > MAX_UNITS || limit < 0) return Result.fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
         if (!c.ledger().hasAccount(account)) return Result.fail(TxResult.Reject.UNKNOWN_ACCOUNT);
         if (warehouseOf(owner, good) < units) return Result.fail(TxResult.Reject.NO_GOODS);
@@ -536,7 +536,7 @@ public final class CityMarket {
      */
     public Result placeOrder(Ctx c, String owner, String account, String good, Side side, long units, long price) {
         MarketGood g = c.rules().good(good);
-        if (g == null) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
+        if (g == null || Tuning.get("ban|" + good, 0) != 0) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
         price = price / EURO * EURO; // cena objednávky v celých eurách
         if (units <= 0 || units > MAX_UNITS || price <= 0 || price > MAX_PRICE) return Result.fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
         if (!c.ledger().hasAccount(account)) return Result.fail(TxResult.Reject.UNKNOWN_ACCOUNT);

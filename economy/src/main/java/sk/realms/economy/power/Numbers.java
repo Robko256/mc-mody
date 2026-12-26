@@ -74,7 +74,10 @@ public final class Numbers {
                     ShopBook.Shop s = all.shops().shops.get(co.id());
                     if (s != null) {
                         out.add(num("name|" + co.id(), "name", w, Unit.PERCENT, Math.round(s.name * 10_000), 0, 10_000, "firm"));
-                        for (ShopBook.Line l : s.lines) out.add(num("shopprice|" + co.id() + "|" + l.item, "shopprice", w, Unit.EURO, l.price, 1, PRICE, "firm"));
+                        for (ShopBook.Line l : s.lines) {
+                            out.add(num("shopprice|" + co.id() + "|" + l.item, "shopprice", w, Unit.EURO, l.price, 1, PRICE, "firm"));
+                            out.add(num("shopstock|" + co.id() + "|" + l.item, "shopstock", w, Unit.PIECES, l.stock, 0, ShopBook.MAX_STOCK, "firm"));
+                        }
                     }
                     PressBook.Paper p = all.press.paper(co.id());
                     if (p != null) out.add(num("paper|" + co.id(), "paper_trust", w, Unit.PERCENT, Math.round(p.trust * 10_000), 0, 10_000, "firm"));
@@ -84,6 +87,7 @@ public final class Numbers {
                 for (NpcFirm f : c.npc().activeFirms()) {
                     String w = Words.firm(f);
                     out.add(num("cash|" + f.id(), "cash", w, Unit.EURO, c.ledger().balance(f.accountId()), 0, MONEY, "firm"));
+                    out.add(num("firmname|" + f.id(), "name", w, Unit.PERCENT, Math.round(all.shops().npcNames.getOrDefault(f.id(), 0.5) * 10_000), 0, 10_000, "firm"));
                     out.add(num("workers|" + f.id(), "workers", w, Unit.PEOPLE, f.workers(), 1, 100_000, "firm"));
                     out.add(num("firmprice|" + f.id(), "firmprice", w, Unit.EURO, Math.max(1, f.priceCenti() / 100), 1, PRICE, "firm"));
                 }
@@ -164,7 +168,7 @@ public final class Numbers {
         return switch (id.split("\\|", 2)[0]) {
             case "price", "stock", "demand", "fee" -> Category.MARKET;
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
-            case "company", "name", "paper", "shopprice", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
+            case "company", "name", "firmname", "paper", "shopprice", "shopstock", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
             case "share", "xfee", "xevent", "xcrisis", "fundnav", "fundentry", "fundmanage" -> Category.EXCHANGE;
             case "money", "basewage", "school", "university", "invest", "purse" -> Category.PEOPLE;
             default -> Category.CITY;
@@ -212,6 +216,15 @@ public final class Numbers {
             case "purse" -> money(c, sk.realms.economy.core.Ledger.playerAccountId(java.util.UUID.fromString(of)), v);
             case "company" -> money(c, Company.accountId(of), v);
             case "name" -> all.shops().shops.get(of).name = v / 10_000.0;
+            case "firmname" -> all.shops().npcNames.put(of, v / 10_000.0);
+            case "shopstock" -> {
+                int cut = of.indexOf('|');
+                ShopBook.Line l = all.shops().shops.get(of.substring(0, cut)).line(of.substring(cut + 1));
+                if (l != null) {
+                    l.stock = (int) v;
+                    l.bulk = Math.min(l.bulk, l.stock);
+                }
+            }
             case "shopprice" -> {
                 int cut = of.indexOf('|');
                 ShopBook.Line l = all.shops().shops.get(of.substring(0, cut)).line(of.substring(cut + 1));

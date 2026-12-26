@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.EventJournal;
 import sk.realms.economy.core.EventVisibility;
 import sk.realms.economy.core.Leg;
@@ -180,7 +181,7 @@ public final class InvestMarket {
     public Result buy(Ctx c, String account, String listingId, long n) {
         Listing l = listings.get(listingId);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (l.halted || Tuning.get("exchange.halt", 0) != 0) return Result.no(Refusal.NOT_TRADING);
         if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
         if (shares(c, l, MARKET_ACCOUNT) < n) return Result.no(Refusal.NO_SHARES);
         long cost = buyCost(c.rules(), l, n);
@@ -197,7 +198,7 @@ public final class InvestMarket {
     public Result sell(Ctx c, String account, String listingId, long n) {
         Listing l = listings.get(listingId);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (l.halted || Tuning.get("exchange.halt", 0) != 0) return Result.no(Refusal.NOT_TRADING);
         if (n <= 0 || n > shares(c, l, account)) return Result.no(Refusal.NOT_ENOUGH_SHARES);
         long money = sellProceeds(c.rules(), l, n);
         if (money <= 0) return Result.no(Refusal.AMOUNT);
@@ -326,7 +327,7 @@ public final class InvestMarket {
     public Result order(Ctx c, String account, String listingId, boolean buy, long n) {
         Listing l = listings.get(listingId);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (l.halted || Tuning.get("exchange.halt", 0) != 0) return Result.no(Refusal.NOT_TRADING);
         if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
         long pending = 0;
         long selling = 0;
@@ -832,6 +833,7 @@ public final class InvestMarket {
 
     /** Vráti denný výnos indexu (váhy podľa trhovej hodnoty) vrátane dividend. */
     private double updatePrices(Ctx c, Random rnd) {
+        if (Tuning.get("exchange.halt", 0) != 0) return 0;
         long day = c.day();
         double sum = 0;
         double weight = 0;

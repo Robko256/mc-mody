@@ -17,6 +17,7 @@ import sk.realms.economy.core.EventJournal;
 import sk.realms.economy.core.EventVisibility;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.TxResult;
 import sk.realms.economy.core.TxType;
 
@@ -435,6 +436,7 @@ public final class NpcEconomy {
 
     /** Koľko ešte banka smie požičať, aby rezervy pokryli povinnú časť vkladov. */
     public long loanRoom(Ledger ledger, NpcRules rules, NpcBank bank) {
+        if (Tuning.get("loan.stop", 0) != 0) return 0;
         long reserves = ledger.balance(bank.accountId()) - rules.bankMinCapital;
         return Math.max(0, reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(ledger, bank.id()));
     }
@@ -732,7 +734,9 @@ public final class NpcEconomy {
         for (NpcFirm f : active) {
             double noise = 1 + (rnd.nextDouble() * 2 - 1) * noiseFor(f.style());
             double eff = effectiveWorkers(rules, f, fill) * paidRatio.getOrDefault(f, 1.0);
-            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise * (BPS - workStop.getAsInt()) / BPS)));
+            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise * (BPS - workStop.getAsInt()) / BPS
+                    * (BPS - Math.min(BPS, Tuning.get("city.sick", 0))) / BPS)));
+            if (Tuning.get("closed|" + f.id(), 0) != 0) capacity.put(f, 0L);
         }
         int[] index = new int[Sector.values().length];
         for (Sector s : Sector.values()) index[s.ordinal()] = Math.max(1, market.priceIndexBps(city, s, day));
@@ -1208,7 +1212,7 @@ public final class NpcEconomy {
                     long extraMoney = Math.min(budget, Math.max(0, cash.get(g.accountId()) - reserve) * rules.wealthSpendBps[t] / BPS);
                     want += extraMoney * BPS / price[s.ordinal()];
                 }
-                want = want * demandShock.applyAsInt(s) / BPS;
+                want = want * demandShock.applyAsInt(s) / BPS * Math.max(0, BPS - Tuning.get("city.slump", 0)) / BPS;
                 long cost = ceilDiv(want * price[s.ordinal()], BPS);
                 if (cost > budget) {
                     want = budget * BPS / price[s.ordinal()];
@@ -1266,7 +1270,7 @@ public final class NpcEconomy {
     private double pull(NpcRules rules, NpcFirm f, HouseholdClass c, double avg, int[] index) {
         double ratio = effectivePrice(f, index) / Math.max(1, avg);
         if (!f.sector().consumer()) return Math.sqrt(Math.max(1, f.workers())) * Math.pow(1 / Math.max(0.01, ratio), rules.priceElasticity);
-        return Math.max(1e-6, Appeal.weight(c, shops.traits(f), Math.max(1, f.workers()), ratio));
+        return Math.max(1e-6, Appeal.weight(c, shops.traits(f), Math.max(1, f.workers()), ratio) * (BPS + Tuning.get("crowd|" + f.id(), 0)) / BPS);
     }
 
     /**
@@ -1507,6 +1511,45 @@ public final class NpcEconomy {
     /** Ľudia začnú vyberať vklady z tejto banky. */
     public void startPanic(NpcBank b, int days) { if (b.active()) b.setPanicDays(Math.max(b.panicDays(), days)); }
 
+    /**
+     * Odpustí {@code bps} z úverov mestských firiem a domácností. Bankám príde rovnaká suma ({@code from}), takže na tom neprerobia.
+     */
+    public long forgive(Ledger ledger, String from, int bps, long day) {
+        long all = 0;
+        for (NpcFirm f : activeFirms()) {
+            NpcBank b = bank(f.bankId());
+            long part = f.loan() * Math.min(BPS, bps) / BPS;
+            if (part <= 0 || b == null || !ledger.transfer(TxType.OPERATOR, from, b.creditAccountId(), part, "forgive", null, day, day * 24_000L).ok()) continue;
+            f.reduceLoan(part);
+            all += part;
+        }
+        for (HouseholdGroup g : groups) for (var e : g.loans().entrySet()) {
+            NpcBank b = bank(e.getKey());
+            long part = e.getValue() * Math.min(BPS, bps) / BPS;
+            if (part <= 0 || b == null || !ledger.transfer(TxType.OPERATOR, from, b.creditAccountId(), part, "forgive", null, day, day * 24_000L).ok()) continue;
+            e.setValue(e.getValue() - part);
+            all += part;
+        }
+        return all;
+    }
+
+    /** Upokojí ľudí: panika v banke hneď skončí. */
+    public void calm(NpcBank b) { b.setPanicDays(0); }
+
+    /** Do mesta príde (alebo z neho odíde) {@code n} domácností, rovnomerne podľa toho, koľko v ktorej skupine už žije. Vráti skutočnú zmenu. */
+    public int settle(int n) {
+        double[] homes = groups.stream().mapToDouble(HouseholdGroup::households).toArray();
+        long[] part = apportion(Math.abs(n), homes);
+        int done = 0;
+        for (int i = 0; i < part.length; i++) {
+            HouseholdGroup g = groups.get(i);
+            int move = n > 0 ? (int) part[i] : -(int) Math.min(part[i], Math.max(0, g.households() - 1));
+            g.setHouseholds(g.households() + move);
+            done += move;
+        }
+        return done;
+    }
+
     public void setWorkers(NpcFirm f, int n) { if (f.active()) f.setWorkers(Math.max(1, n)); }
 
     public void setPrice(NpcFirm f, long centi) { if (f.active()) f.setPrice(centi); }
@@ -1587,6 +1630,16 @@ public final class NpcEconomy {
             for (int i = 0; i < banks.size(); i++) {
                 int current = g.share(banks.get(i).id());
                 next[i] = current + (target[i] - current) * (double) speed / BPS;
+            }
+            // Nápor, ktorý určil operátor: z každej domácnosti odíde presne toľko vkladov.
+            for (int i = 0; i < banks.size(); i++) {
+                int run = Math.min(BPS, Tuning.get("run|" + banks.get(i).id(), 0)), have = g.share(banks.get(i).id());
+                if (run <= 0 || have <= 0) continue;
+                double stay = have * (double) (BPS - run) / BPS, gone = Math.max(0, next[i] - stay), rest = 0;
+                for (int j = 0; j < next.length; j++) if (j != i && banks.get(j).active()) rest += next[j];
+                if (rest <= 0) continue;
+                next[i] -= gone;
+                for (int j = 0; j < next.length; j++) if (j != i && banks.get(j).active()) next[j] += gone * next[j] / rest;
             }
             long[] split = apportion(BPS, next);
             long balance = ledger.balance(g.accountId());

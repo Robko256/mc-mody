@@ -96,6 +96,9 @@ public final class SealBook {
     /** Udalosti, o ktorých noviny nemajú písať ({@code druh@prvý deň}). */
     public List<String> muted = new ArrayList<>();
 
+    /** Účinky bežiacich mocí ({@link MightBook#live}); platia popri prepísaných číslach. */
+    transient Map<String, Long> live = Map.of();
+
     public double demand(String good) { return demands.getOrDefault(good, 10_000L) / 10_000.0; }
 
     void release(String good) {
@@ -103,7 +106,15 @@ public final class SealBook {
         bases.remove(good);
     }
 
-    private void tune() { Tuning.set(values, prices); }
+    void tune() {
+        if (live == null || live.isEmpty()) {
+            Tuning.set(values, prices);
+            return;
+        }
+        Map<String, Long> all = new HashMap<>(values);
+        all.putAll(live);
+        Tuning.set(all, prices);
+    }
 
     /** Držané ceny platia aj počas dňa: keď ich obchody posunú, vrátia sa. */
     void apply(Finance.Ctx c, PowerState all) {

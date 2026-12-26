@@ -104,12 +104,22 @@ public final class CommerceService {
     static void tick(MinecraftServer server, long day) {
         CommerceState s = state(server);
         if (!NpcConfig.enabled() || s.lastDay >= day || FinanceService.lastDay(server) < day) return;
+        managers(server, s, day);
         s.onNewDay(FinanceService.ctx(server, day), CommerceConfig.rules());
         dirty(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             for (ForwardBook.Contract k : s.forwards.closedOn(day, p.getUUID().toString())) p.sendSystemMessage(closed(k, p.getUUID().toString()));
             if (p.containerMenu instanceof CommerceMenu menu) menu.refreshIfNewDay(p);
         }
+    }
+
+    /** Starý svet: manažéri dcérskych firiem holdingu sa stanú riaditeľmi, ktorých ukazuje impérium. */
+    private static void managers(MinecraftServer server, CommerceState s, long day) {
+        for (var g : FinanceService.state(server).holding.groups.values()) g.daughters.forEach((id, d) -> {
+            if (d.manager <= 0 || s.shops.shops.get(id) == null) return;
+            if (s.directors.directors.get(id) == null) s.directors.hire(id, sk.realms.economy.people.Calendar.at(true, id.hashCode() & 0xFFFF), sk.realms.economy.commerce.DirectorBook.Goal.values()[0], day);
+            d.manager = 0;
+        });
     }
 
     // ---------------------------------------------------------------- predaj naživo a večer (docs/economy/59)
@@ -299,6 +309,16 @@ public final class CommerceService {
     }
 
     /** Terminál sa kupuje v banke, kde má hráč účet, a podniku pribudne sám. */
+    /** Terminál kúpený na prepážke banky: dostane ho prvý podnik hráča, ktorý ho ešte nemá. */
+    static EconomyService.Outcome terminal(ServerPlayer p) {
+        CommerceState all = state(p.level().getServer());
+        for (Company co : CompanyService.companiesOf(p)) {
+            ShopBook.Shop s = all.shops.shops.get(co.id());
+            if (co.active() && s != null && !s.terminal) return terminal(p, s);
+        }
+        return new EconomyService.Outcome(false, "realms_economy.msg.terminal_nowhere", 0, 0);
+    }
+
     private static EconomyService.Outcome terminal(ServerPlayer p, ShopBook.Shop s) {
         if (s.terminal) return no(Refusal.ALREADY);
         Ctx c = FinanceService.ctx(p.level().getServer());

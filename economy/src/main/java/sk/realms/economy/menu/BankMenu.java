@@ -197,7 +197,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
                 picked = null;
             }
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_TERMINAL) {
-            lastOutcome = BankService.issueTerminal(sp);
+            lastOutcome = BankService.buyTerminal(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_ORDER) {
             lastOutcome = BankService.orderCash(sp, ORDER_AMOUNT);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_COLLECT) {

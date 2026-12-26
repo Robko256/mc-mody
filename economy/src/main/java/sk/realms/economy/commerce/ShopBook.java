@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.commerce.Commerce.Refusal;
 import sk.realms.economy.commerce.Commerce.Result;
 import sk.realms.economy.core.CityMarket;
@@ -419,7 +420,7 @@ public final class ShopBook {
     }
 
     static boolean active(Finance.Ctx c, Shop s) {
-        return !s.places.isEmpty() && c.companies().company(s.company).map(Company::active).orElse(false);
+        return !s.places.isEmpty() && Tuning.get("closed|" + s.company, 0) == 0 && c.companies().company(s.company).map(Company::active).orElse(false);
     }
 
     // ---------------------------------------------------------------- denná dávka
@@ -435,10 +436,10 @@ public final class ShopBook {
             for (Line l : s.lines) {
                 ShopProduct p = r.product(l.item);
                 // Keď sa naraz dobieha viac dní, na pult sa pozerá len raz.
-                if (p == null || p.sector() != sector || today.containsValue(l)) continue;
+                if (p == null || p.sector() != sector || today.containsValue(l) || Tuning.get("ban|" + l.item, 0) != 0) continue;
                 l.usual = usualPrice(p, unitPrice);
                 // Predavači sa delia medzi tovary, takže viac tovarov nezväčší predajňu, len ponuku.
-                double size = size(c, r, s, sector);
+                double size = size(c, r, s, sector) * (10_000 + Tuning.get("crowd|" + s.company, 0)) / 10_000;
                 Storefront f = new Storefront(Company.accountId(s.company), t, p.unit(), l.price, l.stock, till, size);
                 today.put(f, l);
                 owners.put(f, s);

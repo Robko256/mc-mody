@@ -20,7 +20,7 @@ public abstract class PowerScreen extends LedgerScreen<PowerMenu> {
             case READ -> new PaperScreen(menu, inventory, title);
             case OFFER -> new OfferScreen(menu, inventory, title);
             case CHESS -> new ChessScreen(menu, inventory, title);
-            case SEAL -> new SealScreen(menu, inventory, title);
+            case SEAL -> new MightScreen(menu, inventory, title);
         };
     }
 

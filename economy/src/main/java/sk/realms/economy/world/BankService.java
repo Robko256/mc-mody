@@ -351,6 +351,10 @@ public final class BankService {
         return false;
     }
 
+    /** Terminál z prepážky je vylepšenie podniku, nie predmet. */
+    public static EconomyService.Outcome buyTerminal(ServerPlayer player) { return CommerceService.terminal(player); }
+
+    /** Terminál ako blok; ostal pre staré svety. */
     public static EconomyService.Outcome issueTerminal(ServerPlayer player) {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);

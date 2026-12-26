@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.commerce.ShopBook.Line;
 import sk.realms.economy.commerce.ShopBook.Shop;
 import sk.realms.economy.core.TxType;
@@ -79,7 +80,7 @@ public final class ShopLive {
             if (!ShopBook.active(c, x)) continue;
             for (Line l : x.lines) {
                 ShopProduct p = r.product(l.item);
-                if (p == null || p.sector() != s || l.price <= 0) continue;
+                if (p == null || p.sector() != s || l.price <= 0 || Tuning.get("ban|" + l.item, 0) != 0) continue;
                 if (crowd == null) crowd = crowd(c, s);
                 if (crowd.avg() <= 0) return;
                 l.usual = ShopBook.usualPrice(p, crowd.avg());
@@ -100,8 +101,8 @@ public final class ShopLive {
                 Offer o = offers.get(n);
                 double usual = Appeal.weight(k, o.traits, o.size, Math.min(1, ratio(o, crowd))), come = all - w[n] + usual;
                 if (come <= 0) continue;
-                double day = crowd.demand()[i] * part / o.product.unit() / o.product.pack(), visitors = day * usual / come;
-                double buys = visitors <= 0 || all <= 0 ? 0 : Math.min(1, day * w[n] / all / visitors);
+                double day = crowd.demand()[i] * part / o.product.unit() / o.product.pack(), visitors = day * usual / come * (10_000 + Tuning.get("crowd|" + o.shop.company, 0)) / 10_000;
+                double buys = visitors <= 0 || all <= 0 ? 0 : Math.min(1, w[n] / all * come / usual);
                 int people = (int) Math.floor(visitors + rnd.nextDouble());
                 for (int v = 0; v < people; v++) out.add(visit(c, r, o, s, k, rnd.nextDouble() < buys, rnd));
             }

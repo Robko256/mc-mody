@@ -107,6 +107,17 @@ public final class AuditBook {
     /** Skutočná známka: dlh voči peniazom a tržbám, zisky, platenie dlhov. */
     static int truth(Ctx c, CapitalState s, String companyId) { return check(c, s, companyId)[0]; }
 
+    /** Kontrola, ktorú poslal operátor: skutočná známka platí 28 dní. */
+    public int inspect(Ctx c, CapitalState s, String companyId) {
+        Opinion o = new Opinion();
+        o.grade = truth(c, s, companyId);
+        o.day = c.day();
+        o.until = c.day() + 28;
+        o.by = Words.key("might.inspector");
+        opinions.put(Company.accountId(companyId), o);
+        return o.grade;
+    }
+
     /** Najväčšia slabina firmy ({@link #FINE} až {@link #SHADY}). */
     public static int weakness(Ctx c, CapitalState s, String companyId) { return check(c, s, companyId)[1]; }
 

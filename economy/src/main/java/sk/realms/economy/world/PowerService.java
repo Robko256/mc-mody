@@ -17,7 +17,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.jspecify.annotations.Nullable;
-import sk.realms.economy.config.CommerceConfig;
 import sk.realms.economy.config.NpcConfig;
 import sk.realms.economy.config.PowerConfig;
 import sk.realms.economy.content.PowerBlockEntity;
@@ -30,7 +29,6 @@ import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.commerce.ShopBook;
 import sk.realms.economy.finance.Finance.Ctx;
-import sk.realms.economy.finance.Loan;
 import sk.realms.economy.invest.InvestMarket;
 import sk.realms.economy.invest.Listing;
 import sk.realms.economy.menu.PowerMenu;
@@ -39,15 +37,12 @@ import sk.realms.economy.net.ExchangeSnapshot;
 import sk.realms.economy.net.PowerRequest;
 import sk.realms.economy.net.PowerSnapshot;
 import sk.realms.economy.npc.NpcBank;
-import sk.realms.economy.npc.NpcFirm;
 import sk.realms.economy.power.MagnateBook;
-import sk.realms.economy.power.Numbers;
 import sk.realms.economy.power.Power.Refusal;
 import sk.realms.economy.power.Power.Result;
 import sk.realms.economy.power.PowerRules;
 import sk.realms.economy.power.PowerState;
 import sk.realms.economy.power.PressBook;
-import sk.realms.economy.power.SealBook;
 import sk.realms.economy.power.StandingBook;
 import sk.realms.economy.power.Words;
 
@@ -56,7 +51,6 @@ public final class PowerService {
     private static final Gson GSON = new Gson();
     /** Ako často sa kontrolujú ťahy magnátov, doručenie novín a návštevy (tiky). */
     private static final int SLOW = 40;
-    private static final int LOG_SHOWN = 80;
 
     private PowerService() {
     }
@@ -113,6 +107,7 @@ public final class PowerService {
         PowerState s = state(server);
         if (s.lastDay < day && CommerceService.lastDay(server) >= day) {
             s.onNewDay(FinanceService.ctx(server, day), PowerConfig.rules());
+            MightService.onNewDay(server, s);
             dirty(server);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.containerMenu instanceof PowerMenu menu) menu.refreshIfNewDay(p);
             deliver(server, s);
@@ -365,7 +360,7 @@ public final class PowerService {
             case PRESS -> r.action() <= PowerRequest.RELEASE ? press(p, menu, r) : null;
             case READ -> r.action() >= PowerRequest.BUY && r.action() <= PowerRequest.SEE_OFFER ? read(p, menu, r) : null;
             case OFFER -> r.action() == PowerRequest.ANSWER ? answer(p, r) : null;
-            case SEAL -> r.action() >= PowerRequest.SET ? seal(p, r) : null;
+            case SEAL -> r.action() >= PowerRequest.MIGHT ? seal(p, r) : null;
             case CHESS -> null; // šachový stôl len ukazuje
         };
         dirty(server);
@@ -448,15 +443,10 @@ public final class PowerService {
         if (!operator(p)) return no(Refusal.NOT_OPERATOR);
         PowerState s = state(p.level().getServer());
         Ctx c = FinanceService.ctx(p.level().getServer());
-        String who = p.getGameProfile().name();
         return switch (r.action()) {
-            case PowerRequest.SET -> done(s.seal.set(c, s, who, r.id(), r.amount(), r.a(), r.b()), "seal_set");
-            case PowerRequest.PLAN -> done(s.seal.plan(c, s, who, r.id(), r.amount(), r.days(), r.a(), r.sure(), r.tell()), "seal_plan");
-            case PowerRequest.FATE -> r.a() < SealBook.Fate.values().length ? done(s.seal.fate(c, s, who, SealBook.Fate.values()[r.a()], r.id(), r.days(), r.tell()), "seal_fate") : null;
-            case PowerRequest.EVENT -> r.a() < SealBook.Event.values().length
-                    ? done(s.seal.event(c, s, who, SealBook.Event.values()[r.a()], (int) Math.min(9, r.amount()), r.sure() ? p.getUUID().toString() : "", r.tell()), "seal_event") : null;
-            case PowerRequest.ADVICE -> AdviceService.act(p, r.id(), r.a());
-            case PowerRequest.UNDO -> done(s.seal.undo(c, s, who, r.amount()), "seal_undo");
+            case PowerRequest.MIGHT -> done(MightService.run(p, c, s, r.a(), r.id(), r.amount(), r.time(), r.tell()), "might");
+            case PowerRequest.UNDO -> done(MightService.undo(p, c, s, r.amount()), "might_undo");
+            case PowerRequest.UNDO_OLD -> done(MightService.undo(p, c, s, -r.amount()), "might_undo");
             default -> null;
         };
     }
@@ -520,7 +510,7 @@ public final class PowerService {
             case READ -> read(v, c, s, p, menu);
             case OFFER -> offers(v, c, s, p, menu.subject());
             case CHESS -> chess(v, c, s, p);
-            case SEAL -> { if (operator(p)) seal(v, c, s, p); }
+            case SEAL -> { if (operator(p)) MightService.fill(v, c, s, p, menu.subject()); }
         }
         if (outcome != null) {
             v.message = outcome.messageKey();
@@ -632,43 +622,5 @@ public final class PowerService {
         v.parts = StandingBook.parts(c, s.finance(), v.me);
         v.why.addAll(s.standing.why(c, v.me));
         v.ranking.addAll(s.standing.ranking(c, s));
-    }
-
-    private static void seal(PowerSnapshot.View v, Ctx c, PowerState s, ServerPlayer p) {
-        for (Numbers.Category k : Numbers.Category.values()) v.numbers.add(Numbers.list(c, s, k));
-        v.numbers.add(Numbers.mine(c, s, p.getUUID()));
-        AdviceService.fill(v, p);
-        s.seal.pins.forEach((id, x) -> { if (x.mode != SealBook.RELEASE) v.pins.add(new PowerSnapshot.Pin(id, x.mode, x.mode == SealBook.LOCK ? -1 : x.until)); });
-        for (SealBook.Plan x : s.seal.plans) {
-            if (x.fate == null) {
-                Numbers.Num n = Numbers.find(c, s, x.number);
-                if (n != null) v.plans.add(new PowerSnapshot.Plan(x.entry, x.number, n.key(), n.subject(), n.unit().ordinal(), x.from, x.target, x.start, x.days, x.path, x.sure));
-            } else {
-                v.plans.add(new PowerSnapshot.Plan(x.entry, "", "power.fate." + x.fate.name().toLowerCase(java.util.Locale.ROOT), SealBook.fateName(c, s, x.fate, x.subject), 0, 0, 0, x.start, x.days, 0, true));
-            }
-        }
-        for (String id : s.magnates.bids.keySet()) {
-            fate(v, c, s, SealBook.Fate.BID_WIN, id, "");
-            fate(v, c, s, SealBook.Fate.BID_LOSE, id, "");
-        }
-        for (MagnateBook.Magnate m : s.magnates.active()) {
-            for (MagnateBook.Move x : MagnateBook.Move.values()) fate(v, c, s, SealBook.Fate.MOVE, m.id + "|" + x, Words.key("power.move." + x.name().toLowerCase(java.util.Locale.ROOT)));
-            fate(v, c, s, SealBook.Fate.BANKRUPT, m.id, "");
-        }
-        for (NpcFirm f : c.npc().activeFirms()) fate(v, c, s, SealBook.Fate.CRASH, f.id(), "");
-        for (Loan l : s.finance().credit.loans) {
-            if (l.status != Loan.ACTIVE) continue;
-            fate(v, c, s, SealBook.Fate.REPAY, Long.toString(l.id), Words.money(l.left));
-            fate(v, c, s, SealBook.Fate.DEFAULT, Long.toString(l.id), Words.money(l.left));
-        }
-        List<SealBook.Entry> log = s.seal.log;
-        for (int i = log.size() - 1; i >= Math.max(0, log.size() - LOG_SHOWN); i--) v.log.add(log.get(i));
-        v.secrets.addAll(SealBook.secrets(c, s));
-        for (NpcBank b : c.npc().banks()) v.ownBank |= b.active() && b.isPlayer() && b.owner().equals(p.getUUID().toString());
-    }
-
-    private static void fate(PowerSnapshot.View v, Ctx c, PowerState s, SealBook.Fate f, String subject, String note) {
-        String name = SealBook.fateName(c, s, f, subject);
-        if (!name.isEmpty()) v.fates.add(new PowerSnapshot.Fate(f.ordinal(), subject, name, note));
     }
 }
