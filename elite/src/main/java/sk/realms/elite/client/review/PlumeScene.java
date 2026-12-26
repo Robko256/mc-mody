@@ -53,7 +53,7 @@ final class PlumeScene {
         });
     }
 
-    static void script(ReviewCapture r) {
+    static void script(ReviewCapture r, boolean only) {
         r.command("difficulty normal", "gamerule mob_griefing true", "fill " + at(-24, -1, -44) + " " + at(24, -1, -4) + " minecraft:grass_block");
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
@@ -76,6 +76,10 @@ final class PlumeScene {
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(EliteContent.FAN.get()));
         });
         r.command("gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "tp @a " + at(0.5, 0, -20) + " 180 6");
+        if (only) {
+            ruins(r);
+            return;
+        }
         founder(r);
         creatures(r);
         windows(r);
@@ -195,18 +199,7 @@ final class PlumeScene {
         r.waitTicks(20);
         r.shot("moci/kukla", "Človek zatvorený v kukle", "world", null, null);
         r.server(srv -> Plumes.uncage(srv));
-        // Baran prerazí dom.
-        r.command("fill " + ReviewCapture.block(-3, 0, -40) + " " + ReviewCapture.block(4, 4, -34) + " minecraft:stone_bricks hollow", "fill " + ReviewCapture.block(-3, 5, -40) + " " + ReviewCapture.block(4, 5, -34) + " minecraft:dark_oak_planks");
-        r.server(srv -> {
-            Reign.Servant s = senti(srv, Senti.BARAN, 0.5, 0, -24, 180);
-            ReignService.body(s).setNoAi(false);
-            s.spot = new int[] {(int) ReviewCapture.spot(0.5, 0, -37).x, (int) ReviewCapture.spot(0, 0, 0).y, (int) ReviewCapture.spot(0, 0, -37).z};
-            sk.realms.elite.reign.Sentis.command(srv, s, null, new net.minecraft.core.BlockPos(s.spot[0], s.spot[1], s.spot[2]));
-        });
-        ReignScene.camera(r, at(9, 3, -26) + " 135 14", 65);
-        r.waitTicks(2);
-        r.shot("moci/baran", "Baran cez dom", "world", null, null);
-        r.server(PlumeScene::clear);
+        ruins(r);
         r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 180 -4");
         view(r, CameraType.THIRD_PERSON_BACK, 70, false);
         r.server(srv -> sk.realms.elite.reign.PlumeNetwork.send(ReviewCapture.player(srv), new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.NIGHT, 0, 1200)));
@@ -232,6 +225,54 @@ final class PlumeScene {
         r.waitTicks(20);
         r.shot("moci/predmet", "Pierko v predmete prezradí modrý znak", "world", null, null);
         r.server(PlumeScene::clear);
+    }
+
+    /** Baran prerazí dom, zakladateľ ho odvolá a dom sa zloží späť. */
+    private static void ruins(ReviewCapture r) {
+        r.command("gamemode spectator @a");
+        r.waitTicks(80);
+        for (int x : new int[] {-10, -2, 6}) house(r, x);
+        r.server(srv -> {
+            Reign.Servant s = senti(srv, Senti.BARAN, 0.5, 0, -24, 180);
+            ReignService.body(s).setNoAi(false);
+            s.spot = new int[] {(int) ReviewCapture.spot(0.5, 0, -37).x, (int) ReviewCapture.spot(0, 0, 0).y, (int) ReviewCapture.spot(0, 0, -37).z};
+            sk.realms.elite.reign.Sentis.command(srv, s, null, new net.minecraft.core.BlockPos(s.spot[0], s.spot[1], s.spot[2]));
+        });
+        ReignScene.camera(r, at(12, 5, -20) + " 143 8", 65);
+        r.waitTicks(2);
+        r.shot("moci/baran", "Baran cez dom", "world", null, null);
+        r.waitTicks(60);
+        r.server(PlumeScene::clear);
+        ReignScene.camera(r, at(12, 5, -20) + " 143 8", 65);
+        r.waitTicks(10);
+        r.shot("moci/skaza", "Dom po Baranovi", "world", null, null);
+        r.server(srv -> ReignMenu.open(ReviewCapture.player(srv)));
+        r.until("okno", mc -> mc.screen instanceof ReignScreen w && w.getMenu().view() != null);
+        r.client("záložka", mc -> ((ReignScreen) mc.screen).selectTab(ReignScreen.SENTI));
+        r.waitTicks(5);
+        r.shot("moci/skaza_okno", "Obnova v okne moci", "gui", null, null);
+        r.client("zavrieť", mc -> mc.player.closeContainer());
+        r.server(srv -> sk.realms.elite.reign.Ruins.restore(srv));
+        r.waitTicks(16);
+        r.shot("moci/obnova", "Dom sa skladá späť", "world", null, null);
+        r.waitTicks(120);
+        r.shot("moci/obnovene", "Dom po obnove", "world", null, null);
+    }
+
+    /** Dom so siedmimi blokmi do šírky: kamenný spodok, omietka, trámy, okná a strecha. */
+    private static void house(ReviewCapture r, int x) {
+        r.command(fill(x, 0, -41, x + 6, 2, -35, "stone_bricks hollow"), fill(x, 3, -41, x + 6, 6, -35, "calcite hollow"), fill(x, 3, -35, x + 6, 3, -35, "stripped_dark_oak_log[axis=x]"));
+        for (int c : new int[] {x, x + 6}) r.command(fill(c, 0, -35, c, 6, -35, "dark_oak_log"), fill(c, 0, -41, c, 6, -41, "dark_oak_log"));
+        r.command(fill(x + 1, 4, -35, x + 2, 5, -35, "glass"), fill(x + 4, 4, -35, x + 5, 5, -35, "glass"), fill(x + 1, 1, -35, x + 2, 1, -35, "glass"), fill(x + 4, 0, -35, x + 4, 1, -35, "air"));
+        for (int i = 0; i < 4; i++) {
+            r.command(fill(x + i, 7 + i, -42, x + i, 7 + i, -34, "brick_stairs[facing=east]"), fill(x + 6 - i, 7 + i, -42, x + 6 - i, 7 + i, -34, "brick_stairs[facing=west]"));
+            if (i < 3) r.command(fill(x + i + 1, 7 + i, -35, x + 5 - i, 7 + i, -35, "calcite"), fill(x + i + 1, 7 + i, -41, x + 5 - i, 7 + i, -41, "calcite"));
+        }
+        r.command(fill(x + 3, 10, -42, x + 3, 10, -34, "brick_slab"));
+    }
+
+    private static String fill(int x, int y, int z, int a, int b, int c, String block) {
+        return "fill " + ReviewCapture.block(x, y, z) + " " + ReviewCapture.block(a, b, c) + " minecraft:" + block;
     }
 
     private static void vivarium(ReviewCapture r) {

@@ -40,6 +40,7 @@ public final class EliteGuide {
                 Guide.step("step", reign(r -> r.stepped)),
                 Guide.step("project", reign(r -> r.projected)).opens(ReignMenu::open),
                 Guide.tip("anchor"),
+                Guide.tip("ruins"),
                 Guide.step("egg", reign(r -> r.flock.white)),
                 Guide.step("larva", reign(r -> r.flock.fed)),
                 Guide.step("manor", p -> EliteService.founder(p) && EliteService.order(p.level().getServer()).manor != null).opens(EliteMenu::open),
