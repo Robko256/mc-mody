@@ -105,7 +105,7 @@ public final class Flock {
     /** Cit vytiahnutý z človeka, ktorý čaká na vec: 1 + poradie emócie, 0 = nič. */
     public int pulled;
     /** Kroky sprievodcu. */
-    public boolean used, slashed, warded, fed, deeper, snapped, wheeled;
+    public boolean used, slashed, warded, fed, deeper, snapped, wheeled, doomed, direct;
 
     public Flock sane() {
         int n = Might.values().length;

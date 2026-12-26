@@ -542,6 +542,8 @@ public final class Mights {
         if (r == Refusal.NONE) {
             PlumeNetwork.around(sp, new PlumeNetwork.Fx(PlumeNetwork.SNAP_FX, sp.getId(), 0));
             snapSound(sp);
+            Plumes.flock(server).doomed = true;
+            ReignService.dirty(server);
         }
         Plumes.say(sp, r);
         hints(sp);
@@ -581,7 +583,9 @@ public final class Mights {
         if (number < 0 || number >= 2 * Might.values().length) return;
         Might m = Might.of(number % Might.values().length);
         Plumes.select(sp, m.ordinal());
-        Plumes.say(sp, use(sp, m, number >= Might.values().length));
+        Refusal r = use(sp, m, number >= Might.values().length);
+        if (r == Refusal.NONE) Plumes.flock(sp.level().getServer()).direct = true;
+        Plumes.say(sp, r);
         Plumes.hud(sp);
     }
 
