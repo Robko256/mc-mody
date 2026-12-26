@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -405,10 +406,16 @@ public final class VenueGameTests {
         List<String> bad = new java.util.ArrayList<>();
         for (VenuePlan.Info info : VenuePlan.all()) {
             steps.thenExecuteAfter(1, () -> {
-                VenueData.Site s = VenueSite.buildNow(level, info.id(), "", info.id(), "", o, Direction.SOUTH);
+                // Testovací svet má dno hneď pod povrchom; budova so suterénom preto stojí na vyvýšenej rovine.
+                int up = Math.max(0, level.getMinY() + 1 - o.getY() - info.low());
+                net.minecraft.world.level.levelgen.structure.BoundingBox hill = info.lot(o, Direction.SOUTH).inflatedBy(8);
+                Iterable<BlockPos> soil = BlockPos.betweenClosed(hill.minX(), o.getY(), hill.minZ(), hill.maxX(), o.getY() + up - 1, hill.maxZ());
+                if (up > 0) for (BlockPos q : soil) level.setBlock(q, Blocks.DIRT.defaultBlockState(), 2);
+                VenueData.Site s = VenueSite.buildNow(level, info.id(), "", info.id(), "", o.above(up), Direction.SOUTH);
                 VenueAudit.Report r = VenueAudit.run(level, s);
                 if (r.broken()) bad.add(r.toString());
                 VenueSite.razeNow(level, s);
+                if (up > 0) for (BlockPos q : soil) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             });
         }
         steps.thenExecute(() -> h.assertTrue(bad.isEmpty(), "Stavby s chybami: " + bad)).thenSucceed();

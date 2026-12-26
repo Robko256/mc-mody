@@ -407,6 +407,31 @@ def glow():
                 if cells.get((x, y, z), "minecraft:air") == "minecraft:air" and (y > 0 or z <= 4): put(x, y, z, f"light[level={l}]")
 
 
+def attic():
+    """Uzavreté dutiny pod strechou, kam sa nedá dostať, vyplní kameň (v dutine by sa rodili príšery)."""
+    lo, hi = CEIL - 2, max(y for _, y, _ in cells) + 1
+    full = {k for k, s in cells.items() if s.split(":")[1].split("[")[0] not in ("air", "light") and k[1] >= lo}
+    todo, seen = [(-24, hi, -28)], {(-24, hi, -28)}
+    while todo:
+        x, y, z = todo.pop()
+        for c in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+            if c in seen or c in full or not (-24 <= c[0] <= 24 and lo <= c[1] <= hi and -28 <= c[2] <= 26): continue
+            seen.add(c)
+            todo.append(c)
+    # Od podlahy miestností hore patrí vzduch izbám, dutiny sú len nad stropom a za štítom.
+    rooms = [(x, lo, z) for x in range(-13, 14) for z in range(-20, 10) if (x, lo, z) not in full and (x, lo, z) not in seen]
+    seen |= set(rooms)
+    while rooms:
+        x, y, z = rooms.pop()
+        for c in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+            if c in seen or c in full or c[1] < lo or c[1] > hi: continue
+            seen.add(c)
+            rooms.append(c)
+    holes = [(x, y, z) for x in range(-17, 18) for y in range(lo, hi) for z in range(-23, 18) if (x, y, z) not in seen and (x, y, z) not in full]
+    for c in holes: put(*c, WHITE)
+    print("dutiny:", len(holes))
+
+
 def main():
     shell()
     front()
@@ -414,6 +439,7 @@ def main():
     upper()
     cellar()
     glow()
+    attic()
     lines = clerks + ["S -4.0000 12.1500 18.0000 5.0000 12.8500 18.0600 s"]
     write(DATA / f"{ID}.txt", cells, lines)
     xs, ys, zs = zip(*cells)
