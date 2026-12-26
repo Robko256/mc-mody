@@ -1,5 +1,9 @@
 # Hrdinovia proti Elite (koncept, 26. 12.)
 
+> **Stav 26. 12.:** zakladateľ koncept schválil a povedal programovať, krátko nato prácu **pozastavil**. Pokračovať len na jeho slovo. Kód hrdinov ešte neexistuje.
+> Scénu s obrazovkou v sieni zamietol: čo robí on v základni a ako zasahuje, sa tu nerieši (iná práca). Časť o jeho zásahu nižšie neplatí.
+> Pri pokračovaní: vlastný balík `sk.realms.elite.hero`, `Reign.Servant` nemeniť, samostatná trieda v `elite/api` povie, ktorý služobník prehráva (id, miesto, súper, zdravie v %).
+
 Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/koncepty/hrdinovia` ; platná podoba je v `gecko/` (`hrd.mjs` modely, `hs.js` scény), staršie `pary.js`, `pary-sceny.js`, `jablko.js` už neplatia.
 
 ## Dohodnuté (zakladateľ)
