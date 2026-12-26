@@ -399,6 +399,8 @@ public final class Plumes {
             long day = Minds.day(server);
             Mind.Feeling f = Minds.of(server, who).strongest(day);
             if (f == null || f.at(day) < 5) return Refusal.EMPTY;
+            // Aj cit vnútený voči konkrétnemu človeku; nula bez cieľa by ho neprekryla.
+            Minds.release(server, who, null);
             for (Emotion e : Emotion.values()) Minds.impose(server, who, e, 0, "", "", 7);
             if (s != null) java.util.Arrays.fill(s.rest, 60);
         }

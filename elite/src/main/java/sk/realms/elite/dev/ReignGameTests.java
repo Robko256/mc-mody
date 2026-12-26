@@ -404,6 +404,8 @@ public final class ReignGameTests {
             back.discard();
             UUID who = person(helper, f, 2);
             Minds.impose(server, who, sk.realms.economy.mind.Emotion.ANGER, 90, "", "", 5);
+            // Hnev voči konkrétnemu človeku musí zmiznúť tiež.
+            Minds.impose(server, who, sk.realms.economy.mind.Emotion.ANGER, 75, UUID.randomUUID().toString(), "niekto", 7);
             f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, ((LivingEntity) Folk.where(server, who).body()).getEyePosition());
             helper.assertTrue(Plumes.use(f, Flock.Might.VYTRHNUTIE) == Reign.Refusal.NONE && r.feathers() == 1 && Minds.of(server, who).level(sk.realms.economy.mind.Emotion.ANGER, Minds.day(server)) == 0, "vytrhnutý cit nedal pierko");
             helper.assertTrue(Plumes.use(f, Flock.Might.KUKLA) == Reign.Refusal.NONE && r.flock.cells.size() == 1 && Minds.away(server, who), "kukla ho neuväznila");
