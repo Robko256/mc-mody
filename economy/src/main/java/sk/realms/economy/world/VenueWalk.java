@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import sk.realms.economy.content.CasinoBlock;
 import sk.realms.economy.content.LiftBlock;
 
 /**
@@ -30,7 +31,7 @@ public final class VenueWalk {
     private static final int MAX_CELLS = 9_000, UP = 14;
 
     private final ServerLevel level;
-    private final boolean doors;
+    private final boolean doors, whole;
     private final BoundingBox area;
     private final Map<BlockPos, BlockPos> from = new HashMap<>();
     private final Map<BlockPos, Double> height = new HashMap<>();
@@ -42,9 +43,10 @@ public final class VenueWalk {
     public VenueWalk(ServerLevel level, VenueData.Site s, boolean whole, boolean doors) {
         this.level = level;
         this.doors = doors;
+        this.whole = whole;
         VenuePlan plan = VenuePlan.get(s.venue);
         BoundingBox lot = s.lot();
-        area = new BoundingBox(lot.minX() - 4, s.origin.getY() - 2, lot.minZ() - 4, lot.maxX() + 4, whole ? lot.maxY() + 2 : Math.min(lot.maxY(), s.origin.getY() + UP), lot.maxZ() + 4);
+        area = new BoundingBox(lot.minX() - 4, s.origin.getY() + Math.min(-2, plan.info.low()), lot.minZ() - 4, lot.maxX() + 4, whole ? lot.maxY() + 2 : Math.min(lot.maxY(), s.origin.getY() + UP), lot.maxZ() + 4);
         BlockPos start = start(s);
         if (start == null) return;
         ArrayDeque<BlockPos> todo = new ArrayDeque<>(List.of(start));
@@ -77,8 +79,23 @@ public final class VenueWalk {
             nearest(at, new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), 1, 4.5, true);
         }
         for (int i = 0; i < plan.pos.length; i++) {
+            if (plan.state[i].getBlock() instanceof CasinoBlock b && b.piece.guests() && b.part(plan.state[i]) == b.piece.core()) {
+                players(s, plan.pos[i], plan.state[i], b.piece);
+                continue;
+            }
             if (!BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getPath().equals("player_bank_atm")) continue;
             nearest(Vec3.atBottomCenterOf(s.origin.offset(plan.pos[i].rotate(VenuePlan.turn(s.facing)))), null, .5, 1.6, false);
+        }
+    }
+
+    /** Miesta hráčov pred stolom alebo automatom; na stoličke sa nestojí. */
+    private void players(VenueData.Site s, BlockPos core, BlockState planned, CasinoBlock.Piece piece) {
+        Direction front = VenuePlan.turn(s.facing).rotate(planned.getValue(CasinoBlock.FACING));
+        BlockPos at = s.origin.offset(core.rotate(VenuePlan.turn(s.facing)));
+        int half = piece.w / 2, far = piece.d - (piece.d - 1) / 2;
+        for (int i = -half; i <= half; i++) {
+            BlockPos q = at.relative(front, far).relative(front.getCounterClockWise(), i);
+            if (from.containsKey(q) && !(level.getBlockState(q).getBlock() instanceof CasinoBlock)) spots.add(new Spot(q, Vec3.atBottomCenterOf(q.relative(front.getOpposite())), false));
         }
     }
 
@@ -234,6 +251,8 @@ public final class VenueWalk {
         if (s.getBlock() instanceof DoorBlock d) return doors && d.type().canOpenByHand() ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
         // Posuvné dvere sa otvoria samy, zavreté sú len pre kontrolu „má budova dvere“.
         if (s.getBlock() instanceof sk.realms.economy.content.SlidingDoorBlock) return doors ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
+        // Bránu do ALL IN otvorí až Dare; kontrola stavby ju berie ako dvere.
+        if (whole && doors && s.getBlock() instanceof CasinoBlock b && b.piece == CasinoBlock.Piece.GATE) return net.minecraft.world.phys.shapes.Shapes.empty();
         return s.getCollisionShape(level, p);
     }
 

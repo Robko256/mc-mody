@@ -78,7 +78,7 @@ public final class CasinoState {
 
     /** Jeden večer v prehľade. */
     public static final class Evening {
-        public long day, bets, bar, rooms, members, interest, rent, wages, tax, profit;
+        public long day, bets, bar, rooms, members, interest, rent, wages, tax, profit, pot;
         public long[] games = new long[4];
         public int guests;
         public boolean dare;

@@ -29,7 +29,7 @@ public final class CasinoBook {
 
     /** Dôvod odmietnutia; kľúč pod {@code realms_economy.casino.no.}. */
     public enum No {
-        NONE, CLOSED, SECTION_CLOSED, NEED_WEALTH, NEED_INVITE, NEED_DARE, BANNED, STAKE_LOW, STAKE_HIGH, CHIPS, FUNDS, TILL, NOTHING, PLAYING, NOT_FOUNDER, AMOUNT;
+        NONE, CLOSED, SECTION_CLOSED, NEED_WEALTH, NEED_INVITE, NEED_DARE, BANNED, STAKE_LOW, STAKE_HIGH, CHIPS, FUNDS, TILL, NOTHING, PLAYING, NOT_FOUNDER, AMOUNT, NO_BUYER;
 
         public String key() { return "realms_economy.casino.no." + name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -391,6 +391,7 @@ public final class CasinoBook {
         e.bets += s.liveBets;
         s.liveBets = 0;
         pledges(c, e, r);
+        players(c);
         long won = e.games[0] + e.games[1] + e.games[2] + e.games[3];
         if (won > 0 && c.pay(TxType.CASINO_FEE, CasinoState.HOUSE, city, won * TAX_PCT / 100, "tax")) e.tax = won * TAX_PCT / 100;
         if (!workers.isEmpty()) for (int i = 0; i < STAFF; i++) if (c.pay(TxType.WAGE, CasinoState.HOUSE, workers.get(i % workers.size()), PriceLevel.live(WAGE), "casino wage")) e.wages += PriceLevel.live(WAGE);
@@ -458,6 +459,7 @@ public final class CasinoBook {
         e.bets += bets;
         long cut = game == Game.SLOTS ? Math.min(bets * s.potCut / 10_000, c.of(CasinoState.HOUSE)) : 0;
         c.pay(TxType.CASINO_BET, CasinoState.HOUSE, CasinoState.POT, cut, "jackpot");
+        e.pot += cut;
         e.games[game.ordinal()] += house - cut;
         s.room(where).earned += house - cut;
         g.today -= house;
@@ -514,6 +516,11 @@ public final class CasinoBook {
             repay(c, g, Math.min(g.debt, t.share / 2));
             g.debt = 0;
         }
+    }
+
+    /** Hráč, ktorý po lehote dlh nesplatil: exekútor berie z účtu, čo na ňom je, najviac po výšku dlhu. */
+    private void players(Ctx c) {
+        for (Guest g : s.guests.values()) if (g.player && g.debt > 0 && c.day - g.debtSince >= DEBT_DAYS) repay(c, g, Math.min(g.debt, Math.max(0, c.of(g.account))));
     }
 
     /** Lehoty záloh a nájom z prepadnutých domov. */

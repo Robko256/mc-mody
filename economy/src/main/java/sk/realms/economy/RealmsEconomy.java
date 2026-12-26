@@ -52,12 +52,14 @@ public final class RealmsEconomy {
         sk.realms.economy.content.CommerceContent.register(modBus);
         sk.realms.economy.content.PowerContent.register(modBus);
         sk.realms.economy.content.CapitalContent.register(modBus);
+        sk.realms.economy.content.CasinoContent.register(modBus);
         sk.realms.economy.content.CentralBankContent.register(modBus);
         sk.realms.economy.content.VenueContent.register(modBus);
         sk.realms.economy.content.BuildingContent.register(modBus);
         sk.realms.economy.content.CityContent.register(modBus);
         sk.realms.economy.content.GuideContent.register(modBus);
         sk.realms.economy.world.EconomyGuide.register();
+        sk.realms.economy.world.CasinoService.register();
         sk.realms.economy.world.FinanceWorld.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.PowerService.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.PlayerEvents.register(NeoForge.EVENT_BUS);
@@ -89,6 +91,7 @@ public final class RealmsEconomy {
         sk.realms.economy.dev.CentralBankGameTests.register(modBus);
         sk.realms.economy.dev.VenueGameTests.register(modBus);
         sk.realms.economy.dev.MindGameTests.register(modBus);
+        sk.realms.economy.dev.CasinoGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

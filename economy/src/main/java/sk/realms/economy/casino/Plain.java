@@ -26,6 +26,18 @@ public final class Plain {
         return n < 1 || percent < 4 ? new Say("one_in", List.of(Math.max(2, Math.round(100 / Math.max(.01, percent)))), like, List.of(), false) : new Say("of_100", List.of(n), like, List.of(), luck < 0);
     }
 
+    /** Ťahať alebo stáť v blackjacku: čo je menej zlé. */
+    public static Say draw(double busts, double stands) {
+        long out = Math.round(busts);
+        return new Say(out == 0 ? "bust_never" : "bust_of", out == 0 ? List.of() : List.of(out), out == 0 ? "bust_free" : stands >= 50 ? "stand_good" : busts < 45 ? "draw_good" : "stand_even", out == 0 ? List.of() : List.of(Math.round(stands)), busts > 50);
+    }
+
+    /** Poker: koľko zo 100 takých hier hráč vyhrá a či sa dorovnanie oplatí voči banku. */
+    public static Say poker(double chance, long call, long pot) {
+        double price = call <= 0 ? 0 : call * 100.0 / (pot + call);
+        return new Say("of_100", List.of(Math.round(chance)), call <= 0 ? "poker_free" : chance > price * 1.3 ? "poker_good" : chance > price ? "poker_even" : "poker_bad", call <= 0 ? List.of() : List.of(Math.round(price)), call > 0 && chance <= price);
+    }
+
     /** Koľko hosť nechá v kasíne z 1 000 € stávok. */
     public static Say cost(int back, int plainBack) {
         long keep = Math.round((10_000 - back) / 10.0), usual = Math.round((10_000 - plainBack) / 10.0);
@@ -51,6 +63,9 @@ public final class Plain {
     }
 
     public static Say loan(int bps, long sum) { return new Say("loan", List.of(num(100 + bps / 100.0)), bps > 3_000 ? "loan_shark" : "loan_like", List.of(sum, Math.round(sum * bps / 10_000.0)), bps > 3_000); }
+
+    /** To isté očami toho, kto si požičiava. */
+    public static Say borrow(int bps, long sum) { return new Say("borrow", List.of(num(100 + bps / 100.0)), bps > 3_000 ? "borrow_shark" : "borrow_like", List.of(sum, Math.round(sum * bps / 10_000.0)), bps > 3_000); }
 
     public static Say pledge(int bps) { return say("pledge", bps < 5_000 ? "pledge_low" : bps > 10_000 ? "pledge_over" : "pledge_shop", bps > 10_000, num(bps / 100.0)); }
 

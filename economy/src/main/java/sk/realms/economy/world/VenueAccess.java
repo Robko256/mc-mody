@@ -97,13 +97,13 @@ public final class VenueAccess {
         ServerLevel level = p.level();
         if (level != level.getServer().overworld()) return true;
         VenueData.Site s = VenueSite.at(VenueData.get(level.getServer()), pos);
-        return s == null || !s.done || VenueLife.open(level, s) || may(p, s) || s.lot().isInside(p.blockPosition()) || PASSES.getOrDefault(p.getUUID() + "|" + s.origin.asLong(), 0L) > level.getGameTime();
+        return s == null || !s.done || VenueLife.open(level, s) || may(p, s) || s.whole().isInside(p.blockPosition()) || PASSES.getOrDefault(p.getUUID() + "|" + s.origin.asLong(), 0L) > level.getGameTime();
     }
 
     /** Cudzí hráč v budove nič nerozbije ani nepostaví; kreatívny smie všetko. */
     static boolean guarded(ServerPlayer p, BlockPos pos) {
         if (p.hasInfiniteMaterials() || p.level() != p.level().getServer().overworld()) return false;
-        for (VenueData.Site s : VenueData.get(p.level().getServer()).sites) if (s.done && s.lot().isInside(pos)) return !may(p, s);
+        for (VenueData.Site s : VenueData.get(p.level().getServer()).sites) if (s.done && s.whole().isInside(pos)) return !may(p, s);
         return false;
     }
 

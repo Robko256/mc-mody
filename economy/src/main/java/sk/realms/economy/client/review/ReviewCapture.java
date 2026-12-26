@@ -289,6 +289,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.startsWith("kasino")) {
+            casinoScript(scene);
+            finish();
+            return;
+        }
         if (scene.equals("firmy")) {
             companyScript();
             finish();
@@ -1338,6 +1343,154 @@ public final class ReviewCapture {
             }
         });
         finish();
+    }
+
+    /** Chrám Fortúny (docs/economy/59): kasino = všetko, kasino_dom = len stavba a miestnosti, kasino_okna = len okná. */
+    private void casinoScript(String scene) {
+        cbWindow();
+        boolean house = !scene.equals("kasino_okna"), windows = !scene.equals("kasino_dom");
+        command("gamemode spectator @a", "time set 5000", "gamerule advance_time false", "forceload add -64 -64 63 63");
+        waitTicks(40);
+        BlockPos o = new BlockPos(0, -40, 0);
+        // Rovina okolo chrámu o 20 vyššie, aby sa pod ňu zmestil suterén.
+        server(srv -> {
+            var level = srv.overworld();
+            for (BlockPos q : BlockPos.betweenClosed(-60, -41, -50, 60, -41, 60)) level.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(-24, -50, -28, 24, -42, 26)) level.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        });
+        waitTicks(20);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            sk.realms.economy.world.CasinoService.state(srv).founder = p.getUUID().toString();
+            var site = sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), "kasino1", "casino:house", "Chrám Fortúny", p.getUUID().toString(), o, Direction.SOUTH);
+            if (!sk.realms.economy.world.CasinoService.state(srv).founded) sk.realms.economy.world.CasinoHouse.finish(srv.overworld(), site);
+        });
+        waitTicks(60);
+        if (house) {
+            Object[][] views = {{"von_den", .5, 9., 46., 180f, -4f}, {"von_sikmo", 36., 16., 42., 139f, 10f}, {"zozadu", -36., 22., -46., -38f, 18f}};
+            for (Object[] v : views) casinoLook(o, v);
+            command("time set 14500");
+            waitTicks(30);
+            casinoLook(o, new Object[] {"von_noc", .5, 7., 40., 180f, -7f});
+            Object[][] rooms = {{"recepcia", 3.5, 5., 9.2, 125f, 12f}, {"recepcia_schody", -5.5, 5., 9., -100f, 5f}, {"sala", .5, 6.5, 3.2, 180f, 12f}, {"sala_zhora", .5, 13., 3.8, 180f, 28f}, {"sala_spat", .5, 11.5, -14., 0f, 18f},
+                    {"automaty", -9.2, 5., 2., 160f, 6f}, {"vip", -9.5, 12., 2.5, 150f, 14f}, {"bar", -2.5, 12., 5.5, 70f, 14f}, {"salon", 9.6, 12., 2.6, -150f, 14f}, {"brana", .5, 5., -10., 180f, 0f}};
+            for (Object[] v : rooms) casinoLook(o, v);
+            server(srv -> sk.realms.economy.api.CasinoApi.dare(srv, 3));
+            waitTicks(20);
+            for (Object[] v : new Object[][] {{"brana_otvorena", .5, 5., -10., 180f, 0f}, {"allin", .5, -2.5, -15.5, 0f, 16f}, {"allin_kut", 12.5, -2., 1.5, 125f, 15f}, {"allin_schody", 2.5, 4., -18.5, -90f, 25f}}) casinoLook(o, v);
+            server(srv -> sk.realms.economy.dev.VenueAudit.run(srv.overworld(), sk.realms.economy.world.CasinoHouse.site(srv)).toString().lines().forEach(l -> RealmsEconomy.LOGGER.info("[review] kontrola {}", l)));
+        }
+        if (windows) casinoWindows(o);
+    }
+
+    private void casinoLook(BlockPos o, Object[] v) {
+        look((double) v[1], o.getY() + 60 + (double) v[2], (double) v[3], (float) v[4], (float) v[5]);
+        waitTicks(12);
+        shot("kasino/" + v[0], (String) v[0], "world", null, null);
+    }
+
+    private void casinoWindows(BlockPos o) {
+        command("gamemode creative @a", "time set 6000", "effect clear @a");
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            p.teleportTo(o.getX() + .5, o.getY() + 3, o.getZ() + 2.5);
+            var ledger = EconomyService.state(srv).ledger();
+            String me = EconomyService.account(p).id();
+            ledger.transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, me, 150_000, "review", null, 0, 0);
+        });
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            sk.realms.economy.world.CasinoService.openOwner(p);
+            ((sk.realms.economy.menu.CasinoMenu) p.containerMenu).handle(p, new sk.realms.economy.net.CasinoRequest(p.containerMenu.containerId, sk.realms.economy.net.CasinoRequest.FILL, "", 0, 84_000));
+            srv.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "pretoc 6");
+        });
+        waitTicks(200);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.OWNER, 0, o);
+        String[] tabs = {"prehlad", "vyhry", "sekcie", "podnikanie", "hostia", "dare"};
+        for (int i = 0; i < tabs.length; i++) casinoTab(tabs[i], i);
+        client("hlavná výhra", mc -> casinoClick(mc, 100, 53 + 4 * 27 + 8));
+        casinoTab("vyhry_hlavna", 1, 100, 53 + 4 * 27 + 8);
+        casinoTab("vyhry_automaty", 1, 100, 53 + 3 * 27 + 8);
+        casinoTab("sekcie_vip", 2, 100, 53 + 27 + 8);
+        casinoTab("podnikanie_majetok", 3, 100, 53 + 22 + 8);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.DESK, 0, o);
+        casinoSend(sk.realms.economy.net.CasinoRequest.BUY, 0, 1_250);
+        casinoTab("recepcia_zetony", 0);
+        casinoTab("recepcia_majetok", 1);
+        casinoTab("recepcia_vratit", 2);
+        casinoTab("recepcia_pozicka", 3);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, 0, o);
+        casinoTab("ruleta", 0);
+        casinoSend(sk.realms.economy.net.CasinoRequest.SPIN, 39, 50);
+        waitTicks(25);
+        casinoTab("ruleta_toci", 0);
+        waitTicks(90);
+        casinoTab("ruleta_vysledok", 0);
+        for (int i = 0; i < 5; i++) casinoSend(sk.realms.economy.net.CasinoRequest.SPIN, 7 * i, 5);
+        waitTicks(95);
+        casinoTab("ruleta_pravidla", 1);
+        casinoTab("ruleta_moje", 2);
+        command("effect give @a minecraft:luck 600 0 true");
+        waitTicks(5);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, 0, o);
+        casinoTab("ruleta_stastie", 0);
+        command("effect clear @a", "effect give @a minecraft:unluck 600 0 true");
+        waitTicks(5);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, 0, o);
+        casinoTab("ruleta_smola", 0);
+        command("effect clear @a");
+        waitTicks(5);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.SLOTS, 0, o);
+        casinoTab("automat", 0);
+        casinoSend(sk.realms.economy.net.CasinoRequest.PULL, 0, 10);
+        waitTicks(60);
+        casinoTab("automat_vysledok", 0);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.BLACKJACK, 0, o);
+        casinoTab("blackjack_stavka", 0);
+        casinoSend(sk.realms.economy.net.CasinoRequest.DEAL, 0, 50);
+        casinoTab("blackjack", 0);
+        casinoSend(sk.realms.economy.net.CasinoRequest.STAND, 0, 0);
+        casinoTab("blackjack_koniec", 0);
+        casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind.POKER, 0, o);
+        casinoTab("poker_stavka", 0);
+        casinoSend(sk.realms.economy.net.CasinoRequest.SIT, 0, 10);
+        casinoTab("poker", 0);
+        for (int i = 0; i < 2; i++) casinoSend(sk.realms.economy.net.CasinoRequest.MOVE, 1, 0);
+        casinoTab("poker_stol", 0);
+        for (int i = 0; i < 8; i++) casinoSend(sk.realms.economy.net.CasinoRequest.MOVE, 1, 0);
+        casinoTab("poker_koniec", 0);
+        casinoTab("poker_pravidla", 1);
+        client("zavrieť", mc -> mc.player.closeContainer());
+    }
+
+    private void casinoOpen(sk.realms.economy.menu.CasinoMenu.Kind kind, int section, BlockPos o) {
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            sk.realms.economy.menu.CasinoMenu.open(p, kind, sk.realms.economy.casino.CasinoState.Section.values()[section], o.offset(-5, 3, -1));
+        });
+        until("okno " + kind, mc -> mc.screen instanceof sk.realms.economy.client.CasinoScreen s && s.getMenu().kind() == kind && s.getMenu().view() != null);
+        waitTicks(6);
+    }
+
+    /** Pošle akciu tak, ako keby hráč klikol. */
+    private void casinoSend(int action, int a, long amount) {
+        client("akcia " + action, mc -> net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new sk.realms.economy.net.CasinoRequest(mc.player.containerMenu.containerId, action, "", a, amount)));
+        waitTicks(6);
+    }
+
+    private static void casinoClick(Minecraft mc, int x, int y) {
+        var s = (sk.realms.economy.client.CasinoScreen) mc.screen;
+        s.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(s.getGuiLeft() + x, s.getGuiTop() + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+    }
+
+    private void casinoTab(String name, int tab, int... click) {
+        client("záložka " + name, mc -> ((sk.realms.economy.client.CasinoScreen) mc.screen).selectTab(tab));
+        waitTicks(5);
+        if (click.length > 0) {
+            client("klik", mc -> casinoClick(mc, click[0], click[1]));
+            waitTicks(5);
+        }
+        guiShot("casino", name, name, null, null);
     }
 
     private void cbWindow() {

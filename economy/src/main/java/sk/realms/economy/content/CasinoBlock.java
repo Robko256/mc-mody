@@ -1,0 +1,195 @@
+package sk.realms.economy.content;
+
+import com.mojang.serialization.MapCodec;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.casino.CasinoState;
+import sk.realms.economy.world.CasinoService;
+
+/**
+ * Zariadenie Chrámu Fortúny (docs/economy/59): stoly, automaty, recepcia, brána a kolesá. Kus je mriežka šírka × hĺbka × výška, celý model
+ * nesie jedna časť. Kladie ho len stavba kasína, predmet nemá; rozbitím jednej časti zmizne celý.
+ */
+public class CasinoBlock extends HorizontalDirectionalBlock {
+    /** Rozmery sedia s {@code tools/art/kasino/bloky.py}; {@code high} = výška horného radu v bodoch. */
+    public enum Piece {
+        ROULETTE(5, 2, 1, 16), BLACKJACK(3, 2, 1, 16), POKER(5, 3, 1, 16), SLOTS(1, 1, 2, 16), SLOTS_GOLD(1, 1, 2, 16), DESK(5, 1, 3, 14), STOOL(1, 1, 1, 10),
+        GATE(5, 1, 5, 16), WHEEL(7, 7, 1, 7), CREST(1, 1, 1, 0), FORTUNE(1, 1, 4, 16);
+
+        public final int w, d, h, high;
+
+        Piece(int w, int d, int h, int high) {
+            this.w = w;
+            this.d = d;
+            this.h = h;
+            this.high = high;
+        }
+
+        public String id() { return "casino_" + name().toLowerCase(Locale.ROOT); }
+
+        public int parts() { return w * d * h; }
+
+        /** Časť, ktorá nesie model a pozíciu v pláne stavby. */
+        public int core() { return (d - 1) / 2 * w + w / 2; }
+
+        /** Stoja pri ňom hostia z mesta. */
+        public boolean guests() { return table() && this != WHEEL; }
+
+        /** Hrá sa tu, takže záleží na sekcii. */
+        boolean table() { return this != DESK && this != STOOL && this != GATE && this != CREST && this != FORTUNE; }
+    }
+
+    /** Sekcia, v ktorej stôl stojí. */
+    public enum Hall implements StringRepresentable {
+        HALL, VIP, SALON, ALL_IN;
+
+        @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+
+        public CasinoState.Section section() { return CasinoState.Section.values()[ordinal()]; }
+    }
+
+    public static final EnumProperty<Hall> HALL = EnumProperty.create("section", Hall.class);
+    public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    /** Vlastnosti sa čítajú už v konštruktore predka (registrácia beží v jednom vlákne). */
+    private static Piece building;
+
+    public final Piece piece;
+    private final @Nullable IntegerProperty part;
+
+    private CasinoBlock(Piece piece, Properties p) {
+        super(p);
+        this.piece = piece;
+        part = (IntegerProperty) stateDefinition.getProperty("part");
+        BlockState s = stateDefinition.any().setValue(FACING, Direction.SOUTH);
+        if (part != null) s = s.setValue(part, piece.core());
+        if (s.hasProperty(HALL)) s = s.setValue(HALL, Hall.HALL);
+        registerDefaultState(s.hasProperty(OPEN) ? s.setValue(OPEN, false) : s);
+    }
+
+    public static CasinoBlock create(Piece piece, Properties p) {
+        building = piece;
+        return new CasinoBlock(piece, p);
+    }
+
+    @Override protected MapCodec<? extends CasinoBlock> codec() { return simpleCodec(p -> create(piece, p)); }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING);
+        if (building.parts() > 1) b.add(IntegerProperty.create("part", 0, building.parts() - 1));
+        if (building.table()) b.add(HALL);
+        if (building == Piece.GATE) b.add(OPEN);
+    }
+
+    public int part(BlockState s) { return part == null ? 0 : s.getValue(part); }
+
+    /** Stav časti {@code n} toho istého kusa. */
+    public BlockState with(BlockState s, int n) { return part == null ? s : s.setValue(part, n); }
+
+    /** Posun časti od časti s modelom; doprava je smer, ktorý má po pravici ten, kto stojí za kusom a díva sa na hostí. */
+    private BlockPos offset(BlockPos from, Direction facing, int a, int b, int sign) {
+        int w = piece.w, d = piece.d, dx = b % w - a % w, dz = b / w % d - a / w % d, dy = b / (w * d) - a / (w * d);
+        return from.relative(facing.getCounterClockWise(), dx * sign).relative(facing, dz * sign).above(dy * sign);
+    }
+
+    /** Miesto časti {@code n}, keď časť {@code own} stojí na {@code pos}. */
+    public BlockPos at(BlockPos pos, BlockState s, int n) { return offset(pos, s.getValue(FACING), part(s), n, 1); }
+
+    public BlockPos core(BlockPos pos, BlockState s) { return at(pos, s, piece.core()); }
+
+    /** Postaví celý kus; {@code core} = miesto časti s modelom. */
+    public static void placeAt(Level level, BlockPos core, BlockState s) {
+        CasinoBlock b = (CasinoBlock) s.getBlock();
+        BlockState c = b.with(s, b.piece.core());
+        for (int i = 0; i < b.piece.parts(); i++) level.setBlock(b.at(core, c, i), b.with(s, i), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    // ---------------------------------------------------------------- tvar
+
+    @Override
+    protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext c) {
+        int n = part(s), row = n / (piece.w * piece.d), col = n % piece.w;
+        boolean top = row == piece.h - 1;
+        return switch (piece) {
+            case CREST -> Shapes.empty();
+            case STOOL -> Block.box(4, 0, 4, 12, 10, 12);
+            case GATE -> row == 0 && !s.getValue(OPEN) || row > 0 || col == 0 || col == 4 ? gate(s, col, row) : Shapes.empty();
+            case DESK -> Shapes.or(front(s, 3, 0, 13, top ? 14 : 16));
+            case SLOTS, SLOTS_GOLD -> front(s, 1, 0, 15, 16);
+            default -> Block.box(0, 0, 0, 16, top ? piece.high : 16, 16);
+        };
+    }
+
+    /** Otvorená brána: prejde sa stredom, tri bloky široko a štyri vysoko. */
+    private static VoxelShape gate(BlockState s, int col, int row) {
+        return s.getValue(OPEN) && col > 0 && col < 4 && row < 4 ? Shapes.empty() : front(s, 4, 0, 12, 16);
+    }
+
+    /** Doska cez celú šírku bunky; z0..z1 rastie smerom k predku. */
+    private static VoxelShape front(BlockState s, double z0, double y0, double z1, double y1) {
+        return switch (s.getValue(FACING)) {
+            case NORTH -> Block.box(0, y0, 16 - z1, 16, y1, 16 - z0);
+            case EAST -> Block.box(z0, y0, 0, z1, y1, 16);
+            case WEST -> Block.box(16 - z1, y0, 0, 16 - z0, y1, 16);
+            default -> Block.box(0, y0, z0, 16, y1, z1);
+        };
+    }
+
+    // ---------------------------------------------------------------- správanie
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (piece == Piece.CREST || piece == Piece.FORTUNE) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer p) CasinoService.use(p, core(pos, s), s, piece);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState s, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction dir, BlockPos near, BlockState other, RandomSource r) {
+        for (int i = 0; i < piece.parts(); i++) {
+            if (at(pos, s, i).equals(near) && !(other.is(this) && part(other) == i && other.getValue(FACING) == s.getValue(FACING))) return Blocks.AIR.defaultBlockState();
+        }
+        return super.updateShape(s, level, ticks, pos, dir, near, other, r);
+    }
+
+    @Override protected boolean isRandomlyTicking(BlockState s) { return piece == Piece.GATE && part(s) == piece.core(); }
+
+    /** Brána, ktorá bola mimo načítaného sveta, keď sa zmenilo, či je tu Dare. */
+    @Override
+    protected void randomTick(BlockState s, ServerLevel level, BlockPos pos, RandomSource r) { CasinoService.gate(level, pos, s); }
+
+    @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
+
+    @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
+
+    @Override protected boolean isPathfindable(BlockState s, PathComputationType type) { return piece == Piece.CREST || piece == Piece.GATE && s.getValue(OPEN); }
+
+    @Override protected boolean propagatesSkylightDown(BlockState s) { return true; }
+}

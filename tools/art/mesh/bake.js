@@ -1,6 +1,6 @@
 // Beží v prehliadači: plochy telies -> ostrovy s vlastným kusom textúry a zapečeným tieňom, skryté plochy vypadnú.
 // Spoločné pre ľudí kultu (tools/art/religion/mesh.cjs) a ľudí mesta (tools/art/ludia/ludia.cjs).
-// face = { p: [{ p, s, t }], N, bone, stiff, c(s, t), lit, mesh, slot }; tris = vrcholy všetkého, čo vrhá tieň; DENS = body textúry na jednotku.
+// face = { p: [{ p, s, t }], N, bone, stiff, c(s, t), lit, mesh, slot }; dens = vlastná hustota plochy (nepovinná); tris = vrcholy všetkého, čo vrhá tieň; DENS = body textúry na jednotku.
 function bake(T, faces, tris, DENS) {
   const V = (x, y, z) => new T.Vector3(x, y, z);
   // 2. strom na lúče (tiene v kútoch a skryté plochy)
@@ -19,7 +19,7 @@ function bake(T, faces, tris, DENS) {
   for (const f of faces) { const d = f.N.dot(f.p[0].p), key = [f.mesh, ...f.N.toArray().map(x => x.toFixed(2)), d.toFixed(1)].join(); if (!isles.has(key)) { const t = Math.abs(f.N.y) > .97 ? V(1, 0, 0) : V(0, 0, 0).crossVectors(Y, f.N).normalize(), b = V(0, 0, 0).crossVectors(f.N, t); isles.set(key, { f: [], t, b, N: f.N, c: f.c, lit: f.lit, slot: f.slot }); } isles.get(key).f.push(f); }
   const kept = [];
   for (const s of isles.values()) {
-    for (const f of s.f) for (const v of f.p) { v.a = v.p.dot(s.t) * DENS; v.b = v.p.dot(s.b) * DENS; }
+    for (const f of s.f) for (const v of f.p) { v.a = v.p.dot(s.t) * (f.dens || DENS); v.b = v.p.dot(s.b) * (f.dens || DENS); }
     const all = s.f.flatMap(f => f.p), a0 = Math.min(...all.map(v => v.a)), b0 = Math.min(...all.map(v => v.b)), w = Math.max(1, Math.ceil(Math.max(...all.map(v => v.a)) - a0 - .02)), h = Math.max(1, Math.ceil(Math.max(...all.map(v => v.b)) - b0 - .02)), px = new Uint8ClampedArray(w * h * 4); let open = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const A = a0 + x + .5, C = b0 + y + .5; let hit = null, near = 1e9;

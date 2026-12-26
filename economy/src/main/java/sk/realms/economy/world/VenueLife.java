@@ -121,7 +121,7 @@ public final class VenueLife {
     }
 
     private static void near(ServerLevel level, VenueData.Site s, Life l) {
-        AABB around = AABB.of(s.lot()).inflate(NEAR);
+        AABB around = AABB.of(s.whole()).inflate(NEAR);
         l.near = level.players().stream().anyMatch(p -> around.contains(p.position())) && VenueSite.loaded(level, s.lot(), 4);
         if (l.near) return;
         l.guests.forEach(g -> g.body.discard());
@@ -192,6 +192,12 @@ public final class VenueLife {
     private static int crowd(MinecraftServer server, VenueData.Site s, Life l) {
         int room = Math.min(6, l.walk.spots.size());
         if (s.company.isEmpty()) return room;
+        if (s.company.equals(CasinoHouse.BUILDER)) {
+            // V kasíne je rušno od večera do rána, s Dare po celý deň.
+            int m = VenueAccess.minute(server.overworld());
+            boolean dare = CasinoService.dare(server);
+            return Math.min(l.walk.spots.size(), dare ? 16 : m >= OPENS && m < 17 * 60 ? 3 : 10);
+        }
         for (NpcBank b : PlayerBankService.wire(server).playerBanks()) {
             if (b.companyId().equals(s.company)) return Math.min(room, b.active() ? 1 + NpcService.city(server).clients(b.id()) / 40 : 0);
         }
@@ -207,7 +213,7 @@ public final class VenueLife {
         if (open && --l.next <= 0 && l.lamp < 0) {
             l.next = 60 + r.nextInt(140);
             List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
-            if (!free.isEmpty() && l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, free.get(r.nextInt(free.size())));
+            if (!free.isEmpty() && l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, free.get(r.nextInt(free.size())), s.company.equals(CasinoHouse.BUILDER));
         }
         for (Iterator<Guest> it = l.guests.iterator(); it.hasNext(); ) {
             Guest g = it.next();
@@ -219,7 +225,7 @@ public final class VenueLife {
         if (now % 10 == 0) doors(level, l, now);
     }
 
-    private static void arrive(ServerLevel level, Life l, VenueWalk.Spot spot) {
+    private static void arrive(ServerLevel level, Life l, VenueWalk.Spot spot, boolean casino) {
         VenueVisitor v = BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT);
         if (v == null) return;
         Guest g = new Guest();
@@ -234,7 +240,7 @@ public final class VenueLife {
         v.setInvulnerable(true);
         v.addTag(VenueSite.TAG);
         RandomSource r = level.getRandom();
-        v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, 8);
+        v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, casino ? 18 : 8);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
         // Deti a starí do budovy nechodia v pracovnom odeve.
         var work = v.stage() == 0 || v.stage() == 3 ? BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE) : BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow();

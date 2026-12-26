@@ -48,6 +48,7 @@ public final class EconomyClient {
             event.register(sk.realms.economy.content.BuildingContent.BUILDING_MENU.get(), BuildingScreen::new);
             sk.realms.economy.content.FinanceContent.MENU.values().forEach(m -> event.register(m.get(), FinanceScreen::create));
             sk.realms.economy.content.CommerceContent.MENU.values().forEach(m -> event.register(m.get(), CommerceScreen::create));
+            sk.realms.economy.content.CasinoContent.MENU.values().forEach(m -> event.register(m.get(), CasinoScreen::create));
             sk.realms.economy.content.PowerContent.MENU.values().forEach(m -> event.register(m.get(), PowerScreen::create));
             sk.realms.economy.content.CapitalContent.MENU.values().forEach(m -> event.register(m.get(), CapitalScreen::create));
         });
@@ -57,6 +58,7 @@ public final class EconomyClient {
             event.register(HubScreen.KEY_HIDE);
         });
         HubScreen.setup();
+        CasinoOwnerScreen.menu();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, GuideHudLayer::makeRoom);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post.class, GuideHudLayer::giveBack);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, event -> HubScreen.tick(net.minecraft.client.Minecraft.getInstance()));
