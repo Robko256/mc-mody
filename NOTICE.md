@@ -25,7 +25,7 @@ since 23 December 2026, and are distributed under GPL-3.0.*
 
 - Písma Inter a Source Serif 4: SIL Open Font License 1.1, znenia v `economy/licenses/`.
 - [Player Animation Library](https://github.com/ZigyTheBird/PlayerAnimationLibrary): MIT, pribalená v JAR modu Economy.
-- [GeckoLib](https://github.com/bernie-g/geckolib): MIT, pribalený v JAR modov Civilization a Elite.
+- [GeckoLib](https://github.com/bernie-g/geckolib): MIT, pribalený v JAR modov Economy, Civilization a Elite.
 - Skills `minecraft-*` v `.claude/skills/`: MIT, Copyright (c) 2026 Jahrome907 (`.claude/skills/LICENSE.minecraft-agent-skills`), vrátane js-yaml (MIT).
 
 Minecraft je ochranná známka spoločnosti Mojang Synergies AB. REALMS nie je oficiálny produkt Minecraftu a nie je schválený

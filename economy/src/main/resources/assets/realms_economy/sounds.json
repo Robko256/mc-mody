@@ -1,0 +1,32 @@
+{
+  "casino.paka": {
+    "subtitle": "realms_economy.sound.casino.paka",
+    "sounds": [
+      "realms_economy:kasino/paka"
+    ]
+  },
+  "casino.gulka": {
+    "subtitle": "realms_economy.sound.casino.gulka",
+    "sounds": [
+      "realms_economy:kasino/gulka"
+    ]
+  },
+  "casino.vyhra": {
+    "subtitle": "realms_economy.sound.casino.vyhra",
+    "sounds": [
+      "realms_economy:kasino/vyhra"
+    ]
+  },
+  "casino.jackpot": {
+    "subtitle": "realms_economy.sound.casino.jackpot",
+    "sounds": [
+      "realms_economy:kasino/jackpot"
+    ]
+  },
+  "casino.zetony": {
+    "subtitle": "realms_economy.sound.casino.zetony",
+    "sounds": [
+      "realms_economy:kasino/zetony"
+    ]
+  }
+}

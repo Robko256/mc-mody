@@ -1,7 +1,9 @@
 package sk.realms.economy.world;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +39,10 @@ public final class DareService {
     /** Čo spraví na konci cesty; {@code null} = sadne si. */
     private static @Nullable Act goal;
     private static int step, left, said;
-    private static boolean seated = true;
+    private static boolean seated = true, wish;
+    /** Kedy naposledy reagoval na hru hráča a kedy ktorého hráča privítal. */
+    private static long reacted = -1_000;
+    private static final Map<UUID, Long> MET = new HashMap<>();
 
     private DareService() {
     }
@@ -49,11 +54,14 @@ public final class DareService {
         goal = null;
         seated = true;
         left = said = 0;
+        wish = false;
+        reacted = -1_000;
+        MET.clear();
     }
 
     public static void use(ServerPlayer p, DareEntity dare) {
         if (CasinoService.founder(p)) CasinoService.openOwner(p, true);
-        else say(dare, p.getRandom());
+        else say(dare, "hello", 4);
     }
 
     /** Zmizne z miesta, kde je; na novom sa objaví sám. */
@@ -144,6 +152,11 @@ public final class DareService {
             return;
         }
         effects(level, r);
+        if (body.tickCount % 2 == 0) watch(level);
+        if (wish && seated) {
+            wish = false;
+            if (go(level, walk, Act.TANEC)) return;
+        }
         if (--left > 0) return;
         Act now = body.act();
         if (seated) {
@@ -156,7 +169,7 @@ public final class DareService {
                 return;
             }
             int roll = r.nextInt(100);
-            if (roll < 14 && go(level, walk, r)) return;
+            if (roll < 14 && go(level, walk, r.nextInt(3) == 0 ? Act.PRIPITOK : Act.TANEC)) return;
             if (roll < 40) say(body, r);
             once(level, drunk == 0 ? pick(r, Act.MINCA, Act.MINCA, Act.PIJE, Act.VYZVA) : drunk == 1 ? pick(r, Act.PIJE, Act.PIJE, Act.SMIECH, Act.VYZVA, Act.MINCA, Act.OSLAVA) : pick(r, Act.PIJE, Act.PIJE, Act.SMIECH, Act.OSLAVA));
         } else {
@@ -179,16 +192,62 @@ public final class DareService {
         left = a.ticks;
         SoundEvent sound = switch (a) {
             case PIJE, PRIPITOK -> SoundEvents.GENERIC_DRINK.value();
-            case SMIECH -> SoundEvents.WITCH_CELEBRATE;
+            case SMIECH, REHOT -> SoundEvents.WITCH_CELEBRATE;
             case MINCA -> SoundEvents.EXPERIENCE_ORB_PICKUP;
             case OSLAVA -> SoundEvents.PLAYER_LEVELUP;
             default -> null;
         };
-        if (sound != null) CasinoShow.later(level, a == Act.PIJE ? 24 : 6, () -> { if (body != null) level.playSound(null, body.blockPosition(), sound, SoundSource.NEUTRAL, .7F, a == Act.SMIECH ? .75F : .9F); });
+        if (sound != null) CasinoShow.later(level, a == Act.PIJE ? 24 : 6, () -> { if (body != null) level.playSound(null, body.blockPosition(), sound, SoundSource.NEUTRAL, .7F, a == Act.SMIECH || a == Act.REHOT ? .75F : .9F); });
     }
 
     /** Niekto pri ňom veľa vyhral. */
     static void cheer(ServerLevel level) { if (body != null && seated && path.isEmpty() && body.act() != Act.SPI) once(level, Act.OSLAVA); }
+
+    /** Videl, ako hráč dohral: výhru mu zapije alebo oslávi, prehru vysmeje. */
+    static void saw(ServerPlayer p, boolean won, int times) {
+        if (body == null || body.isRemoved() || body.level() != p.level() || body.distanceTo(p) > 26 || !path.isEmpty() || body.act() == Act.SPI) return;
+        long now = p.level().getGameTime();
+        if (now - reacted < 80) return;
+        reacted = now;
+        boolean stands = !seated || CasinoService.state(p.level().getServer()).dare == CasinoState.WITH;
+        if (stands) {
+            body.getNavigation().stop();
+            face(p, 1);
+        }
+        Act a = stands ? won ? Act.PRIPITOK : Act.REHOT : won ? times >= 5 ? Act.OSLAVA : Act.PIJE : Act.SMIECH;
+        once(p.level(), a);
+        if (CasinoService.state(p.level().getServer()).dare == CasinoState.WITH) left = a.ticks / 8;
+        say(body, won ? "win" : "lose", 4);
+    }
+
+    /** Hlavou sleduje najbližšieho hráča; kto k nemu príde po chvíli, toho privíta. */
+    private static void watch(ServerLevel level) {
+        Act a = body.act();
+        ServerPlayer p = !a.looks ? null : level.players().stream().filter(q -> !q.isSpectator() && q.distanceToSqr(body) < 12 * 12).min(java.util.Comparator.comparingDouble(q -> q.distanceToSqr(body))).orElse(null);
+        if (p == null) {
+            body.setYHeadRot(Mth.rotLerp(.2F, body.getYHeadRot(), body.yBodyRot));
+            body.setXRot(Mth.lerp(.2F, body.getXRot(), 0));
+            return;
+        }
+        face(p, .3F);
+        long now = level.getGameTime();
+        if (a != Act.SEDI || p.distanceToSqr(body) > 7 * 7 || now - MET.getOrDefault(p.getUUID(), -9_000L) < 2_400) return;
+        MET.put(p.getUUID(), now);
+        once(level, Act.VYZVA);
+        if (CasinoService.founder(p)) say(body, "boss", 3);
+        else say(body, "hello", 4);
+    }
+
+    private static void face(ServerPlayer p, float how) {
+        Vec3 to = p.getEyePosition().subtract(body.position().add(0, 2, 0));
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
+        if (!seated) body.setYBodyRot(Mth.rotLerp(how, body.yBodyRot, yaw));
+        body.setYHeadRot(Mth.rotLerp(how, body.getYHeadRot(), body.yBodyRot + Mth.clamp(Mth.wrapDegrees(yaw - body.yBodyRot), -65, 65)));
+        body.setXRot(Mth.lerp(how, body.getXRot(), Mth.clamp(pitch, -30, 30)));
+    }
+
+    /** Pri najbližšej príležitosti sa prejde ku kolesu a zatancuje (snímky a videá). */
+    public static void stroll() { wish = true; }
 
     /** Hneď zahrá daný pohyb na tróne (snímky a videá). */
     public static void perform(Act a) {
@@ -214,16 +273,20 @@ public final class DareService {
     // ---------------------------------------------------------------- prechádzka
 
     private static List<Vec3> route = List.of();
+    private static Vec3 wheel = Vec3.ZERO;
 
     /** Vstane a prejde sa: k baru na prípitok alebo ku kolesu tancovať. */
-    private static boolean go(ServerLevel level, VenueWalk walk, RandomSource r) {
+    private static boolean go(ServerLevel level, VenueWalk walk, Act then) {
         BlockPos from = near(walk, throne, 3);
         List<VenueWalk.Spot> to = walk.spots.stream().filter(q -> q.game() != null && q.cell().getY() < throne.y + 2 && level.getBlockState(q.game()).getBlock() instanceof CasinoBlock b && b.piece == CasinoBlock.Piece.WHEEL).toList();
         if (from == null || to.isEmpty()) return false;
-        List<Vec3> way = walk.between(from, to.get(r.nextInt(to.size())).cell());
+        // Tancuje na strane pri tróne, tvárou ku kolesu, aby ho bolo vidieť z celej sály.
+        VenueWalk.Spot spot = to.stream().sorted(java.util.Comparator.comparingDouble(q -> q.cell().distToCenterSqr(throne))).skip(body.getRandom().nextInt(Math.min(3, to.size()))).findFirst().orElseThrow();
+        List<Vec3> way = walk.between(from, spot.cell());
         if (way.isEmpty()) return false;
         route = way;
-        start(way, r.nextInt(3) == 0 ? Act.PRIPITOK : Act.TANEC);
+        wheel = Vec3.atCenterOf(spot.game());
+        start(way, then);
         return true;
     }
 
@@ -257,7 +320,10 @@ public final class DareService {
             seated = true;
             turn(throneYaw);
             rest(drunk == 2 ? Act.OPITY : Act.SEDI, 40);
-        } else if (goal.ticks > 0) once(level, goal);
+            return;
+        }
+        turn((float) Math.toDegrees(Math.atan2(body.getX() - wheel.x, wheel.z - body.getZ())));
+        if (goal.ticks > 0) once(level, goal);
         else rest(goal, 160 + body.getRandom().nextInt(120));
     }
 
@@ -282,8 +348,11 @@ public final class DareService {
 
     // ---------------------------------------------------------------- reč
 
-    private static void say(DareEntity d, RandomSource r) {
-        d.setCustomName(Component.translatable("realms_economy.casino.dare.says." + r.nextInt(LINES)));
+    private static void say(DareEntity d, RandomSource r) { say(d, "says", LINES); }
+
+    /** Povie jednu z viet daného druhu; druhy a ich počty sú v prekladoch {@code casino.dare.*}. */
+    private static void say(DareEntity d, String kind, int of) {
+        d.setCustomName(Component.translatable("realms_economy.casino.dare." + kind + "." + d.getRandom().nextInt(of)));
         d.setCustomNameVisible(true);
         said = 90;
     }
