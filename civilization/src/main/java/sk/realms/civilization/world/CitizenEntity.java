@@ -935,6 +935,9 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
                 if (mate != null && mate.isAlive()) {
                     mob.getLookControl().setLookAt(mate);
                     if (ticks % 160 == 0) ((ServerLevel) mob.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.5, mob.getZ(), 1, 0.15, 0.05, 0.15, 0);
+                } else if (work == null && target.equals(post)) {
+                    // Pred obchodom sa ľudia rozprávajú medzi sebou, nehľadia do zeme.
+                    if (ticks % 20 == 0) mob.level().getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(4), o -> o != mob).stream().findFirst().ifPresent(o -> mob.getLookControl().setLookAt(o));
                 } else mob.getLookControl().setLookAt(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5);
             } else {
                 stuck++;

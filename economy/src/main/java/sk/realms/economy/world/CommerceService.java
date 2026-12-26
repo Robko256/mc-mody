@@ -395,6 +395,9 @@ public final class CommerceService {
         public List<String> items = new ArrayList<>();
         public int[] crowd = new int[3];
         public int[] bought = new int[3];
+        /** Cenová tabuľa na ulici: ceny vecí v poradí {@link #items} a či ich nikto v meste nemá lacnejšie. */
+        public List<Long> prices = new ArrayList<>();
+        public List<Boolean> best = new ArrayList<>();
 
         public static Sign parse(String json) {
             Sign s = json.isEmpty() ? null : GSON.fromJson(json, Sign.class);
@@ -418,6 +421,18 @@ public final class CommerceService {
                     sign.bought = shop.bought.clone();
                 }
             }
+            case CommercePanel.PriceBoard b -> {
+                ShopBook.Shop shop = nearest(s, level, be.origin());
+                if (shop != null) {
+                    sign.name = name(server, shop.company);
+                    for (ShopBook.Line l : shop.lines) {
+                        if (sign.items.size() == 4) break;
+                        sign.items.add(l.item);
+                        sign.prices.add(l.price);
+                        sign.best.add(s.shops.shops.values().stream().map(x -> x.line(l.item)).noneMatch(x -> x != null && x.price > 0 && x.price < l.price));
+                    }
+                }
+            }
             case CommercePanel.Gate g -> {
                 PlaceBook.Place p = s.places.at(where);
                 if (p != null) sign.name = name(server, p.company);
@@ -433,6 +448,19 @@ public final class CommerceService {
             }
         }
         be.setText(GSON.toJson(sign));
+    }
+
+    /** Podnik, ktorého pult je k miestu najbližšie (do 24 blokov). */
+    private static ShopBook.@Nullable Shop nearest(CommerceState s, ServerLevel level, BlockPos at) {
+        ShopBook.Shop best = null;
+        double near = 24 * 24;
+        String here = level.dimension().identifier() + "|";
+        for (ShopBook.Shop x : s.shops.shops.values()) for (String place : x.places) {
+            if (!place.startsWith(here) || posOf(place).distSqr(at) >= near) continue;
+            near = posOf(place).distSqr(at);
+            best = x;
+        }
+        return best;
     }
 
     private static String name(MinecraftServer server, String company) {

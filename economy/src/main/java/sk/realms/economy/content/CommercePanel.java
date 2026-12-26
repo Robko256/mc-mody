@@ -82,6 +82,24 @@ public abstract class CommercePanel extends PanelBlock implements EntityBlock {
         @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
     }
 
+    /** Cenová tabuľa na ulici, 1×2: ukazuje štyri veci najbližšieho podniku a ich dnešné ceny. */
+    public static class PriceBoard extends CommercePanel {
+        public static final MapCodec<PriceBoard> CODEC = simpleCodec(PriceBoard::new);
+        public static final IntegerProperty PART2 = IntegerProperty.create("part", 0, 1);
+        private static final VoxelShape SHAPE = Block.box(0, 0, 5, 16, 16, 11);
+
+        public PriceBoard(Properties p) { super(p, CommerceMenu.Kind.SHOP); }
+
+        @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
+        @Override protected IntegerProperty part() { return PART2; }
+        @Override protected int cols() { return 1; }
+        @Override protected int rows() { return 2; }
+        @Override protected int dataPart() { return 0; }
+        /** Tabuľa sa len číta; ceny sa menia pri pulte. */
+        @Override protected void open(ServerPlayer player, Level level, BlockPos origin) { player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("realms_economy.price_board.hint")); }
+        @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return rotate(SHAPE, state.getValue(FACING)); }
+    }
+
     /** Brána trhoviska, 7×5; prejde sa ňou celým stredom medzi stĺpmi. */
     public static class Gate extends CommercePanel {
         public static final MapCodec<Gate> CODEC = simpleCodec(Gate::new);

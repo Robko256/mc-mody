@@ -38,6 +38,7 @@ public final class CommerceContent {
 
     public static final DeferredBlock<CommercePanel.Counter> SHOP_COUNTER = furniture("shop_counter", CommercePanel.Counter::new);
     public static final DeferredBlock<CommercePanel.Gate> MARKET_GATE = furniture("market_gate", CommercePanel.Gate::new);
+    public static final DeferredBlock<CommercePanel.PriceBoard> PRICE_BOARD = furniture("price_board", CommercePanel.PriceBoard::new);
     public static final DeferredBlock<CommercePanel.DealTable> CONTRACT_TABLE = furniture("contract_table", CommercePanel.DealTable::new);
 
     public static final Map<CommerceMenu.Kind, DeferredHolder<MenuType<?>, MenuType<CommerceMenu>>> MENU = new EnumMap<>(CommerceMenu.Kind.class);
@@ -49,7 +50,7 @@ public final class CommerceContent {
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CommerceBlockEntity>> COMMERCE_BE = BLOCK_ENTITIES.register("commerce",
-            () -> new BlockEntityType<>(CommerceBlockEntity::new, Set.of(SHOP_COUNTER.get(), MARKET_GATE.get(), CONTRACT_TABLE.get())));
+            () -> new BlockEntityType<>(CommerceBlockEntity::new, Set.of(SHOP_COUNTER.get(), MARKET_GATE.get(), CONTRACT_TABLE.get(), PRICE_BOARD.get())));
 
     private CommerceContent() {
     }

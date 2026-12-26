@@ -28,9 +28,11 @@ public final class VenueEvents {
         bus.addListener(ServerTickEvent.Post.class, e -> {
             VenueSite.tick(e.getServer());
             VenueLife.tick(e.getServer());
+            RivalService.tick(e.getServer());
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             VenueLife.reset();
+            RivalService.reset();
             VenueAccess.reset();
             FittingService.reset();
             VaultService.reset();

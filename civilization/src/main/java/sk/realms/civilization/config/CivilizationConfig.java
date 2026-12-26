@@ -24,6 +24,7 @@ public final class CivilizationConfig {
     public static final ModConfigSpec.IntValue GROWTH_SPEED;
     public static final ModConfigSpec.IntValue HUNGER_DAYS;
     public static final ModConfigSpec.BooleanValue DEATH;
+    public static final ModConfigSpec.BooleanValue FIRST_TOWN;
 
     public static final ModConfigSpec.EnumValue<Underworld> UNDERWORLD;
     public static final ModConfigSpec.BooleanValue PRESS_PLAYERS;
@@ -39,6 +40,8 @@ public final class CivilizationConfig {
         MAX_TERRITORY = b.comment("Najväčší polomer, na ktorý sa dá územie rozšíriť.").defineInRange("max_territory", 128, 8, 256);
         MAX_POPULATION = b.comment("Technická poistka počtu obyvateľov jednej osady (nie herný limit).")
                 .defineInRange("max_population", 1000, 2, 5000);
+        FIRST_TOWN = b.comment("Nový svet začína s hotovým mestom, pekárňou hráča a konkurentom oproti nej. Vypnuté = prázdny svet (mesto potom postaví operátor príkazom /mesto).")
+                .define("first_town", true);
         b.pop();
         b.comment("Jedlo a príchod obyvateľov").push("population");
         NUTRITION_PER_DAY = b.comment("Výživa, ktorú zje jeden obyvateľ za herný deň (chlieb = 5, pečené hovädzie = 8).")
@@ -91,6 +94,7 @@ public final class CivilizationConfig {
     public static int ticksPerBlock() { return get(TICKS_PER_BLOCK); }
     public static int crew() { return get(CREW); }
     public static int roadWidth() { return get(ROAD_WIDTH); }
+    public static boolean firstTown() { return SPEC.isLoaded() ? FIRST_TOWN.get() : FIRST_TOWN.getDefault(); }
     public static boolean death() { return SPEC.isLoaded() ? DEATH.get() : DEATH.getDefault(); }
     public static boolean underworld() { return (SPEC.isLoaded() ? UNDERWORLD.get() : UNDERWORLD.getDefault()) != Underworld.OFF; }
     /** Sú vo svete látky a návyk? */

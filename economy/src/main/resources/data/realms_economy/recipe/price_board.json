@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "minecraft:black_concrete",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "PCP",
+    "PCP",
+    "S S"
+  ],
+  "result": {
+    "id": "realms_economy:price_board"
+  }
+}

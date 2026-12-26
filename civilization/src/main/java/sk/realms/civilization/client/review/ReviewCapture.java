@@ -133,7 +133,9 @@ public final class ReviewCapture {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
                 worldFolder = folder;
                 // hranie = obyčajný svet a hra na prežitie, všetko ostatné plochý svet v tvorivom režime.
-                boolean play = scene().equals("hranie") || scene().equals("miesta");
+                boolean play = scene().equals("hranie") || scene().equals("miesta") || scene().equals("prve_mesto");
+                // prve_mesto = nový obyčajný svet s hotovým mestom, prve_mesto_flat = to isté v plochom svete.
+                sk.realms.civilization.world.FirstTown.auto = scene().startsWith("prve_mesto");
                 java.util.function.Function<net.minecraft.core.HolderLookup.Provider, net.minecraft.world.level.levelgen.WorldDimensions> world =
                         play ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions;
                 LevelSettings settings = new LevelSettings("review", play ? GameType.SURVIVAL : GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
@@ -145,6 +147,11 @@ public final class ReviewCapture {
         until("hráč vo svete", mc -> mc.player != null && mc.level != null && mc.screen == null);
         if (scene().equals("hranie")) {
             playScript();
+            finish();
+            return;
+        }
+        if (scene().startsWith("prve_mesto")) {
+            firstTownScript();
             finish();
             return;
         }
@@ -844,6 +851,44 @@ public final class ReviewCapture {
         shot("svet/plagat_" + name, "Plagát: " + name, "world", null, null);
         command("gamemode creative @a");
         waitTicks(5);
+    }
+
+    /** Prvé mesto tak, ako ho hráč nájde: príchod, ulica s podnikmi, konkurent, ceny a mesto zhora. */
+    private void firstTownScript() {
+        String kind = scene().endsWith("flat") ? "flat" : "svet";
+        command("weather clear 100000", "difficulty peaceful", "time set 2500");
+        waitTicks(200);
+        shot("mesto/" + kind + "_0_prichod", "Príchod do nového sveta", "world", null, null);
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        command("gamemode spectator @a");
+        double[][] views = {
+                {0.5, 2.6, 3, 0.5, 2, 40}, {3.5, 2.2, 26, -8, 3, 13}, {-3.5, 2.2, 26, 8, 3, 13}, {-2.2, 1.7, 14, -7, 1.4, 18.6}, {2.6, 1.7, 14, 7, 1.4, 10.6},
+                {4, 2.4, 44, -8, 5, 30}, {-4, 2.4, 44, 8, 5, 30}, {3, 2.4, 60, -9, 4, 48}, {0.5, 6, 24, 0.5, 6, -8}, {0.5, 3, 54, 0.5, 10, 78},
+                {-30, 14, 34, -52, 0, 4}, {52, 44, 116, 0, 0, 34}, {-50, 38, -44, 0, 0, 30}, {0.5, 92, 40.5, 0.5, 0, 40}};
+        String[] names = {"ulica", "konkurent", "moja_pekaren", "tabula_konkurenta", "moja_tabula", "krcma", "restauracia", "krajcir", "radnica", "kostol", "statok", "zhora_juh", "zhora_sever", "plan"};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            server(srv -> {
+                BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
+                if (at == null) { errors.add("Prvé mesto nestojí"); return; }
+                lookNow(srv, Vec3.atLowerCornerOf(at).add(v[0], v[1], v[2]), Vec3.atLowerCornerOf(at).add(v[3], v[4], v[5]));
+            });
+            waitTicks(i == 0 || i > 10 ? 160 : 60);
+            shot("mesto/" + kind + "_" + (i + 1) + "_" + names[i], names[i], "world", null, null);
+        }
+        // Hráč zlacní a konkurent odpovie.
+        server(srv -> {
+            BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
+            String me = player(srv).getUUID().toString();
+            var co = sk.realms.economy.world.EconomyService.state(srv).companies().ownedBy(sk.realms.economy.core.company.OwnerKind.PLAYER, me).getFirst();
+            var shop = sk.realms.economy.world.CommerceService.state(srv).shops.shops.get(co.id());
+            for (var l : shop.lines) l.price = Math.max(1, l.price * 8 / 10);
+            RealmsCivilization.LOGGER.info("[mesto] zlacnenie konkurenta: {}", sk.realms.economy.world.RivalService.react(srv));
+            lookNow(srv, Vec3.atLowerCornerOf(at).add(-2.2, 1.7, 14), Vec3.atLowerCornerOf(at).add(-7, 1.4, 18.6));
+        });
+        client("ukázať čet", mc -> mc.options.hideGui = false);
+        waitTicks(60);
+        shot("mesto/" + kind + "_15_zlacnil", "Konkurent zlacnil", "world", null, null);
     }
 
     private void streetScript() {

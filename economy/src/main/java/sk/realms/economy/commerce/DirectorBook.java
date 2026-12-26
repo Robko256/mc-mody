@@ -12,6 +12,7 @@ import sk.realms.economy.core.TxType;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.Employment;
+import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.Finance;
 import sk.realms.economy.invest.Fund;
 import sk.realms.economy.invest.FundType;
@@ -46,7 +47,14 @@ public final class DirectorBook {
         public long wishCost;
         /** Koľko dní po sebe podnik prerába. */
         public int losing;
+        /** Komu konkuruje (UUID hráča): ceny drží pod jeho cenami. Prázdne = nikomu. */
+        public String against = "";
+        /** Hráč ho už aspoň raz za deň predbehol v počte zákazníkov. */
+        public boolean beaten;
     }
+
+    /** Konkurent zlacnil tovar pod cenu hráča. */
+    public record Cut(String company, String item, long from, long to) { }
 
     /** Riaditeľ podľa id podniku. */
     public Map<String, Director> directors = new LinkedHashMap<>();
@@ -70,6 +78,7 @@ public final class DirectorBook {
             Director d = e.getValue();
             Shop shop = s.shops.shops.get(co.id());
             if (shop != null && ShopBook.active(c, shop)) {
+                if (!d.against.isEmpty() && outsold(c, s, shop, d.against)) d.beaten = true;
                 shop(c, r, s, co, shop, d);
                 continue;
             }
@@ -116,7 +125,7 @@ public final class DirectorBook {
         for (Line l : List.copyOf(shop.lines)) {
             // Tovar, ktorý si majiteľ nosí sám, riaditeľ neobjednáva.
             if (l.refill > 0 && l.sold + l.missed > 0) l.refill = Math.min(ShopBook.MAX_STOCK, (l.sold + l.missed) * 11 / 10 + 2);
-            price(c, r, s, shop, l, d.goal);
+            price(c, r, s, shop, l, d);
         }
         long worth = Math.max(2, shop.revenue / 50);
         d.wish = Wish.NONE;
@@ -141,10 +150,52 @@ public final class DirectorBook {
         d.wishCost = cost;
     }
 
-    private void price(Finance.Ctx c, CommerceRules r, CommerceState s, Shop shop, Line l, Goal goal) {
+    /** Najnižšia cena toho istého tovaru v podnikoch hráča; 0 = nepredáva ho. */
+    public static long theirs(Finance.Ctx c, CommerceState s, String player, String item) {
+        long best = 0;
+        for (Shop x : s.shops.shops.values()) {
+            Line l = x.line(item);
+            if (l == null || l.price <= 0 || !ShopBook.active(c, x) || !c.companies().company(x.company).map(co -> co.ownedBy(OwnerKind.PLAYER, player)).orElse(false)) continue;
+            if (best == 0 || l.price < best) best = l.price;
+        }
+        return best;
+    }
+
+    /** Konkurent si cez deň všimne ceny hráča a zlacní pod ne, nikdy však nie pod svoje náklady. */
+    public List<Cut> react(Finance.Ctx c, CommerceRules r, CommerceState s) {
+        List<Cut> out = new ArrayList<>();
+        for (Map.Entry<String, Director> e : directors.entrySet()) {
+            Shop shop = s.shops.shops.get(e.getKey());
+            if (e.getValue().against.isEmpty() || shop == null || !ShopBook.active(c, shop)) continue;
+            for (Line l : shop.lines) {
+                long theirs = theirs(c, s, e.getValue().against, l.item);
+                if (theirs <= 0 || l.price < theirs) continue;
+                Forecast f = s.live.forecast(c, r, shop, l);
+                if (f == null) continue;
+                long to = Math.max((long) Math.ceil(f.cost) + 1, theirs - 1);
+                if (to >= l.price) continue;
+                out.add(new Cut(shop.company, l.item, l.price, to));
+                l.price = to;
+            }
+        }
+        return out;
+    }
+
+    /** Predbehol včera hráč konkurenta? Porovnáva sa len s podnikmi, ktoré predávajú aspoň jednu rovnakú vec. */
+    private static boolean outsold(Finance.Ctx c, CommerceState s, Shop rival, String player) {
+        int his = rival.bought[0] + rival.bought[1] + rival.bought[2];
+        for (Shop x : s.shops.shops.values()) {
+            if (x.lines.stream().noneMatch(l -> rival.line(l.item) != null) || !c.companies().company(x.company).map(co -> co.ownedBy(OwnerKind.PLAYER, player)).orElse(false)) continue;
+            if (x.bought[0] + x.bought[1] + x.bought[2] > his) return true;
+        }
+        return false;
+    }
+
+    private void price(Finance.Ctx c, CommerceRules r, CommerceState s, Shop shop, Line l, Director d) {
         Forecast f = s.live.forecast(c, r, shop, l);
         if (f == null || f.usual <= 0) return;
-        long goalPrice = switch (goal) {
+        long theirs = d.against.isEmpty() ? 0 : theirs(c, s, d.against, l.item);
+        long goalPrice = theirs > 0 ? Math.max((long) Math.ceil(f.cost) + 1, Math.min(f.usual * 105 / 100, theirs - 1)) : switch (d.goal) {
             case EARN -> f.best();
             case GROW -> (f.usual + Math.max(f.usual, f.best())) / 2;
             case CRUSH -> Math.min(f.usual, Math.max((long) Math.ceil(f.cost) + 1, f.usual * 80 / 100));

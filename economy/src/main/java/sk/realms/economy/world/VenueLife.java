@@ -33,6 +33,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.commerce.ShopBook;
 import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.content.VenueBlock;
 import sk.realms.economy.content.VenueVisitor;
@@ -216,8 +217,16 @@ public final class VenueLife {
         for (NpcBank b : PlayerBankService.wire(server).playerBanks()) {
             if (b.companyId().equals(s.company)) return Math.min(room, b.active() ? 1 + NpcService.city(server).clients(b.id()) / 40 : 0);
         }
-        return Math.min(room, 3);
+        ShopBook.Shop shop = CommerceService.state(server).shops.shops.get(s.company);
+        if (shop == null || shop.places.isEmpty()) return Math.min(room, 3);
+        // Ľudí je dnu podľa toho, koľko ich u neho naozaj kupuje oproti najsilnejšiemu podniku v meste.
+        int most = 1;
+        for (ShopBook.Shop x : CommerceService.state(server).shops.shops.values()) most = Math.max(most, buyers(x));
+        return Math.min(room, buyers(shop) == 0 ? most > 1 ? 0 : 1 : 1 + 4 * buyers(shop) / most);
     }
+
+    /** Kupujúci dnes a včera spolu. */
+    static int buyers(ShopBook.Shop s) { return java.util.Arrays.stream(s.now.bought).sum() + java.util.Arrays.stream(s.bought).sum(); }
 
     private static void guests(ServerLevel level, VenueData d, VenueData.Site s, Life l, boolean open, long now) {
         if (l.walk == null || now - l.walked > WALK_AGE) {

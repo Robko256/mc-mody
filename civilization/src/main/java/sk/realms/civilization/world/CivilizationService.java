@@ -572,7 +572,18 @@ public final class CivilizationService {
             Site t = firstOf(state, s, Blueprint.Kind.TAVERN);
             if (t != null && (c.drank || c.cheer()) && Math.floorMod(c.id().hashCode(), Math.max(1, s.citizens().size() / 12)) == 0) return t.desk();
         }
-        return null;
+        return shopping(s, c, clock);
+    }
+
+    /** Voľný čas na ulici: ľudia chodia k podnikom, ktoré majú otvorené, a viac ich ide tam, kde sa naozaj viac predáva. */
+    private static BlockPos shopping(Settlement s, Citizen c, int clock) {
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || c.child() || clock >= WorkService.EVENING) return null;
+        long salt = c.id().getLeastSignificantBits() ^ day(server) * 31 + clock / 1500;
+        int spread = Math.floorMod(Long.hashCode(salt * 0x9E3779B97F4A7C15L), 1000);
+        if (spread % 3 == 0) return null;
+        var door = sk.realms.economy.world.RivalService.pick(server, s.center(), s.radius() + 16, salt);
+        return door == null ? null : door.at().relative(door.facing(), spread / 3 % 3).relative(door.facing().getClockWise(), spread / 9 % 7 - 3);
     }
 
     static BlockPos workSpot(Site x, Citizen c) {
