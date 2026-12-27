@@ -522,14 +522,14 @@ public final class ReignGameTests {
         helper.assertTrue(front.getHealth() == front.getMaxHealth(), "perá letia aj zo zavretého vejára");
         f.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
         // Otvorený už dávno, aby sa rany nevracali jednotlivo.
-        helper.runAfterDelay(12, () -> {
+        helper.runAfterDelay(12, () -> visible(helper, f, List.of(front, back, side, cow), () -> {
             sk.realms.elite.reign.Prowess.blades(f);
             helper.assertTrue(front.getHealth() < front.getMaxHealth() && back.getHealth() == back.getMaxHealth(), "perá nezasiahli toho pred ním: " + front.getHealth() + ", " + back.getHealth());
             float full = f.getHealth();
             hit(helper, f, front);
             helper.assertTrue(f.isUsingItem() && back.getHealth() == back.getMaxHealth(), "odveta prišla hneď po prvej rane");
             hit(helper, f, front);
-            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth());
+            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth() + ", kupola " + f.isUsingItem() + ", zdravie " + f.getHealth());
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu");
             f.setShiftKeyDown(true);
             EliteContent.CANE.get().use(helper.getLevel(), f, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -543,7 +543,7 @@ public final class ReignGameTests {
             server.setDifficulty(was, true);
             for (Mob m : List.of(front, back, side, cow)) m.discard();
             EliteGameTests.done(helper);
-        });
+        }));
     }
 
     /** Lusknutie, zánik, mesiac a moci samotného Argosa bez jediného človeka. */
@@ -985,6 +985,12 @@ public final class ReignGameTests {
             sk.realms.elite.reign.Flight.glide(f, false);
             EliteGameTests.done(helper);
         });
+    }
+
+    /** Kus sveta sa načíta na pozadí a kým nie je hotový, telo v ňom moc nenájde: čaká sa, kým sú vidieť všetky. */
+    private static void visible(GameTestHelper helper, ServerPlayer f, List<? extends Mob> mobs, Runnable then) {
+        if (helper.getLevel().getEntitiesOfClass(Mob.class, f.getBoundingBox().inflate(10)).containsAll(mobs) || helper.getTick() > 300) then.run();
+        else helper.runAfterDelay(1, () -> visible(helper, f, mobs, then));
     }
 
     private static void hit(GameTestHelper helper, ServerPlayer f, Mob by) {
