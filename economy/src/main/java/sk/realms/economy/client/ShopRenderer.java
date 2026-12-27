@@ -66,6 +66,8 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         String name = "", note = "", label = "";
         List<ItemStackRenderState> goods = List.of();
         List<Figure> figures = List.of();
+        List<String> prices = List.of();
+        List<Boolean> best = List.of();
     }
 
     @Override
@@ -85,6 +87,8 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
             state.label = MarketService.name(sign.items.getFirst()).getString();
             state.note = sk.realms.economy.world.CompanyService.money(sign.price).getString();
         }
+        state.prices = sign.prices.stream().map(p -> sk.realms.economy.world.CompanyService.money(p).getString()).toList();
+        state.best = sign.best;
         state.goods = new ArrayList<>();
         int seed = (int) be.getBlockPos().asLong();
         for (String id : sign.items) {
@@ -257,6 +261,11 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
                     if (!f.paid.isEmpty()) bubble(state, pose, out, camera, f.paid, f.x, 2.3F + f.rise * 0.8F, f.z, 0xFFFFCB5C, 0xC016171B);
                 }
             }
+            case CommercePanel.PriceBoard b -> {
+                board(state, pose, out);
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                board(state, pose, out);
+            }
             case CommercePanel.Gate g -> {
                 text(state, pose, out, state.name, GATE_Y, GATE_Z, 4.9F, 0.5F, 0xFFF3D36B);
                 // Kto odchádza, vidí meno aj zvnútra trhoviska.
@@ -268,6 +277,27 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         }
         pose.popPose();
     }
+
+    /** Jedna strana cenovej tabule: meno podniku, štyri veci a ceny; najnižšia cena v meste je zlatá. */
+    private void board(State state, PoseStack pose, SubmitNodeCollector out) {
+        text(state, pose, out, state.name, 1.62F, BOARD_Z, 0.72F, 0.13F, 0xFFF6E7BE);
+        for (int i = 0; i < Math.min(state.goods.size(), state.prices.size()); i++) {
+            float y = 1.36F - i * 0.27F;
+            if (!state.goods.get(i).isEmpty()) {
+                pose.pushPose();
+                pose.translate(-0.22F, y, BOARD_Z);
+                pose.scale(0.25F, 0.25F, 0.06F);
+                state.goods.get(i).submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+                pose.popPose();
+            }
+            pose.pushPose();
+            pose.translate(0.14F, 0, 0);
+            text(state, pose, out, state.prices.get(i), y, BOARD_Z, 0.42F, 0.19F, state.best.get(i) ? 0xFFF3D36B : 0xFFE8ECE4);
+            pose.popPose();
+        }
+    }
+
+    private static final float BOARD_Z = 1.62F / 16;
 
     private void goods(State state, PoseStack pose, SubmitNodeCollector out) {
         int n = state.goods.size();

@@ -90,12 +90,14 @@ final class LawGameTests {
     /**
      * Spustí skúšku, až keď svet telá naozaj vidí: vynútený chunk sa načíta na pozadí a kým nie je pripravený, telo v ňom nenájde nikto.
      */
-    private static void seen(GameTestHelper h, Runnable then) {
+    private static void seen(GameTestHelper h, Settlement s, Runnable then) {
         BlockPos o = h.absolutePos(BlockPos.ZERO), far = h.absolutePos(new BlockPos(23, 0, 23));
         boolean ready = h.getTick() >= 2;
         for (BlockPos p : BlockPos.betweenClosed(o, far)) ready &= h.getLevel().isPositionEntityTicking(p);
+        // Chunk už môže tikať, a predsa svet telo ešte nevydá: čaká sa na každé.
+        for (Citizen c : WorkGameTests.state(h).citizensOf(s)) ready &= c.body() == null || h.getLevel().getEntity(c.body()) != null;
         if (ready || h.getTick() > 150) then.run();
-        else h.runAfterDelay(1, () -> seen(h, then));
+        else h.runAfterDelay(1, () -> seen(h, s, then));
     }
 
     private static void at(GameTestHelper h, ServerPlayer p, double x, double z, double toX, double toZ) {
@@ -119,7 +121,7 @@ final class LawGameTests {
 
     private static String devInfo(GameTestHelper h, Citizen c, ServerPlayer p) {
         var e = c.body() == null ? null : h.getLevel().getEntity(c.body());
-        return " [" + c.job() + " " + (e == null ? "bez tela" : e.position() + " hlava " + e.getYHeadRot() + " značka " + ((CitizenEntity) e).mark() + " k hráčovi " + e.distanceTo(p)) + "]";
+        return " [" + c.job() + " " + (e == null ? "bez tela" : e.position() + " hlava " + e.getYHeadRot() + " značka " + ((CitizenEntity) e).mark() + " k hráčovi " + e.distanceTo(p) + " vidí " + ((CitizenEntity) e).hasLineOfSight(p) + " spí " + ((CitizenEntity) e).isSleeping() + " dieťa " + c.child()) + "]";
     }
 
     private static long cash(ServerPlayer p) {
@@ -145,14 +147,14 @@ final class LawGameTests {
         at(h, p, 12, 12, 12, 14);
         fund(h, p, 3_000);
         long supply = money(h, s, p);
-        seen(h, () -> {
+        seen(h, s, () -> {
             LawService.pocket(p, victim, true);
             long loot = cash(p);
             h.assertTrue(loot > 0 && loot == 400 - all.get(0).purse(), "V ruke " + loot + ", okradnutému ostalo " + all.get(0).purse());
             check(h, s, p, supply);
             h.assertTrue(LawService.devSight(all.get(0).id()) == Law.Sight.FACE, "Okradnutý vidí tvár");
             h.assertTrue(LawService.devSight(all.get(1).id()) == Law.Sight.COAT, "Zozadu vidno len kabát: " + LawService.devSight(all.get(1).id()));
-            h.assertTrue(LawService.devSight(all.get(2).id()) == Law.Sight.FACE, "Spredu vidno tvár: " + LawService.devSight(all.get(2).id()));
+            h.assertTrue(LawService.devSight(all.get(2).id()) == Law.Sight.FACE, "Spredu vidno tvár: " + LawService.devSight(all.get(2).id()) + devInfo(h, all.get(2), p));
             h.assertTrue(LawService.devSight(all.get(3).id()) == null, "Kto pozerá inam, nevie nič: " + LawService.devSight(all.get(3).id()) + devInfo(h, all.get(3), p));
             h.assertTrue(victim.mark() == Law.Sight.FACE.mark, "Nad okradnutým nie je oko");
             h.assertTrue(Minds.of(server(h), all.get(0).id()).memories.stream().anyMatch(m -> m.key.endsWith("robbed")), "Okradnutý si to nepamätá");
@@ -184,7 +186,7 @@ final class LawGameTests {
         at(h, p, 12, 12, 12, 14);
         fund(h, p, 5_000);
         long supply = money(h, s, p);
-        seen(h, () -> {
+        seen(h, s, () -> {
             LawService.struck(p, victim);
             for (Citizen c : all) h.assertTrue(LawService.devSight(c.id()) == Law.Sight.FACE, "Bitku videli všetci: " + LawService.devSight(c.id()) + ", na hlave " + p.getItemBySlot(EquipmentSlot.HEAD) + ", hráč " + p.position() + " " + p.getYHeadRot() + ", svedok " + all.indexOf(c));
             PersonMenu.open(p, all.get(0).id());
@@ -220,7 +222,7 @@ final class LawGameTests {
         at(h, p, 6, 6, 6, 8);
         fund(h, p, 5_000);
         long supply = money(h, s, p), treasury = MoneyService.balance(server(h), s);
-        seen(h, () -> LawService.pocket(p, victim, true));
+        seen(h, s, () -> LawService.pocket(p, victim, true));
         long[] fine = {0};
         boolean[] poster = {false};
         h.succeedWhen(() -> {

@@ -6039,5 +6039,18 @@
   "realms_economy.mind.memory.saw_crime": "Videný zločin",
   "realms_economy.mind.memory.threatened": "Vyhrážka",
   "realms_economy.mind.memory.bribed": "Peniaze za mlčanie",
-  "realms_economy.mind.memory.amends": "Ospravedlnenie"
+  "realms_economy.mind.memory.amends": "Ospravedlnenie",
+  "realms_economy.price_board.hint": "Ceny podniku vedľa. Zlatá je najnižšia v meste.",
+  "block.realms_economy.price_board": "Cenová tabuľa",
+  "realms_economy.rival.cut": "%s zlacnil: %s",
+  "realms_economy.rival.cut.item": "%s %s → %s",
+  "realms_economy.rival.say.cut.0": "Odteraz som lacnejší ja.",
+  "realms_economy.rival.say.cut.1": "Zákazníci pôjdu ku mne.",
+  "realms_economy.rival.say.cut.2": "Toto dlho nevydržíš.",
+  "realms_economy.rival.say.worse.0": "Za toľko? To ešte prebijem.",
+  "realms_economy.rival.say.worse.1": "Berieš mi zákazníkov.",
+  "realms_economy.rival.say.better.0": "U mňa to majú lacnejšie.",
+  "realms_economy.rival.say.better.1": "S týmito cenami sa ťa nebojím.",
+  "realms_economy.rival.say.other.0": "Zaujímavý tovar.",
+  "realms_economy.rival.say.other.1": "Len sa pozerám."
 }

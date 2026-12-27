@@ -351,9 +351,19 @@ public final class VenueSite {
         level.setBlock(p, y < -1 ? Blocks.DIRT.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), FLAGS | Block.UPDATE_SUPPRESS_DROPS);
     }
 
+    private static boolean neighbour(ServerLevel level, BoundingBox lot, int x, int z) {
+        for (VenueData.Site o : VenueData.get(level.getServer()).sites) {
+            BoundingBox b = o.done ? o.lot() : null;
+            if (b != null && !b.equals(lot) && x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) return true;
+        }
+        return false;
+    }
+
     /** Zarovná stĺpec: na pozemku presne na úroveň trávy, v páse okolo najviac o blok na blok vzdialenosti a nikdy nie cez cudziu stavbu. */
     private static void ground(ServerLevel level, int goal, BoundingBox lot, int x, int z) {
         int out = Math.max(Math.max(lot.minX() - x, x - lot.maxX()), Math.max(lot.minZ() - z, z - lot.maxZ()));
+        // Okraj nesmie siahnuť na pozemok susedného podniku, inak by mu na živý plot navŕšil hlinu.
+        if (out > 0 && neighbour(level, lot, x, z)) return;
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(x, 0, z);
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, y = top;
         for (; y > level.getMinY() && !CentralBankSite.solid(level.getBlockState(q.setY(y))); y--) if (out > 0 && (built(level.getBlockState(q)) || !level.getFluidState(q).isEmpty())) return;

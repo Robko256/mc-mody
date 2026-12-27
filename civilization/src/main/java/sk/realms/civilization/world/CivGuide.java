@@ -5,6 +5,7 @@ import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import sk.realms.civilization.api.CivilizationApi;
 import sk.realms.economy.guide.Guide;
+import sk.realms.economy.world.RivalService;
 
 /** Kapitola sprievodcu: od radnice po mesto. Kroky sa poznajú zo stavu osady. */
 public final class CivGuide {
@@ -25,9 +26,38 @@ public final class CivGuide {
                 Guide.tip("wanted"),
                 Guide.tip("leisure"),
                 Guide.tip("birds"))));
+        Guide.add(new Guide.Chapter("realms_civilization.town", List.of(
+                Guide.step("rival", (p) -> FirstTown.street(server(p)) == null || seen(p)).at(CivGuide::rival),
+                Guide.step("price", (p) -> FirstTown.street(server(p)) == null || RivalService.priced(server(p), p.getUUID().toString())).at(CivGuide::bakery),
+                Guide.step("beat", (p) -> FirstTown.street(server(p)) == null || RivalService.beaten(server(p), p.getUUID().toString())).at(CivGuide::bakery),
+                Guide.tip("build"))));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
         sk.realms.economy.world.HubService.notes((p, notes) -> CivilizationService.state(p.level().getServer()).ownedBy(p.getUUID()).ifPresent(s ->
                 notes.put("realms_civilization.hub#realms_civilization.tab.citizens", "realms_civilization.hub.note.people|" + s.citizens().size())));
+    }
+
+    private static net.minecraft.server.MinecraftServer server(ServerPlayer p) { return p.level().getServer(); }
+
+    private static net.minecraft.core.BlockPos rival(ServerPlayer p) {
+        String company = RivalService.rivalOf(server(p), p.getUUID().toString());
+        return company == null || p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD ? null : RivalService.door(server(p), company);
+    }
+
+    /** Pekáreň hráča stojí presne oproti konkurentovej. */
+    private static net.minecraft.core.BlockPos bakery(ServerPlayer p) {
+        return p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD ? null : FirstTown.bakery(server(p));
+    }
+
+    /** Hráč už pri konkurentovej tabuli stál; pamätá si to on, nie svet. */
+    private static boolean seen(ServerPlayer p) {
+        String key = "realms_rival_seen";
+        var kept = p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        if (kept.contains(key)) return true;
+        var at = rival(p);
+        if (at == null || !at.closerToCenterThan(p.position(), 6)) return false;
+        kept.putBoolean(key, true);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, kept);
+        return true;
     }
 
     /** Radnica hlavného sídla hráča, ak je v tom istom svete. */

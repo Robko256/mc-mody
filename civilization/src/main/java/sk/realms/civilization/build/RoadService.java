@@ -68,7 +68,7 @@ public final class RoadService {
     }
 
     /** Dlažba ulíc: veľké svetlé platne (docs/civilization/34), Hlavné mesto má svoj kameň. */
-    static Block[] paving(Focus f) {
+    public static Block[] paving(Focus f) {
         if (f == Focus.CAPITAL) return stone(f);
         return new Block[]{block("realms_civilization:town_paving"), block("realms_civilization:town_paving"), block("realms_civilization:town_paving_stairs")};
     }

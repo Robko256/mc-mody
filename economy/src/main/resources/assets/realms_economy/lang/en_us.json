@@ -6039,5 +6039,18 @@
   "realms_economy.mind.memory.saw_crime": "A crime I saw",
   "realms_economy.mind.memory.threatened": "A threat",
   "realms_economy.mind.memory.bribed": "Hush money",
-  "realms_economy.mind.memory.amends": "An apology"
+  "realms_economy.mind.memory.amends": "An apology",
+  "realms_economy.price_board.hint": "Prices of the shop next door. Gold is the lowest in town.",
+  "block.realms_economy.price_board": "Price Board",
+  "realms_economy.rival.cut": "%s cut prices: %s",
+  "realms_economy.rival.cut.item": "%s %s → %s",
+  "realms_economy.rival.say.cut.0": "From now on I am cheaper.",
+  "realms_economy.rival.say.cut.1": "The customers will come to me.",
+  "realms_economy.rival.say.cut.2": "You won't last long.",
+  "realms_economy.rival.say.worse.0": "That cheap? I can beat it.",
+  "realms_economy.rival.say.worse.1": "You are taking my customers.",
+  "realms_economy.rival.say.better.0": "It's cheaper at my place.",
+  "realms_economy.rival.say.better.1": "I'm not afraid of these prices.",
+  "realms_economy.rival.say.other.0": "Interesting goods.",
+  "realms_economy.rival.say.other.1": "Just looking."
 }

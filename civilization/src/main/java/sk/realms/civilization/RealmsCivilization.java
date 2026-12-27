@@ -44,6 +44,7 @@ public final class RealmsCivilization {
         sk.realms.civilization.world.CivGuide.register();
         sk.realms.civilization.world.MindLink.register(NeoForge.EVENT_BUS);
         sk.realms.civilization.world.LawService.register();
+        sk.realms.civilization.world.FirstTown.register(NeoForge.EVENT_BUS);
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.civilization.compat.GovernanceLink.init();
