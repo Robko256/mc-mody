@@ -449,9 +449,11 @@ public final class CultGameTests {
             t.assertTrue(!p.isPassenger() && p.position().distanceTo(out) < 1, "východ nevedie do chatrče");
             t.assertTrue(level.getBlockState(p.blockPosition()).isAir() && level.getBlockState(p.blockPosition().above()).isAir() && !level.getBlockState(p.blockPosition().below()).isAir(), "východ vedie do steny");
             sk.realms.religion.world.Mail.send(p, God.FOUNDER, List.of(net.minecraft.network.chat.Component.literal("list")));
-            Courier moth = level.getEntitiesOfClass(Courier.class, new AABB(p.blockPosition()).inflate(30)).getFirst();
+            // V okolí môže sedieť aj mora na okne domu z inej skúšky, tá nikam neletí.
+            List<Courier> moths = level.getEntitiesOfClass(Courier.class, new AABB(p.blockPosition()).inflate(30));
+            Courier moth = moths.stream().filter(m -> p.getUUID().equals(m.god) && !m.perched()).findFirst().orElseThrow();
             for (int i = 0; i < 200 && !moth.delivered(); i++) moth.tick();
-            t.assertTrue(moth.delivered() && moth.distanceTo(p) < 4, "mora nedoletela");
+            t.assertTrue(moth.delivered() && moth.distanceTo(p) < 4, "mora nedoletela: " + moth.delivered() + ", ďaleko " + moth.distanceTo(p) + ", v okolí mor " + moths.size() + ", tiky " + moth.tickCount + ", preč " + moth.getRemovalReason());
             moth.discard();
             clear(t);
             CryptLife.tick(server(t), c);
