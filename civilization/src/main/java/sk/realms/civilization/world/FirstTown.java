@@ -60,6 +60,7 @@ import sk.realms.civilization.build.WallService;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.CivilizationState;
+import sk.realms.civilization.core.Fitting;
 import sk.realms.civilization.core.Focus;
 import sk.realms.civilization.core.Infra;
 import sk.realms.civilization.core.Material;
@@ -96,7 +97,7 @@ public final class FirstTown {
     private static final int RADIUS = 97, HALL_X = -4, HALL_Z = 16, STAND = 33, YARDS = -42;
     private static final int SEARCH = 384, GRID = 32;
     private static final int LAY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-    private static final int PEOPLE = 60;
+    private static final int PEOPLE = 52;
     /** Starý svet: ako ďaleko od hráča sa hľadá a koľko tikov smel niekto na mieste stráviť. */
     private static final int AWAY = 1_500, TOUCHED = 200;
 
@@ -520,11 +521,11 @@ public final class FirstTown {
         // Ulice a námestie sú celé z dlažby, od dverí po dvere, dvory z udupanej hliny.
         for (int[] p : TOWN.pave) pave(level, d.at, p[0], p[1], p[2], p[3], RoadService.paving(Focus.TRADE)[0]);
         pave(level, d.at, w[0] + 3, YARDS, w[2] - 3, w[3] - 3, Blocks.PACKED_MUD);
-        dress(level, d.at);
+        dress(level, s, d.at);
     }
 
     /** Stánky, lampy, lavičky a stromy z pôdorysu; čo už na mieste stojí (lampa ulice, tabuľa), má prednosť. */
-    private static void dress(ServerLevel level, BlockPos at) {
+    private static void dress(ServerLevel level, Settlement s, BlockPos at) {
         List<BlockState> states = new ArrayList<>();
         try {
             for (String p : TOWN.palette) states.add(net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK, p, false).blockState());
@@ -537,7 +538,15 @@ public final class FirstTown {
         }
         for (int[] b : TOWN.blocks) {
             BlockPos p = at.offset(b[0], b[1], b[2]);
-            level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), LAY);
+            BlockState now = level.getBlockState(p);
+            level.setBlock(p, Block.updateFromNeighbourShapes(now, level, p), LAY);
+            // Na lavičku si seniori sadnú, len keď o nej osada vie.
+            if (!now.is(CivContent.STREET_BENCH.get())) continue;
+            Direction side = now.getValue(HorizontalDirectionalBlock.FACING);
+            if (level.getBlockState(p.relative(side.getClockWise())) != now) continue;
+            Fitting bench = new Fitting(Fitting.Kind.BENCH, p, side, true);
+            bench.done = true;
+            s.fittings().add(bench);
         }
     }
 
@@ -568,6 +577,9 @@ public final class FirstTown {
             for (var c : FamilyService.arrive(level, s, rng, Math.max(6, s.citizens().size()), s.beds().size() - s.citizens().size(), day)) MoneyService.arrived(server, s, c);
         }
         CivilizationService.house(server, s);
+        // Prácu dostanú hneď: prvá svadba si potom hostí vyberie medzi tými, čo majú voľno.
+        List<Site> all = CivilizationService.state(server).sitesOf(s.id());
+        WorkService.assign(s, all, all.stream().filter(Site::working).toList(), CivilizationService.state(server).citizensOf(s));
         CivilizationService.dirty(server);
     }
 

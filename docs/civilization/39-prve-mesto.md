@@ -9,11 +9,12 @@
 - (28. 12.) Hráč **nezačína s podnikom**, o ktorý nežiadal. Podnik sa musí dať kedykoľvek zavrieť.
 
 ## Ako to funguje
-- **Mesto Korunov** (`world/FirstTown`) stojí hneď po vzniku sveta: 29 stavieb osady a šesť podnikov za **hradbami so štyrmi bránami**. V strede je námestie s fontánou, trhom, radnicou, pokladnicou, tržnicou, krčmou a reštauráciou, na juh od neho obchodná ulica, na západe dielne a stavitelia, na východe strážnica a úrad, na juhu kostol, škola, kúpele a kuchyňa, pod severnou hradbou statok a mestské záhrady. Medzi nimi je 16 domov a asi 60 ľudí s prácou a rodinami. Majiteľom je hráč, hrá sa ním ako s každou vlastnou osadou.
+- **Mesto Korunov** (`world/FirstTown`) stojí hneď po vzniku sveta: 29 stavieb osady a šesť podnikov za **hradbami so štyrmi bránami**. V strede je námestie s fontánou, trhom, radnicou, pokladnicou, tržnicou, krčmou a reštauráciou, na juh od neho obchodná ulica, na západe dielne a stavitelia, na východe strážnica a úrad, na juhu kostol, škola, kúpele, kuchyňa a pekáreň osady, pod severnou hradbou statok a mestské záhrady. Medzi nimi je 15 domov a vyše 50 ľudí s prácou a rodinami. Majiteľom je hráč, hrá sa ním ako s každou vlastnou osadou.
 - Hráč prichádza na južný okraj námestia. Na obchodnej ulici je **voľná budova s pekárňou**, tabuľa hlási „Voľné“. Klikom na jej pult si hráč môže otvoriť podnik, nemusí. **Presne oproti** má pekáreň Barón Kráľ, vedľa nej krajčíra a na námestí krčmu. Reštaurácia a vyhňa patria nezávislým.
 - **Cenová tabuľa** (`price_board`) pred každým podnikom ukazuje skutočné ceny, najnižšia v meste je zlatá. Hráč si ju môže aj vyrobiť.
 - **Konkurent reaguje** (`DirectorBook.react`, `RivalService`): keď je hráč lacnejší alebo rovnaký, počas dňa zlacní o euro pod neho, nikdy však pod svoj náklad. Hráč dostane správu s cenami. Barón stojí pred svojím podnikom a chodí si prečítať hráčovu tabuľu.
 - **Ľudia nakupujú naozaj po ulici** (`CivilizationService.shopping`): vo voľnom čase idú k otvoreným podnikom, častejšie tam, kde sa viac predáva.
+- **Práca po celom meste** (28. 12.): ľudia dostanú prácu hneď pri založení a cestu si vedia naplánovať na 112 blokov, inak by z námestia nedošli do záhrad pri hradbách. Na svadbu idú najprv tí, čo nemajú prácu. Meranie `REVIEW_SCENE=prve_mesto_zivot` vypíše, kto sa hýbe a kto stojí a prečo.
 - **Sprievodca** má kapitolu Mesto a konkurent: pozri konkurenta, otvor si podnik vo voľnej budove, nastav cenu, predbehni ho.
 - **Starý svet**: príkaz `/mesto` postaví mesto asi 1500 blokov od hráča, len tam, kde ešte nikto nebol. Keď mesto stojí, ten istý príkaz prenesie na námestie. Smie ho operátor a majiteľ sveta.
 - Vypnutie: `first_town = false` v `serverconfig/realms_civilization-server.toml`.

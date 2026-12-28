@@ -134,7 +134,8 @@ public final class ReviewCapture {
                 worldFolder = folder;
                 // hranie = obyčajný svet a hra na prežitie, všetko ostatné plochý svet v tvorivom režime.
                 boolean play = scene().equals("hranie") || scene().equals("miesta") || scene().equals("prve_mesto") || scene().equals("prve_mesto_prikaz");
-                // prve_mesto = nový obyčajný svet s hotovým mestom, prve_mesto_flat = to isté v plochom svete, prve_mesto_prikaz = len príchod a príkaz /mesto.
+                // prve_mesto = nový obyčajný svet s hotovým mestom, prve_mesto_flat = to isté v plochom svete, prve_mesto_prikaz = len príchod a príkaz /mesto,
+                // prve_mesto_zivot = koľko ľudí mesta pracuje a chodí, ráno a na obed.
                 sk.realms.civilization.world.FirstTown.auto = scene().startsWith("prve_mesto");
                 java.util.function.Function<net.minecraft.core.HolderLookup.Provider, net.minecraft.world.level.levelgen.WorldDimensions> world =
                         play ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions;
@@ -1111,6 +1112,10 @@ public final class ReviewCapture {
         command("weather clear 100000", "difficulty peaceful", "time set 2500");
         waitTicks(200);
         shot("mesto/" + kind + "_0_prichod", "Príchod do nového sveta", "world", null, null);
+        if (scene().endsWith("zivot")) {
+            townLife();
+            return;
+        }
         if (scene().endsWith("prikaz")) {
             townCommand(kind);
             return;
@@ -1171,6 +1176,79 @@ public final class ReviewCapture {
         waitTicks(60);
         shot("mesto/" + kind + "_15_zlacnil", "Konkurent zlacnil", "world", null, null);
         if (!kind.equals("flat")) townCommand(kind);
+    }
+
+    /** Práca a obed v hotovom meste: pre každé pracovisko koľko má ľudí a koľko miest za pol minúty prešli. */
+    private void townLife() {
+        client("dohľad", mc -> {
+            mc.options.renderDistance().set(12);
+            mc.options.simulationDistance().set(12);
+        });
+        command("gamemode spectator @a", "time set 2500");
+        fromTown(new Vec3(0.5, 9, 44), new Vec3(0.5, 2, 6));
+        waitTicks(700);
+        census("PRACA");
+        double[][] views = {{-23, 4, -40, -36, 0, -48}, {12, 4, -40, 24, 0, -48}, {6, 4, 27, -8, 1, 8}, {-41, 3, 34, -42, 1, 4}};
+        String[] names = {"psenica", "zemiaky", "trh", "remesla"};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            fromTown(new Vec3(v[0], v[1], v[2]), new Vec3(v[3], v[4], v[5]));
+            waitTicks(80);
+            shot("mesto/zivot_" + names[i], names[i], "world", null, null);
+        }
+        command("time set 6250");
+        fromTown(new Vec3(0.5, 12, 44), new Vec3(0.5, 0, 12));
+        waitTicks(700);
+        census("OBED");
+        shot("mesto/zivot_obed", "Obed v meste", "world", null, null);
+        // To isté mesto po dvoch týždňoch: ľudia už majú priateľov a trávia s nimi obed.
+        server(srv -> {
+            Settlement s = sk.realms.civilization.world.FirstTown.settlement(srv);
+            long day = CivilizationService.day(srv);
+            for (int i = 14; i >= 0; i--) sk.realms.civilization.world.LivesService.devDay(srv.overworld(), s, day - i);
+            s.gatherings.clear();
+        });
+        command("time set 6250");
+        waitTicks(500);
+        census("OBED_PO_15_DNOCH");
+        shot("mesto/zivot_obed_neskor", "Obed po dvoch týždňoch", "world", null, null);
+    }
+
+    private void fromTown(Vec3 eye, Vec3 aim) {
+        server(srv -> {
+            Vec3 at = Vec3.atLowerCornerOf(sk.realms.civilization.world.FirstTown.street(srv));
+            lookNow(srv, at.add(eye), at.add(aim));
+        });
+    }
+
+    private void census(String what) {
+        java.util.Map<UUID, java.util.Set<BlockPos>> been = new java.util.HashMap<>();
+        for (int i = 0; i < 30; i++) {
+            server(srv -> {
+                for (Citizen c : CivilizationService.state(srv).citizensOf(sk.realms.civilization.world.FirstTown.settlement(srv))) if (telo(srv, c) != null) been.computeIfAbsent(c.id(), k -> new java.util.HashSet<>()).add(telo(srv, c).blockPosition());
+            });
+            waitTicks(20);
+        }
+        server(srv -> {
+            Settlement s = sk.realms.civilization.world.FirstTown.settlement(srv);
+            System.out.println("MESTO " + what + " ľudí " + s.citizens().size() + ", s telom " + been.size() + ", hýbu sa (3+ miest za 30 s) " + been.values().stream().filter(x -> x.size() >= 3).count());
+            // Kto stojí: kde je, čo má robiť a ako ďaleko to má do práce.
+            for (Citizen c : CivilizationService.state(srv).citizensOf(s)) {
+                if (!(telo(srv, c) instanceof sk.realms.civilization.world.CitizenEntity e) || been.getOrDefault(c.id(), java.util.Set.of()).size() >= 3) continue;
+                Site x = c.work() == null ? null : CivilizationService.state(srv).site(c.work());
+                System.out.println("MESTO " + what + " stoji " + c.job() + " vek " + e.age() + " na " + e.blockPosition().toShortString() + (e.sitting() ? " sedi" : "") + " ciel " + e.goal() + (x == null ? "" : " praca " + x.plan() + " vchod " + sk.realms.civilization.build.Blueprint.get(x.plan()).entrance(x.origin(), x.facing()).toShortString()));
+            }
+            for (Site x : CivilizationService.state(srv).sitesOf(s.id())) if (x.kind() != null && x.wanted() > 0) System.out.println("MESTO " + what + " " + x.plan() + " ludi " + x.workplace().staff.size() + " z " + x.wanted() + " " + x.workplace().staff.stream().map(c -> been.getOrDefault(c.id(), java.util.Set.of()).size()).toList());
+            System.out.println("MESTO " + what + " bez prace dospeli " + CivilizationService.state(srv).citizensOf(s).stream().filter(c -> c.worker() && !c.job().workplace()).count() + ", deti " + CivilizationService.state(srv).citizensOf(s).stream().filter(Citizen::child).count());
+            System.out.println("MESTO " + what + " tik ms " + srv.getAverageTickTimeNanos() / 1e6);
+            int two = 0;
+            for (Citizen c : CivilizationService.state(srv).citizensOf(s)) {
+                var f = sk.realms.civilization.world.LivesService.fate(srv, c.id());
+                Citizen o = f == null || f.friend.isEmpty() ? null : CivilizationService.state(srv).citizen(UUID.fromString(f.friend));
+                if (telo(srv, c) != null && o != null && telo(srv, o) != null && telo(srv, c).distanceTo(telo(srv, o)) < 3) two++;
+            }
+            System.out.println("MESTO " + what + " osudov " + CivilizationService.state(srv).citizensOf(s).stream().filter(c -> sk.realms.civilization.world.LivesService.fate(srv, c.id()) != null).count() + ", dvojíc pri sebe " + two / 2);
+        });
     }
 
     /** Starý svet bez mesta: príkaz ho postaví ďaleko od hráča a prenesie ho tam. */

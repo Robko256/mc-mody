@@ -32,7 +32,7 @@ LOTS = [
     # Domy chrbtom k obchodnej ulici
     ("trade_large_house_c", -38, 40, W), ("trade_house_d", -38, 54, W), ("trade_large_house_a", 38, 40, E), ("trade_house_b", 38, 54, E),
     # Kostolná štvrť na juhu
-    ("trade_church_m", -18, 70, N), ("trade_kitchen_m", -41, 70, N), ("trade_house_b", -56, 70, N),
+    ("trade_church_m", -18, 70, N), ("trade_kitchen_m", -38, 70, N), ("trade_bakery_m", -55, 70, N),
     ("trade_school_m", 19, 70, N), ("trade_baths", 44, 70, N), ("trade_house_d", 6, 96, W),
 ]
 
@@ -170,7 +170,7 @@ def scene(boxes, doors):
         for z in (6, 24): s.lamp(x, z)
     # Dvory medzi radmi domov
     for i, (x, z) in enumerate(((-35, -10), (36, -10), (-34, -5), (37, -16), (-61, 58), (61, 4), (30, 95), (-50, 95), (-34, 97))): s.crates(x, z, i % 4)
-    for x, z in ((-35, -15), (37, -5), (-54, 92), (-40, 98), (55, 98), (24, 95)): s.tree(x, z)
+    for x, z in ((-35, -15), (37, -5), (-54, 96), (-40, 98), (55, 98), (24, 95)): s.tree(x, z)
     street_things(s, boxes, doors)
     return s.b
 
