@@ -8,7 +8,8 @@ import java.util.Locale;
 public record LifeEvent(long day, Kind kind, String who, String other, int years) {
     public enum Kind {
         WEDDING, BIRTH, ADOPTION, ADULT, DEATH, LEFT, ARRIVED, MOVED_IN, MOVED_OUT, EXPEDITION,
-        /** Len zhromaždenie pri pokladnici, do kroniky sa nezapisuje. */ PAYDAY;
+        /** Len zhromaždenie pri pokladnici, do kroniky sa nezapisuje. */ PAYDAY,
+        /** Vlastné životy: rozchod, odchod do sveta, návrat, majster remesla. */ SPLIT, WENT, BACK, MASTER;
 
         public String translationKey() { return "realms_civilization.event." + name().toLowerCase(Locale.ROOT); }
     }

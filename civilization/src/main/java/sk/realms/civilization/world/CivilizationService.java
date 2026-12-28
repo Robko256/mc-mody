@@ -534,7 +534,10 @@ public final class CivilizationService {
             Site post = state.site(c.work());
             return TownService.onDuty(post, c, clock >= WorkService.NIGHT) ? TownService.patrol(s, post, c, clock) : c.bed();
         }
+        if (LivesService.prowling(overworld(), c)) return LivesService.hideout(overworld().getServer(), state, s, c);
         if (night) return c.bed();
+        // Ľudia nechodia na obed a domov na povel: každý má svojich pár minút.
+        clock += Math.floorMod(c.id().hashCode() >>> 5, 400) - 200;
         if (c.laid()) return c.bed();
         BlockPos fun = LeisureService.place(state, s, c, s.today, clock);
         if (fun != null && c.job() == Job.GLADIATOR && c.ticket) return fun;                     // bez bojovníkov hry nie sú, slávnosť počká
@@ -565,10 +568,14 @@ public final class CivilizationService {
             Site k = firstOf(state, s, Blueprint.Kind.KITCHEN);
             // Všetci by sa do kuchyne nezmestili: sadne si len časť, ostatní jedia doma.
             if (k != null && Math.floorMod(c.id().hashCode(), Math.max(1, s.citizens().size() / 12)) == 0) return k.desk();
+            BlockPos meal = LivesService.together(state, s, c, clock);
+            if (meal != null) return meal;
         }
         if (WorkService.evening(clock)) {
             BlockPos walk = FamilyService.stroll(s, c);
             if (walk != null) return walk;
+            BlockPos meet = LivesService.together(state, s, c, clock);
+            if (meet != null) return meet;
             Site t = firstOf(state, s, Blueprint.Kind.TAVERN);
             if (t != null && (c.drank || c.cheer()) && Math.floorMod(c.id().hashCode(), Math.max(1, s.citizens().size() / 12)) == 0) return t.desk();
         }
@@ -584,6 +591,11 @@ public final class CivilizationService {
         if (spread % 3 == 0) return null;
         var door = sk.realms.economy.world.RivalService.pick(server, s.center(), s.radius() + 16, salt);
         return door == null ? null : door.at().relative(door.facing(), spread / 3 % 3).relative(door.facing().getClockWise(), spread / 9 % 7 - 3);
+    }
+
+    private static @org.jspecify.annotations.Nullable ServerLevel overworld() {
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.overworld();
     }
 
     static BlockPos workSpot(Site x, Citizen c) {
@@ -642,6 +654,7 @@ public final class CivilizationService {
             RealmService.second(level, s);
             WorkService.second(level, s);
             FamilyService.second(level, s);
+            LivesService.second(level, s);
             RingService.second(level, s);
             BirdService.second(level, s, state.sitesOf(s.id()));
             ensureBodies(level, s);
@@ -651,7 +664,10 @@ public final class CivilizationService {
             }
         }
         RealmService.arrivals(server, state, time(server));
-        if (newDay) RealmService.day(level, state, day);
+        if (newDay) {
+            RealmService.day(level, state, day);
+            LivesService.prune(server);
+        }
     }
 
     static void tell(MinecraftServer server, Settlement s, Component text) {
@@ -700,6 +716,7 @@ public final class CivilizationService {
         }
         guests(level, s, rng, day);
         StewardService.day(level, s, day);
+        LivesService.day(level, s, day);
         MindLink.day(level, s, life, day);
         ensureBodies(level, s);
         dirty(server);

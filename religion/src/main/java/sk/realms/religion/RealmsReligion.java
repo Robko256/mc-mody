@@ -24,6 +24,7 @@ public final class RealmsReligion {
         modBus.addListener(CultNetwork::register);
         CultEvents.register();
         CultGuide.register();
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_civilization")) sk.realms.religion.compat.CivilizationLink.init();
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.religion.client.CultClient.init(modBus);
         LOGGER.info("REALMS Religion načítaný (Kult Siedmich, 1. časť).");
     }

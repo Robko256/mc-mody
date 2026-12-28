@@ -243,6 +243,8 @@ public final class CivContent {
 
     public static final DeferredHolder<MenuType<?>, MenuType<CivMenu>> TOWN_HALL_MENU = MENUS.register("town_hall",
             () -> new MenuType<>(CivMenu::new, FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<sk.realms.civilization.menu.FolkMenu>> FOLK_MENU = MENUS.register("folk",
+            () -> new MenuType<>((id, inventory) -> new sk.realms.civilization.menu.FolkMenu(id), FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("civilization", () ->
             CreativeModeTab.builder()

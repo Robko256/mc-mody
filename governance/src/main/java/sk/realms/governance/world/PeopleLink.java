@@ -223,6 +223,34 @@ public final class PeopleLink implements Folk.Source {
         return out;
     }
 
+    /** Posadí skutočného človeka do rady; stoličku mu uvoľní vymyslený radca, ktorý nevedie stranu. */
+    public static boolean seat(MinecraftServer server, State s, UUID person) {
+        Folk.Person who = Folk.find(server, person);
+        if (who == null || !who.adult() || offices(s).stream().anyMatch(o -> person.equals(o.person.id) && o.standing >= SEAT)) return false;
+        for (int i = 0; i < s.council.size(); i++) {
+            Person old = s.council.get(i);
+            if (old.player != null || old.real || s.parties.stream().anyMatch(p -> p.leader != null && p.leader.name.equals(old.name))) continue;
+            Mind m = Minds.of(server, person);
+            Person p = new Person();
+            p.id = person;
+            p.real = true;
+            p.name = who.name();
+            p.female = who.female();
+            p.skill = m.trait(person, Trait.WIT);
+            p.honesty = m.trait(person, Trait.HONESTY);
+            p.order = old.order;
+            p.market = old.market;
+            p.party = old.party;
+            p.loyalty = 50;
+            p.since = GovService.day(server);
+            int at = i;
+            around(server, s, () -> s.council.set(at, p));
+            sway(server, s, p);
+            return true;
+        }
+        return false;
+    }
+
     private static String head(State s) { return s.headPerson != null && s.headPerson.id != null ? s.headPerson.id.toString() : s.head.toString(); }
 
     /** Premietne emócie politika do čísel, podľa ktorých hlasuje. */

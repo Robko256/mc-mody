@@ -1171,13 +1171,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 case WEDDING -> 0xFFB04A6A;
                 case BIRTH, ADOPTION -> Ui.GREEN;
                 case DEATH -> 0xFF9A9AA6;
-                case LEFT -> Ui.RED;
+                case LEFT, SPLIT -> Ui.RED;
                 default -> SOFT;
             };
             Ui.textRight(g, font, tr("realms_civilization.day", e.day()), x + 176, y, SOFT);
             Ui.text(g, font, tr("realms_civilization.event.title." + k.name().toLowerCase(java.util.Locale.ROOT)), x, y, 110, color);
             String line = switch (k) {
                 case WEDDING -> e.who() + " + " + e.other();
+                case SPLIT -> e.who() + ", " + e.other();
                 case DEATH -> e.who() + ", " + tr("realms_civilization.citizen.years", e.years());
                 case ARRIVED -> e.years() > 1 ? tr("realms_civilization.event.with_family", e.who(), e.years()) : e.who();
                 case MOVED_IN, MOVED_OUT -> tr("realms_civilization.event.moved_line", e.who(), e.years(), e.other());

@@ -24,6 +24,9 @@ public interface Person {
     /** Značka nad hlavou: 0 nič, 1 videl tvár, 2 videl len kabát, 3 len počul, 4 stráž ide po hráčovi. Kreslí ju {@code client/people/Marks}. */
     default int mark() { return 0; }
 
+    /** Čo práve hovorí ({@code mind/Say}), prázdne = mlčí. Kreslí {@code client/people/Speech}. */
+    default String said() { return ""; }
+
     /** Sedí na stoličke pri hre. */
     default boolean seated() { return false; }
 

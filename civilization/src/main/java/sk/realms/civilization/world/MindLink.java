@@ -37,6 +37,8 @@ import sk.realms.economy.mind.Trait;
 public final class MindLink implements Folk.Source {
     /** Koľko % dospelých má za deň stretnutie, ktoré si zapamätá. */
     private static final int MEETINGS = 25;
+    /** Koľko % dospelých si za deň s niekým povie, čo je nové ({@link sk.realms.economy.mind.Rumor}). */
+    private static final int GOSSIP = 55;
 
     /** Ako na tom bol človek včera; po štarte servera sa prvý deň len zapíše. */
     private record Yesterday(Job job, boolean sick, boolean home) {
@@ -116,7 +118,8 @@ public final class MindLink implements Folk.Source {
             if (c.child() || c.laid() || c.away) continue;
             boolean works = c.job() != Job.NONE, worked = was.job != Job.NONE;
             if (works && !worked) Minds.happen(server, id, Happening.GOT_JOB, owner, ruler);
-            if (!works && worked && !c.elder()) Minds.happen(server, id, Happening.LOST_JOB, owner, ruler);
+            // Keď ho z práce poslal preč vlastník, je to vyhodenie, nie smola.
+            if (!works && worked && !c.elder()) Minds.happen(server, id, c.chosen() ? Happening.SACKED : Happening.LOST_JOB, owner, ruler);
         }
         for (Citizen c : life.wed) {
             Citizen o = c.partner == null ? null : state.citizen(c.partner);
@@ -146,11 +149,14 @@ public final class MindLink implements Folk.Source {
         if (town.size() < 2) return;
         Random r = new Random(s.id().getLeastSignificantBits() ^ day * 0xC2B2AE3D27D4EB4FL);
         for (Citizen c : town) {
-            if (r.nextInt(100) >= MEETINGS) continue;
+            int roll = r.nextInt(100);
+            if (roll >= GOSSIP) continue;
             List<Citizen> near = circles.get(r.nextBoolean() && c.work() != null ? c.work() : c.homeSite);
             if (near == null || near.size() < 2) near = town;
             Citizen o = near.get(r.nextInt(near.size()));
             if (o == c) continue;
+            Minds.gossip(server, c.id(), o.id(), r);
+            if (roll >= MEETINGS) continue;
             Mind a = Minds.of(server, c.id()), b = Minds.of(server, o.id());
             int warm = (a.trait(c.id(), Trait.KINDNESS) + b.trait(o.id(), Trait.KINDNESS)) / 2, hot = (a.trait(c.id(), Trait.TEMPER) + b.trait(o.id(), Trait.TEMPER)) / 2;
             int score = 12 + warm - hot + a.tie(o.id().toString()).affection / 2 + a.wellbeing(day) + r.nextInt(81) - 40;
@@ -159,6 +165,7 @@ public final class MindLink implements Folk.Source {
             Minds.happen(server, c.id(), h, o.id().toString(), o.fullName());
             Minds.happen(server, o.id(), h, c.id().toString(), c.fullName());
         }
+        for (int i = 0; i < 2; i++) Minds.gossipTown(server, town.get(r.nextInt(town.size())).id(), r);
     }
 
     // ------------------------------------------------------------------ adresár ľudí

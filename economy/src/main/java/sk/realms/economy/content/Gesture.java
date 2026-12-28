@@ -7,7 +7,9 @@ import org.jspecify.annotations.Nullable;
 public enum Gesture {
     PULL(26), CHEER(56), SAD(60), DEAL(48), SPIN(34), DRINK(54), CLAP(56), BET(30), TALK(70),
     /** Ulica (docs/civilization/38): zakýva, cúvne s rukami pred sebou, pohrozí päsťou, ukáže prstom, zľakne sa. */
-    WAVE(44), COWER(60), FIST(48), POINT(50), GASP(26);
+    WAVE(44), COWER(60), FIST(48), POINT(50), GASP(26),
+    /** Práca (docs/civilization/40): motyka, zohnutie k zemi, kladivo či sekera, miešanie, zápis, polievanie, utieranie pultu, miesenie. */
+    HOE(26), BEND(56), HAMMER(22), STIR(48), WRITE(56), POUR(44), WIPE(44), KNEAD(40);
 
     /** Udalosti bytosti s týmto číslom a vyššie patria gestám; vanilla ich nepoužíva. */
     private static final int EVENT = 100;

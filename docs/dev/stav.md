@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-28 – Vlastné životy ľudí a viditeľná práca
+- **Stav**: `docs/civilization/40-vlastne-zivoty.md`. Ciele, dvojice pri obede a večer, klebety, povesť, návraty, tajomstvá, okno „Ľudia a ty“ a práca, pri ktorej sa ľudia naozaj hýbu (pole, pastvina, les, dielne).
+- **Testy**: JUnit, GameTesty Civilization (nové `civ_lives_*`), snímky a videá `robota`, `zivoty`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji.
+- **Kult a štát**: členstvo v kulte je tajomstvo obyvateľa, politik sa vráti do skutočnej rady štátu.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-28 – Budovy z celých blokov, centrálna banka bez budovy
 - **Stav**: `docs/economy/61-cele-bloky.md`. 21 obchodov, 19 finančných budov, burza, štátny dom a 28 stavieb Hlavného mesta bez úlomkov, jedna tabuľa na budovu, nábytok sa rozbije naraz, budova centrálnej banky sa v starom svete sama rozoberie, zelená je z budov preč.
 - **Testy**: JUnit, GameTesty (nové `central_gone`, `venue_piece`, `venue_plans` zakazuje úlomky), snímky `budovy`, `hlavne`, `financne`, `prve_mesto_flat`.

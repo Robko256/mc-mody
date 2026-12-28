@@ -73,6 +73,8 @@ public final class Mind {
     public List<Feeling> feelings = new ArrayList<>();
     public List<Memory> memories = new ArrayList<>();
     public Map<String, Tie> ties = new java.util.LinkedHashMap<>();
+    /** Čo o kom počul alebo videl ({@link Rumor}). */
+    public List<Rumor> heard = new ArrayList<>();
     public int nextMemory = 1;
     public @Nullable Grip grip;
     /** Hráč → deň posledného rozhovoru. */
@@ -203,6 +205,24 @@ public final class Mind {
         }
         if (!about.isEmpty() && h.trust != 0) bond(about, who, h.trust, h.trust > 0 ? h.trust / 2 : h.trust / 3, day);
         if (Math.abs(h.weight) >= 20) remember(h.key(), who, about, h.weight, day);
+        Rumor.Topic t = about.isEmpty() || about.equals(id.toString()) ? null : Rumor.of(h);
+        if (t != null) learn(t, about, who, day);
+    }
+
+    /** Vie to z prvej ruky a odteraz o tom môže hovoriť. */
+    public void learn(Rumor.Topic topic, String about, String who, long day) {
+        Rumor x = new Rumor();
+        x.topic = topic;
+        x.about = about;
+        x.who = who;
+        x.day = day;
+        hear(x);
+    }
+
+    void hear(Rumor x) {
+        heard.removeIf(y -> y.topic == x.topic && y.about.equals(x.about));
+        heard.add(x);
+        while (heard.size() > Rumor.KEPT) heard.remove(heard.stream().min(Comparator.comparingDouble(y -> y.stir() + y.day)).orElseThrow());
     }
 
     /** Ako silno emóciu prežíva táto povaha, v %. */
@@ -241,7 +261,7 @@ public final class Mind {
 
     public void bond(String about, String who, int trust, int affection, long day) {
         Tie t = ties.computeIfAbsent(about, k -> new Tie());
-        t.who = who;
+        if (!who.isEmpty() || t.who.isEmpty()) t.who = who;
         t.trust = clamp(t.trust + trust, -100, 100);
         t.affection = clamp(t.affection + affection, -100, 100);
         t.day = day;
@@ -252,7 +272,11 @@ public final class Mind {
     }
 
     /** Zabudne spomienku {@code memory}; {@code 0} = všetky z obdobia ovládnutia. */
-    public boolean forget(int memory) { return memories.removeIf(m -> memory == 0 ? m.under : m.id == memory); }
+    public boolean forget(int memory) {
+        // Čo si nepamätá, o tom už ani nehovorí.
+        for (Memory m : memories) if (memory == 0 ? m.under : m.id == memory) heard.removeIf(x -> x.from.isEmpty() && x.about.equals(m.about));
+        return memories.removeIf(m -> memory == 0 ? m.under : m.id == memory);
+    }
 
     /** Prepíše spomienku; človek jej ďalej verí. */
     public boolean alter(int memory, String key, String who, String about, int weight) {
@@ -272,7 +296,8 @@ public final class Mind {
         feelings.removeIf(f -> !f.held(day) && f.at(day) < FAINT);
         memories.removeIf(m -> Math.abs(m.weight) < STRONG && day - m.day > FADE);
         talked.values().removeIf(d -> day - d > FADE);
-        return feelings.isEmpty() && memories.isEmpty() && ties.isEmpty() && traits == null && grip == null && talked.isEmpty();
+        heard.removeIf(x -> day - x.day > Rumor.STALE);
+        return heard.isEmpty() && feelings.isEmpty() && memories.isEmpty() && ties.isEmpty() && traits == null && grip == null && talked.isEmpty();
     }
 
     // ------------------------------------------------------------------ následky

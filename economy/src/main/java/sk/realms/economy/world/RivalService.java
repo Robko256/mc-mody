@@ -133,6 +133,26 @@ public final class RivalService {
         CommerceService.dirty(server);
     }
 
+    /** Prestane hráčovi konkurovať; podnik vedie ďalej. */
+    public static void release(MinecraftServer server, String company) {
+        DirectorBook.Director d = CommerceService.state(server).directors.directors.get(company);
+        if (d == null) return;
+        d.against = "";
+        d.goal = DirectorBook.Goal.EARN;
+        CommerceService.dirty(server);
+    }
+
+    /** Obchody mesta, ktoré nepatria hráčovi ani magnátovi a nikto ich ešte proti nikomu nevedie. */
+    public static List<Company> independent(MinecraftServer server) {
+        List<Company> out = new ArrayList<>();
+        for (VenueData.Site s : VenueData.get(server).sites) {
+            Company co = s.done && CommerceService.state(server).shops.shops.containsKey(s.company) ? EconomyService.state(server).companies().company(s.company).orElse(null) : null;
+            DirectorBook.Director d = co == null ? null : CommerceService.state(server).directors.of(co.id());
+            if (co != null && co.active() && co.ownerKind() != OwnerKind.PLAYER && !co.owner().startsWith("magnate:") && (d == null || d.against.isEmpty())) out.add(co);
+        }
+        return out;
+    }
+
     /** Podnik, ktorým magnát hráčovi konkuruje najviac (prvý založený); {@code null} = hráč konkurenta nemá. */
     public static @Nullable String rivalOf(MinecraftServer server, String player) {
         for (var e : CommerceService.state(server).directors.directors.entrySet()) if (e.getValue().against.equals(player)) return e.getKey();

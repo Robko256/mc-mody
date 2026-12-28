@@ -93,6 +93,69 @@ final class Gestures {
                 turn(m.body, w, -.12F, 0);
                 turn(m.head, w, -.12F, 0);
             }
+            case HOE -> {                      // oboma rukami nad plece a dole do zeme
+                float k = strike(t, .45F, .62F);
+                arm(m.rightArm, w, -2.35F + k * 1.75F, -.25F, 0);
+                arm(m.leftArm, w, -2.1F + k * 1.6F, .45F, 0);
+                turn(m.body, w, .1F + k * .42F, 0);
+                turn(m.head, w, .15F + k * .3F, 0);
+                return false;
+            }
+            case HAMMER -> {
+                float k = strike(t, .5F, .64F);
+                arm(m.rightArm, w, -2.5F + k * 1.65F, -.1F, 0);
+                arm(m.leftArm, w, -.75F, .35F, 0);
+                turn(m.body, w, .06F + k * .2F, -.14F + k * .26F);
+                turn(m.head, w, .28F, 0);
+                return false;
+            }
+            case BEND -> {                     // zohne sa a ruky má pri zemi
+                turn(m.body, w, .85F, 0);
+                arm(m.rightArm, w, -1.15F + s * .16F, -.15F, 0);
+                arm(m.leftArm, w, -1.05F - s * .16F, .15F, 0);
+                turn(m.head, w, .55F, 0);
+                for (ModelPart p : new ModelPart[] {m.head, m.rightArm, m.leftArm}) {
+                    p.y += 3.4F * w;
+                    p.z -= 5.2F * w;
+                }
+                m.body.y += 3.2F * w;
+                m.body.z -= 8.4F * w;
+                return false;
+            }
+            case STIR -> {                     // krúži lyžicou alebo prehrabuje oheň
+                float a = t * Mth.TWO_PI * 3;
+                arm(m.rightArm, w, -1.05F + Mth.sin(a) * .16F, -.2F + Mth.cos(a) * .3F, 0);
+                arm(m.leftArm, w, -.6F, .3F, 0);
+                turn(m.head, w, .34F, Mth.cos(a) * .08F);
+                turn(m.body, w, .08F, 0);
+                return false;
+            }
+            case WRITE -> {
+                arm(m.rightArm, w, -1.05F + Mth.sin(t * Mth.TWO_PI * 9) * .05F, -.45F + t * .4F, 0);
+                arm(m.leftArm, w, -.95F, .4F, 0);
+                turn(m.head, w, .42F, -.1F + t * .2F);
+                return false;
+            }
+            case POUR -> {
+                float k = ease(Mth.clamp((t - .15F) / .3F, 0, 1));
+                arm(m.rightArm, w, -1.25F, -.2F + slow * .25F, k * .9F);
+                turn(m.body, w, .16F, slow * .12F);
+                turn(m.head, w, .4F, 0);
+                return false;
+            }
+            case WIPE -> {
+                arm(m.rightArm, w, -1.1F, -.15F + slow * .55F, 0);
+                turn(m.body, w, .16F, slow * .1F);
+                turn(m.head, w, .36F, slow * .15F);
+                return false;
+            }
+            case KNEAD -> {                    // obe ruky striedavo tlačia do cesta
+                arm(m.rightArm, w, -1 + s * .22F, -.25F, 0);
+                arm(m.leftArm, w, -1 - s * .22F, .25F, 0);
+                turn(m.body, w, .16F + Math.abs(s) * .06F, 0);
+                turn(m.head, w, .4F, 0);
+                return false;
+            }
             case TALK -> {
                 arm(m.rightArm, w, -.9F + s * .18F, -.1F + slow * .3F, .1F);
                 turn(m.head, w, slow * .08F, slow * .2F);
@@ -101,6 +164,9 @@ final class Gestures {
         }
         return true;
     }
+
+    /** Rozmach a úder: pomaly hore (0), v čase {@code hit} dopadne (1) a ostane dole. */
+    private static float strike(float t, float swing, float hit) { return t < swing ? 0 : t < hit ? (t - swing) / (hit - swing) * ((t - swing) / (hit - swing)) : 1; }
 
     private static float ease(float x) { return x * x * (3 - 2 * x); }
 

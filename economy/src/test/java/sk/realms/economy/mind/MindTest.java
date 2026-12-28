@@ -56,7 +56,7 @@ class MindTest {
             m.happen(id(1), Happening.values()[i % Happening.values().length], id(i).toString(), "Človek " + i, i);
         }
         assertTrue(m.feelings.size() <= Mind.FEELINGS && m.memories.size() <= Mind.MEMORIES && m.ties.size() <= Mind.TIES);
-        assertTrue(new Gson().toJson(m).length() < 6_000);
+        assertTrue(new Gson().toJson(m).length() < 7_000);
         Mind back = new Gson().fromJson(new Gson().toJson(m), Mind.class);
         assertEquals(m.memories.size(), back.memories.size());
         assertEquals(m.level(Emotion.FEAR, 300), back.level(Emotion.FEAR, 300));
@@ -117,5 +117,24 @@ class MindTest {
         m.impose(Emotion.SADNESS, 100, "", "", -1, 20);
         assertTrue(m.wellbeing(20) <= -20);
         assertTrue(m.drive(20) <= -20);
+    }
+
+    /** Každá podoba vety, klebety a zážitku má preklad v oboch jazykoch. */
+    @org.junit.jupiter.api.Test
+    void everySentenceHasText() throws java.io.IOException {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        Say.COUNT.forEach((k, n) -> {
+            for (int i = 0; i < n; i++) keys.add("realms_economy.mind.say." + k + "." + i);
+        });
+        for (Rumor.Topic t : Rumor.Topic.values()) {
+            String base = "realms_economy.mind.rumor." + t.name().toLowerCase(java.util.Locale.ROOT) + ".";
+            for (int i = 1; i <= Rumor.STAGES; i++) keys.add(base + i);
+            keys.add(base + "you");
+        }
+        for (Happening h : Happening.values()) keys.add(h.key());
+        for (String lang : java.util.List.of("sk_sk", "en_us")) {
+            var o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of(System.getProperty("realms.projectDir", "."), "src/main/resources/assets/realms_economy/lang/" + lang + ".json"))).getAsJsonObject();
+            for (String k : keys) org.junit.jupiter.api.Assertions.assertTrue(o.has(k), lang + " chýba " + k);
+        }
     }
 }

@@ -68,7 +68,10 @@ public final class FamilyService {
 
     private static void gone(ServerLevel level, CivilizationState state, Settlement s, Citizen c, boolean died) {
         MoneyService.gone(level.getServer(), s, c, died);
-        if (died) MindLink.mourn(level.getServer(), c, c.partner, state.citizensOf(s));
+        if (died) {
+            MindLink.mourn(level.getServer(), c, c.partner, state.citizensOf(s));
+            LivesService.died(level.getServer(), s, c);
+        }
         CivilizationService.discardBody(level, c);
         state.removeCitizen(c.id());
         Hooks.citizen(level.getServer(), c, died ? sk.realms.civilization.api.CitizenEvent.Kind.DIED : sk.realms.civilization.api.CitizenEvent.Kind.LEFT);
@@ -125,7 +128,7 @@ public final class FamilyService {
 
     // ------------------------------------------------------------------ svadby a pohreby
 
-    private static void gather(ServerLevel level, CivilizationState state, Settlement s, People.Day d) {
+    static void gather(ServerLevel level, CivilizationState state, Settlement s, People.Day d) {
         List<Citizen> all = state.citizensOf(s);
         Site cemetery = CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY);
         if (!d.dead.isEmpty() && cemetery != null && cemetery.desk() != null) {
