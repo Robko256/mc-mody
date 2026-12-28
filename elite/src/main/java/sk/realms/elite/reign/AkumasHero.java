@@ -414,7 +414,7 @@ final class AkumasHero {
             Arcana.play(c.level, a.body().position(), Act.KOTVA);
             Arcana.sound(c.level, a.body().position(), SoundEvents.CHAIN_PLACE, 1.6F, 0.5F);
             Arcana.still(a.body(), 5);
-            a.body().hurtServer(c.level, c.level.damageSources().drown(), 5);
+            sk.realms.economy.mind.Harm.will(() -> a.body().hurtServer(c.level, c.level.damageSources().drown(), 5));
             if (a.player() != null) c.tell(a.player(), "anchor");
             return Refusal.NONE;
         }

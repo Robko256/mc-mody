@@ -4,6 +4,9 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import sk.realms.economy.mind.Harm;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -73,6 +76,30 @@ public class VenueVisitor extends Villager implements Person {
         if (!java.util.Objects.equals(person, shown)) refresh();
         int age = entityData.get(AGE);
         return age < 0 ? 18 + Look.roll(look(), 8, 60) : age;
+    }
+
+    /** Hosť podniku: zraní ho len ten, kto to chcel ({@link Harm}), nie pád ani zver. */
+    public boolean sheltered;
+    /** Magnát sa po porážke na druhý deň vráti; z mesta nezmizne. */
+    public boolean returns;
+
+    /** Deťom sa neublíži nikdy. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (person == null || sheltered && !Harm.meant(source) || age() < Life.ADULT)) return false;
+        return super.hurtServer(level, source, damage);
+    }
+
+    /** Zabitý mešťan je preč z mesta, kým nedorastie ďalší z jeho rodu. */
+    @Override
+    public void die(DamageSource source) {
+        boolean was = dead;
+        super.die(source);
+        if (was || !dead || person == null || returns || !(level() instanceof ServerLevel level) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        java.util.UUID who = person;
+        look();
+        person = null;
+        sk.realms.economy.mind.Minds.end(level.getServer(), who, sk.realms.economy.mind.MindEvent.Kind.KILLED);
     }
 
     @Override public boolean seated() { return entityData.get(SEATED); }

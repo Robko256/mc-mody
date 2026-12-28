@@ -47,6 +47,12 @@ import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
+import sk.realms.economy.mind.Minds;
+import sk.realms.economy.mind.MindEvent;
+import sk.realms.economy.mind.Harm;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Telo obyvateľa vo svete. Všetky údaje (meno, vek, domov) sú v {@link Citizen}; entita nesie len odkaz.
@@ -240,6 +246,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (tickCount % 200 == 0 && getHealth() < getMaxHealth()) heal(1);
         if (tickCount % 5 == 0) street(level);
         if (tickCount % 10 != 0) return;
         var ground = getBlockStateOn();
@@ -275,9 +282,32 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, damage);
+        if (!Harm.meant(source)) return false;
+        if (source.getEntity() instanceof ServerPlayer p) LawService.struck(p, this);
+        // Deťom sa neublíži.
+        Citizen c = citizen();
+        if (c == null || c.child()) return false;
+        if (isSleeping()) stopSleeping();
         return super.hurtServer(level, source, damage);
     }
+
+    /** Kto zomrie cudzou rukou, zomrie naozaj: rodina smúti, osada ho pochová a na jeho miesto nevyrastie nové telo. */
+    @Override
+    public void die(DamageSource source) {
+        boolean was = dead;
+        super.die(source);
+        if (was || !dead || !(level() instanceof ServerLevel level) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !Harm.meant(source)) return;
+        Citizen c = citizen();
+        if (c == null) return;
+        if (source.getEntity() instanceof ServerPlayer p) LawService.slain(p, this);
+        // Telo ešte dopadne na zem, preto už nepatrí záznamu, ktorý sa ruší.
+        c.setBody(null);
+        Minds.end(level.getServer(), c.id(), MindEvent.Kind.KILLED);
+    }
+
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.VILLAGER_HURT; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.VILLAGER_DEATH; }
 
     /** Obyvateľ neopúšťa Svet portálom (telo v inej dimenzii by osada nevedela nájsť ani obnoviť). */
     @Override

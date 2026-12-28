@@ -274,11 +274,11 @@ final class ArgosScene {
             r.shot("okna/" + kind.name().toLowerCase(java.util.Locale.ROOT), "Koleso " + kind, "gui", null, null);
             if (kind == PlumeWheel.Kind.MIGHT) {
                 for (Flock.Might m : Flock.Might.values()) {
-                    r.client("ukáž", mc -> PlumeWheel.point = m.ordinal());
+                    r.client("ukáž", mc -> sk.realms.economy.client.ui.Wheel.point = m.ordinal());
                     r.waitTicks(4);
                     r.shot("okna/moc_" + m.key(), "Popis moci", "gui", null, null);
                 }
-                r.client("neukazuj", mc -> PlumeWheel.point = -1);
+                r.client("neukazuj", mc -> sk.realms.economy.client.ui.Wheel.point = -1);
             }
         }
         r.client("zavri", mc -> mc.setScreen(null));

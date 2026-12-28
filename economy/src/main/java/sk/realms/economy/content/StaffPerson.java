@@ -5,10 +5,13 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.mind.Harm;
 import sk.realms.economy.people.Life;
 import sk.realms.economy.people.Look;
 import sk.realms.economy.people.Person;
@@ -36,12 +39,18 @@ public class StaffPerson extends Villager implements Person {
     @Override
     public void tick() {
         super.tick();
+        // Zamestnanci zo starších svetov majú ešte značku nezraniteľnosti.
+        if (tickCount == 1 && isInvulnerable() && entityTags().contains(sk.realms.economy.world.VenueSite.TAG)) setInvulnerable(false);
         if (tickCount % 40 != 1 || !(level() instanceof ServerLevel level)) return;
         UUID id = getUUID();
         Life.Turn t = Life.turn(id.getLeastSignificantBits(), first(id), 20, 60, 8, EconomyService.day(level.getServer()) / Life.DAYS_PER_YEAR);
         entityData.set(LOOK, Person.lookOf(Life.heir(id, t.generation())));
         entityData.set(AGE, t.age());
     }
+
+    /** Zraní ho len ten, kto to chcel; na druhý deň stojí pri pulte náhrada. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || Harm.meant(source)) && super.hurtServer(level, source, damage); }
 
     @Override
     public int look() {

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-28 – Elite: nové ovládanie mocí, ubližovanie ľuďom
+- **Stav**: `docs/elite/17-ovladanie.md`. Hladké koleso pre všetkých sedem, čistá obrazovka, krátke R opakuje moc, ľudia z Civilization a návštevníci podnikov sa dajú zraniť a zabiť (zločin so svedkami), Nekromant koná bez Kosy.
+- **Testy**: JUnit, GameTesty všetkých modov (nové `arts_necro_bare`, `civ_people_can_be_killed`), snímky `kolesa`, `argos_okna` aj na 1152 × 720.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-26 – Prvé mesto a skutočný konkurent
 - **Stav**: `docs/civilization/39-prve-mesto.md`. Nový svet (plochý aj obyčajný) začína s hotovým mestom, hráč má pekáreň a oproti nej konkurenta, ktorý zlacňuje pod jeho ceny. Cenové tabule, nakupovanie ľudí po ulici, `/mesto` pre staré svety, kapitola v sprievodcovi.
 - **Testy**: JUnit, 77 GameTestov Economy, 204 spolu s Civilization (nový `civ_first_town`), snímky `prve_mesto` a `prve_mesto_flat`. Testy `civ_law_*` a `panel_blocks_drop_once` už čakajú na úplne načítaný svet.

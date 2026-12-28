@@ -306,7 +306,7 @@ final class AmoksWild {
                 }
             }
             for (LivingEntity x : c.level.getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(0.5), x -> x != b && x.isAlive() && !Arcana.protectedFrom(c.server, x))) {
-                if (Folk.of(x) == null) x.hurtServer(c.level, c.level.damageSources().mobAttack(b), 9);
+                x.hurtServer(c.level, c.level.damageSources().mobAttack(b), 9);
                 x.push(dir.x * 1.4, 0.55, dir.z * 1.4);
                 x.hurtMarked = true;
             }

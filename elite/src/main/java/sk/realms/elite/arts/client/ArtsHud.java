@@ -2,75 +2,100 @@ package sk.realms.elite.arts.client;
 
 import java.util.Locale;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.Wheel;
 import sk.realms.elite.arts.Act;
 import sk.realms.elite.dimen.client.DimenClient;
 
-/** Čo robí ktorý kláves: štyri činy s čakaním a pod nimi moci na číslach. Rovnaké miesto a poradie má každý člen. */
+/**
+ * Čistá obrazovka Elity: pri výbave jeden znak, pri zameriavači kláves len vtedy, keď má čo robiť. Všetky klávesy naraz ukáže až koleso.
+ */
 public final class ArtsHud {
-    private static final int W = 152, ROW = 14, CELL = 19;
+    private static final int SIGN = 22;
 
     private ArtsHud() {
     }
 
     private static Component tr(String key, Object... args) { return Component.translatable("realms_elite.arts." + key, args); }
 
-    /** Horný okraj spoločného panela; doplnky členov stoja nad ním. */
-    public static int top(GuiGraphicsExtractor g) { return Ui.corner(g, W) - CELL - 2 - Act.values().length * ROW - 16; }
+    /** Stred znaku moci vpravo od výbavy; ľavákovi, ktorý má vpravo druhú ruku, uhne ďalej. */
+    public static int signX(GuiGraphicsExtractor g) { return g.guiWidth() / 2 + 91 + 18 + (Minecraft.getInstance().player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT ? 29 : 0); }
 
-    /** Ľavý okraj panela. */
-    public static int left(GuiGraphicsExtractor g) { return g.guiWidth() - W - 4; }
+    public static int signY(GuiGraphicsExtractor g) { return g.guiHeight() - 13; }
 
-    public static int width() { return W; }
+    /** Krátka poznámka vedľa znaku (vojaci, prísahy, držaný cit), bez rámu. */
+    public static void note(GuiGraphicsExtractor g, Font font, Component text, int color) {
+        int x = signX(g) + SIGN / 2 + 6, w = g.guiWidth() - x - 4;
+        int whole = Ui.width(font, text.getString());
+        // Na úzkej obrazovke sa vedľa znaku nezmestí: vtedy stojí pri pravom okraji nad jedlom.
+        if (whole > w) shade(g, font, text, g.guiWidth() - whole - 6, g.guiHeight() - 62, whole + 2, color);
+        else shade(g, font, text, x, signY(g) - 4, w, color);
+    }
+
+    /** Text rovno na svete: tenký tmavý tieň namiesto panela. */
+    private static void shade(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int w, int color) {
+        Ui.tight(g, font, text.getString(), x + 1, y + 1, w, 0xB0000000, Ui.BODY);
+        Ui.tight(g, font, text.getString(), x, y, w, color, Ui.BODY);
+    }
+
+    public static String key(KeyMapping k) { return k.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT); }
+
+    /** Riadok pri zameriavači: kláves a čo práve teraz urobí. Vráti ďalší riadok. */
+    public static int hint(GuiGraphicsExtractor g, Font font, int row, String key, Component text) {
+        int x = g.guiWidth() / 2 + 14, y = g.guiHeight() / 2 - 14 + row * 14;
+        x += Wheel.cap(g, font, key, x, y) + 5;
+        shade(g, font, text, x, y + 2, Math.min(200, g.guiWidth() - x - 4), -1);
+        return row + 1;
+    }
+
+    /** Všetky klávesy člena v jednom riadku pod kolesom. */
+    static void legend(GuiGraphicsExtractor g, Font font, int cx, int y) {
+        if (ArtsClient.seat() == null) return;
+        String[] keys = {key(DimenClient.KEY), key(ArtsClient.CROWD), key(ArtsClient.FINISH), Minecraft.getInstance().player.getAbilities().mayfly ? key(ArtsClient.DASH) : tr("jump").getString()};
+        int[] caps = new int[keys.length];
+        String[] names = new String[keys.length];
+        int whole = 0;
+        for (Act a : ArtsClient.acts()) {
+            int i = a.ordinal();
+            names[i] = tr(ArtsClient.seat().key() + "." + a.key()).getString();
+            caps[i] = Math.max(11, Ui.width(font, keys[i], Ui.BOLD) + 6);
+            whole += caps[i] + 4 + Ui.width(font, names[i]) + (i > 0 ? 14 : 0);
+        }
+        // Na úzkej obrazovke dva riadky po dvoch.
+        boolean two = whole > g.guiWidth() - 16;
+        for (int line = 0; line < (two ? 2 : 1); line++) {
+            int from = line * 2, to = two ? from + 2 : keys.length, w = -14;
+            for (int i = from; i < to; i++) w += caps[i] + 4 + Ui.width(font, names[i]) + 14;
+            int x = cx - w / 2;
+            for (int i = from; i < to; i++) {
+                Wheel.cap(g, font, keys[i], x, y + line * 14);
+                Ui.text(g, font, names[i], x + caps[i] + 4, y + 2 + line * 14, 200, 0xFFD5D8E6);
+                x += caps[i] + 4 + Ui.width(font, names[i]) + 14;
+            }
+        }
+    }
 
     static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         ArtsClient.Side s = ArtsClient.side();
         if (s == null || s.away() || mc.options.hideGui || mc.player == null || mc.player.isSpectator() || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
         Font font = mc.font;
-        Skin skin = s.skin();
-        int x = left(g), y = top(g), right = x + W;
-        String seat = ArtsClient.seat().key();
-        skin.panel(g, x, y, right, y + Act.values().length * ROW + 4, true);
-        for (Act a : ArtsClient.acts()) {
-            int ry = y + 3 + a.ordinal() * ROW, wait = ArtsClient.wait(a), kw = 24;
-            boolean idle = wait > 0 && a != Act.STRIKE;
-            boolean fly = a == Act.DASH && !mc.player.getAbilities().mayfly;
-            String key = switch (a) {
-                case STRIKE -> DimenClient.KEY.getTranslatedKeyMessage().getString();
-                case CROWD -> ArtsClient.CROWD.getTranslatedKeyMessage().getString();
-                case FINISH -> ArtsClient.FINISH.getTranslatedKeyMessage().getString();
-                case DASH -> fly ? "2×" : ArtsClient.DASH.getTranslatedKeyMessage().getString();
-            };
-            key = key.toUpperCase(Locale.ROOT);
-            g.fill(x + 5, ry, x + 5 + kw, ry + 11, idle ? 0x30FFFFFF : 0x60FFFFFF);
-            // Medzerník nemá krátke meno, preto ho kreslí obrázok klávesu.
-            if (fly) {
-                g.fill(x + 16, ry + 5, x + 17, ry + 8, 0xFFFFFFFF);
-                g.fill(x + 16, ry + 7, x + 27, ry + 8, 0xFFFFFFFF);
-                g.fill(x + 26, ry + 5, x + 27, ry + 8, 0xFFFFFFFF);
-                Ui.label(g, font, Component.literal(key), x + 6, ry + 2, 11, 0xFFFFFFFF);
-            } else Ui.bold(g, font, Component.literal(key), x + 5 + (kw - Ui.width(font, key, Ui.BOLD)) / 2, ry + 2, kw, idle ? skin.inkSoft() : 0xFFFFFFFF);
-            String t = idle ? Integer.toString((wait + 19) / 20) : "";
-            Ui.text(g, font, tr(seat + "." + a.key()), x + 34, ry + 2, W - 40 - (idle ? 14 : 0), idle ? skin.inkSoft() : skin.ink());
-            if (idle) Ui.textRight(g, font, t, right - 6, ry + 2, skin.accent());
-            if (idle) g.fill(x + 34, ry + 11, x + 34 + (W - 40) * (a.wait - Math.min(wait, a.wait)) / a.wait, ry + 12, skin.accent());
-        }
-        y += Act.values().length * ROW + 7;
-        Ui.label(g, font, tr("more", DimenClient.KEY.getTranslatedKeyMessage()), x + 2, y, W - 2, skin.inkSoft());
-        y += 11;
-        for (int i = 0; i < s.powers(); i++) {
-            int cx = right - (s.powers() - i) * CELL + 1, wait = s.rest().applyAsInt(i), lasts = s.lasts().applyAsInt(i);
-            skin.panel(g, cx, y, cx + 18, y + 18, lasts > 0);
-            s.icon(g, i, cx + 1, y + 1, 16, wait > 0 && lasts == 0 ? 0x60FFFFFF : -1);
+        int i = ArtsClient.last(), wait = i < 0 ? 0 : s.rest().applyAsInt(i), lasts = i < 0 ? 0 : s.lasts().applyAsInt(i), x = signX(g), y = signY(g);
+        if (i >= 0) {
+            Wheel.medal(g, x, y, SIGN, wait > 0 && lasts <= 0 ? 0 : 1, s.skin().accent());
+            s.icon(g, i, x - 7, y - 7, 14, wait > 0 && lasts <= 0 ? 0x50FFFFFF : -1);
             int time = lasts > 0 ? lasts : wait;
-            String t = time > 0 ? Integer.toString(Math.min(999, (time + 19) / 20)) : Integer.toString(i + 1);
-            g.text(font, t, cx + 17 - font.width(t), y + 10, time > 0 ? skin.accent() : 0xFFFFFFFF, true);
+            if (time > 0) Ui.snug(g, font, Integer.toString(Math.min(999, (time + 19) / 20)), x, y - 4, 20, -1, Ui.BOLD);
         }
+        // Nekromant má pri zameriavači aj duše, preto sa jeho riadky začínajú vyššie než povely.
+        int row = 0;
+        String seat = ArtsClient.seat().key();
+        if (ArtsClient.aimed && ArtsClient.wait(Act.FINISH) == 0) row = hint(g, font, row, key(ArtsClient.FINISH), tr(seat + ".finish"));
+        if (ArtsClient.crowd && ArtsClient.wait(Act.CROWD) == 0) hint(g, font, row, key(ArtsClient.CROWD), tr(seat + ".crowd"));
     }
 }

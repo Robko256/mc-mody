@@ -61,7 +61,7 @@ public final class NecroEvents {
             if (e.getEntity() instanceof ServerPlayer sp && NecroService.is(sp)) NecroArmy.followAcross(sp);
         });
         bus.addListener(LivingEquipmentChangeEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer sp && (e.getTo().is(NecroContent.SCYTHE.get()) || e.getFrom().is(NecroContent.SCYTHE.get()))) NecroService.heft(sp);
+            if (e.getEntity() instanceof ServerPlayer sp && e.getSlot() == net.minecraft.world.entity.EquipmentSlot.MAINHAND && (NecroService.is(sp) || e.getTo().is(NecroContent.SCYTHE.get()) || e.getFrom().is(NecroContent.SCYTHE.get()))) NecroService.heft(sp);
         });
         body(bus);
         bus.addListener(EventPriority.HIGH, LivingIncomingDamageEvent.class, NecroEvents::damage);

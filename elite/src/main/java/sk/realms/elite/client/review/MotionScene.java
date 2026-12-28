@@ -1,6 +1,7 @@
 package sk.realms.elite.client.review;
 
 import net.minecraft.client.CameraType;
+import sk.realms.economy.client.ui.Wheel;
 import sk.realms.economy.motion.Gesture;
 import sk.realms.economy.motion.Motion;
 import sk.realms.elite.beast.Beast;
@@ -113,15 +114,31 @@ final class MotionScene {
                     mc.resizeGui();
                 });
                 r.waitTicks(5);
-                r.client("drž", mc -> hold(mc, n, true));
+                r.client("drž", mc -> {
+                    // V malej mierke koleso v pokoji, vo veľkej s vybranou mocou.
+                    Wheel.point = g == 3 ? 1 : -1;
+                    hold(mc, n, true);
+                });
                 r.waitTicks(24);
                 r.shot("gui/koleso_" + NAMES[n] + "_" + g, "Koleso: " + NAMES[n] + ", mierka " + g, "gui", null, null);
                 r.client("pusť", mc -> {
                     hold(mc, n, false);
                     mc.setScreen(null);
+                    Wheel.point = -1;
                 });
                 r.waitTicks(5);
             }
+            // Obrazovka v hre: traja nepriatelia pred ním, posledná moc pri výbave.
+            r.command("gamemode survival @a", "summon iron_golem " + ReviewCapture.at(-1.5, 0, 5) + " {NoAI:1b,Silent:1b}", "summon iron_golem " + ReviewCapture.at(0.5, 0, 6) + " {NoAI:1b,Silent:1b}", "summon iron_golem " + ReviewCapture.at(2.5, 0, 5) + " {NoAI:1b,Silent:1b}");
+            r.client("mierka 2", mc -> {
+                mc.options.guiScale().set(2);
+                mc.resizeGui();
+                sk.realms.elite.arts.client.ArtsClient.power(1);
+            });
+            r.waitTicks(30);
+            r.shot("gui/obrazovka_" + NAMES[n], "Obrazovka: " + NAMES[n], "gui", null, null);
+            r.client("zavri", mc -> mc.setScreen(null));
+            r.command("gamemode creative @a", "kill @e[type=!player]");
         }
     }
 

@@ -406,7 +406,6 @@ public final class VenueSite {
             v.setYBodyRot(yaw);
             v.setNoAi(true);
             v.setSilent(true);
-            v.setInvulnerable(true);
             v.setPersistenceRequired();
             v.addTag(TAG);
             v.setVillagerData(new VillagerData(v.getVillagerData().type(), BuiltInRegistries.VILLAGER_PROFESSION.get(Identifier.withDefaultNamespace(c.profession())).orElseThrow(), c.level()));
