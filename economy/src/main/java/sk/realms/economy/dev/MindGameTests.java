@@ -24,6 +24,7 @@ import sk.realms.economy.mind.Minds;
 import sk.realms.economy.mind.Offer;
 import sk.realms.economy.mind.PersonTalk;
 import sk.realms.economy.mind.Townsfolk;
+import sk.realms.economy.mind.Trait;
 import sk.realms.economy.net.PersonSnapshot;
 import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.world.PowerService;
