@@ -40,7 +40,7 @@ public final class CivilizationConfig {
         MAX_TERRITORY = b.comment("Najväčší polomer, na ktorý sa dá územie rozšíriť.").defineInRange("max_territory", 128, 8, 256);
         MAX_POPULATION = b.comment("Technická poistka počtu obyvateľov jednej osady (nie herný limit).")
                 .defineInRange("max_population", 1000, 2, 5000);
-        FIRST_TOWN = b.comment("Nový svet začína s hotovým mestom, pekárňou hráča a konkurentom oproti nej. Vypnuté = prázdny svet (mesto potom postaví operátor príkazom /mesto).")
+        FIRST_TOWN = b.comment("Nový svet začína s hotovým mestom, voľnou budovou a konkurentom oproti nej. Vypnuté = prázdny svet (mesto potom postaví operátor príkazom /mesto).")
                 .define("first_town", true);
         b.pop();
         b.comment("Jedlo a príchod obyvateľov").push("population");

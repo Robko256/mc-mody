@@ -126,6 +126,7 @@ public final class VenueLife {
             Life l = life(s);
             if (now % 20 == 0) near(level, s, l);
             if (!l.near) continue;
+            if (s.stale && entitiesLoaded(level, s.lot())) VenueSite.resign(level, s);
             boolean open = open(level, s);
             if (s.access.empty == open && entitiesLoaded(level, s.lot())) shift(level, d, s, open);
             if (l.lamp >= 0) lamps(level, s, l);

@@ -99,13 +99,24 @@ public final class RivalService {
             c.ledger().openAccount(account, AccountKind.HOUSEHOLD, "", "npc.group." + account.substring(account.lastIndexOf(':') + 1), c.day());
             c.companies().employ(co.id(), new Employment(CompanyService.NPC_WORKERS, account, true, 1, c.companies().marketWage(0), c.day(), 0), c.day());
         }
-        // Tabuľa stojí vedľa dverí, čelom do ulice.
-        BlockPos board = front.relative(facing).relative(facing.getClockWise(), 3);
-        PanelBlock.placeAt(level, CommerceContent.PRICE_BOARD.get(), board, facing);
+        board(level, front, facing);
         CommerceService.dirty(server);
         EconomySavedData.get(server).setDirty();
         streetAt = Long.MIN_VALUE;
         return co;
+    }
+
+    /** Postaví prázdnu budovu, na ktorej pulte si ktokoľvek otvorí vlastný podnik; dovtedy je zatvorená a nikomu nepatrí. */
+    public static VenueData.Site vacant(ServerLevel level, String venue, BlockPos front, Direction facing) {
+        VenueData.Site s = VenueSite.buildNow(level, venue, "", Component.translatable("realms_economy.venue.vacant").getString(), "", VenuePlan.info(venue).origin(front, facing), facing);
+        VenueSite.vacate(level.getServer(), s);
+        board(level, front, facing);
+        return s;
+    }
+
+    /** Cenová tabuľa stojí vedľa dverí, čelom do ulice. */
+    private static void board(ServerLevel level, BlockPos front, Direction facing) {
+        PanelBlock.placeAt(level, CommerceContent.PRICE_BOARD.get(), front.relative(facing).relative(facing.getClockWise(), 3), facing);
     }
 
     private static void fund(Finance.Ctx c, Company co, long money) {
@@ -146,6 +157,15 @@ public final class RivalService {
             VenueSite.razeNow(level, s);
         }
         streetAt = Long.MIN_VALUE;
+    }
+
+    /** Podnik hráča s pultom; {@code null} = žiadny nemá. */
+    public static @Nullable String shopOf(MinecraftServer server, String player) {
+        for (Company c : EconomyService.state(server).companies().ownedBy(OwnerKind.PLAYER, player)) {
+            ShopBook.Shop s = c.active() ? CommerceService.state(server).shops.shops.get(c.id()) : null;
+            if (s != null && !s.places.isEmpty()) return c.id();
+        }
+        return null;
     }
 
     /** Predbehol už hráč aspoň raz svojho konkurenta? */

@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
@@ -13,11 +14,16 @@ import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.FirstTown;
 import sk.realms.economy.commerce.DirectorBook;
 import sk.realms.economy.commerce.ShopBook;
+import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.world.CommerceService;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.economy.world.RivalService;
+import sk.realms.economy.world.VenueData;
+import sk.realms.economy.world.VenueSite;
 
 /** Prvé mesto (docs/civilization/39): všetko naozaj stojí, podniky majú tovar a konkurent zlacní pod hráča. */
 final class TownStartGameTests {
@@ -40,7 +46,18 @@ final class TownStartGameTests {
         h.assertTrue(EconomyService.state(server).ledger().checksum() == 0, "Kniha nie je vyrovnaná");
 
         List<Company> mine = EconomyService.state(server).companies().ownedBy(OwnerKind.PLAYER, owner.toString());
-        h.assertTrue(mine.size() == 1, "Hráč má podnikov " + mine.size());
+        h.assertTrue(mine.isEmpty(), "Hráč dostal podnik, o ktorý nežiadal: " + mine.size());
+        // Voľnú budovu oproti konkurentovi si hráč zoberie tým, že na jej pulte otvorí podnik.
+        VenueData.Site free = VenueData.get(server).all().stream().filter(x -> x.vacant() && x.origin.closerThan(s.hall(), 200)).findFirst().orElseThrow();
+        ServerLevel level = server.overworld();
+        BlockPos counter = VenueSite.counter(level, free);
+        h.assertTrue(counter != null && CommerceService.state(server).shops.at(CommerceService.key(level, counter)) == null, "Voľná budova nemá voľný pult");
+        String account = Ledger.playerAccountId(owner);
+        EconomyService.state(server).ledger().openAccount(account, AccountKind.PLAYER, owner.toString(), "Test", EconomyService.day(server));
+        var opened = EconomyService.state(server).companies().open("Skúšobná pekáreň", CompanyType.BAKERY, owner.toString(), account, "city", "", EconomyService.day(server), 0);
+        h.assertTrue(opened.ok() && CommerceService.attach(server, opened.company().id(), CommerceService.key(level, counter)).ok(), "Vo voľnej budove sa podnik otvoriť nedá: " + opened.refusal());
+        h.assertTrue(!free.vacant() && free.company.equals(opened.company().id()) && free.owner.equals(owner.toString()), "Budova nepatrí novému podniku");
+        mine = EconomyService.state(server).companies().ownedBy(OwnerKind.PLAYER, owner.toString());
         String rival = RivalService.rivalOf(server, owner.toString());
         h.assertTrue(rival != null && RivalService.door(server, rival) != null, "Konkurent nemá budovu");
         BlockPos his = RivalService.door(server, rival), my = RivalService.door(server, mine.getFirst().id());

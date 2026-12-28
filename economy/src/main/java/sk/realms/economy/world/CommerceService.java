@@ -300,12 +300,36 @@ public final class CommerceService {
     }
 
     /** Pult začne patriť podniku; prvý pult dostane aj prvý tovar. */
-    private static Result attach(MinecraftServer server, String company, String where) {
+    public static Result attach(MinecraftServer server, String company, String where) {
         CommerceState s = state(server);
         Ctx c = FinanceService.ctx(server);
         Result r = s.shops.open(c, company, where);
-        if (r.ok()) s.shops.stockUp(c, CommerceConfig.rules(), s.shops.shops.get(company), s.live);
+        if (r.ok()) {
+            s.shops.stockUp(c, CommerceConfig.rules(), s.shops.shops.get(company), s.live);
+            VenueSite.moveIn(server, c.companies().company(company).orElseThrow(), where);
+        }
         return r;
+    }
+
+    /** Podnik skončil: vlastný tovar ide majiteľovi do batohu, zvyšok prepadne; pult aj trhovisko sú voľné pre ďalší podnik. */
+    static void clearOut(ServerPlayer p, String company) {
+        CommerceState s = state(p.level().getServer());
+        ShopBook.Shop shop = s.shops.shops.get(company);
+        if (shop != null) for (ShopBook.Line l : shop.lines) {
+            if (sk.realms.economy.commerce.Wares.intangible(l.item)) continue;
+            Item item = MarketService.item(l.item);
+            int out = s.shops.take(shop, l.item, (int) Math.min(ShopBook.MAX_STOCK, MarketService.space(p, item)));
+            if (out > 0) MarketService.give(p, item, out);
+        }
+        forget(p.level().getServer(), company);
+    }
+
+    private static void forget(MinecraftServer server, String company) {
+        CommerceState s = state(server);
+        s.shops.shops.remove(company);
+        s.places.places.remove(company);
+        s.directors.directors.remove(company);
+        dirty(server);
     }
 
     /** Terminál sa kupuje v banke, kde má hráč účet, a podniku pribudne sám. */
@@ -422,7 +446,7 @@ public final class CommerceService {
                 }
             }
             case CommercePanel.PriceBoard b -> {
-                ShopBook.Shop shop = nearest(s, level, be.origin());
+                ShopBook.Shop shop = VenueSite.vacantAt(level, be.origin()) ? null : nearest(s, level, be.origin());
                 if (shop != null) {
                     sign.name = name(server, shop.company);
                     for (ShopBook.Line l : shop.lines) {
@@ -473,7 +497,14 @@ public final class CommerceService {
         if (menu.kind() == CommerceMenu.Kind.SHOP) {
             // Pult patrí podniku, ktorý na ten svoj ešte čaká; netreba nič vyberať.
             CommerceState s = state(p.level().getServer());
-            if (s.shops.at(menu.where()) != null) return;
+            ShopBook.Shop here = s.shops.at(menu.where());
+            // Pult po podniku, ktorý už skončil (krach, staršie svety), je voľný.
+            if (here != null && EconomyService.state(p.level().getServer()).companies().company(here.company).filter(Company::active).isEmpty()) {
+                forget(p.level().getServer(), here.company);
+                VenueSite.vacate(p.level().getServer(), here.company);
+                here = null;
+            }
+            if (here != null) return;
             List<Company> waiting = CompanyService.companiesOf(p).stream().filter(co -> co.active() && !ShopBook.sectors(co.type()).isEmpty()
                     && (!s.shops.shops.containsKey(co.id()) || s.shops.shops.get(co.id()).places.isEmpty())).toList();
             if (waiting.size() == 1) {
@@ -584,9 +615,19 @@ public final class CommerceService {
                 s.way = ShopBook.Way.values()[r.a()];
                 yield done(Result.ok(0), "saved", 0);
             }
-            case CommerceRequest.CLOSE -> CompanyService.close(p, s.company);
+            case CommerceRequest.CLOSE -> close(p, s.company, r.a() == 1);
             default -> null;
         };
+    }
+
+    /** Zatvorený podnik už nemá okno: zavrie sa a hráč dostane správu. */
+    private static EconomyService.Outcome close(ServerPlayer p, String company, boolean raze) {
+        String name = name(p.level().getServer(), company);
+        EconomyService.Outcome out = CompanyService.close(p, company, raze);
+        if (!out.ok()) return out;
+        p.closeContainer();
+        p.sendSystemMessage(Component.translatable("realms_economy.shop.closed" + (raze ? ".razed" : ""), name).withStyle(net.minecraft.ChatFormatting.GOLD));
+        return out;
     }
 
     private static EconomyService.Outcome place(ServerPlayer p, CommerceMenu menu, CommerceRequest r) {
@@ -719,7 +760,8 @@ public final class CommerceService {
                 (int) Math.max(0, s.posterUntil - c.day()),
                 today == null ? List.of(0L, 0L, 0L, 0L) : List.of(revenue, today.days().getFirst().goods(), today.days().getFirst().wages(), today.days().getFirst().running()),
                 List.of(s.now.leftPrice, s.now.leftStock, s.now.leftQueue),
-                audits.audits.grade(co.accountId(), c.day()), mark == null ? 0 : mark.until - c.day(), sk.realms.economy.config.CapitalConfig.rules().auditFee(), sk.realms.economy.capital.AuditBook.weakness(c, audits, co.id()));
+                audits.audits.grade(co.accountId(), c.day()), mark == null ? 0 : mark.until - c.day(), sk.realms.economy.config.CapitalConfig.rules().auditFee(), sk.realms.economy.capital.AuditBook.weakness(c, audits, co.id()),
+                !VenueData.get(server).of(co.id()).isEmpty(), FinanceService.state(server).credit.debt(co.accountId()));
         for (String item : sk.realms.economy.commerce.Wares.of(co.type())) {
             ShopProduct x = rules.product(item);
             if (x == null || s.line(item) != null) continue;

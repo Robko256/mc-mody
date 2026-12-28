@@ -95,6 +95,8 @@ public final class CompanyRegistry implements CompanyApi {
 
     public void setIndebted(java.util.function.Predicate<String> f) { indebted = f == null ? id -> false : f; }
 
+    public boolean indebted(String companyId) { return indebted.test(companyId); }
+
     public List<Long> profits(String companyId) {
         Book b = books.get(companyId);
         return b == null ? List.of() : List.copyOf(b.profits);
@@ -141,11 +143,6 @@ public final class CompanyRegistry implements CompanyApi {
                 Map.of("company", companyId, "name", c.name(), "form", next.name()));
         return CompanyResult.ok(changed, tx);
     }
-
-    private java.util.function.Predicate<String> stocked = id -> false;
-
-    /** Firma s tovarom v predajni sa nedá zatvoriť, kým si ho majiteľ nevezme. */
-    public void setStocked(java.util.function.Predicate<String> f) { stocked = f == null ? id -> false : f; }
 
     /** Zmena majiteľa (predaj celej firmy na zmluvnom stole). Účet, meno, zamestnanci, dlhy aj výsledky ostávajú firme. */
     public Company transfer(String companyId, OwnerKind kind, String owner) {
@@ -553,7 +550,6 @@ public final class CompanyRegistry implements CompanyApi {
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
         if (indebted.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_LOAN);
-        if (stocked.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_STOCK);
         Book openBook = books.get(companyId);
         settle(c, List.copyOf(openBook.employees), openBook, day, day);
         long balance = ownCash(c);

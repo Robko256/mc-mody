@@ -72,6 +72,17 @@ public final class PlayerBankService {
         });
     }
 
+    /** Majiteľ banku zatvára: vklady, úvery aj klientov prevezme iná banka, dlh v CB sa doplatí. {@code false} = na dlh nemá. */
+    static boolean windDown(MinecraftServer server, String companyId) {
+        NpcEconomy city = wire(server);
+        NpcBank b = city.playerBankOf(companyId);
+        if (b == null || !b.active()) return true;
+        EconomyState state = EconomyService.state(server);
+        long owed = state.centralBank().loans().getOrDefault(b.accountId(), 0L), day = EconomyService.day(server);
+        if (owed > 0 && !state.centralBank().repayLoan(state.ledger(), state.events(), b.accountId(), owed, 0, day, EconomyService.time(server), null).ok()) return false;
+        return city.windDown(state.ledger(), state.events(), b, day);
+    }
+
     public static NpcBank bank(MinecraftServer server, String bankId) {
         NpcBank b = wire(server).bank(bankId);
         return b != null && b.isPlayer() ? b : null;

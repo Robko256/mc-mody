@@ -254,11 +254,31 @@ public final class CompanyService {
         return res.ok() ? ok("realms_economy.company.msg.dismissed", 0) : refused(res.refusal());
     }
 
-    public static EconomyService.Outcome close(ServerPlayer p, String companyId) {
-        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
-        long balance = state(p).ledger().balance(Company.accountId(companyId));
-        CompanyResult res = registry(p).close(companyId, EconomyService.account(p).id(), day(p), time(p));
-        return res.ok() ? ok("realms_economy.company.msg.closed", balance) : refused(res.refusal());
+    /**
+     * Zatvorí podnik naraz: úvery sa doplatia z jeho peňazí, ľudia odídu, vlastný tovar sa vráti do batohu, pult ostane voľný
+     * a budova ostane majiteľovi prázdna alebo sa zbúra ({@code raze}). Tovar na pulte zatvoreniu nikdy nebráni.
+     */
+    public static EconomyService.Outcome close(ServerPlayer p, String companyId, boolean raze) {
+        Company co = owned(p, companyId).orElse(null);
+        if (co == null) return refused(CompanyRefusal.NOT_OWNER);
+        if (!co.active()) return refused(CompanyRefusal.NOT_ACTIVE);
+        CompanyRegistry r = registry(p);
+        if (r.listed(companyId)) return refused(CompanyRefusal.LISTED);
+        MinecraftServer server = server(p);
+        var c = FinanceService.ctx(server);
+        var credit = FinanceService.state(server).credit;
+        long owed = credit.debt(co.accountId()), cash = c.ledger().balance(co.accountId());
+        if (owed > cash) return new EconomyService.Outcome(false, "realms_economy.company.msg.close_loan", owed - cash, 0);
+        for (var l : List.copyOf(credit.loans)) if (l.open() && l.borrower.equals(co.accountId())) credit.repay(c, l.id, co.accountId(), 0);
+        if (r.indebted(companyId)) return refused(CompanyRefusal.HAS_LOAN);
+        if (co.type() == CompanyType.BANK && !PlayerBankService.windDown(server, companyId)) return refused(CompanyRefusal.HAS_LOAN);
+        long back = r.ownCash(co);
+        CompanyResult res = r.close(companyId, EconomyService.account(p).id(), day(p), time(p));
+        if (!res.ok()) return refused(res.refusal());
+        CommerceService.clearOut(p, companyId);
+        VenueSite.closed(p, companyId, raze);
+        FinanceService.dirty(server);
+        return ok("realms_economy.company.msg." + (back > 0 ? "closed" : "closed_plain"), back);
     }
 
     /** Terminál firmy: poplatok platí firma, platby idú na účet firmy. Položiť a nastaviť cenu môže vlastník firmy. */

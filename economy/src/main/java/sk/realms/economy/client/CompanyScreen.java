@@ -91,6 +91,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private boolean venueCity;
     private UiButton lookOwn, lookCity;
     private boolean confirmRaze;
+    /** Ktoré z dvoch zatvorení sa potvrdzuje: s búraním budovy, alebo bez neho. */
+    private boolean razeToo;
+    private UiButton closeRazeButton;
     private boolean venueTabShown;
     private final List<UiButton> venueButtons = new ArrayList<>();
     private UiButton razeButton;
@@ -267,14 +270,15 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         refresh();
     }
 
-    public void closeCompany() {
-        if (!confirmClose) {
+    public void closeCompany(boolean raze) {
+        if (!confirmClose || razeToo != raze) {
             confirmClose = true;
+            razeToo = raze;
             refresh();
             return;
         }
         confirmClose = false;
-        send(CompanyRequest.CLOSE, "", 0, 0, 0);
+        send(CompanyRequest.CLOSE, "", raze ? 1 : 0, 0, 0);
         refresh();
     }
 
@@ -344,7 +348,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 primaryButton = primary(R1 - R0, Component.empty(), this::takePlan);
                 razeButton = button(X0 + 94, Ui.ACTION_Y, X1 - X0 - 94, Ui.ACTION_H, Component.empty(), UiButton.Kind.DANGER, this::razeVenue);
             }
-            case INFO -> closeButton = button(X0, 168, X1 - X0, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
+            case INFO -> {
+                closeButton = button(X0, 160, X1 - X0, 16, Component.empty(), UiButton.Kind.DANGER, () -> closeCompany(false));
+                closeRazeButton = button(X0, 179, X1 - X0, 16, Component.empty(), UiButton.Kind.DANGER, () -> closeCompany(true));
+            }
         }
         refresh();
     }
@@ -493,7 +500,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             }
             case INFO -> {
                 closeButton.visible = active;
-                closeButton.setMessage(tr(confirmClose ? "company.close_confirm" : "company.close"));
+                closeButton.setMessage(tr(confirmClose && !razeToo ? "company.close_confirm" : "company.close"));
+                closeRazeButton.visible = active && d.buildings() > 0;
+                closeRazeButton.setMessage(tr(confirmClose && razeToo ? "company.close_confirm" : "company.close_raze"));
             }
             default -> {
             }

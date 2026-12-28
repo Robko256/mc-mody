@@ -29,7 +29,7 @@ import sk.realms.economy.net.CommerceSnapshot.View;
  */
 public class ShopScreen extends WideScreen {
     /** Čo je otvorené v pravom stĺpci. */
-    public enum Side { LIST, WAY, STAFF, ADVERT, QUALITY, TERMINAL, ACCOUNTANT, AUDIT, BRANCH, ADD }
+    public enum Side { LIST, WAY, STAFF, ADVERT, QUALITY, TERMINAL, ACCOUNTANT, AUDIT, BRANCH, CLOSE, ADD }
 
     private static final int ROW = 23, WAIT = 12;
     private Side side = Side.LIST;
@@ -43,7 +43,6 @@ public class ShopScreen extends WideScreen {
     private final Map<String, Long> sent = new HashMap<>();
     private int sendIn = -1;
     private @Nullable EditBox dailyBox, wageBox;
-    private boolean closing;
     /** Obrázok čísel v páse plynule dobieha skutočné. */
     private float shownPeople, shownMoney;
 
@@ -62,7 +61,6 @@ public class ShopScreen extends WideScreen {
         side = s;
         people = -1;
         wage = "";
-        closing = false;
         changed();
     }
 
@@ -253,10 +251,13 @@ public class ShopScreen extends WideScreen {
             case BRANCH -> {
                 main = button(x, top + 88, w, 18, tr("branch.buy", money(p.branchCost())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.BRANCH, "", 0, 0, 0));
                 main.active = v.balance >= p.branchCost();
-                button(x, bottom - 18, w, 16, tr(closing ? "close.sure" : "close"), UiButton.Kind.DANGER, () -> {
-                    if (closing) send(CommerceRequest.CLOSE, "", 0, 0, 0);
-                    else keep(() -> closing = true);
-                });
+            }
+            case CLOSE -> {
+                // Samotný panel je potvrdenie: hráč doň vošiel a vidí, čo sa stane.
+                if (p.house()) {
+                    button(x, bottom - 40, w, 18, tr("close.keep"), UiButton.Kind.DANGER, () -> send(CommerceRequest.CLOSE, "", 0, 0, 0)).active = p.debt() <= v.balance;
+                    button(x, bottom - 18, w, 18, tr("close.raze"), UiButton.Kind.DANGER, () -> send(CommerceRequest.CLOSE, "", 1, 0, 0)).active = p.debt() <= v.balance;
+                } else button(x, bottom - 18, w, 18, tr("close.go"), UiButton.Kind.DANGER, () -> send(CommerceRequest.CLOSE, "", 0, 0, 0)).active = p.debt() <= v.balance;
             }
             default -> { }
         }
@@ -388,8 +389,9 @@ public class ShopScreen extends WideScreen {
                         {"terminal", tr(p.terminal() ? "terminal.have" : "terminal.none").getString(), p.terminal() ? tr("have").getString() : money(p.terminalCost())},
                         {"accountant", tr(p.accountant() ? "accountant.have" : "accountant.none").getString(), p.accountant() ? tr("per_day", money(p.accountantWage())).getString() : tr("staff.add").getString()},
                         {"audit", p.mark() < 0 ? tr("audit.none").getString() : tr("audit.weak." + p.weak()).getString(), p.mark() < 0 ? money(p.auditFee()) : Character.toString("ABCDE".charAt(p.mark()))},
-                        {"branch", tr("branch.count", p.places()).getString(), money(p.branchCost())}};
-                String[] icons = {"star", "people", "bell", "stats", "card", "scroll", "ballot", "house"};
+                        {"branch", tr("branch.count", p.places()).getString(), money(p.branchCost())},
+                        {"close", tr("close.row").getString(), ""}};
+                String[] icons = {"star", "people", "bell", "stats", "card", "scroll", "ballot", "house", "key"};
                 int h = Math.min(30, (bottom - y) / rows.length);
                 for (int i = 0; i < rows.length; i++) {
                     Side to = Side.values()[i + 1];
@@ -458,7 +460,11 @@ public class ShopScreen extends WideScreen {
             }
             case BRANCH -> {
                 Ui.wrap(g, font, tr("branch.text"), x, y + 4, w, SOFT, 5);
-                Ui.wrap(g, font, tr("close.text"), x, bottom - 46, w, Ui.INK_SOFT, 2);
+            }
+            case CLOSE -> {
+                int at = y + 4;
+                for (String k : new String[]{"money", "goods", "people", p.house() ? "house" : "counter"}) at += Ui.wrap(g, font, tr("close.what." + k), x, at, w, SOFT, 3) + 4;
+                if (p.debt() > 0) Ui.wrap(g, font, tr(p.debt() > v.balance ? "close.debt.short" : "close.debt", money(p.debt())), x, at, w, p.debt() > v.balance ? Ui.RED : Ui.INK, 3);
             }
             case ADD -> {
                 int h = Math.min(28, (bottom - y) / Math.max(1, v.more.size()));
