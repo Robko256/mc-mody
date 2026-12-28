@@ -1,0 +1,1630 @@
+P minecraft:stone_bricks
+P minecraft:polished_andesite
+P minecraft:smooth_stone
+P minecraft:smooth_quartz
+P minecraft:polished_blackstone
+P minecraft:flowering_azalea_leaves[persistent=true]
+P minecraft:azalea_leaves[persistent=true]
+P minecraft:smooth_stone_slab[type=bottom]
+P minecraft:dark_oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]
+P minecraft:spruce_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:spruce_stairs[facing=west,half=top,shape=straight]
+P realms_economy:biz_decor[facing=south,part=242]
+P realms_economy:biz_shelf[facing=south,part=91]
+P realms_economy:biz_shelf[facing=south,part=12]
+P realms_economy:biz_seat[facing=south,part=14]
+P realms_economy:biz_seat[facing=south,part=4]
+P realms_economy:biz_plant[facing=south,part=104]
+P realms_economy:biz_plant[facing=west,part=248]
+P realms_economy:biz_plant[facing=south,part=247]
+P realms_economy:biz_table[facing=south,part=50]
+P realms_economy:biz_table[facing=south,part=44]
+P realms_economy:biz_table[facing=south,part=8]
+P realms_economy:biz_table[facing=south,part=24]
+P realms_economy:biz_seat[facing=south,part=26]
+P realms_economy:biz_table[facing=south,part=49]
+P realms_economy:biz_plant[facing=south,part=229]
+P realms_civilization:teacher_desk[facing=east]
+P realms_economy:biz_plant[facing=south,part=204]
+P realms_economy:biz_plant[facing=south,part=118]
+P realms_economy:biz_seat[facing=north,part=4]
+P realms_economy:biz_seat[facing=north,part=14]
+P minecraft:glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]
+P realms_economy:biz_shelf[facing=south,part=295]
+P minecraft:glass_pane[east=true,north=false,south=false,waterlogged=false,west=true]
+P realms_economy:biz_plant[facing=south,part=128]
+P realms_economy:biz_plant[facing=west,part=8]
+P realms_economy:biz_seat[facing=east,part=17]
+P realms_economy:biz_table[facing=south,part=48]
+P realms_economy:biz_seat[facing=west,part=17]
+P realms_economy:biz_seat[facing=south,part=7]
+P realms_economy:biz_seat[facing=south,part=25]
+P realms_economy:biz_seat[facing=south,part=1]
+P realms_economy:biz_plant[facing=south,part=156]
+P realms_economy:biz_plant[facing=south,part=192]
+P realms_economy:biz_plant[facing=south,part=33]
+P realms_economy:biz_plant[facing=south,part=42]
+P realms_economy:biz_decor[facing=north,part=389]
+P realms_economy:biz_decor[facing=north,part=339]
+P realms_economy:biz_seat[facing=north,part=1]
+P realms_economy:biz_seat[facing=north,part=7]
+P minecraft:light[level=15]
+P realms_economy:biz_shelf[facing=south,part=612]
+P realms_economy:biz_shelf[facing=south,part=219]
+P realms_economy:biz_shelf[facing=south,part=609]
+P realms_economy:biz_decor[facing=north,part=39]
+P realms_economy:biz_decor[facing=north,part=351]
+P realms_economy:biz_decor[facing=north,part=24]
+P realms_economy:biz_decor[facing=north,part=330]
+P minecraft:lantern[hanging=false,waterlogged=false]
+P realms_economy:biz_lamp[facing=south,part=138]
+P minecraft:smooth_quartz_stairs[facing=west,half=top,shape=straight,waterlogged=false]
+P minecraft:smooth_quartz_stairs[facing=east,half=top,shape=straight,waterlogged=false]
+P minecraft:spruce_planks
+P minecraft:dark_oak_planks
+P minecraft:spruce_stairs[facing=east,half=top,shape=straight]
+P minecraft:spruce_stairs[facing=west,half=bottom,shape=straight]
+P realms_economy:biz_trim[facing=south,part=20]
+P minecraft:polished_deepslate
+P realms_economy:biz_table[facing=south,part=33]
+P realms_economy:biz_table[facing=south,part=30]
+P realms_economy:biz_plant[facing=south,part=253]
+P realms_economy:biz_seat[facing=north,part=20]
+P realms_economy:biz_plant[facing=south,part=168]
+P realms_economy:biz_plant[facing=south,part=88]
+P realms_economy:biz_plant[facing=south,part=101]
+P realms_economy:biz_plant[facing=south,part=235]
+P realms_economy:biz_plant[facing=west,part=173]
+P realms_economy:biz_plant[facing=west,part=155]
+P realms_economy:biz_plant[facing=west,part=13]
+P realms_economy:biz_table[facing=south,part=47]
+P realms_economy:biz_table[facing=south,part=55]
+P realms_economy:biz_plant[facing=south,part=152]
+P realms_economy:biz_seat[facing=north,part=23]
+P realms_economy:biz_plant[facing=south,part=167]
+P realms_economy:biz_plant[facing=south,part=22]
+P realms_economy:biz_plant[facing=south,part=31]
+P realms_economy:biz_plant[facing=south,part=138]
+P minecraft:dark_oak_stairs[facing=north,half=top,shape=straight,waterlogged=false]
+P minecraft:smooth_quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]
+P minecraft:smooth_quartz_stairs[facing=north,half=top,shape=straight,waterlogged=false]
+P realms_economy:biz_shelf[facing=south,part=95]
+P realms_economy:biz_shelf[facing=south,part=21]
+P realms_economy:biz_trim[facing=east,part=20]
+P realms_economy:biz_plant[facing=west,part=174]
+P realms_economy:biz_plant[facing=east,part=88]
+P realms_economy:biz_plant[facing=east,part=235]
+P minecraft:brown_carpet
+P realms_economy:biz_plant[facing=west,part=75]
+P minecraft:polished_tuff
+P minecraft:red_carpet
+P realms_economy:biz_shelf[facing=east,part=31]
+P realms_economy:biz_seat[facing=east,part=10]
+P realms_economy:biz_table[facing=south,part=25]
+P realms_economy:biz_seat[facing=west,part=10]
+P realms_economy:biz_shelf[facing=east,part=97]
+P realms_economy:biz_plant[facing=south,part=270]
+P realms_economy:biz_plant[facing=south,part=265]
+P realms_economy:biz_plant[facing=south,part=260]
+P realms_economy:biz_plant[facing=south,part=111]
+P realms_economy:biz_seat[facing=west,part=14]
+P realms_economy:biz_plant[facing=south,part=222]
+P realms_economy:biz_seat[facing=west,part=4]
+P realms_economy:biz_shelf[facing=east,part=21]
+P realms_economy:biz_shelf[facing=east,part=95]
+P realms_economy:biz_plant[facing=north,part=62]
+P realms_economy:biz_plant[facing=north,part=85]
+P minecraft:deepslate_tile_stairs[facing=south,half=bottom,shape=outer_left]
+P minecraft:deepslate_tile_stairs[facing=south,half=bottom,shape=straight]
+P minecraft:deepslate_tile_stairs[facing=south,half=bottom,shape=outer_right]
+P minecraft:deepslate_tile_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:deepslate_tile_stairs[facing=west,half=bottom,shape=straight]
+P realms_economy:biz_shelf[facing=south,part=499]
+P realms_economy:biz_shelf[facing=south,part=308]
+P realms_economy:biz_decor[facing=south,part=184]
+P realms_economy:biz_plant[facing=east,part=22]
+P realms_economy:biz_plant[facing=east,part=138]
+P realms_economy:biz_shelf[facing=east,part=302]
+P realms_economy:biz_shelf[facing=east,part=501]
+P realms_economy:biz_decor[facing=west,part=271]
+P realms_economy:biz_plant[facing=south,part=159]
+P realms_economy:biz_decor[facing=west,part=220]
+P realms_economy:biz_plant[facing=south,part=186]
+P realms_economy:biz_plant[facing=south,part=15]
+P realms_economy:biz_plant[facing=south,part=37]
+P realms_economy:biz_seat[facing=west,part=7]
+P realms_economy:biz_plant[facing=south,part=162]
+P realms_economy:biz_seat[facing=west,part=1]
+P realms_economy:biz_shelf[facing=east,part=308]
+P realms_economy:biz_shelf[facing=east,part=499]
+P realms_economy:biz_decor[facing=north,part=231]
+P realms_economy:biz_decor[facing=north,part=307]
+P realms_economy:biz_decor[facing=north,part=214]
+P realms_economy:biz_decor[facing=north,part=345]
+P realms_economy:biz_plant[facing=north,part=4]
+P realms_economy:biz_plant[facing=north,part=21]
+P minecraft:deepslate_tile_stairs[facing=north,half=bottom,shape=outer_right]
+P minecraft:deepslate_tile_stairs[facing=north,half=bottom,shape=straight]
+P minecraft:deepslate_tile_stairs[facing=north,half=bottom,shape=outer_left]
+P minecraft:deepslate_tiles
+P realms_economy:biz_shelf[facing=south,part=398]
+P realms_economy:biz_shelf[facing=south,part=239]
+P realms_economy:biz_shelf[facing=east,part=225]
+P realms_economy:biz_shelf[facing=east,part=407]
+P realms_economy:biz_decor[facing=west,part=256]
+P realms_economy:biz_shelf[facing=east,part=609]
+P realms_economy:biz_decor[facing=west,part=37]
+P realms_economy:biz_shelf[facing=east,part=239]
+P realms_economy:biz_shelf[facing=east,part=398]
+P realms_economy:biz_decor[facing=north,part=10]
+P realms_economy:biz_decor[facing=north,part=306]
+P realms_economy:biz_decor[facing=north,part=2]
+P realms_economy:biz_decor[facing=north,part=308]
+P realms_economy:biz_lamp[facing=south,part=137]
+P minecraft:glass_pane[east=true,north=false,south=false,west=true]
+P minecraft:glass_pane[east=false,north=true,south=true,west=false]
+P minecraft:deepslate_tile_slab[type=bottom]
+P minecraft:waxed_cut_copper_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]
+P minecraft:waxed_cut_copper
+P minecraft:waxed_cut_copper_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]
+P minecraft:waxed_cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]
+P minecraft:waxed_cut_copper_slab[type=bottom,waterlogged=false]
+B -9 -1 -6 19 0
+B -9 -1 -5 19 0
+B -9 -1 -4 19 0
+B -9 -1 -3 19 0
+B -9 -1 -2 19 0
+B -9 -1 -1 19 0
+B -9 -1 0 19 0
+B -9 -1 1 19 0
+B -9 -1 2 19 0
+B -9 -1 3 19 0
+B -9 -1 4 19 0
+B -9 -1 5 19 0
+B -9 -1 6 19 0
+B -9 -1 7 3 1
+B -6 -1 7 1 2
+B -5 -1 7 1 1
+B -4 -1 7 2 2
+B -2 -1 7 3 1
+B 1 -1 7 1 2
+B 2 -1 7 1 1
+B 3 -1 7 2 2
+B 5 -1 7 1 1
+B 6 -1 7 1 2
+B 7 -1 7 3 1
+B -9 -1 8 1 2
+B -8 -1 8 1 1
+B -7 -1 8 1 2
+B -6 -1 8 2 1
+B -4 -1 8 1 2
+B -3 -1 8 1 1
+B -2 -1 8 1 2
+B -1 -1 8 2 1
+B 1 -1 8 1 2
+B 2 -1 8 5 1
+B 7 -1 8 1 2
+B 8 -1 8 1 1
+B 9 -1 8 1 2
+B -9 -1 9 4 1
+B -5 -1 9 1 2
+B -4 -1 9 1 1
+B -3 -1 9 1 2
+B -2 -1 9 2 1
+B 0 -1 9 1 2
+B 1 -1 9 2 1
+B 3 -1 9 1 2
+B 4 -1 9 1 1
+B 5 -1 9 1 2
+B 6 -1 9 2 1
+B 8 -1 9 1 2
+B 9 -1 9 1 1
+B -9 -1 10 1 1
+B -8 -1 10 1 2
+B -7 -1 10 1 1
+B -6 -1 10 2 2
+B -4 -1 10 1 1
+B -3 -1 10 1 2
+B -2 -1 10 7 1
+B 5 -1 10 2 2
+B 7 -1 10 2 1
+B 9 -1 10 1 2
+B -9 0 -6 19 0
+B -9 0 -5 1 0
+B -8 0 -5 1 3
+B -7 0 -5 1 4
+B -6 0 -5 1 3
+B -5 0 -5 1 4
+B -4 0 -5 1 3
+B -3 0 -5 1 4
+B -2 0 -5 1 3
+B -1 0 -5 1 4
+B 0 0 -5 1 3
+B 1 0 -5 1 4
+B 2 0 -5 1 3
+B 3 0 -5 1 4
+B 4 0 -5 1 3
+B 5 0 -5 1 4
+B 6 0 -5 1 3
+B 7 0 -5 1 4
+B 8 0 -5 1 3
+B 9 0 -5 1 0
+B -9 0 -4 1 0
+B -8 0 -4 1 4
+B -7 0 -4 1 3
+B -6 0 -4 1 4
+B -5 0 -4 1 3
+B -4 0 -4 1 4
+B -3 0 -4 1 3
+B -2 0 -4 1 4
+B -1 0 -4 1 3
+B 0 0 -4 1 4
+B 1 0 -4 1 3
+B 2 0 -4 1 4
+B 3 0 -4 1 3
+B 4 0 -4 1 4
+B 5 0 -4 1 3
+B 6 0 -4 1 4
+B 7 0 -4 1 3
+B 8 0 -4 1 4
+B 9 0 -4 1 0
+B -9 0 -3 1 0
+B -8 0 -3 1 3
+B -7 0 -3 1 4
+B -6 0 -3 1 3
+B -5 0 -3 1 4
+B -4 0 -3 1 3
+B -3 0 -3 1 4
+B -2 0 -3 1 3
+B -1 0 -3 1 4
+B 0 0 -3 1 3
+B 1 0 -3 1 4
+B 2 0 -3 1 3
+B 3 0 -3 1 4
+B 4 0 -3 1 3
+B 5 0 -3 1 4
+B 6 0 -3 1 3
+B 7 0 -3 1 4
+B 8 0 -3 1 3
+B 9 0 -3 1 0
+B -9 0 -2 1 0
+B -8 0 -2 1 4
+B -7 0 -2 1 3
+B -6 0 -2 1 4
+B -5 0 -2 1 3
+B -4 0 -2 1 4
+B -3 0 -2 1 3
+B -2 0 -2 1 4
+B -1 0 -2 1 3
+B 0 0 -2 1 4
+B 1 0 -2 1 3
+B 2 0 -2 1 4
+B 3 0 -2 1 3
+B 4 0 -2 1 4
+B 5 0 -2 1 3
+B 6 0 -2 1 4
+B 7 0 -2 1 3
+B 8 0 -2 1 4
+B 9 0 -2 1 0
+B -9 0 -1 1 0
+B -8 0 -1 1 3
+B -7 0 -1 1 4
+B -6 0 -1 1 3
+B -5 0 -1 1 4
+B -4 0 -1 1 3
+B -3 0 -1 1 4
+B -2 0 -1 1 3
+B -1 0 -1 1 4
+B 0 0 -1 1 3
+B 1 0 -1 1 4
+B 2 0 -1 1 3
+B 3 0 -1 1 4
+B 4 0 -1 1 3
+B 5 0 -1 1 4
+B 6 0 -1 1 3
+B 7 0 -1 1 4
+B 8 0 -1 1 3
+B 9 0 -1 1 0
+B -9 0 0 1 0
+B -8 0 0 1 4
+B -7 0 0 1 3
+B -6 0 0 1 4
+B -5 0 0 1 3
+B -4 0 0 1 4
+B -3 0 0 1 3
+B -2 0 0 1 4
+B -1 0 0 1 3
+B 0 0 0 1 4
+B 1 0 0 1 3
+B 2 0 0 1 4
+B 3 0 0 1 3
+B 4 0 0 1 4
+B 5 0 0 1 3
+B 6 0 0 1 4
+B 7 0 0 1 3
+B 8 0 0 1 4
+B 9 0 0 1 0
+B -9 0 1 1 0
+B -8 0 1 1 3
+B -7 0 1 1 4
+B -6 0 1 1 3
+B -5 0 1 1 4
+B -4 0 1 1 3
+B -3 0 1 1 4
+B -2 0 1 1 3
+B -1 0 1 1 4
+B 0 0 1 1 3
+B 1 0 1 1 4
+B 2 0 1 1 3
+B 3 0 1 1 4
+B 4 0 1 1 3
+B 5 0 1 1 4
+B 6 0 1 1 3
+B 7 0 1 1 4
+B 8 0 1 1 3
+B 9 0 1 1 0
+B -9 0 2 1 0
+B -8 0 2 1 4
+B -7 0 2 1 3
+B -6 0 2 1 4
+B -5 0 2 1 3
+B -4 0 2 1 4
+B -3 0 2 1 3
+B -2 0 2 1 4
+B -1 0 2 1 3
+B 0 0 2 1 4
+B 1 0 2 1 3
+B 2 0 2 1 4
+B 3 0 2 1 3
+B 4 0 2 1 4
+B 5 0 2 1 3
+B 6 0 2 1 4
+B 7 0 2 1 3
+B 8 0 2 1 4
+B 9 0 2 1 0
+B -9 0 3 1 0
+B -8 0 3 1 3
+B -7 0 3 1 4
+B -6 0 3 1 3
+B -5 0 3 1 4
+B -4 0 3 1 3
+B -3 0 3 1 4
+B -2 0 3 1 3
+B -1 0 3 1 4
+B 0 0 3 1 3
+B 1 0 3 1 4
+B 2 0 3 1 3
+B 3 0 3 1 4
+B 4 0 3 1 3
+B 5 0 3 1 4
+B 6 0 3 1 3
+B 7 0 3 1 4
+B 8 0 3 1 3
+B 9 0 3 1 0
+B -9 0 4 1 0
+B -8 0 4 1 4
+B -7 0 4 1 3
+B -6 0 4 1 4
+B -5 0 4 1 3
+B -4 0 4 1 4
+B -3 0 4 1 3
+B -2 0 4 1 4
+B -1 0 4 1 3
+B 0 0 4 1 4
+B 1 0 4 1 3
+B 2 0 4 1 4
+B 3 0 4 1 3
+B 4 0 4 1 4
+B 5 0 4 1 3
+B 6 0 4 1 4
+B 7 0 4 1 3
+B 8 0 4 1 4
+B 9 0 4 1 0
+B -9 0 5 1 0
+B -8 0 5 1 3
+B -7 0 5 1 4
+B -6 0 5 1 3
+B -5 0 5 1 4
+B -4 0 5 1 3
+B -3 0 5 1 4
+B -2 0 5 1 3
+B -1 0 5 1 4
+B 0 0 5 1 3
+B 1 0 5 1 4
+B 2 0 5 1 3
+B 3 0 5 1 4
+B 4 0 5 1 3
+B 5 0 5 1 4
+B 6 0 5 1 3
+B 7 0 5 1 4
+B 8 0 5 1 3
+B 9 0 5 1 0
+B -9 0 6 19 0
+B -9 0 7 1 5
+B -8 0 7 4 6
+B -4 0 7 1 5
+B -3 0 7 1 6
+B -2 0 7 5 7
+B 3 0 7 2 5
+B 5 0 7 1 6
+B 6 0 7 1 5
+B 7 0 7 3 6
+B -3 0 10 1 8
+B 3 0 10 1 8
+B -9 1 -6 19 3
+B -9 1 -5 1 3
+B -5 1 -5 1 9
+B -4 1 -5 1 10
+B -2 1 -5 1 11
+B -1 1 -5 1 12
+B 0 1 -5 1 13
+B 1 1 -5 1 14
+B 2 1 -5 1 15
+B 3 1 -5 1 16
+B 4 1 -5 1 12
+B 5 1 -5 1 13
+B 7 1 -5 1 17
+B 9 1 -5 1 3
+B -9 1 -4 1 3
+B 3 1 -4 1 18
+B 9 1 -4 1 3
+B -9 1 -3 1 3
+B -5 1 -3 1 19
+B 9 1 -3 1 3
+B -9 1 -2 1 3
+B -6 1 -2 1 20
+B -5 1 -2 1 21
+B -4 1 -2 1 22
+B -1 1 -2 1 14
+B 0 1 -2 1 23
+B 1 1 -2 1 15
+B 9 1 -2 1 3
+B -9 1 -1 1 3
+B -5 1 -1 1 24
+B -1 1 -1 1 14
+B 0 1 -1 1 23
+B 1 1 -1 1 15
+B 4 1 -1 1 25
+B 9 1 -1 1 3
+B -9 1 0 1 3
+B -8 1 0 1 26
+B -1 1 0 1 14
+B 0 1 0 1 23
+B 1 1 0 1 15
+B 3 1 0 1 27
+B 4 1 0 1 16
+B 5 1 0 1 28
+B 9 1 0 1 3
+B -9 1 1 1 3
+B -1 1 1 1 14
+B 0 1 1 1 23
+B 1 1 1 1 15
+B 4 1 1 1 18
+B 9 1 1 1 3
+B -9 1 2 1 3
+B -6 1 2 1 14
+B -5 1 2 1 15
+B 9 1 2 1 3
+B -9 1 3 1 3
+B 9 1 3 1 3
+B -9 1 4 1 3
+B 9 1 4 1 3
+B -9 1 5 1 3
+B 4 1 5 1 29
+B 5 1 5 1 30
+B 9 1 5 1 3
+B -9 1 6 8 3
+B 2 1 6 8 3
+B -3 1 10 1 8
+B 3 1 10 1 8
+B -9 2 -6 19 3
+B -9 2 -5 1 3
+B -4 2 -5 1 9
+B -3 2 -5 1 10
+B -1 2 -5 1 31
+B 0 2 -5 1 32
+B 4 2 -5 2 33
+B 9 2 -5 1 3
+B -9 2 -4 1 33
+B 3 2 -4 1 34
+B 8 2 -4 1 35
+B 9 2 -4 1 31
+B -9 2 -3 1 33
+B 9 2 -3 1 33
+B -9 2 -2 1 3
+B -6 2 -2 1 36
+B -5 2 -2 1 37
+B -4 2 -2 1 38
+B -1 2 -2 1 39
+B 0 2 -2 1 40
+B 1 2 -2 1 41
+B 9 2 -2 1 3
+B -9 2 -1 1 33
+B -1 2 -1 1 39
+B 0 2 -1 1 40
+B 1 2 -1 1 41
+B 4 2 -1 1 42
+B 9 2 -1 1 33
+B -9 2 0 1 33
+B -1 2 0 1 39
+B 0 2 0 1 40
+B 1 2 0 1 41
+B 3 2 0 1 43
+B 4 2 0 1 44
+B 5 2 0 1 45
+B 9 2 0 1 33
+B -9 2 1 1 33
+B -1 2 1 1 39
+B 0 2 1 1 40
+B 1 2 1 1 41
+B 4 2 1 1 34
+B 9 2 1 1 33
+B -9 2 2 1 3
+B -6 2 2 1 39
+B -5 2 2 1 41
+B 9 2 2 1 3
+B -9 2 3 1 33
+B 9 2 3 1 33
+B -9 2 4 1 31
+B 9 2 4 1 31
+B -9 2 5 1 3
+B -3 2 5 1 46
+B 3 2 5 1 47
+B 4 2 5 1 48
+B 5 2 5 1 49
+B 9 2 5 1 3
+B -9 2 6 2 3
+B -7 2 6 4 33
+B -3 2 6 2 3
+B 2 2 6 2 3
+B 4 2 6 4 33
+B 8 2 6 2 3
+B -3 2 10 1 8
+B -2 2 10 1 50
+B 3 2 10 1 8
+B 4 2 10 1 50
+B -9 3 -6 2 3
+B -7 3 -6 2 33
+B -5 3 -6 2 3
+B -3 3 -6 2 33
+B -1 3 -6 3 3
+B 2 3 -6 2 33
+B 4 3 -6 2 3
+B 6 3 -6 2 33
+B 8 3 -6 2 3
+B -9 3 -5 1 3
+B -3 3 -5 1 9
+B -2 3 -5 1 51
+B -1 3 -5 1 31
+B 0 3 -5 1 52
+B 3 3 -5 1 51
+B 4 3 -5 2 31
+B 6 3 -5 1 53
+B 9 3 -5 1 3
+B -9 3 -4 1 33
+B 9 3 -4 1 33
+B -9 3 -3 1 33
+B -5 3 -3 1 50
+B 3 3 -3 1 50
+B 7 3 -3 1 50
+B 9 3 -3 1 33
+B -9 3 -2 1 3
+B 9 3 -2 1 3
+B -9 3 -1 1 33
+B 9 3 -1 1 33
+B -9 3 0 1 33
+B 5 3 0 1 50
+B 9 3 0 1 33
+B -9 3 1 1 33
+B 9 3 1 1 33
+B -9 3 2 1 3
+B -4 3 2 1 50
+B 9 3 2 1 3
+B -9 3 3 1 33
+B 7 3 3 1 50
+B 9 3 3 1 33
+B -9 3 4 1 31
+B -7 3 4 1 50
+B 3 3 4 1 50
+B 9 3 4 1 31
+B -9 3 5 1 3
+B -3 3 5 1 54
+B -2 3 5 1 55
+B 2 3 5 1 56
+B 3 3 5 1 57
+B 9 3 5 1 3
+B -9 3 6 2 3
+B -7 3 6 4 33
+B -3 3 6 2 3
+B -1 3 6 3 33
+B 2 3 6 2 3
+B 4 3 6 4 33
+B 8 3 6 2 3
+B -3 3 10 1 58
+B 3 3 10 1 58
+B -9 4 -6 2 3
+B -7 4 -6 2 33
+B -5 4 -6 2 3
+B -3 4 -6 2 33
+B -1 4 -6 3 3
+B 2 4 -6 2 33
+B 4 4 -6 2 3
+B 6 4 -6 2 33
+B 8 4 -6 2 3
+B -9 4 -5 1 3
+B -2 4 -5 1 9
+B -1 4 -5 1 10
+B 9 4 -5 1 3
+B -9 4 -4 1 33
+B 9 4 -4 1 33
+B -9 4 -3 1 33
+B 9 4 -3 1 33
+B -9 4 -2 1 3
+B 9 4 -2 1 3
+B -9 4 -1 1 33
+B 9 4 -1 1 33
+B -9 4 0 1 33
+B 9 4 0 1 33
+B -9 4 1 1 33
+B 9 4 1 1 33
+B -9 4 2 1 3
+B 9 4 2 1 3
+B -9 4 3 1 33
+B 9 4 3 1 33
+B -9 4 4 1 31
+B 9 4 4 1 31
+B -9 4 5 1 3
+B 9 4 5 1 3
+B -9 4 6 2 3
+B -7 4 6 4 33
+B -3 4 6 2 3
+B -1 4 6 3 33
+B 2 4 6 2 3
+B 4 4 6 4 33
+B 8 4 6 2 3
+B -9 5 -6 19 3
+B -9 5 -5 1 3
+B -1 5 -5 1 9
+B 0 5 -5 1 10
+B 9 5 -5 1 3
+B -9 5 -4 1 3
+B 3 5 -4 1 59
+B 9 5 -4 1 3
+B -9 5 -3 1 3
+B -5 5 -3 1 59
+B 7 5 -3 1 59
+B 9 5 -3 1 3
+B -9 5 -2 1 3
+B 9 5 -2 1 3
+B -9 5 -1 1 3
+B 9 5 -1 1 3
+B -9 5 0 1 3
+B 5 5 0 1 59
+B 9 5 0 1 3
+B -9 5 1 1 3
+B 9 5 1 1 3
+B -9 5 2 1 3
+B -4 5 2 1 59
+B 9 5 2 1 3
+B -9 5 3 1 3
+B 7 5 3 1 59
+B 9 5 3 1 3
+B -9 5 4 1 3
+B -7 5 4 1 59
+B 3 5 4 1 59
+B 9 5 4 1 3
+B -9 5 5 1 3
+B 9 5 5 1 3
+B -9 5 6 2 3
+B -7 5 6 1 60
+B -6 5 6 2 33
+B -4 5 6 1 61
+B -3 5 6 7 3
+B 4 5 6 1 60
+B 5 5 6 2 33
+B 7 5 6 1 61
+B 8 5 6 2 3
+B -9 6 -6 19 3
+B -9 6 -5 1 3
+B -8 6 -5 5 62
+B 0 6 -5 1 9
+B 1 6 -5 8 62
+B 9 6 -5 1 3
+B -9 6 -4 1 3
+B -8 6 -4 17 62
+B 9 6 -4 1 3
+B -9 6 -3 1 3
+B -8 6 -3 17 62
+B 9 6 -3 1 3
+B -9 6 -2 1 3
+B -8 6 -2 17 62
+B 9 6 -2 1 3
+B -9 6 -1 1 3
+B -8 6 -1 17 62
+B 9 6 -1 1 3
+B -9 6 0 1 3
+B -8 6 0 17 62
+B 9 6 0 1 3
+B -9 6 1 1 3
+B -8 6 1 17 62
+B 9 6 1 1 3
+B -9 6 2 1 3
+B -8 6 2 17 62
+B 9 6 2 1 3
+B -9 6 3 1 3
+B -8 6 3 17 62
+B 9 6 3 1 3
+B -9 6 4 1 3
+B -8 6 4 17 62
+B 9 6 4 1 3
+B -9 6 5 1 3
+B -8 6 5 17 62
+B 9 6 5 1 3
+B -9 6 6 19 3
+B -9 7 -6 19 3
+B -9 7 -5 1 3
+B -5 7 -5 2 63
+B 5 7 -5 1 64
+B 6 7 -5 1 65
+B 9 7 -5 1 3
+B -9 7 -4 1 3
+B -7 7 -4 1 19
+B -3 7 -4 3 66
+B 9 7 -4 1 3
+B -9 7 -3 1 3
+B -8 7 -3 1 67
+B -7 7 -3 1 21
+B -6 7 -3 1 22
+B 7 7 -3 1 17
+B 9 7 -3 1 3
+B -9 7 -2 1 3
+B -7 7 -2 1 24
+B -1 7 -2 1 14
+B 0 7 -2 1 23
+B 1 7 -2 1 15
+B 9 7 -2 1 3
+B -9 7 -1 1 3
+B -1 7 -1 1 68
+B 0 7 -1 1 69
+B 9 7 -1 1 3
+B -9 7 0 1 3
+B -6 7 0 1 70
+B -1 7 0 1 71
+B 0 7 0 1 14
+B 1 7 0 1 23
+B 2 7 0 1 15
+B 9 7 0 1 3
+B -9 7 1 1 3
+B -7 7 1 1 72
+B -6 7 1 1 73
+B -5 7 1 1 74
+B -1 7 1 1 14
+B 0 7 1 1 23
+B 1 7 1 1 15
+B 9 7 1 1 3
+B -9 7 2 1 3
+B -6 7 2 1 75
+B -1 7 2 1 14
+B 0 7 2 1 23
+B 1 7 2 1 15
+B 4 7 2 1 14
+B 5 7 2 1 15
+B 9 7 2 1 3
+B -9 7 3 1 3
+B 9 7 3 1 3
+B -9 7 4 1 3
+B 9 7 4 1 3
+B -9 7 5 1 3
+B 9 7 5 1 3
+B -9 7 6 19 3
+B -9 8 -6 2 3
+B -7 8 -6 2 33
+B -5 8 -6 2 3
+B -3 8 -6 2 33
+B -1 8 -6 3 3
+B 2 8 -6 2 33
+B 4 8 -6 2 3
+B 6 8 -6 2 33
+B 8 8 -6 2 3
+B -9 8 -5 1 3
+B -7 8 -5 1 45
+B -5 8 -5 2 31
+B 4 8 -5 1 64
+B 5 8 -5 1 65
+B 9 8 -5 1 3
+B -9 8 -4 1 31
+B -8 8 -4 1 34
+B 8 8 -4 1 76
+B 9 8 -4 1 31
+B -9 8 -3 1 31
+B -8 8 -3 1 36
+B -7 8 -3 1 37
+B -6 8 -3 1 38
+B 7 8 -3 1 77
+B 8 8 -3 1 78
+B 9 8 -3 1 31
+B -9 8 -2 1 3
+B -1 8 -2 1 39
+B 0 8 -2 1 40
+B 1 8 -2 1 41
+B 9 8 -2 1 3
+B -9 8 -1 1 33
+B -1 8 -1 1 79
+B 0 8 -1 1 80
+B 9 8 -1 1 33
+B -9 8 0 1 33
+B -6 8 0 1 81
+B -1 8 0 1 82
+B 0 8 0 1 39
+B 1 8 0 1 40
+B 2 8 0 1 41
+B 9 8 0 1 33
+B -9 8 1 1 33
+B -7 8 1 1 83
+B -6 8 1 1 84
+B -5 8 1 1 85
+B -1 8 1 1 39
+B 0 8 1 1 40
+B 1 8 1 1 41
+B 9 8 1 1 33
+B -9 8 2 1 3
+B -6 8 2 1 86
+B -1 8 2 1 39
+B 0 8 2 1 40
+B 1 8 2 1 41
+B 4 8 2 1 39
+B 5 8 2 1 41
+B 9 8 2 1 3
+B -9 8 3 1 33
+B 9 8 3 1 33
+B -9 8 4 1 33
+B 9 8 4 1 33
+B -9 8 5 1 3
+B 0 8 5 1 48
+B 1 8 5 1 49
+B 9 8 5 1 3
+B -9 8 6 2 3
+B -7 8 6 2 33
+B -5 8 6 1 3
+B -4 8 6 2 33
+B -2 8 6 1 3
+B -1 8 6 3 33
+B 2 8 6 1 3
+B 3 8 6 2 33
+B 5 8 6 1 3
+B 6 8 6 2 33
+B 8 8 6 2 3
+B -9 9 -6 2 3
+B -7 9 -6 2 33
+B -5 9 -6 2 3
+B -3 9 -6 2 33
+B -1 9 -6 3 3
+B 2 9 -6 2 33
+B 4 9 -6 2 3
+B 6 9 -6 2 33
+B 8 9 -6 2 3
+B -9 9 -5 1 3
+B -6 9 -5 1 51
+B -5 9 -5 2 87
+B -3 9 -5 1 53
+B 3 9 -5 1 64
+B 4 9 -5 1 65
+B 9 9 -5 1 3
+B -9 9 -4 1 33
+B -7 9 -4 1 50
+B 9 9 -4 1 33
+B -9 9 -3 1 33
+B 0 9 -3 1 50
+B 7 9 -3 1 50
+B 9 9 -3 1 33
+B -9 9 -2 1 3
+B 9 9 -2 1 3
+B -9 9 -1 1 33
+B 5 9 -1 1 50
+B 9 9 -1 1 33
+B -9 9 0 1 33
+B -5 9 0 1 50
+B 9 9 0 1 33
+B -9 9 1 1 33
+B 9 9 1 1 33
+B -9 9 2 1 3
+B 9 9 2 1 3
+B -9 9 3 1 33
+B -7 9 3 1 50
+B 9 9 3 1 33
+B -9 9 4 1 33
+B 0 9 4 1 50
+B 6 9 4 1 50
+B 9 9 4 1 33
+B -9 9 5 1 3
+B 9 9 5 1 3
+B -9 9 6 2 3
+B -7 9 6 2 33
+B -5 9 6 1 3
+B -4 9 6 2 33
+B -2 9 6 1 3
+B -1 9 6 3 33
+B 2 9 6 1 3
+B 3 9 6 2 33
+B 5 9 6 1 3
+B 6 9 6 2 33
+B 8 9 6 2 3
+B -9 10 -6 2 3
+B -7 10 -6 2 33
+B -5 10 -6 2 3
+B -3 10 -6 2 33
+B -1 10 -6 3 3
+B 2 10 -6 2 33
+B 4 10 -6 2 3
+B 6 10 -6 2 33
+B 8 10 -6 2 3
+B -9 10 -5 1 3
+B 2 10 -5 1 64
+B 3 10 -5 1 65
+B 9 10 -5 1 3
+B -9 10 -4 1 33
+B 9 10 -4 1 33
+B -9 10 -3 1 33
+B 9 10 -3 1 33
+B -9 10 -2 1 3
+B 9 10 -2 1 3
+B -9 10 -1 1 33
+B 9 10 -1 1 33
+B -9 10 0 1 33
+B 9 10 0 1 33
+B -9 10 1 1 33
+B 9 10 1 1 33
+B -9 10 2 1 3
+B 9 10 2 1 3
+B -9 10 3 1 33
+B 9 10 3 1 33
+B -9 10 4 1 33
+B 9 10 4 1 33
+B -9 10 5 1 3
+B 9 10 5 1 3
+B -9 10 6 2 3
+B -7 10 6 2 33
+B -5 10 6 1 3
+B -4 10 6 2 33
+B -2 10 6 1 3
+B -1 10 6 3 33
+B 2 10 6 1 3
+B 3 10 6 2 33
+B 5 10 6 1 3
+B 6 10 6 2 33
+B 8 10 6 2 3
+B -9 11 -6 19 3
+B -9 11 -5 1 3
+B 1 11 -5 1 64
+B 2 11 -5 1 65
+B 9 11 -5 1 3
+B -9 11 -4 1 3
+B -7 11 -4 1 59
+B 9 11 -4 1 3
+B -9 11 -3 1 3
+B 0 11 -3 1 59
+B 7 11 -3 1 59
+B 9 11 -3 1 3
+B -9 11 -2 1 3
+B 9 11 -2 1 3
+B -9 11 -1 1 3
+B 5 11 -1 1 59
+B 9 11 -1 1 3
+B -9 11 0 1 3
+B -5 11 0 1 59
+B 9 11 0 1 3
+B -9 11 1 1 3
+B 9 11 1 1 3
+B -9 11 2 1 3
+B 9 11 2 1 3
+B -9 11 3 1 3
+B -7 11 3 1 59
+B 9 11 3 1 3
+B -9 11 4 1 3
+B 0 11 4 1 59
+B 6 11 4 1 59
+B 9 11 4 1 3
+B -9 11 5 1 3
+B 9 11 5 1 3
+B -9 11 6 19 3
+B -10 12 -7 1 61
+B -9 12 -7 19 88
+B 10 12 -7 1 60
+B -10 12 -6 1 61
+B -9 12 -6 19 3
+B 10 12 -6 1 60
+B -10 12 -5 1 61
+B -9 12 -5 1 3
+B -8 12 -5 9 62
+B 1 12 -5 1 65
+B 5 12 -5 4 62
+B 9 12 -5 1 3
+B 10 12 -5 1 60
+B -10 12 -4 1 61
+B -9 12 -4 1 3
+B -8 12 -4 17 62
+B 9 12 -4 1 3
+B 10 12 -4 1 60
+B -10 12 -3 1 61
+B -9 12 -3 1 3
+B -8 12 -3 17 62
+B 9 12 -3 1 3
+B 10 12 -3 1 60
+B -10 12 -2 1 61
+B -9 12 -2 1 3
+B -8 12 -2 17 62
+B 9 12 -2 1 3
+B 10 12 -2 1 60
+B -10 12 -1 1 61
+B -9 12 -1 1 3
+B -8 12 -1 17 62
+B 9 12 -1 1 3
+B 10 12 -1 1 60
+B -10 12 0 1 61
+B -9 12 0 1 3
+B -8 12 0 17 62
+B 9 12 0 1 3
+B 10 12 0 1 60
+B -10 12 1 1 61
+B -9 12 1 1 3
+B -8 12 1 17 62
+B 9 12 1 1 3
+B 10 12 1 1 60
+B -10 12 2 1 61
+B -9 12 2 1 3
+B -8 12 2 17 62
+B 9 12 2 1 3
+B 10 12 2 1 60
+B -10 12 3 1 61
+B -9 12 3 1 3
+B -8 12 3 17 62
+B 9 12 3 1 3
+B 10 12 3 1 60
+B -10 12 4 1 61
+B -9 12 4 1 3
+B -8 12 4 17 62
+B 9 12 4 1 3
+B 10 12 4 1 60
+B -10 12 5 1 61
+B -9 12 5 1 3
+B -8 12 5 17 62
+B 9 12 5 1 3
+B 10 12 5 1 60
+B -10 12 6 1 61
+B -9 12 6 19 3
+B 10 12 6 1 60
+B -10 12 7 1 61
+B -9 12 7 19 89
+B 10 12 7 1 60
+B -9 13 -6 19 3
+B -9 13 -5 1 3
+B -8 13 -5 1 90
+B -7 13 -5 1 91
+B -6 13 -5 1 11
+B -5 13 -5 1 90
+B -4 13 -5 1 91
+B -3 13 -5 1 16
+B -2 13 -5 1 28
+B 5 13 -5 1 92
+B 6 13 -5 1 90
+B 7 13 -5 1 91
+B 8 13 -5 1 93
+B 9 13 -5 1 3
+B -9 13 -4 1 3
+B -8 13 -4 1 94
+B -7 13 -4 1 95
+B -6 13 -4 3 96
+B -3 13 -4 1 18
+B -2 13 -4 4 96
+B 2 13 -4 3 66
+B 5 13 -4 2 96
+B 7 13 -4 1 17
+B 8 13 -4 1 97
+B 9 13 -4 1 3
+B -9 13 -3 1 3
+B -8 13 -3 1 98
+B -7 13 -3 1 96
+B -6 13 -3 13 99
+B 7 13 -3 1 96
+B 8 13 -3 1 98
+B 9 13 -3 1 3
+B -9 13 -2 1 3
+B -8 13 -2 1 100
+B -7 13 -2 1 96
+B -6 13 -2 5 99
+B -1 13 -2 1 101
+B 0 13 -2 1 102
+B 1 13 -2 1 103
+B 2 13 -2 5 99
+B 7 13 -2 1 96
+B 9 13 -2 1 3
+B -9 13 -1 1 3
+B -8 13 -1 1 104
+B -7 13 -1 1 96
+B -6 13 -1 5 99
+B -1 13 -1 1 101
+B 0 13 -1 1 102
+B 1 13 -1 1 103
+B 2 13 -1 5 99
+B 7 13 -1 1 96
+B 9 13 -1 1 3
+B -9 13 0 1 3
+B -8 13 0 1 94
+B -7 13 0 1 95
+B -6 13 0 2 99
+B -4 13 0 1 101
+B -3 13 0 1 102
+B -2 13 0 1 103
+B -1 13 0 1 101
+B 0 13 0 1 102
+B 1 13 0 1 103
+B 2 13 0 2 99
+B 4 13 0 1 105
+B 5 13 0 2 99
+B 7 13 0 1 96
+B 9 13 0 1 3
+B -9 13 1 1 3
+B -8 13 1 1 100
+B -7 13 1 1 96
+B -6 13 1 5 99
+B -1 13 1 1 101
+B 0 13 1 1 102
+B 1 13 1 1 103
+B 2 13 1 1 99
+B 3 13 1 1 106
+B 4 13 1 1 107
+B 5 13 1 1 108
+B 6 13 1 1 99
+B 7 13 1 1 96
+B 8 13 1 1 109
+B 9 13 1 1 3
+B -9 13 2 1 3
+B -8 13 2 1 104
+B -7 13 2 1 96
+B -6 13 2 1 14
+B -5 13 2 1 15
+B -4 13 2 3 99
+B -1 13 2 1 101
+B 0 13 2 1 102
+B 1 13 2 1 103
+B 2 13 2 2 99
+B 4 13 2 1 110
+B 5 13 2 2 99
+B 7 13 2 1 96
+B 8 13 2 1 111
+B 9 13 2 1 3
+B -9 13 3 1 3
+B -8 13 3 1 94
+B -7 13 3 1 95
+B -6 13 3 13 99
+B 7 13 3 1 96
+B 8 13 3 1 109
+B 9 13 3 1 3
+B -9 13 4 1 3
+B -8 13 4 1 112
+B -7 13 4 15 96
+B 8 13 4 1 111
+B 9 13 4 1 3
+B -9 13 5 1 3
+B -8 13 5 1 113
+B 2 13 5 1 29
+B 3 13 5 1 30
+B 7 13 5 1 114
+B 8 13 5 1 115
+B 9 13 5 1 3
+B -9 13 6 19 3
+B -10 14 -7 1 116
+B -9 14 -7 19 117
+B 10 14 -7 1 118
+B -10 14 -6 1 119
+B -9 14 -6 19 3
+B 10 14 -6 1 120
+B -10 14 -5 1 119
+B -9 14 -5 1 3
+B -8 14 -5 1 121
+B -7 14 -5 1 122
+B -6 14 -5 1 123
+B -5 14 -5 1 121
+B -4 14 -5 1 122
+B -3 14 -5 1 44
+B -2 14 -5 1 45
+B 6 14 -5 1 121
+B 7 14 -5 1 122
+B 8 14 -5 1 76
+B 9 14 -5 1 3
+B 10 14 -5 1 120
+B -10 14 -4 1 119
+B -9 14 -4 1 3
+B -8 14 -4 1 124
+B -7 14 -4 1 125
+B -3 14 -4 1 34
+B 7 14 -4 1 77
+B 8 14 -4 1 78
+B 9 14 -4 1 3
+B 10 14 -4 1 120
+B -10 14 -3 1 119
+B -9 14 -3 1 3
+B -8 14 -3 1 98
+B 8 14 -3 1 98
+B 9 14 -3 1 3
+B 10 14 -3 1 120
+B -10 14 -2 1 119
+B -9 14 -2 1 3
+B -8 14 -2 1 126
+B -1 14 -2 1 36
+B 0 14 -2 1 37
+B 1 14 -2 1 38
+B 9 14 -2 1 3
+B 10 14 -2 1 120
+B -10 14 -1 1 119
+B -9 14 -1 1 3
+B -8 14 -1 1 127
+B -1 14 -1 1 36
+B 0 14 -1 1 37
+B 1 14 -1 1 38
+B 8 14 -1 1 128
+B 9 14 -1 1 3
+B 10 14 -1 1 120
+B -10 14 0 1 119
+B -9 14 0 1 3
+B -8 14 0 1 124
+B -7 14 0 1 125
+B -4 14 0 1 36
+B -3 14 0 1 37
+B -2 14 0 1 38
+B -1 14 0 1 36
+B 0 14 0 1 37
+B 1 14 0 1 38
+B 4 14 0 1 129
+B 8 14 0 1 130
+B 9 14 0 1 3
+B 10 14 0 1 120
+B -10 14 1 1 119
+B -9 14 1 1 3
+B -8 14 1 1 126
+B -1 14 1 1 36
+B 0 14 1 1 37
+B 1 14 1 1 38
+B 3 14 1 1 131
+B 4 14 1 1 132
+B 5 14 1 1 133
+B 8 14 1 1 134
+B 9 14 1 1 3
+B 10 14 1 1 120
+B -10 14 2 1 119
+B -9 14 2 1 3
+B -8 14 2 1 127
+B -6 14 2 1 39
+B -5 14 2 1 41
+B -1 14 2 1 36
+B 0 14 2 1 37
+B 1 14 2 1 38
+B 4 14 2 1 135
+B 8 14 2 1 136
+B 9 14 2 1 3
+B 10 14 2 1 120
+B -10 14 3 1 119
+B -9 14 3 1 3
+B -8 14 3 1 124
+B -7 14 3 1 125
+B 8 14 3 1 134
+B 9 14 3 1 3
+B 10 14 3 1 120
+B -10 14 4 1 119
+B -9 14 4 1 3
+B -8 14 4 1 137
+B 8 14 4 1 136
+B 9 14 4 1 3
+B 10 14 4 1 120
+B -10 14 5 1 119
+B -9 14 5 1 3
+B -8 14 5 1 138
+B -6 14 5 1 139
+B -5 14 5 1 140
+B -4 14 5 1 139
+B -3 14 5 1 140
+B -2 14 5 1 141
+B -1 14 5 1 142
+B 0 14 5 1 139
+B 1 14 5 1 140
+B 2 14 5 1 48
+B 3 14 5 1 49
+B 4 14 5 1 139
+B 5 14 5 1 140
+B 7 14 5 1 143
+B 8 14 5 1 144
+B 9 14 5 1 3
+B 10 14 5 1 120
+B -10 14 6 1 119
+B -9 14 6 19 3
+B 10 14 6 1 120
+B -10 14 7 1 145
+B -9 14 7 19 146
+B 10 14 7 1 147
+B -9 15 -6 19 148
+B -9 15 -5 1 148
+B -8 15 -5 1 149
+B -7 15 -5 1 150
+B -6 15 -5 1 53
+B -5 15 -5 1 149
+B -4 15 -5 1 150
+B -3 15 -5 1 53
+B 5 15 -5 1 51
+B 6 15 -5 1 149
+B 7 15 -5 1 150
+B 8 15 -5 1 53
+B 9 15 -5 1 148
+B -9 15 -4 1 148
+B -2 15 -4 1 50
+B 7 15 -4 1 50
+B 9 15 -4 1 148
+B -9 15 -3 1 148
+B -8 15 -3 1 98
+B 8 15 -3 1 98
+B 9 15 -3 1 148
+B -9 15 -2 1 148
+B -8 15 -2 1 151
+B 9 15 -2 1 148
+B -9 15 -1 1 148
+B -8 15 -1 1 152
+B 5 15 -1 1 50
+B 8 15 -1 1 153
+B 9 15 -1 1 148
+B -9 15 0 1 148
+B -8 15 0 1 154
+B -5 15 0 1 50
+B 8 15 0 1 155
+B 9 15 0 1 148
+B -9 15 1 1 148
+B -8 15 1 1 151
+B 9 15 1 1 148
+B -9 15 2 1 148
+B -8 15 2 1 152
+B 9 15 2 1 148
+B -9 15 3 1 148
+B -8 15 3 1 154
+B 9 15 3 1 148
+B -9 15 4 1 148
+B -8 15 4 1 156
+B -7 15 4 1 50
+B 0 15 4 1 50
+B 9 15 4 1 148
+B -9 15 5 1 148
+B -8 15 5 1 157
+B -6 15 5 1 158
+B -5 15 5 1 159
+B -4 15 5 1 158
+B -3 15 5 1 159
+B -2 15 5 1 160
+B -1 15 5 1 161
+B 0 15 5 1 158
+B 1 15 5 1 159
+B 4 15 5 1 158
+B 5 15 5 1 159
+B 6 15 5 1 162
+B 9 15 5 1 148
+B -9 15 6 19 148
+B -9 16 -6 19 148
+B -9 16 -5 1 148
+B -7 16 -5 4 148
+B 4 16 -5 4 148
+B 9 16 -5 1 148
+B -9 16 -4 1 148
+B 9 16 -4 1 148
+B -9 16 -3 1 148
+B -8 16 -3 1 98
+B 8 16 -3 1 98
+B 9 16 -3 1 148
+B -9 16 -2 1 148
+B 9 16 -2 1 148
+B -9 16 -1 2 148
+B 8 16 -1 2 148
+B -9 16 0 2 148
+B 8 16 0 2 148
+B -9 16 1 2 148
+B 8 16 1 2 148
+B -9 16 2 2 148
+B 8 16 2 2 148
+B -9 16 3 1 148
+B 9 16 3 1 148
+B -9 16 4 1 148
+B 9 16 4 1 148
+B -9 16 5 1 148
+B -7 16 5 4 148
+B 4 16 5 4 148
+B 9 16 5 1 148
+B -9 16 6 19 148
+B -9 17 -6 1 116
+B -8 17 -6 1 117
+B -7 17 -6 1 148
+B -6 17 -6 2 163
+B -4 17 -6 1 148
+B -3 17 -6 7 117
+B 4 17 -6 1 148
+B 5 17 -6 2 163
+B 7 17 -6 1 148
+B 8 17 -6 1 117
+B 9 17 -6 1 118
+B -9 17 -5 1 119
+B -8 17 -5 2 148
+B -4 17 -5 9 148
+B 7 17 -5 2 148
+B 9 17 -5 1 120
+B -9 17 -4 1 119
+B -8 17 -4 1 148
+B -2 17 -4 1 59
+B 7 17 -4 1 59
+B 8 17 -4 1 148
+B 9 17 -4 1 120
+B -9 17 -3 1 119
+B -8 17 -3 1 98
+B 8 17 -3 1 98
+B 9 17 -3 1 120
+B -9 17 -2 1 119
+B -8 17 -2 1 148
+B 8 17 -2 1 148
+B 9 17 -2 1 120
+B -9 17 -1 2 148
+B 8 17 -1 2 148
+B -9 17 0 1 164
+B 9 17 0 1 164
+B -9 17 1 1 164
+B 9 17 1 1 164
+B -9 17 2 2 148
+B 8 17 2 2 148
+B -9 17 3 1 119
+B -8 17 3 1 148
+B 8 17 3 1 148
+B 9 17 3 1 120
+B -9 17 4 1 119
+B -8 17 4 1 148
+B -7 17 4 1 59
+B 0 17 4 1 59
+B 8 17 4 1 148
+B 9 17 4 1 120
+B -9 17 5 1 119
+B -8 17 5 2 148
+B -4 17 5 9 148
+B 7 17 5 2 148
+B 9 17 5 1 120
+B -9 17 6 1 145
+B -8 17 6 1 146
+B -7 17 6 1 148
+B -6 17 6 2 163
+B -4 17 6 1 148
+B -3 17 6 7 146
+B 4 17 6 1 148
+B 5 17 6 2 163
+B 7 17 6 1 148
+B 8 17 6 1 146
+B 9 17 6 1 147
+B -7 18 -6 1 148
+B -6 18 -6 2 163
+B -4 18 -6 1 148
+B 4 18 -6 1 148
+B 5 18 -6 2 163
+B 7 18 -6 1 148
+B -8 18 -5 1 165
+B -7 18 -5 1 148
+B -4 18 -5 1 148
+B -3 18 -5 7 165
+B 4 18 -5 1 148
+B 7 18 -5 1 148
+B 8 18 -5 1 165
+B -8 18 -4 1 165
+B -7 18 -4 15 148
+B 8 18 -4 1 165
+B -8 18 -3 1 98
+B -7 18 -3 1 148
+B 7 18 -3 1 148
+B 8 18 -3 1 98
+B -8 18 -2 1 165
+B -7 18 -2 1 148
+B 7 18 -2 1 148
+B 8 18 -2 1 165
+B -9 18 -1 3 148
+B -1 18 -1 3 3
+B 5 18 -1 1 59
+B 7 18 -1 3 148
+B -9 18 0 1 164
+B -7 18 0 1 148
+B -5 18 0 1 59
+B -1 18 0 3 3
+B 7 18 0 1 148
+B 9 18 0 1 164
+B -9 18 1 1 164
+B -7 18 1 1 148
+B -1 18 1 3 3
+B 7 18 1 1 148
+B 9 18 1 1 164
+B -9 18 2 3 148
+B 7 18 2 3 148
+B -8 18 3 1 165
+B -7 18 3 1 148
+B 7 18 3 1 148
+B 8 18 3 1 165
+B -8 18 4 1 165
+B -7 18 4 15 148
+B 8 18 4 1 165
+B -8 18 5 1 165
+B -7 18 5 1 148
+B -4 18 5 1 148
+B -3 18 5 7 165
+B 4 18 5 1 148
+B 7 18 5 1 148
+B 8 18 5 1 165
+B -7 18 6 1 148
+B -6 18 6 2 163
+B -4 18 6 1 148
+B 4 18 6 1 148
+B 5 18 6 2 163
+B 7 18 6 1 148
+B -7 19 -6 4 165
+B 4 19 -6 4 165
+B -7 19 -5 4 148
+B 4 19 -5 4 148
+B -8 19 -3 1 98
+B -6 19 -3 13 165
+B 8 19 -3 1 98
+B -6 19 -2 1 165
+B -5 19 -2 11 148
+B 6 19 -2 1 165
+B -9 19 -1 1 165
+B -8 19 -1 1 148
+B -6 19 -1 1 165
+B -5 19 -1 4 148
+B -1 19 -1 3 3
+B 2 19 -1 4 148
+B 6 19 -1 1 165
+B 8 19 -1 1 148
+B 9 19 -1 1 165
+B -9 19 0 1 165
+B -8 19 0 1 148
+B -6 19 0 1 165
+B -5 19 0 4 148
+B -1 19 0 3 3
+B 2 19 0 4 148
+B 6 19 0 1 165
+B 8 19 0 1 148
+B 9 19 0 1 165
+B -9 19 1 1 165
+B -8 19 1 1 148
+B -6 19 1 1 165
+B -5 19 1 4 148
+B -1 19 1 3 3
+B 2 19 1 4 148
+B 6 19 1 1 165
+B 8 19 1 1 148
+B 9 19 1 1 165
+B -9 19 2 1 165
+B -8 19 2 1 148
+B -6 19 2 1 165
+B -5 19 2 11 148
+B 6 19 2 1 165
+B 8 19 2 1 148
+B 9 19 2 1 165
+B -6 19 3 13 165
+B -7 19 5 4 148
+B 4 19 5 4 148
+B -7 19 6 4 165
+B 4 19 6 4 165
+B -8 20 -3 1 98
+B 8 20 -3 1 98
+B -1 20 -1 3 33
+B -1 20 0 3 33
+B -1 20 1 3 33
+B -8 21 -3 1 98
+B 8 21 -3 1 98
+B -1 21 -1 3 33
+B -1 21 0 3 33
+B -1 21 1 3 33
+B -8 22 -3 1 98
+B 8 22 -3 1 98
+B -1 22 -1 1 166
+B 0 22 -1 1 167
+B 1 22 -1 1 168
+B -1 22 0 3 167
+B -1 22 1 1 169
+B 0 22 1 1 167
+B 1 22 1 1 168
+B 0 23 0 1 170

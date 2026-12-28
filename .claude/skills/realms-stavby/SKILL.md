@@ -30,6 +30,9 @@ Budova je plán z nástroja v `tools/art`, nikdy nie blok po bloku písaný v Ja
 4. Odfoť zvonka, z ulice a každú miestnosť z výšky očí. Pozri si snímky, až potom ukazuj.
 
 ## Čo sa už pokazilo
+- **Úlomky menšie než blok** (steny, rímsy, okná z `biz_own`, `biz_window`): hráč zničí kúsok namiesto bloku. Stavia sa len z celých tvarov hry a blokov `town_*`/`city_*`; stráži to `venue_plans` (docs/economy/61).
+- Tabuľa s menom cez okno, vlajky alebo druhý nápis. Jedna tabuľa na budovu, pred ňou nič.
+- Centrálna banka nie je budova, nikdy ju nestavaj.
 - Stolička zo schodov a stôl z plota nie sú nábytok; použi skutočné kusy.
 - Vonkajší kontrolór svetla vie pridať výťah či fakľu na posteľ; po ňom skontroluj, že kusy z plánu ostali.
 - Oranžový koberec vyzerá ako láva.

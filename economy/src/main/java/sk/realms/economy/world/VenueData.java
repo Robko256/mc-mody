@@ -64,6 +64,9 @@ public final class VenueData extends SavedData {
         }
     }
 
+    /** Vydanie plánov; budova uložená so starším číslom sa ďalej riadi plánom, podľa ktorého bola postavená. */
+    private static final int PLANS = 1;
+
     /** Jedna stavba. {@code progress} = hotové kroky; po dokončení je {@code done}. {@code razing} = práve sa búra. */
     public static final class Site {
         public static final Codec<Site> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -79,9 +82,10 @@ public final class VenueData extends SavedData {
                 Codec.INT.optionalFieldOf("color", VenueSite.GOLD).forGetter(s -> s.color),
                 Access.CODEC.optionalFieldOf("access").forGetter(s -> java.util.Optional.of(s.access)),
                 Codec.BOOL.optionalFieldOf("vacant", false).forGetter(s -> s.vacant),
-                Codec.BOOL.optionalFieldOf("stale", false).forGetter(s -> s.stale)
-        ).apply(i, (venue, company, name, owner, origin, facing, progress, done, razing, color, access, vacant, stale) -> {
-            Site s = new Site(venue, company, name, owner, origin, facing, progress, done, razing, color, access);
+                Codec.BOOL.optionalFieldOf("stale", false).forGetter(s -> s.stale),
+                Codec.INT.optionalFieldOf("plans", 0).forGetter(s -> PLANS)
+        ).apply(i, (venue, company, name, owner, origin, facing, progress, done, razing, color, access, vacant, stale, plans) -> {
+            Site s = new Site(plans < PLANS ? VenuePlan.retired(venue) : venue, company, name, owner, origin, facing, progress, done, razing, color, access);
             s.vacant = vacant;
             s.stale = stale;
             return s;

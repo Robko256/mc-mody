@@ -52,6 +52,7 @@ public final class CentralBankGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SERVICES = TESTS.register("central_services", () -> CentralBankGameTests::services);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BOX = TESTS.register("central_box", () -> CentralBankGameTests::box);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> GUARD = TESTS.register("central_guard", () -> CentralBankGameTests::guard);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> GONE = TESTS.register("central_gone", () -> CentralBankGameTests::gone);
 
     private CentralBankGameTests() {
     }
@@ -109,6 +110,29 @@ public final class CentralBankGameTests {
         CentralBankSite.clerks(level, o);
         int people = level.getEntitiesOfClass(Villager.class, new AABB(o).inflate(30), v -> v.entityTags().contains(CentralBankSite.CLERK_TAG)).size();
         h.assertTrue(people == plan.clerks.size(), "Zamestnancov má byť " + plan.clerks.size() + ", je " + people);
+        h.succeed();
+    }
+
+    /** Svet s budovou z minulosti ju zbúra: ostane rovná tráva bez zamestnancov a veci zo schránky má hráč pri sebe. */
+    private static void gone(GameTestHelper h) {
+        ServerLevel level = h.getLevel().getServer().overworld();
+        for (int x = 122; x <= 128; x++) for (int z = 159; z <= 166; z++) level.setChunkForced(x, z, true);
+        BlockPos o = new BlockPos(2_000, level.getChunk(125, 162).getHeight(Heightmap.Types.WORLD_SURFACE, 0, 0) + 1, 2_600);
+        CentralBankData d = new CentralBankData();
+        CentralBankSite.buildNow(level, d, o);
+        h.assertTrue(d.finished() && !level.getBlockState(o.offset(CentralBankPlan.get().pos[0])).isAir(), "Stará budova stojí");
+        ServerPlayer p = player(h, h.absolutePos(BlockPos.ZERO), 0);
+        d.box(p.getUUID()).setItem(3, new ItemStack(Items.DIAMOND, 7));
+        CentralBankSite.razeNow(level, d);
+        h.assertTrue(d.origin() == null && !d.finished(), "Budova už nemá miesto");
+        for (BlockPos q : CentralBankPlan.get().pos) {
+            BlockState s = level.getBlockState(o.offset(q));
+            h.assertTrue(q.getY() >= 0 ? s.isAir() : q.getY() == -1 ? s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : s.isSolidRender(), "Po budove ostalo na " + q + ": " + s);
+        }
+        h.assertTrue(level.getEntitiesOfClass(Villager.class, new AABB(o).inflate(40), v -> v.entityTags().contains(CentralBankSite.CLERK_TAG)).isEmpty(), "Zamestnanci zmizli s budovou");
+        d.giveBack(level.getServer());
+        d.giveBack(level.getServer());
+        h.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 7 && !d.rented(p.getUUID()), "Veci zo schránky má hráč raz");
         h.succeed();
     }
 

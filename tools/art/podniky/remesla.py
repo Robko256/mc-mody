@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Budovy pre nefinančné podniky (docs/economy/56): prevedie naše plány štýlu Hlavné mesto z Civilization na plány podnikov.
+"""Budovy pre nefinančné podniky (docs/economy/61): prevedie mestské stavby Civilization (`osada.py`, `mesto.py`, `verejne.py`) na plány podnikov.
 
-Tvary sady sú spoločné, mení sa len toto: pracovné bloky osady sa vymenia za bloky, ktoré v Economy fungujú, do vchodu prídu
-posuvné dvere, dnu pult alebo stôl firmy so zamestnancom a von tabuľa s menom. Číslovanie tvarov sady ostáva, staré svety sú v poriadku.
+Domy sú z celých blokov, nič sa v nich nekrája na kúsky. Mení sa len toto: pracovné bloky osady sa vymenia za bloky, ktoré v Economy
+fungujú, dnu príde pult alebo stôl firmy so zamestnancom a von jedna tabuľa s menom. Bloky `town_*` a nábytok sú z Civilization;
+čo ich zastúpi bez nej, hovorí `podniky/nahrady.txt`. Plány postavené pred 28. 12. ostávajú v `podniky/stare/`.
 Použitie: python3 tools/art/podniky/remesla.py (prepíše plány, zoznam stavieb a texty; po zmene treba nové obrázky, obrazky.py)."""
-import functools, json, re, sys
+import json, re
 from collections import deque
 from dvere import DATA, RES, read, write
 
 SRC = RES.parents[3] / "civilization/src/main/resources/data/realms_civilization/stavby"
 SHOP, DEAL, DESK = "shop_counter", "contract_table", "office_desk"
 # stavba → (plán osady, typy firiem, cena, funkčný blok, povolanie zamestnanca, meno sk, en, veta sk, en)
-LOW_SIGN = {"sawmill", "mine", "smithy", "masonry", "bakery"}
+PLANS = {"house": "house_a", "large_house": "large_house_c"}         # ostatné majú plán `trade_<druh>_m`
 
 VENUES = {
     "statok1": ("farm", "farm", 5000, SHOP, "farmer", "Statok so sýpkou", "Farmstead with granary", "Dom gazdu, sýpka a pult, z ktorého sa predáva úroda.", "The farmer's house, a granary and a counter to sell the harvest."),
@@ -43,124 +44,94 @@ SWAP = {"home_book": "loom[facing={f}]", "drafting_table": "cartography_table", 
         "forge": "blast_furnace[facing={f},lit=true]", "bread_oven": "smoker[facing={f},lit=true]", "ore_board": "chiseled_bookshelf[facing={f},slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false,slot_3_occupied=false,slot_4_occupied=false,slot_5_occupied=false]",
         "market_stall": "barrel[facing=up,open=false]", "city_treasury": "chest[facing={f},type=single,waterlogged=false]", "cadastre_book": "lectern[facing={f},has_book=false,powered=false]",
         "guard_post": "smithing_table", "harbor_desk": "lectern[facing={f},has_book=false,powered=false]", "rune_lectern": "lectern[facing={f},has_book=false,powered=false]", "office_desk": "lectern[facing={f},has_book=false,powered=false]"}
-SOFT = ("light[", "_carpet", "air")
-WIDTH = ("farm", "warehouse")                             # vchod široký päť blokov: posuvné dvere majú po stranách stĺpiky
-BACK = {"warehouse": -7}                                 # zadná brána
-LADDER = {"kancelaria1": (8, 5, "north", 8)}             # rebrík v kúte pri okne (x, z, smer, spodok)
-ATTIC = {"bakery": 6, "office": 12}                      # povala bez schodov: výška stropu pod ňou, pridá sa rebrík a svetlo
-TALL = ("warehouse", "market")
+SOFT = ("light[", "_carpet", "air", "short_grass", "tulip", "dandelion")
+# bloky, ktorých ozdoba presahuje do susednej bunky: tabuľa s menom sa pred ne nesmie dať
+RELIEF = ("arch", "arcade", "column", "cornice", "casement", "window", "mosaic", "awning", "banner", "clock", "medallion", "lantern")
+
+CLUTTER = ("garland", "chain", "lantern", "banner", "awning", "flower_box", "clock", "casement")      # čo by z ulice tabuľu zakrývalo alebo sa s ňou krížilo
+
+TRAP = "minecraft:dark_oak_trapdoor[facing=south,half=bottom,open=true,powered=false,waterlogged=false]"
+STAND = {"trznica1": (0, 6, 0)}       # celá fasáda je oblúk a rímsa: tabuľa stojí na rímse na troch doskách
 
 
 def soft(s): return not s or any(t in s for t in SOFT)
 
 
-@functools.cache
-def clear(state):
-    """Dá sa bunkou prejsť? Vzduch, koberec a tvary, ktoré nechajú stred bunky voľný (lišta, lampa pri stene)."""
-    if soft(state): return True
-    e = shape(state)
-    return e is not None and all(b["to"][0] <= 5 or b["from"][0] >= 11 or b["to"][2] <= 5 or b["from"][2] >= 11 or b["to"][1] <= 1 for b in e)
-
-
-@functools.cache
-def variants(block): return list(json.loads((RES / f"assets/realms_economy/blockstates/{block}.json").read_text())["variants"].items())
-
-
-def shape(state):
-    """Kvádre tvaru sady v pixeloch bunky (bez otočenia smeru) alebo None pre blok hry."""
-    m = re.fullmatch(r"realms_economy:(biz_\w+)\[facing=(\w+),part=(\d+)\]", state or "")
-    if not m: return None
-    v = next((v for k, v in variants(m[1]) if {f"facing={m[2]}", f"part={m[3]}"} <= set(k.split(","))), None)
-    if v is None: return None
-    return json.loads((RES / f"assets/realms_economy/models/{v['model'].split(':')[1]}.json").read_text())["elements"]
-
-
 def swap(cells):
+    """Pracovné bloky osady; mestské bloky a nábytok (`town_*`, `oak_*`) ostávajú."""
     for c, s in list(cells.items()):
         if not s.startswith("realms_civilization:"): continue
         name = s.split(":")[1].split("[")[0]
+        if name not in SWAP: continue
         f = (re.search(r"facing=(\w+)", s) or [0, "south"])[1]
         cells[c] = "minecraft:" + SWAP[name].format(f=f, **{"in": "east" if c[0] < 0 else "west"})
 
 
-def entrance(cells, plan, z, back=False):
-    """Posuvné dvere v rovine steny; zvyšky nakreslených krídel v nej a tesne za ňou zmiznú."""
-    rows = 3 if plan in TALL else 2
-    half = 2 if plan in WIDTH else 1
-    inner, turn, facing = (1, -1, "north") if back else (-1, 1, "south")
-    for y in range(1, rows + 1):
-        for x in range(-half, half + 1):
-            cells.pop((x, y, z), None)
-            if abs(x) == 2: cells[x, y, z] = "minecraft:stripped_dark_oak_log[axis=y]"
-    for y in range(1, rows + 1):                          # krídla otvorené dnu stáli v susedných bunkách
-        for x in range(-half - 1, half + 2):
-            s = cells.get((x, y, z + inner))
-            e = shape(s)
-            if e and "biz_window" in s and max(b["to"][0] for b in e) - min(b["from"][0] for b in e) <= 5: del cells[x, y, z + inner]
-    name = "sliding_door" if rows == 3 else "sliding_door_low"
-    for part in range(3 * rows): cells[turn * (1 - part % 3), 1 + part // 3, z] = f"realms_economy:{name}[facing={facing},open=false,part={part}]"
+def hanging(cells):
+    """Lampáš na retiazke, ktorá nie je na ničom zavesená, ide preč."""
+    for (x, y, z), s in sorted(cells.items(), key=lambda i: -i[0][1]):
+        if ("chain" in s or "lantern[hanging=true" in s) and (x, y + 1, z) not in cells: del cells[x, y, z]
 
 
-def reach(cells, z, y=1):
+def reach(cells, door):
     """Voľné miesta prízemia, kam sa dá dôjsť od vchodu."""
-    free = lambda x, q: clear(cells.get((x, y, q))) and clear(cells.get((x, y + 1, q))) and not soft(cells.get((x, y - 1, q)))
-    seen, todo = {(0, z - 1)}, deque([(0, z - 1)])
+    dx, y, dz = door
+    free = lambda x, q: soft(cells.get((x, y, q))) and soft(cells.get((x, y + 1, q))) and not soft(cells.get((x, y - 1, q)))
+    seen, todo = {(dx, dz - 1)}, deque([(dx, dz - 1)])
     while todo:
         x, q = todo.popleft()
         for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n = (x + a, q + b)
-            if n not in seen and n[1] < z and free(*n): seen.add(n); todo.append(n)
+            if n not in seen and n[1] < dz and free(*n): seen.add(n); todo.append(n)
     return seen
 
 
-def attic(cells, vid, z, roof):
-    """Rebrík pri stene na uzavretú povalu, lampáše a sudy; bez neho je povala prázdna dutina bez vstupu."""
-    top = roof
-    while cells.get((0, top, 0)): top += 1                # podlaha povaly
-    full = lambda c: (cells.get(c) or "").startswith("minecraft:") and not any(t in cells[c] for t in ("slab", "stairs", "door", "carpet", "light", "lantern", "chain", "barrel", "pane", "fence", "wall"))
-    spots = []
-    for (x, y, q) in [c for c in cells if c[1] == top - 1]:
-        for f, a, b in (("north", 0, 1), ("south", 0, -1), ("west", 1, 0), ("east", -1, 0)):
-            low = top - 1
-            while full((x + a, low, q + b)) and (low >= roof or soft(cells.get((x, low, q)))): low -= 1
-            low += 1
-            if low < roof and full((x, low - 1, q)) and low <= roof - 4 and not cells.get((x, top, q)) and not cells.get((x - a, low, q - b)): spots.append((abs(x) + abs(q), x, q, f, low))
-    if vid in LADDER: spots = [(0,) + LADDER[vid]]
-    if not spots: raise SystemExit(f"{vid}: rebrík na povalu nemá miesto")
-    _, x, q, f, low = max(spots)
-    for y in range(low, top): cells[x, y, q] = f"minecraft:ladder[facing={f},waterlogged=false]"
-    room = {c for c in ((a, top, b) for a in range(-12, 13) for b in range(-12, 13)) if not cells.get(c) and cells.get((c[0], top - 1, c[2])) and not cells.get((c[0], top + 1, c[2]))
-            and any(cells.get((c[0], h, c[2])) for h in range(top + 2, top + 12))}
-    for a, _, b in sorted(room):
-        if a % 5 == 0 and b % 4 == 0 and abs(a - x) + abs(b - q) > 1: cells[a, top, b] = "minecraft:lantern[hanging=false,waterlogged=false]"
-        elif a % 5 == 2 and (a, top, b - 1) not in room and abs(a - x) + abs(b - q) > 2: cells[a, top, b] = "minecraft:barrel[facing=up,open=false]"
-    print(vid, "rebrík", (x, low, q), f, "povala", top, len(room))
-
-
-def counter(cells, block, z):
+def counter(cells, block, door):
     """Najlepšie miesto pre pult 3 × 1 čelom k vchodu: za ním miesto pre zamestnanca, pred ním dva bloky pre ľudí."""
-    base = reach(cells, z)
+    dx, y, dz = door
+    base = reach(cells, door)
     high = 3 if block == DESK else 1
     best = None
     for cx, cz in sorted(base):
         cols = [(cx + i, cz) for i in (-1, 0, 1)]
-        if not all(c in base and all(soft(cells.get((c[0], 1 + h, c[1]))) for h in range(max(2, high))) for c in cols): continue
+        if not all(c in base and all(soft(cells.get((c[0], y + h, c[1]))) for h in range(max(2, high))) for c in cols): continue
         back, front = (cx, cz - 1), [(cx + i, cz + 1) for i in (-1, 0, 1)]
-        if back not in base or not all(c in base for c in front) or cz > z - 4: continue
-        rest = {c: s for c, s in cells.items()}
-        for x, q in cols: rest[x, 1, q] = "minecraft:stone"
-        left = reach(rest, z)
-        lost = len(base) - 3 - len(left)
-        if lost > 0 or back not in left: continue
-        score = -abs(cx) * 3 + sum((cx + i, cz + 2) in base for i in (-1, 0, 1)) * 2 - abs(cz - 0) * .5
+        if back not in base or not all(c in base for c in front) or cz > dz - 3: continue
+        rest = dict(cells)
+        for x, q in cols: rest[x, y, q] = "minecraft:stone"
+        left = reach(rest, door)
+        if len(base) - 3 > len(left) or back not in left: continue
+        score = -abs(cx - dx) * 3 + sum((cx + i, cz + 2) in base for i in (-1, 0, 1)) * 2 - abs(dz - 5 - cz) * .5
         if best is None or score > best[0]: best = (score, cx, cz)
     if best is None: return None
     _, cx, cz = best
-    parts = {SHOP: 3, DEAL: 3, DESK: 9}[block]
-    for i in range(parts):
-        c = (cx + 1 - i % 3, 1 + i // 3, cz)             # stĺpec 0 je pri pohľade spredu vpravo
-        cells[c] = f"realms_economy:{block}[facing=south,part={i}]"
+    for i in range({SHOP: 3, DEAL: 3, DESK: 9}[block]):
+        cells[cx + 1 - i % 3, y + i // 3, cz] = f"realms_economy:{block}[facing=south,part={i}]"     # stĺpec 0 je pri pohľade spredu vpravo
     return cx, cz
+
+
+def board(cells, vid, door):
+    """Jedna tabuľa s menom nad vchodom: tri celé bloky pred rovnou stenou, na ktorej nič iné nie je."""
+    dx, y, dz = door
+    front = max(c[2] for c in cells)
+    if vid in STAND:
+        x0, h, q = STAND[vid]
+        for x in (x0 - 1, x0, x0 + 1): cells[x, h, q] = "minecraft:dark_oak_planks"; cells[x, h, q + 1] = TRAP
+        return f"S {x0 - 1:.4f} {h + .1:.4f} {q + 1:.4f} {x0 + 2:.4f} {h + .9:.4f} {q + 1.1875:.4f} s"
+    plain = lambda s: not soft(s) and not any("town_" + t in s for t in RELIEF) and not any(t in s for t in CLUTTER) and not any(t in s for t in ("fence", "lantern", "stairs", "slab", "trapdoor", "door"))
+    for far in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5):
+        for h in range(y + 3, y + 9):
+            x0 = dx + far
+            for q in range(front, dz - 3, -1):
+                row = [cells.get((x, h, q)) for x in (x0 - 1, x0, x0 + 1)]
+                if all(soft(s) for s in row): continue
+                if not all(plain(s) for s in row): break
+                if any(not soft(cells.get((x, h, q + k))) for x in (x0 - 1, x0, x0 + 1) for k in (1, 2)): break
+                if any("town_" in (cells.get((x, h + k, q)) or "") and any(t in cells[x, h + k, q] for t in RELIEF) for x in (x0 - 1, x0, x0 + 1) for k in (-1, 1)) and far == 0 and h < y + 5: break
+                if any(t in (cells.get((x, h + k, q + d)) or "") for x in range(x0 - 2, x0 + 3) for k in (-1, 0, 1) for d in range(1, 9) for t in CLUTTER): break
+                for x in (x0 - 1, x0, x0 + 1): cells[x, h, q + 1] = TRAP
+                return f"S {x0 - 1:.4f} {h + .1:.4f} {q + 1:.4f} {x0 + 2:.4f} {h + .9:.4f} {q + 1.1875:.4f} s"
+    raise SystemExit(f"{vid}: tabuľa nemá miesto")
 
 
 def main():
@@ -169,23 +140,20 @@ def main():
     old = [l for l in index.read_text().splitlines() if l.split()[0] not in VENUES]
     plans = {l.split()[0]: l.split() for l in (SRC / "stavby.txt").read_text().splitlines()}
     for vid, (plan, kinds, price, block, job, sk, en, nsk, nen) in VENUES.items():
-        info = plans["capital_" + plan]
-        z = int(info[12])
-        cells, rest = read(SRC / f"capital_{plan}.txt")
+        name = "trade_" + PLANS.get(plan, plan + "_m")
+        door = tuple(map(int, plans[name][10:13]))
+        cells, _ = read(SRC / f"{name}.txt")
         swap(cells)
-        entrance(cells, plan, z)
-        if plan in BACK: entrance(cells, plan, BACK[plan], True)
-        if plan in ATTIC: attic(cells, vid, z, ATTIC[plan])
-        at = counter(cells, block, z)
+        hanging(cells)
+        at = counter(cells, block, door)
         if at is None: raise SystemExit(f"{vid}: pult nemá miesto")
-        lines = [f"E {at[0] + .5} 1 {at[1] - .5} 0 {job} 3"]
-        lines += [board(cells, plan, z)]
-        write(DATA / f"{vid}.txt", cells, lines)
+        sign = board(cells, vid, door)
+        write(DATA / f"{vid}.txt", cells, [f"E {at[0] + .5} {door[1]} {at[1] - .5} 0 {job} 3", sign])
         xs, ys, zs = zip(*cells)
         rows.append(f"{vid} {kinds} {price} {min(xs)} {min(zs)} {max(xs)} {max(zs)} {min(ys)} {max(ys)} {block}:1")
         langs["sk_sk"].update({f"realms_economy.venue.{vid}": sk, f"realms_economy.venue.{vid}.note": nsk})
         langs["en_us"].update({f"realms_economy.venue.{vid}": en, f"realms_economy.venue.{vid}.note": nen})
-        print(vid, len(cells), "pult", at)
+        print(vid, name, len(cells), "dvere", door, cells.get(door), "pult", at, sign)
     index.write_text("\n".join(old + rows) + "\n")
     for l, add in langs.items():
         p = RES / f"assets/realms_economy/lang/{l}.json"
@@ -193,17 +161,6 @@ def main():
         for k in add: s = re.sub(rf'  "{re.escape(k)}": .*\n', "", s)
         i = s.index('  "realms_economy.venue.banka1"')
         p.write_text(s[:i] + "".join(f'  "{k}": {json.dumps(v, ensure_ascii=False)},\n' for k, v in add.items()) + s[i:])
-
-
-def board(cells, plan, z):
-    """Tabuľa s menom nad vchodom: doska pred prvou voľnou bunkou nad dverami."""
-    low = plan in LOW_SIGN                               # vlastná zelená tabuľa je nízko, meno visí pod ňou
-    for y in range(4, 5 if low else 9):
-        for q in (z + 2, z + 3) if low else (z + 1, z + 2, z + 3):
-            if all(soft(cells.get((x, y, q))) and soft(cells.get((x, y, q + 1))) for x in (-1, 0, 1)) and all(not soft(cells.get((x, y, q - 1))) for x in ((-1, 1) if low else (-1, 0, 1))):
-                for x in (-1, 0, 1): cells[x, y, q] = "minecraft:dark_oak_trapdoor[facing=south,half=bottom,open=true,powered=false,waterlogged=false]"
-                return f"S -1.0000 {y + .1:.4f} {q + .0:.4f} 2.0000 {y + .9:.4f} {q + .1875:.4f} s"
-    raise SystemExit(f"{plan}: tabuľa nemá miesto")
 
 
 if __name__ == "__main__": main()
