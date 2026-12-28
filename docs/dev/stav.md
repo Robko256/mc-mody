@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-28 – Vlastné životy ľudí a viditeľná práca
+- **Stav**: `docs/civilization/40-vlastne-zivoty.md`. Ciele, dvojice pri obede a večer, klebety, povesť, návraty, tajomstvá, okno „Ľudia a ty“ a práca, pri ktorej sa ľudia naozaj hýbu (pole, pastvina, les, dielne).
+- **Testy**: JUnit, GameTesty Civilization (nové `civ_lives_*`), snímky a videá `robota`, `zivoty`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji.
+- **Ďalší krok**: dojmy zakladateľa; potom vlastné príbehy kultu a štátu.
+
 ## 2026-12-26 – Prvé mesto a skutočný konkurent
 - **Stav**: `docs/civilization/39-prve-mesto.md`. Nový svet (plochý aj obyčajný) začína s hotovým mestom, hráč má pekáreň a oproti nej konkurenta, ktorý zlacňuje pod jeho ceny. Cenové tabule, nakupovanie ľudí po ulici, `/mesto` pre staré svety, kapitola v sprievodcovi.
 - **Testy**: JUnit, 77 GameTestov Economy, 204 spolu s Civilization (nový `civ_first_town`), snímky `prve_mesto` a `prve_mesto_flat`. Testy `civ_law_*` a `panel_blocks_drop_once` už čakajú na úplne načítaný svet.

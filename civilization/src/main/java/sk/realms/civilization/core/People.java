@@ -240,7 +240,7 @@ public final class People {
         return false;
     }
 
-    private static boolean single(Citizen c) { return c.partner == null && c.years >= 18 && c.years < 70 && c.grief == 0; }
+    static boolean single(Citizen c) { return c.partner == null && c.years >= 18 && c.years < 70 && c.grief == 0; }
 
     private static void couples(List<Citizen> all, Town t, Random rng, Day out) {
         List<Citizen> free = new ArrayList<>(all.stream().filter(People::single).toList());

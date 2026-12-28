@@ -30,7 +30,15 @@ public record PersonSnapshot(int containerId, View view) implements CustomPacket
     /** Čo treba s človekom práve vybaviť (svedok, stráž, okradnutý). {@code mark} = značka nad jeho hlavou, {@code text} = kľúč vety s parametrami. */
     public record Plea(String title, String text, List<String> args, String hint, int mark, List<Choice> choices) { }
 
+    /** Krok príbehu: veta ({@code Say}) a pred koľkými dňami. */
+    public record Step(String text, long ago) { }
+
+    /** Vlastný život: o čo sa práve usiluje ({@code goal}, {@code percent}), ďalšie vety o ňom a čo zažil, najnovšie prvé. */
+    public record Story(String goal, int percent, List<String> notes, List<Step> steps) { }
+
     public static final class View {
+        /** {@code null} = jeho mod príbehy nevedie. */
+        public Story story;
         /** {@code null} = obyčajný rozhovor. */
         public Plea plea;
         public String id = "", name = "";

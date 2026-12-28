@@ -615,7 +615,7 @@ public final class LawService {
     }
 
     /** Zaplatí obyvateľovi. */
-    private static boolean give(ServerPlayer p, Settlement s, @Nullable Citizen to, TxType type, long sum, String memo) {
+    static boolean give(ServerPlayer p, Settlement s, @Nullable Citizen to, TxType type, long sum, String memo) {
         MinecraftServer server = p.level().getServer();
         if (sum <= 0) return true;
         String own = ready(p, sum);

@@ -117,7 +117,7 @@ final class WorkGameTests {
         return x;
     }
 
-    private static Zone zone(Site x, ZoneUse use, BlockPos a, int w, int d) {
+    static Zone zone(Site x, ZoneUse use, BlockPos a, int w, int d) {
         Zone z = new Zone(UUID.randomUUID(), use, a.getX(), a.getZ(), a.getX() + w - 1, a.getZ() + d - 1);
         if (use == ZoneUse.PASTURE) z.startGrowing();
         x.workplace().zones.add(z);
@@ -127,7 +127,7 @@ final class WorkGameTests {
     static void store(Settlement s, Item item, int n) { s.stock().add(new ItemStackTemplate(item), n, Stock.Reason.PLAYER, 0); }
     private static long stored(Settlement s, Item item) { return s.stock().count(new ItemStackTemplate(item)); }
 
-    private static void run(GameTestHelper h, Settlement s, int seconds) { for (int i = 0; i < seconds; i++) WorkService.second(h.getLevel(), s, 1000, i * 20L); }
+    static void run(GameTestHelper h, Settlement s, int seconds) { for (int i = 0; i < seconds; i++) WorkService.second(h.getLevel(), s, 1000, i * 20L); }
 
     /**
      * Test drží aktívne len chunky pod svojou štruktúrou, ktorá je menšia než pripravená plocha. Postava, ktorá prejde za

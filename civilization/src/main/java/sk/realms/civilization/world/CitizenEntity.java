@@ -62,6 +62,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Značka nad hlavou svedka alebo stráže ({@link LawService}). */
     private static final EntityDataAccessor<Integer> MARK = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** Čo práve hovorí ({@code Say}) a odev podľa životnej cesty; prázdne = mlčí, chodí ako jeho povolanie. */
+    private static final EntityDataAccessor<String> SAID = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING), GARB = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
     private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
     static final int HOME_TIMEOUT = 20 * 40;
@@ -75,6 +77,24 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         setPersistenceRequired();
     }
 
+    /** Človek po pultoch, stoloch a peciach nechodí, hoci by si tak skrátil cestu. */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
+            @Override
+            protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxVisitedNodes) {
+                nodeEvaluator = new net.minecraft.world.level.pathfinder.WalkNodeEvaluator() {
+                    @Override
+                    public net.minecraft.world.level.pathfinder.PathType getPathType(net.minecraft.world.level.pathfinder.PathfindingContext context, int x, int y, int z) {
+                        var t = super.getPathType(context, x, y, z);
+                        return t == net.minecraft.world.level.pathfinder.PathType.WALKABLE && Chores.furniture(context.getBlockState(new BlockPos(x, y - 1, z))) ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : t;
+                    }
+                };
+                return new net.minecraft.world.level.pathfinder.PathFinder(nodeEvaluator, maxVisitedNodes);
+            }
+        };
+    }
+
     public static AttributeSupplier.Builder attributes() {
         return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.FOLLOW_RANGE, 48.0).add(Attributes.SCALE, 1.0);
     }
@@ -83,6 +103,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ACT, 0);
+        builder.define(SAID, "");
+        builder.define(GARB, "");
         builder.define(MARK, 0);
         builder.define(SKIN, 0);
         builder.define(LOOKS, 0);
@@ -94,6 +116,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new WitnessGoal(this));
         goalSelector.addGoal(0, new ArrestGoal(this));
+        goalSelector.addGoal(0, new VisitGoal(this));
         goalSelector.addGoal(1, new BackOffGoal(this));
         goalSelector.addGoal(1, new GoHomeGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
@@ -123,6 +146,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         // Vek podľa hodín osád, nie podľa záznamu z poslednej dávky: po načítaní sveta by telo na chvíľu omladlo.
         if (level() instanceof ServerLevel sl) c.grow(CivilizationService.time(sl.getServer()));
         entityData.set(AGE, c.bodyAge());
+        var fate = level().getServer() == null ? null : LivesService.fate(level().getServer(), c.id());
+        entityData.set(GARB, fate == null ? "" : fate.garb);
         entityData.set(LOOKS, c.job().ordinal() | (sitting() ? SITTING : 0));
         if (getCustomName() == null || !getCustomName().getString().equals(c.fullName())) setCustomName(Component.literal(c.fullName()));
         // Rast je tu, aby malé dieťa malo aj malé telo; vlastnú výšku človeka pridá vykreslenie (Life.tall).
@@ -138,6 +163,19 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     @Override public int age() { return entityData.get(AGE); }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
     public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
+
+    @Override public String said() { return entityData.get(SAID); }
+
+    private int quiet;
+
+    /** Čo práve robí (pre testy a snímky). */
+    public String doing() { return goalSelector.getAvailableGoals().stream().map(g -> g.getGoal()).filter(DutyGoal.class::isInstance).map(g -> String.valueOf(((DutyGoal) g).task)).findFirst().orElse(""); }
+
+    /** Povie vetu, ktorú hráč zblízka vidí nad jeho hlavou. */
+    public void say(String packed, int ticks) {
+        entityData.set(SAID, packed);
+        quiet = tickCount + ticks;
+    }
 
     @Override public int mark() { return entityData.get(MARK); }
     void mark(int mark) { entityData.set(MARK, mark); }
@@ -171,7 +209,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             Vec3 way = getBoundingBox().getCenter().subtract(p.getEyePosition());
             if (p.getLookAngle().dot(way.normalize()) > .9) p.sendOverlayMessage(Component.translatable("realms_civilization.law.reach", LawService.notice(p, this)));
         }
-        if (mark() == 0 && !sitting()) sk.realms.economy.mind.Reactions.look(level, this, citizenId, seen);
+        if (mark() == 0 && !sitting()) {
+            var k = sk.realms.economy.mind.Reactions.look(level, this, citizenId, seen);
+            if (k != sk.realms.economy.mind.Reactions.Kind.NONE) {
+                var near = level.getNearestPlayer(this, 8);
+                if (near instanceof net.minecraft.server.level.ServerPlayer sp) say(sk.realms.economy.mind.PersonTalk.hello(sk.realms.economy.mind.Minds.of(level.getServer(), citizenId), citizenId, sk.realms.economy.mind.Minds.guise(sp).id(), sk.realms.economy.mind.Minds.day(level.getServer())), 60);
+            }
+        }
     }
 
     /** Čo postava v paláci práve predvádza. */
@@ -205,6 +249,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     boolean resting() {
         if (den() != null) return false;
         if (job() == Job.GUARD.ordinal()) return guardRests();
+        if (level() instanceof ServerLevel sl && LivesService.prowling(sl, citizen())) return false;
         if (level().isDarkOutside()) return true;
         Citizen c = citizen();
         return c != null && c.laid() && c.bed() != null;
@@ -221,7 +266,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     public UUID citizenId() { return citizenId; }
     public UUID settlementId() { return settlementId; }
     @Override public int look() { return skin(); }
-    @Override public String garb() { return Job.values()[Math.floorMod(job(), Job.values().length)].key(); }
+    @Override public String garb() { return !entityData.get(GARB).isEmpty() ? entityData.get(GARB) : Job.values()[Math.floorMod(job(), Job.values().length)].key(); }
     public int skin() { return entityData.get(SKIN); }
 
     /** Presun na bezpečné miesto pred vchodom stavby (zaseknutý staviteľ, blok pod nohami). */
@@ -241,6 +286,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (tickCount % 5 == 0) street(level);
+        if (!said().isEmpty() && tickCount > quiet) entityData.set(SAID, "");
         if (tickCount % 10 != 0) return;
         var ground = getBlockStateOn();
         double speed = !sk.realms.civilization.build.RoadService.surface(ground) ? 0.5 : ground.is(net.minecraft.world.level.block.Blocks.DIRT_PATH) || ground.is(net.minecraft.world.level.block.Blocks.GRAVEL) || ground.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT) ? 0.55 : 0.625;
@@ -330,6 +376,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     public void tick() {
         super.tick();
         if (!level().isClientSide() && isSleeping() && level().isBrightOutside() && !(tickCount % 20 != 0 || resting())) stopSleeping();
+        else if (isSleeping() && tickCount % 100 == 0 && level() instanceof ServerLevel sl && LivesService.prowling(sl, citizen())) stopSleeping();
     }
 
     /** Svedok: zľakne sa, beží za strážou a hráč ho môže zastaviť rozhovorom. Kto sa s hráčom práve rozpráva, neodchádza. */
@@ -418,6 +465,44 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             mob.getNavigation().stop();
             mob.hold(ItemStack.EMPTY);
         }
+    }
+
+    /** Kto sa vrátil kvôli hráčovi, ide rovno za ním a s ním najviac dvaja ďalší. */
+    static final class VisitGoal extends Goal {
+        private final CitizenEntity mob;
+        private net.minecraft.server.level.ServerPlayer to;
+
+        VisitGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            to = mob.isSleeping() ? null : LivesService.visiting(mob);
+            return to != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            mob.sit(false);
+            mob.hold(ItemStack.EMPTY);
+        }
+
+        @Override
+        public void tick() {
+            mob.getLookControl().setLookAt(to, 40, 30);
+            if (mob.distanceToSqr(to) < 9) {
+                mob.getNavigation().stop();
+                LivesService.arrived(mob, to);
+            } else if (mob.tickCount % 10 == 0) mob.getNavigation().moveTo(to, .8);
+        }
+
+        @Override
+        public void stop() { mob.getNavigation().stop(); }
     }
 
     /** Kto sa hráča bojí, na chvíľu od neho cúvne. */
@@ -738,6 +823,12 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         private Site work;
         /** S kým je na večernej prechádzke: stoja pri sebe a pozerajú na seba. */
         private @org.jspecify.annotations.Nullable CitizenEntity mate;
+        private boolean hearts;
+        /** Práve robený úkon: koľko tikov ešte trvá, koľký je v poradí a kedy k nemu človek vykročil. */
+        private Chores.@org.jspecify.annotations.Nullable Task task;
+        private int left, count, since;
+        /** Na miesto sa nedá dôjsť, robí odtiaľto. */
+        private boolean here;
         /** Čo nesie kuriér. */
         private ItemStack load = ItemStack.EMPTY;
 
@@ -750,7 +841,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             target = null;
             work = null;
             Citizen c = mob.citizen();
-            if (c == null || mob.isSleeping() || (c.job() == Job.GUARD || mob.den() != null ? mob.resting() : mob.level().isDarkOutside())) return false;
+            if (c == null || mob.isSleeping() || (c.job() == Job.GUARD || mob.den() != null ? mob.resting() : mob.level().isDarkOutside() && !LivesService.prowling((ServerLevel) mob.level(), c))) return false;
             ServerLevel level = (ServerLevel) mob.level();
             var state = CivilizationService.state(level.getServer());
             Settlement s = state.settlement(c.settlement());
@@ -762,12 +853,31 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             Settlement.Gathering g = s.gatherings.peekFirst();
             int seat = g != null && g.at.equals(now) ? g.people.indexOf(c.id()) : -1;
             boolean walk = WorkService.evening(clock) && now != null && now.equals(FamilyService.stroll(s, c));
-            if (walk) seat = c.id().compareTo(c.partner) < 0 ? 0 : 1;
-            mate = walk ? level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(5)).stream().filter(o -> c.partner.equals(o.citizenId())).findFirst().orElse(null) : null;
-            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : walk ? beside(level, now, seat, c.id().hashCode() ^ c.partner.hashCode()) : around(level, now, seat);
+            // Priatelia a zaľúbení stoja pri sebe rovnako ako pár na prechádzke.
+            java.util.UUID with = walk ? c.partner : now == null || seat >= 0 ? null : LivesService.company(state, s, c, clock);
+            if (with != null && !walk && !now.equals(LivesService.together(state, s, c, clock))) with = null;
+            java.util.UUID pal = with;
+            hearts = walk;
+            if (pal != null) seat = c.id().compareTo(pal) < 0 ? 0 : 1;
+            mate = pal != null ? level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(5)).stream().filter(o -> pal.equals(o.citizenId())).findFirst().orElse(null) : null;
+            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : pal != null ? beside(level, now, seat, c.id().hashCode() ^ pal.hashCode()) : around(level, now, seat);
             post = now;
             target = now == null ? null : stood;
             if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
+            boolean chores = work != null && trip == null && Chores.has(work.kind()) && now.equals(CivilizationService.workSpot(work, c));
+            if (!chores) task = null;
+            else {
+                if (task == null || left <= 0) {
+                    task = Chores.next(level, work, mob, count++, task);
+                    left = task == null ? 0 : task.ticks();
+                    since = ticks;
+                    here = false;
+                }
+                if (task != null) {
+                    target = task.stand();
+                    stood = null;                                       // po práci si miesto nájde nanovo
+                }
+            }
             return target != null;
         }
 
@@ -920,11 +1030,57 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, foe.getX(), foe.getY() + 1.2, foe.getZ(), 4, 0.2, 0.3, 0.2, 0.1);
         }
 
+        /** Dôjde k miestu a robí tam, čo k nemu patrí; keď skončí alebo sa tam nedostane, pokračuje ďalším úkonom. */
+        private void chore() {
+            mob.sit(false);
+            ServerLevel level = (ServerLevel) mob.level();
+            BlockPos to = task.stand();
+            double dx = mob.getX() - to.getX() - .5, dz = mob.getZ() - to.getZ() - .5, d = dx * dx + dz * dz;
+            if (!here && (d > 1.3 || Math.abs(mob.getY() - to.getY()) > .7)) {
+                mob.hold(task.carry() == null ? ItemStack.EMPTY : new ItemStack(task.carry()));
+                if (mob.getNavigation().isDone() && ticks % 8 == 0) {
+                    var path = mob.getNavigation().createPath(to, 0);
+                    // Ohrada bez prístupu: zviera nakŕmi cez plot, z miesta, kam sa najbližšie dostane.
+                    if (path != null && !task.station() && !path.canReach() && d < 100 && path.getEndNode() != null && path.getEndNode().asBlockPos().distSqr(mob.blockPosition()) < 3) here = true;
+                    else if (path != null) mob.getNavigation().moveTo(path, 0.65);
+                }
+                // Ďalšia cesta trvá dlhšie; keď sa ani tak nedostane na miesto, skúsi iné, a z domu si ho dovedie ku vchodu.
+                if (ticks - since > (d > 400 ? 1200 : 360)) {
+                    if (task.station()) Chores.drop(work, task);
+                    if (++stuck >= 3) {
+                        mob.toEntrance(work);
+                        stuck = 0;
+                    }
+                    left = 0;
+                    if (!find()) target = null;
+                }
+                return;
+            }
+            stuck = 0;
+            mob.getNavigation().stop();
+            mob.getLookControl().setLookAt(task.at().getX() + .5, task.at().getY() + .3, task.at().getZ() + .5, 40, 40);
+            float yaw = (float) (Math.atan2(task.at().getZ() + .5 - mob.getZ(), task.at().getX() + .5 - mob.getX()) * 180 / Math.PI) - 90;
+            if (!task.at().equals(mob.blockPosition())) mob.setYRot(net.minecraft.util.Mth.approachDegrees(mob.getYRot(), yaw, 25));
+            mob.hold(task.tool() == null ? ItemStack.EMPTY : new ItemStack(task.tool()));
+            int beat = task.move().ticks, at = task.ticks() - left;
+            if (at % beat == 0 && left >= beat / 2) task.move().play(mob);
+            // Zvuk padne s úderom, nie s rozmachom.
+            if (at % beat == beat * 6 / 10 && task.sound() != null) {
+                level.playSound(null, mob.blockPosition(), task.sound(), net.minecraft.sounds.SoundSource.NEUTRAL, task.volume(), 0.85F + mob.getRandom().nextFloat() * 0.3F);
+                if (task.water()) level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, task.at().getX() + .5, task.at().getY() + .4, task.at().getZ() + .5, 14, .3, .1, .3, 0);
+            }
+            if (--left <= 0 && !find()) target = null;
+        }
+
         @Override
         public void tick() {
             if (target == null) return;
             ticks++;
             if (palace()) return;
+            if (task != null) {
+                chore();
+                return;
+            }
             if (mate == null && bench()) return;
             mob.sit(false);
             double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
@@ -934,7 +1090,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
                 else if (mob.getNavigation().isDone() && ticks % 40 == 0) mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.65);
                 if (mate != null && mate.isAlive()) {
                     mob.getLookControl().setLookAt(mate);
-                    if (ticks % 160 == 0) ((ServerLevel) mob.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.5, mob.getZ(), 1, 0.15, 0.05, 0.15, 0);
+                    if (hearts && ticks % 160 == 0) ((ServerLevel) mob.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.5, mob.getZ(), 1, 0.15, 0.05, 0.15, 0);
                 } else if (work == null && target.equals(post)) {
                     // Pred obchodom sa ľudia rozprávajú medzi sebou, nehľadia do zeme.
                     if (ticks % 20 == 0) mob.level().getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(4), o -> o != mob).stream().findFirst().ifPresent(o -> mob.getLookControl().setLookAt(o));
@@ -989,6 +1145,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         @Override
         public void stop() {
             target = null;
+            task = null;
             mob.sit(false);
             mob.act(sk.realms.civilization.core.Act.NONE);
             mob.getNavigation().stop();

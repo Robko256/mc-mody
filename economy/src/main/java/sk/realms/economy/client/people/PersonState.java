@@ -13,5 +13,7 @@ public class PersonState extends HumanoidRenderState {
     public float gestureTime;
     /** Značka nad hlavou ({@link sk.realms.economy.people.Person#mark}). */
     public int mark;
+    /** Riadky vety nad hlavou, prázdne = mlčí ({@link Speech}). */
+    public java.util.List<net.minecraft.util.FormattedCharSequence> speech = java.util.List.of();
     public Outfit outfit = Outfit.PLAIN;
 }

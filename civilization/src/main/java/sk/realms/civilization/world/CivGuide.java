@@ -24,6 +24,10 @@ public final class CivGuide {
                 Guide.tip("street"),
                 Guide.tip("witness"),
                 Guide.tip("wanted"),
+                Guide.tip("lives"),
+                Guide.tip("rumors"),
+                Guide.tip("returns"),
+                Guide.tip("secrets"),
                 Guide.tip("leisure"),
                 Guide.tip("birds"))));
         Guide.add(new Guide.Chapter("realms_civilization.town", List.of(

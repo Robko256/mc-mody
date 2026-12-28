@@ -207,6 +207,10 @@ public final class ReviewCapture {
         if (scene.equals("ulica")) streetScript();
         // svedkovia = reakcie ľudí na ulici, krádež, svedok na ceste za strážou, stráž a plagáty (docs/civilization/38).
         if (scene.equals("svedkovia")) lawScript();
+        // zivoty = reči nad hlavou, tajomstvo v noci, návrat, okno „Ľudia a ty“ a príbeh na karte (docs/civilization/40).
+        if (scene.equals("zivoty")) livesScript();
+        // robota = viditeľná práca: roľníci na poli a remeselníci v dielni, videá a koľko sa kto za minútu nachodí.
+        if (scene.equals("robota")) choreScript();
         if (scene.equals("hry")) gamesScript();
         if (scene.equals("odevy")) outfitScript();
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
@@ -692,8 +696,242 @@ public final class ReviewCapture {
         close();
     }
 
-    /** Mesto v štýle moderný stredovek a antika (docs/civilization/34): ulica s domami všetkých podôb, ľudia, vlajočky a večer. */
-    private void lawScript() {
+    /** Viditeľná práca: nikto nie je postavený, kamera len pozerá. Do logu píše, koľko miest kto za minútu vystriedal. */
+    private void choreScript() {
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 1000", "gamerule doDaylightCycle false");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), new BlockPos(0, -60, 0), 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.TRADE);
+            for (int i = 0; i < 18; i++) CivilizationService.devAddCitizen(srv, s, i, Role.SETTLER);
+            for (Material m : Material.values()) sklad(s, m.item(), 20_000);
+        });
+        String[] plans = {"trade_warehouse_m", "trade_farm_m", "trade_kitchen_m", "trade_smithy_m", "trade_bakery_m", "trade_large_house_a"};
+        BlockPos[] pins = {new BlockPos(-16, -60, 6), new BlockPos(30, -60, -12), new BlockPos(-34, -60, -8), new BlockPos(10, -60, -12), new BlockPos(-14, -60, 20), new BlockPos(-36, -60, 22)};
+        Direction[] sides = {Direction.EAST, Direction.SOUTH, Direction.SOUTH, Direction.SOUTH, Direction.NORTH, Direction.NORTH};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            for (Material m : Material.values()) s.stock().take(new ItemStackTemplate(m.item()), 19_600, Stock.Reason.PLAYER, 1);
+            sklad(s, Items.WHEAT, 260);
+            sklad(s, Items.BREAD, 300);
+            pozemok(srv, "trade_farm_m", ZoneUse.WHEAT, 20, -8, 33, 6);
+            pozemok(srv, "trade_farm_m", ZoneUse.PASTURE, 18, 9, 32, 20);
+            CivilizationService.rescan(srv.overworld(), s);
+        });
+        command("fill 17 -60 8 33 -60 21 minecraft:oak_fence outline", "fill 18 -60 9 32 -60 20 minecraft:air", "setblock 25 -60 14 realms_civilization:feeder", "summon minecraft:cow 21 -60 12", "summon minecraft:cow 23 -60 17", "summon minecraft:sheep 29 -60 16");
+        work(360, 3000);
+        server(srv -> pozemok(srv, ZoneUse.WHEAT).growth = pozemok(srv, ZoneUse.WHEAT).full(100) / 2);
+        command("time set 1000", "gamemode spectator @a");
+        look(new Vec3(17, -55, 9), new Vec3(28, -60, -2));
+        waitTicks(160);
+        java.util.Map<UUID, java.util.Set<BlockPos>> been = new java.util.HashMap<>();
+        for (int i = 0; i < 20; i++) {
+            server(srv -> {
+                for (Citizen c : CivilizationService.state(srv).citizensOf(osada(srv))) if (c.job().workplace() && telo(srv, c) != null) been.computeIfAbsent(c.id(), k -> new java.util.HashSet<>()).add(telo(srv, c).blockPosition());
+            });
+            waitTicks(20);
+        }
+        server(srv -> {
+            var w = stavba(srv, "trade_farm_m").workplace();
+            for (Citizen c : w.staff) if (telo(srv, c) instanceof sk.realms.civilization.world.CitizenEntity e) System.out.println("ROBOTA pole kto " + e.blockPosition().toShortString() + " drží " + e.getMainHandItem() + " " + e.doing());
+            for (Zone z : w.zones) System.out.println("ROBOTA pole " + z.use + " stav " + w.status + " " + z.blocked + " políčok " + z.cells + " kurzor " + z.cursor + " sadí " + z.working + " rast " + z.growth + " pôda " + (z.soil == null ? null : z.soil.size() + " " + srv.overworld().getBlockState(z.soil.isEmpty() ? BlockPos.ZERO : z.soil.getFirst().above())));
+        });
+        server(srv -> been.forEach((id, all) -> System.out.println("ROBOTA " + CivilizationService.state(srv).citizen(id).job() + " miest za 20 sekúnd " + all.size())));
+        look(new Vec3(18.5, -57.6, -1.5), new Vec3(28, -60.6, -5));
+        waitTicks(20);
+        film("pole", 160);
+        shot("svet/robota_pole", "Roľníci pri práci na poli", "world", null, null);
+        for (String plan : new String[] {"trade_smithy_m", "trade_bakery_m", "trade_kitchen_m"}) {
+            server(srv -> {
+                Site x = stavba(srv, plan);
+                Citizen c = x.workplace().staff.isEmpty() ? null : x.workplace().staff.getFirst();
+                var e = c == null ? null : telo(srv, c);
+                if (e == null) {
+                    errors.add(plan + ": nikto nepracuje");
+                    return;
+                }
+                // Kamera stojí v miestnosti pri strope oproti človeku.
+                BlockPos best = e.blockPosition();
+                for (BlockPos p : BlockPos.betweenClosed(e.blockPosition().offset(-5, 1, -5), e.blockPosition().offset(5, 1, 5))) {
+                    var hit = srv.overworld().clip(new net.minecraft.world.level.ClipContext(Vec3.atCenterOf(p), e.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+                    if (srv.overworld().getBlockState(p).isAir() && hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS && p.distSqr(e.blockPosition()) > best.distSqr(e.blockPosition())) best = p.immutable();
+                }
+                Vec3 eye = Vec3.atCenterOf(best).add(0, .4, 0), v = e.getEyePosition().add(0, -.5, 0).subtract(eye);
+                player(srv).teleportTo(srv.overworld(), eye.x, eye.y - 1.62, eye.z, java.util.Set.of(), (float) Math.toDegrees(Math.atan2(-v.x, v.z)), (float) -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())), true);
+            });
+            waitTicks(30);
+            film(plan.replace("trade_", "").replace("_m", ""), 60);
+            shot("svet/robota_" + plan.replace("trade_", "").replace("_m", ""), "Pri práci: " + plan, "world", null, null);
+        }
+    }
+
+    /** Vlastné životy: každá snímka je skutočný stav z hry, len ľudia sú postavení pred kameru. */
+    private void livesScript() {
+        List<Citizen> people = street();
+        server(srv -> {
+            Settlement s = osada(srv);
+            java.util.Random rng = new java.util.Random(21);
+            for (int i = 0; i < 9; i++) {
+                Citizen c = clovek(srv, i % 2 == 1, Look.random(rng, i % 2 == 1), 22 + rng.nextInt(38));
+                sk.realms.civilization.core.Purses.gain(MoneyService.bank(srv), s, c, sk.realms.civilization.core.Purses.treasury(s), sk.realms.economy.core.TxType.TRANSFER, 700, "test");
+                people.add(c);
+            }
+            for (int i = 0; i + 1 < people.size(); i += 2) {
+                Citizen a = people.get(i), b = people.get(i + 1);
+                sk.realms.economy.mind.Minds.edit(srv, a.id()).bond(b.id().toString(), b.fullName(), 40, 40, 0);
+                sk.realms.economy.mind.Minds.edit(srv, b.id()).bond(a.id().toString(), a.fullName(), 40, 40, 0);
+            }
+            // Pätnásť dní života osady bez hráča.
+            long day = CivilizationService.day(srv);
+            for (int i = 14; i >= 0; i--) sk.realms.civilization.world.LivesService.devDay(srv.overworld(), s, day - i);
+            for (Citizen c : people) c.away = false;
+            for (Citizen c : people) sk.realms.civilization.world.LivesService.fate(srv, c.id()).back = 0;
+        });
+        // Obed naživo: nikto nie je postavený, dvojice si miesto nájdu samy.
+        command("time set 6250");
+        look(new Vec3(9, -52, 20), new Vec3(0, -59.5, 6));
+        waitTicks(500);
+        shot("svet/obed", "Obed: dvojice priateľov", "world", null, null);
+        server(srv -> {
+            int two = 0;
+            StringBuilder where = new StringBuilder();
+            for (Citizen c : people) {
+                var e = telo(srv, c);
+                var f = sk.realms.civilization.world.LivesService.fate(srv, c.id());
+                Citizen o = f == null || f.friend.isEmpty() ? null : CivilizationService.state(srv).citizen(UUID.fromString(f.friend));
+                var x = o == null ? null : telo(srv, o);
+                if (e != null && x != null && e.distanceTo(x) < 3) two++;
+                where.append(e == null ? "-" : e.blockPosition().toShortString()).append("; ");
+            }
+            System.out.println("ZIVOTY dvojíc pri sebe: " + two / 2 + " | " + where);
+        });
+        // Zblízka: priatelia sa rozprávajú a klebeta o hráčovi rastie.
+        command("time set 11300");
+        server(srv -> {
+            String me = player(srv).getUUID().toString();
+            long day = sk.realms.economy.mind.Minds.day(srv);
+            java.util.Random r = new java.util.Random(4);
+            sk.realms.economy.mind.Minds.edit(srv, people.get(0).id()).learn(sk.realms.economy.mind.Rumor.Topic.THEFT, me, "Šimon", day);
+            sk.realms.economy.mind.Minds.edit(srv, people.get(5).id()).learn(sk.realms.economy.mind.Rumor.Topic.KIND, me, "Šimon", day);
+            for (int i = 0; i < 90; i++) {
+                Citizen a = people.get(r.nextInt(people.size())), b = people.get(r.nextInt(people.size()));
+                if (a != b) sk.realms.economy.mind.Minds.gossip(srv, a.id(), b.id(), r);
+            }
+            for (Citizen c : people) stand(srv, c, -40 - people.indexOf(c), 70, 0, true);
+            stand(srv, people.get(0), -.7, 11.4, 250, true);
+            stand(srv, people.get(1), 1.3, 11.6, 110, true);
+        });
+        look(new Vec3(.4, -58.5, 7.6), new Vec3(.4, -58.4, 12));
+        waitTicks(20);
+        server(srv -> {
+            ((sk.realms.civilization.world.CitizenEntity) telo(srv, people.get(0))).say("realms_economy.mind.rumor.theft.3|Šimon", 200);
+            sk.realms.economy.content.Gesture.TALK.play((net.minecraft.world.entity.LivingEntity) telo(srv, people.get(0)));
+        });
+        waitTicks(14);
+        shot("svet/klebeta", "Klebeta na ulici", "world", null, null);
+        // Pád: žobrák, ktorý o všetko prišiel; o pár dní sa vráti ako boháč.
+        for (int k = 0; k < 2; k++) {
+            boolean rich = k == 1;
+            server(srv -> {
+                Citizen c = people.get(2);
+                var f = sk.realms.civilization.world.LivesService.fate(srv, c.id());
+                f.garb = rich ? "magnate" : "beggar";
+                f.arc = null;
+                for (Citizen o : people) stand(srv, o, -40 - people.indexOf(o), 70, 0, true);
+                var e = (sk.realms.civilization.world.CitizenEntity) telo(srv, c);
+                e.bind(c, osada(srv));
+                stand(srv, c, .5, 11.2, 180, true);
+                e.say(rich ? "realms_civilization.speak.meet.trader.0" : "realms_civilization.speak.fall.4|Šimon", 200);
+            });
+            waitTicks(18);
+            shot(rich ? "svet/navrat" : "svet/pad", rich ? "Ten istý človek po návrate" : "Človek, ktorý o všetko prišiel", "world", null, null);
+        }
+        // Návrat bitkára: ide za hráčom sám aj s priateľmi.
+        command("time set 4000");
+        server(srv -> {
+            Citizen c = people.get(3);
+            String me = player(srv).getUUID().toString();
+            sk.realms.economy.mind.Minds.happen(srv, c.id(), sk.realms.economy.mind.Happening.SACKED, me, "Šimon");
+            sk.realms.economy.mind.Minds.happen(srv, c.id(), sk.realms.economy.mind.Happening.HUMILIATED, me, "Šimon");
+            var f = sk.realms.civilization.world.LivesService.fate(srv, c.id());
+            f.arc = new sk.realms.civilization.core.Fate.Arc();
+            f.arc.foe = true;
+            f.arc.path = sk.realms.civilization.core.Fate.Path.FIGHTER;
+            f.arc.stage = 2;
+            f.arc.about = me;
+            f.arc.who = "Šimon";
+            f.arc.cause = sk.realms.economy.mind.Happening.SACKED.key();
+            f.arc.next = 1_000_000;
+            f.garb = f.arc.path.garb();
+            f.tell(sk.realms.economy.mind.Minds.day(srv) - 9, "fall", "Šimon");
+            f.tell(sk.realms.economy.mind.Minds.day(srv) - 7, "left", "");
+            f.tell(sk.realms.economy.mind.Minds.day(srv), "path.fighter", "Šimon");
+            ((sk.realms.civilization.world.CitizenEntity) telo(srv, c)).bind(c, osada(srv));
+            stand(srv, c, .5, 22, 180, false);
+            stand(srv, people.get(5), 2, 23, 180, false);
+            stand(srv, people.get(6), -1, 23, 180, false);
+        });
+        until("návštevu", mc -> {
+            var f = sk.realms.civilization.world.LivesService.fate(mc.getSingleplayerServer(), people.get(3).id());
+            return f != null && f.arc != null && f.arc.met;
+        });
+        waitTicks(12);
+        guiShot("navrat_karta", "Karta toho, kto sa vrátil");
+        close();
+        waitTicks(4);
+        shot("svet/navrat_bitkar", "Vrátil sa a priviedol priateľov", "world", null, null);
+        // Tajomstvo v noci.
+        command("time set 14500");
+        server(srv -> {
+            Citizen c = people.get(4);
+            var f = sk.realms.civilization.world.LivesService.fate(srv, c.id());
+            f.hidden = sk.realms.civilization.core.Fate.Hidden.SMUGGLER;
+            f.exposed = false;
+            f.known.add(player(srv).getUUID().toString());
+            for (Citizen o : people) stand(srv, o, -40 - people.indexOf(o), 70, 0, true);
+            stand(srv, c, .5, 11.2, 150, true);
+            ((sk.realms.civilization.world.CitizenEntity) telo(srv, c)).say("realms_civilization.speak.caught.smuggler.0", 200);
+            sk.realms.economy.content.Gesture.GASP.play((net.minecraft.world.entity.LivingEntity) telo(srv, c));
+        });
+        command("effect give @a night_vision 60 0 true");
+        waitTicks(14);
+        shot("svet/tajomstvo", "Prichytený v noci", "world", null, null);
+        server(srv -> sk.realms.economy.menu.PersonMenu.open(player(srv), people.get(4).id()));
+        waitTicks(15);
+        guiShot("tajomstvo_karta", "Čo s tajomstvom");
+        close();
+        command("time set 4000");
+        server(srv -> sk.realms.civilization.menu.FolkMenu.open(player(srv)));
+        waitTicks(15);
+        for (int t = 0; t < 3; t++) {
+            int tab = t;
+            client("záložka", mc -> { if (mc.screen instanceof sk.realms.civilization.client.FolkScreen f) f.selectTab(tab); });
+            waitTicks(8);
+            guiShot("ludia_a_ty_" + t, "Ľudia a ty, strana " + (t + 1));
+        }
+        close();
+        server(srv -> {
+            var f = sk.realms.civilization.world.LivesService.fate(srv, people.get(3).id());
+            f.arc.stage = 3;
+            stand(srv, people.get(3), .5, 11.2, 180, true);
+            sk.realms.economy.menu.PersonMenu.open(player(srv), people.get(3).id());
+        });
+        waitTicks(15);
+        client("príbeh", mc -> { if (mc.screen instanceof sk.realms.economy.client.PersonScreen f) f.selectTab(2); });
+        waitTicks(8);
+        guiShot("pribeh", "Príbeh na karte človeka");
+        close();
+    }
+
+    /** Ulica obchodného mesta s deviatimi ľuďmi, poslední dvaja sú strážnici; spoločné javisko scén {@code svedkovia} a {@code zivoty}. */
+    private List<Citizen> street() {
+        List<Citizen> people = new ArrayList<>();
         BlockPos hall = new BlockPos(24, -60, 18);
         command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 4000");
         waitTicks(80);
@@ -713,7 +951,6 @@ public final class ReviewCapture {
             order((String) x[0], front, (Direction) x[3]);
             rush((String) x[0], Integer.MAX_VALUE);
         }
-        List<Citizen> people = new ArrayList<>();
         server(srv -> {
             Settlement s = osada(srv);
             RoadService.connectAll(srv.overworld(), s);
@@ -731,6 +968,14 @@ public final class ReviewCapture {
                 people.add(c);
             }
             for (int i = 7; i < 9; i++) if (!WorkService.choose(CivilizationService.state(srv), s, people.get(i), Job.GUARD)) errors.add("Stráž nemá miesto");
+        });
+        return people;
+    }
+
+    /** Mesto v štýle moderný stredovek a antika (docs/civilization/34): ulica s domami všetkých podôb, ľudia, vlajočky a večer. */
+    private void lawScript() {
+        List<Citizen> people = street();
+        server(srv -> {
             String me = player(srv).getUUID().toString();
             long day = sk.realms.economy.mind.Minds.day(srv);
             sk.realms.economy.mind.Minds.edit(srv, people.get(0).id()).bond(me, "Hráč", 60, 40, day);

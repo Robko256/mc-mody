@@ -35,7 +35,7 @@ public final class Wardrobe {
             {"pravnicka", "konzulka", "konzulka", "dedicka", "dedicka", "sari", "kimono", "cestovatelka", "remeselnicka", "mamka", "ucitelka", "vdova"},
             {"babka", "starena", "dedicka", "vdova", "bylinkarka", "sari", "ucitelka"}, {"babka", "babka", "babka", "starena", "starena", "vdova", "sari"}};
     /** Práca (vrstva odevu z {@link Outfits}): odevy mužov | odevy žien. */
-    static final Map<String, String> JOBS = Map.ofEntries(Map.entry("clerk", "uctovnik,bankar,svihak|pravnicka,uctovnik"), Map.entry("priest", "knaz|knaz"), Map.entry("scholar", "ucenec,filozof|ucenec,studentka"),
+    static final Map<String, String> JOBS = Map.ofEntries(Map.entry("beggar", "chudak|chudak"), Map.entry("magnate", "patricij,svihak|dedicka"), Map.entry("clerk", "uctovnik,bankar,svihak|pravnicka,uctovnik"), Map.entry("priest", "knaz|knaz"), Map.entry("scholar", "ucenec,filozof|ucenec,studentka"),
             Map.entry("smith", "kovac|kovac"), Map.entry("builder", "stavitel|stavitel"), Map.entry("mason", "kamenar|kamenar"), Map.entry("farmer", "rolnik|rolnik"), Map.entry("cook", "kuchar|kuchar"),
             Map.entry("fisher", "rybar|rybar"), Map.entry("forester", "lesnik|lesnik"), Map.entry("carpenter", "tesar|remeselnicka,tesar"), Map.entry("trader", "kupec,korenar,lagos|sari,cestovatelka,korenar,dedicka"),
             Map.entry("baker", "pekar|pekar"), Map.entry("brewer", "pivovarnik|pivovarnik"), Map.entry("courier", "posol|posol"), Map.entry("guard", "strazkyna|strazkyna"), Map.entry("healer", "lekarka|lekarka"),

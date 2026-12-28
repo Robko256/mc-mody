@@ -185,7 +185,7 @@ public final class RealmService {
         for (Settlement s : realm) {
             Outlook o = s.outlook();
             // Kto sa z výpravy nemá odkiaľ vrátiť (obnova zo zálohy), je doma.
-            if (o.expedition == null) for (Citizen c : state.citizensOf(s)) c.away = false;
+            if (o.expedition == null) for (Citizen c : state.citizensOf(s)) c.away = LivesService.travels(server, c);
             if (o.standing && o.expedition == null) expedition(level, s);
         }
         if (realm.size() < 2) return;
