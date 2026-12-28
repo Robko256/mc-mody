@@ -18,7 +18,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.RealmsEconomy;
 
-/** Miesto a stav stavby centrálnej banky a obsah bezpečnostných schránok hráčov. */
+/** Miesto bývalej budovy centrálnej banky (kým ju svet nezbúra) a obsah bezpečnostných schránok hráčov. */
 public final class CentralBankData extends SavedData {
     public static final int BOX_SIZE = 27;
 
@@ -31,14 +31,14 @@ public final class CentralBankData extends SavedData {
     public static final SavedDataType<CentralBankData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "central_bank"), CentralBankData::new, CODEC);
 
-    /** Bod (0, 0, 0) plánu: prvý blok nad trávou v osi budovy; {@code null} = miesto sa ešte hľadá. */
+    /** Bod (0, 0, 0) plánu: prvý blok nad trávou v osi budovy; {@code null} = budova nestojí. */
     @Nullable BlockPos origin;
 
     /** Kde banka stojí, alebo {@code null}. */
     public @Nullable BlockPos at() { return origin; }
-    /** Koľko krokov stavby je hotových. */
+    /** Koľko krokov stavby alebo búrania je hotových. */
     int progress;
-    /** Verzia plánu, podľa ktorej budova stojí; prázdna = ešte nie je dostavaná. */
+    /** Verzia plánu, podľa ktorej budova stojí; prázdna = nie je dostavaná, {@link CentralBankSite#GONE} = zbúraná. */
     String version = "";
     private final Map<UUID, SimpleContainer> boxes = new HashMap<>();
 
@@ -72,6 +72,20 @@ public final class CentralBankData extends SavedData {
                 setDirty();
             }
         });
+    }
+
+    /** Trezor zmizol s budovou: kto je v hre, dostane veci zo svojej schránky do inventára, čo sa nezmestí, k nohám. */
+    public void giveBack(MinecraftServer server) {
+        if (boxes.isEmpty()) return;
+        for (var p : server.getPlayerList().getPlayers()) {
+            SimpleContainer c = boxes.get(p.getUUID());
+            if (c == null || !p.isAlive() || p.isSpectator()) continue;
+            boolean any = !c.isEmpty();
+            for (ItemStack stack : c.removeAllItems()) if (!p.getInventory().add(stack)) p.drop(stack, false);
+            boxes.remove(p.getUUID());
+            setDirty();
+            if (any) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_economy.central.box.back").withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
     }
 
     private Map<UUID, List<ItemStack>> saveBoxes() {

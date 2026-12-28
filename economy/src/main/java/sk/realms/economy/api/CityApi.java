@@ -18,11 +18,9 @@ public final class CityApi {
     private CityApi() {
     }
 
-    /** Kde v Overworlde mesto naozaj stojí: stred sídla, budovy podnikov a Centrálna banka. Sem chodia ľudia, ktorých kreslia iné mody. */
+    /** Kde v Overworlde mesto naozaj stojí: stred sídla a budovy podnikov. Sem chodia ľudia, ktorých kreslia iné mody. */
     public static java.util.List<net.minecraft.core.BlockPos> places(MinecraftServer server) {
         java.util.List<net.minecraft.core.BlockPos> out = new java.util.ArrayList<>(sk.realms.economy.world.VenueData.get(server).doneAt());
-        var bank = sk.realms.economy.world.CentralBankData.get(server).at();
-        if (bank != null) out.add(bank);
         Seat s = seat(server);
         if (s != null && s.center() != null) out.add(s.center());
         return out;

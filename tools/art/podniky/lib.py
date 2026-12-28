@@ -15,14 +15,15 @@ for _b, _n in {"biz_teller": "teller", "biz_seat": "bench", "biz_shelf": "ledger
 from parts import *
 
 kit.TEX.update({
-    "green": ((28, 92, 66), 6, None), "green_dark": ((18, 62, 46), 5, None), "green_v": ((36, 110, 78), 5, "v"),
+    "green": ((116, 36, 48), 6, None), "green_dark": ((78, 24, 34), 5, None), "green_v": ((134, 44, 58), 5, "v"),
     "burg": ((128, 34, 48), 6, None), "burg_dark": ((86, 22, 34), 5, None), "burg_v": ((146, 44, 58), 5, "v"),
-    "petrol": ((22, 88, 104), 6, None), "petrol_dark": ((14, 56, 70), 5, None), "petrol_v": ((30, 106, 124), 5, "v"),
+    "petrol": ((40, 58, 104), 6, None), "petrol_dark": ((26, 38, 72), 5, None), "petrol_v": ((52, 74, 128), 5, "v"),
     "sand": ((226, 208, 166), 5, None), "sand_shade": ((206, 184, 140), 5, None), "lime": ((206, 204, 196), 5, None), "lime_shade": ((182, 180, 172), 5, None),
     "cream": ((240, 230, 206), 4, None), "ochre": ((226, 186, 112), 5, None), "terra": ((178, 92, 60), 8, None), "terra_dark": ((146, 70, 46), 8, None),
     "clay_roof": ((168, 80, 52), 11, None), "clay_roof2": ((146, 66, 44), 10, None), "slate_roof": ((70, 76, 90), 8, None), "slate_roof2": ((58, 63, 76), 8, None),
     "cop_roof": ((92, 164, 142), 9, None), "cop_roof2": ((78, 146, 126), 9, None), "thatch": ((176, 146, 84), 14, "v"), "thatch2": ((156, 126, 70), 14, "v"),
     "white": ((238, 238, 232), 4, None), "chalk": ((38, 52, 46), 4, None), "sea": ((86, 136, 160), 6, "h"), "land": ((150, 162, 98), 9, None), "sky": ((170, 198, 214), 5, "h"),
+    "teal": ((52, 68, 112), 7, None), "green_glass": ((176, 58, 62), 8, None),
     "skin": ((206, 160, 126), 4, None), "up": ((96, 200, 120), 6, None), "down": ((214, 88, 80), 6, None), "graphite": ((56, 58, 64), 5, None), "graphite2": ((72, 75, 82), 5, None),
     "ember": ((255, 142, 48), 18, None), "soot": ((34, 30, 30), 5, None), "rope": ((178, 148, 98), 10, None),
 })

@@ -224,7 +224,13 @@ public final class VenueWalk {
         VoxelShape own = shape(c);
         double h = own.isEmpty() ? Double.NEGATIVE_INFINITY : top(own, .5, .5);
         if (h > 0 && h <= .9) return h;
-        return Math.abs(top(shape(c.below()), .5, .5) - 1) < .02 ? 0 : Double.NaN;
+        return ground(c);
+    }
+
+    /** Podlaha z bunky pod nohami; chodník z hliny je o šestnástinu nižší než celý blok. */
+    private double ground(BlockPos c) {
+        double t = top(shape(c.below()), .5, .5) - 1;
+        return Math.abs(t) < .07 ? t : Double.NaN;
     }
 
     private BlockPos start(VenueData.Site s) {
@@ -278,6 +284,8 @@ public final class VenueWalk {
         if (s.getBlock() instanceof DoorBlock d) return doors && d.type().canOpenByHand() ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
         // Posuvné dvere sa otvoria samy, zavreté sú len pre kontrolu „má budova dvere“.
         if (s.getBlock() instanceof sk.realms.economy.content.SlidingDoorBlock) return doors ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
+        // Bránku v pulte si hráč otvorí rukou; zákazníci za pult nechodia.
+        if (whole && s.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock) return doors ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
         // Bránu do ALL IN otvorí až Dare; kontrola stavby ju berie ako dvere.
         if (whole && doors && s.getBlock() instanceof CasinoBlock b && b.piece == CasinoBlock.Piece.GATE) return net.minecraft.world.phys.shapes.Shapes.empty();
         return s.getCollisionShape(level, p);
@@ -296,7 +304,7 @@ public final class VenueWalk {
         if (known != null) return known;
         VoxelShape own = shape(c);
         double h = own.isEmpty() ? Double.NEGATIVE_INFINITY : top(own, .5, .5);
-        if (h == Double.NEGATIVE_INFINITY) h = Math.abs(top(shape(c.below()), .5, .5) - 1) < .02 ? 0 : Double.NaN;
+        if (h == Double.NEGATIVE_INFINITY) h = ground(c);
         if (!(h <= .9) || !free(new AABB(c.getX() + .25, c.getY() + h + .05, c.getZ() + .25, c.getX() + .75, c.getY() + h + 1.85, c.getZ() + .75))) h = Double.NaN;
         height.put(c.immutable(), h);
         return h;

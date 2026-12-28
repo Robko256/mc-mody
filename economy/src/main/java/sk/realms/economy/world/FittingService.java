@@ -394,7 +394,7 @@ public final class FittingService {
         say(p, n > 0 ? "buckets.out" : "buckets", n);
     }
 
-    /** Ďalekohľad ukáže najbližšiu inú stavbu podniku alebo centrálnu banku. */
+    /** Ďalekohľad ukáže najbližšiu inú stavbu podniku. */
     private static void telescope(ServerPlayer p, BlockPos pos) {
         MinecraftServer server = p.level().getServer();
         String name = null;
@@ -404,17 +404,12 @@ public final class FittingService {
             best = s.origin;
             name = s.name;
         }
-        BlockPos cb = CentralBankData.get(server).origin();
-        if (cb != null && (best == null || cb.distSqr(pos) < best.distSqr(pos))) {
-            best = cb;
-            name = null;
-        }
         if (best == null) {
             say(p, "telescope.none");
             return;
         }
         Vec3 d = Vec3.atLowerCornerOf(best.subtract(pos));
         String side = Math.abs(d.x) > Math.abs(d.z) ? d.x > 0 ? "east" : "west" : d.z > 0 ? "south" : "north";
-        say(p, "telescope", name == null ? text("telescope.cb") : name, (int) d.horizontalDistance(), text("side." + side));
+        say(p, "telescope", name, (int) d.horizontalDistance(), text("side." + side));
     }
 }

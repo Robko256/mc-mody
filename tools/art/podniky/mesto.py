@@ -88,7 +88,7 @@ def timber(cells, plaster, out):
 def main():
     for f in sorted(DATA.glob("*.txt")):
         venue = f.stem
-        if venue in ("sada", "stavby") or venue.startswith("burza") or venue.endswith("_" + CITY): continue
+        if not re.fullmatch(r"(banka|investicna)\d+", venue): continue          # ostatné majú jediný vzhľad
         pal, cells = [], {}
         for line in f.read_text().splitlines():
             t = line.split(" ")

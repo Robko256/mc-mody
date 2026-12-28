@@ -90,6 +90,13 @@ public class VenueBlock extends Block {
         return InteractionResult.SUCCESS;
     }
 
+    /** Predmet z viacerých buniek zmizne celý, nie po kúskoch (docs/economy/61). */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState s, Player player) {
+        if (!level.isClientSide()) for (BlockPos q : Pieces.cells(level, pos, s)) if (!q.equals(pos)) level.destroyBlock(q, false, player);
+        return super.playerWillDestroy(level, pos, s, player);
+    }
+
     /** Rozbitý regál alebo sejf vydá, čo v ňom bolo. */
     @Override
     protected void affectNeighborsAfterRemoval(BlockState s, ServerLevel level, BlockPos pos, boolean movedByPiston) { FittingService.removed(level, pos, s); }

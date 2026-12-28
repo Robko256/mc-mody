@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Obrázky do výberu budovy v registri firiem: vystrihne stavbu zo snímok „ext“ (`obrazky.py [priečinok so snímkami [len tieto budovy…]]`)."""
+"""Obrázky do výberu budovy v registri firiem: vystrihne stavbu zo snímok „ext“ (`REVIEW_SCENE=budovy REVIEW_CITY=1 REVIEW_PICTURES=1 tools/review/capture.sh civilization sk_sk`) (`obrazky.py [priečinok so snímkami [len tieto budovy…]]`)."""
 import sys
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "economy/build/review-captures/sk_sk"
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "civilization/build/review-captures/sk_sk"
 OUT = ROOT / "economy/src/main/resources/assets/realms_economy/textures/gui/venue"
 W, H = 528, 240
 
@@ -18,7 +18,7 @@ for venue in ids:
     pictures += [venue] + [venue + "_finance"] * (DATA / f"{venue}_finance.txt").is_file()
 for venue in pictures:
     if len(sys.argv) > 2 and venue not in sys.argv[2:]: continue
-    im = Image.open(SRC / f"podniky_{venue}_ext.png").convert("RGB")
+    im = Image.open(SRC / f"budovy_{venue}_ext.png").convert("RGB")
     h = im.width * H // W                                # celá šírka, výška podľa rámčeka
     if h > im.height: raise SystemExit(f"{venue}: snímka je príliš nízka")
     # stred zvislo: riadky, kde je najviac hrán (budova), nie nebo a tráva

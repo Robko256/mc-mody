@@ -125,7 +125,7 @@ public final class ReviewCapture {
             try {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
                 LevelSettings settings = new LevelSettings("review", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261220L, false, false), readScene().equals("cbworld") ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions, mc.screen);
+                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261220L, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
@@ -134,7 +134,7 @@ public final class ReviewCapture {
         command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false");
         waitTicks(60);
 
-        // Samostatná scéna (súbor review-scene.txt), napr. „cb“ = len budova CB, „cbworld“ = jej samostavba v obyčajnom svete.
+        // Samostatná scéna (súbor review-scene.txt), napr. „cb“ = len budova CB.
         String scene = readScene();
         if (scene.equals("cb")) {
             cbScript();
@@ -187,10 +187,6 @@ public final class ReviewCapture {
         }
         if (scene.equals("podniky") || scene.equals("podnikyloop")) {
             venueScript(scene.equals("podnikyloop"));
-            return;
-        }
-        if (scene.equals("cbworld")) {
-            cbWorldScript();
             return;
         }
         if (scene.equals("m2")) {
@@ -1705,25 +1701,6 @@ public final class ReviewCapture {
             int[] change = {60, 95, 30, -20};
             for (int i = 0; i < change.length; i++) state.centralBank().reviewRate(state.events(), 7L * (i + 1), change[i], sk.realms.economy.config.EconomyConfig.rateRules());
         });
-    }
-
-    /** Skutočný svet: budova sa má postaviť sama, bez príkazu. */
-    private void cbWorldScript() {
-        cbWindow();
-        client("zapnúť stavbu", mc -> sk.realms.economy.world.CentralBankSite.enabled = true);
-        until("banka stojí", mc -> mc.getSingleplayerServer() != null && sk.realms.economy.world.CentralBankData.get(mc.getSingleplayerServer()).finished());
-        command("gamemode spectator @a");
-        String[][] views = {{"front", "Banka v obyčajnom svete spredu", "6", "14", "62", "174", "4"}, {"corner", "Banka v krajine zhora", "-52", "44", "56", "-137", "27"}, {"back", "Terén za bankou", "40", "30", "-52", "38", "22"}};
-        for (String[] v : views) {
-            server(srv -> {
-                BlockPos b = sk.realms.economy.world.CentralBankData.get(srv).origin();
-                ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
-                p.teleportTo(srv.overworld(), b.getX() + Integer.parseInt(v[2]), b.getY() + Integer.parseInt(v[3]), b.getZ() + Integer.parseInt(v[4]), java.util.Set.of(), Integer.parseInt(v[5]), Integer.parseInt(v[6]), false);
-            });
-            waitTicks(120);
-            shot("cbworld/" + v[0], v[1], "world", "realms_economy:central_bank_building", null);
-        }
-        finish();
     }
 
     /** Ekonomika mesta: 40 dní NPC ekonomiky, potom tlačidlo v pokladni CB a tri záložky. */

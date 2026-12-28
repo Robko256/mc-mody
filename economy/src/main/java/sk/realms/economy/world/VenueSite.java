@@ -403,7 +403,8 @@ public final class VenueSite {
     /** Odstráni blok stavby; čo tam hráč medzitým dal svoje, ostane. Obsah truhlíc a sudov vypadne. */
     private static void clear(ServerLevel level, BlockPos p, BlockState planned, int y) {
         BlockState now = level.getBlockState(p);
-        if (planned.isAir() || now.getBlock() != planned.getBlock() && !GuestFurniture.replaced(planned, now)) return;
+        // Vykopaný priestor pod stavbou (pivnice kasína) sa zasype, inak by v tráve ostala jama.
+        if (planned.isAir() && !(y < 0 && now.isAir()) || now.getBlock() != planned.getBlock() && !GuestFurniture.replaced(planned, now)) return;
         FittingService.removed(level, p, now);
         if (level.getBlockEntity(p) instanceof Container c) Containers.dropContents(level, p, c);
         level.setBlock(p, y < -1 ? Blocks.DIRT.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), FLAGS | Block.UPDATE_SUPPRESS_DROPS);

@@ -38,7 +38,7 @@ public final class VenuePlan {
         @Override
         public long price() { return sk.realms.economy.core.PriceLevel.live(price); }
 
-        public String nameKey() { return "realms_economy.venue." + id; }
+        public String nameKey() { return "realms_economy.venue." + id.substring(id.indexOf('/') + 1); }
         public String noteKey() { return nameKey() + ".note"; }
         /** Prvý typ firmy: reči návštevníkov. */
         public String mainKind() { return kind.split(",")[0]; }
@@ -61,8 +61,13 @@ public final class VenuePlan {
     public record Board(AABB box, Direction side) {
     }
 
-    private static final Map<String, Info> INDEX = index();
-    private static final java.util.Set<String> CITY_LOOK = INDEX.keySet().stream().filter(id -> VenuePlan.class.getResource("/data/realms_economy/podniky/" + id + "_finance.txt") != null)
+    /** Plány spred 28. 12. 2026 (skladané z úlomkov menších než blok): neponúkajú sa, slúžia len budovám, ktoré už vo svetoch stoja. */
+    public static final String OLD = "stare/";
+    /** Bloky Civilization v plánoch podnikov a čo príde namiesto nich, keď ten mod chýba. */
+    private static final Map<String, String> SUBSTITUTE = substitutes();
+    private static final Map<String, Info> INDEX = index("");
+    private static final Map<String, Info> RETIRED = index(OLD);
+    private static final java.util.Set<String> CITY_LOOK = java.util.stream.Stream.concat(INDEX.keySet().stream(), RETIRED.keySet().stream()).filter(id -> VenuePlan.class.getResource("/data/realms_economy/podniky/" + id + "_finance.txt") != null)
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Map<String, SoftReference<VenuePlan>> LOADED = new HashMap<>();
 
@@ -126,7 +131,12 @@ public final class VenuePlan {
     /** Blok z modu, ktorý nie je nainštalovaný, ostane prázdny (Štátny dom bez Governance nikto neponúka). */
     private static BlockState state(String text) {
         String mod = text.substring(0, text.indexOf(':'));
-        if (!mod.equals("minecraft") && !net.neoforged.fml.ModList.get().isLoaded(mod)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        if (!mod.equals("minecraft") && !net.neoforged.fml.ModList.get().isLoaded(mod)) {
+            int props = text.indexOf('[');
+            String other = SUBSTITUTE.get(props < 0 ? text : text.substring(0, props));
+            if (other == null) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            text = other.endsWith("_stairs") || other.endsWith("_slab") || other.endsWith("_door") ? other + text.substring(props) : other;
+        }
         try {
             return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, true).blockState();
         } catch (CommandSyntaxException e) {
@@ -136,7 +146,20 @@ public final class VenuePlan {
 
     public static Collection<Info> all() { return INDEX.values(); }
 
-    public static @Nullable Info info(String key) { return !key.equals(base(key)) && hasCity(key) ? INDEX.get(base(key)) : INDEX.get(key); }
+    public static @Nullable Info info(String key) {
+        String id = !key.equals(base(key)) && hasCity(key) ? base(key) : key;
+        return id.startsWith(OLD) ? RETIRED.get(id) : INDEX.get(id);
+    }
+
+    /** Kľúč starého plánu budovy, ktorá vo svete stála pred prerábkou. */
+    static String retired(String key) { return key.startsWith(OLD) || info(OLD + key) == null ? key : OLD + key; }
+
+    private static Map<String, String> substitutes() {
+        Map<String, String> out = new HashMap<>();
+        for (String line : lines("nahrady.txt")) out.put(line.substring(0, line.indexOf(' ')), line.substring(line.indexOf(' ') + 1));
+        return out;
+    }
+
 
     public static List<Info> of(String kind) { return INDEX.values().stream().filter(i -> List.of(i.kind.split(",")).contains(kind)).toList(); }
 
@@ -168,13 +191,13 @@ public final class VenuePlan {
     /** Schody, ploty, múriky a tabule skla si tvar dopočítajú podľa susedov až na hotovej stavbe. */
     static boolean shaped(BlockState s) { return s.getBlock() instanceof StairBlock || s.getBlock() instanceof CrossCollisionBlock || s.getBlock() instanceof WallBlock; }
 
-    private static Map<String, Info> index() {
+    private static Map<String, Info> index(String folder) {
         Map<String, Info> out = new LinkedHashMap<>();
-        for (String line : lines("stavby.txt")) {
+        for (String line : lines(folder + "stavby.txt")) {
             String[] t = line.split(" ");
             Map<String, Integer> parts = new LinkedHashMap<>();
             for (String q : t[9].split(",")) parts.put(q.substring(0, q.indexOf(':')), Integer.parseInt(q.substring(q.indexOf(':') + 1)));
-            out.put(t[0], new Info(t[0], t[1], Long.parseLong(t[2]), Integer.parseInt(t[3]), Integer.parseInt(t[4]), Integer.parseInt(t[5]), Integer.parseInt(t[6]),
+            out.put(folder + t[0], new Info(folder + t[0], t[1], Long.parseLong(t[2]), Integer.parseInt(t[3]), Integer.parseInt(t[4]), Integer.parseInt(t[5]), Integer.parseInt(t[6]),
                     Integer.parseInt(t[7]), Integer.parseInt(t[8]), parts));
         }
         return out;
