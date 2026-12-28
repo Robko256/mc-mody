@@ -22,12 +22,14 @@ public final class Fate {
 
     /** Čo o sebe nehovorí. */
     public enum Hidden {
-        NONE, THIEF, AFFAIR, GAMBLER, SMUGGLER, POET, CULTIST;
+        NONE, THIEF, AFFAIR, GAMBLER, SMUGGLER, POET, CULTIST,
+        /** Pátra po Elite; Elita si ho získala na svoju stranu (len keď je v hre mod Elite). */
+        SEEKER, ACOLYTE;
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
 
         /** Je na tom niečo zlé (dá sa nahlásiť a vydierať)? */
-        public boolean guilty() { return this != NONE && this != POET; }
+        public boolean guilty() { return this != NONE && this != POET && this != SEEKER && this != ACOLYTE; }
     }
 
     /** Čím sa stane ten, kto sa vracia: podľa povahy. */
@@ -93,6 +95,8 @@ public final class Fate {
     public Hidden hidden = Hidden.NONE;
     /** Tajomstvo vyšlo najavo, alebo ho hráč už vyriešil; hráči, ktorí ho poznajú. */
     public boolean exposed;
+    /** Ako ďaleko je pátrač k odhaleniu Elity, 0 až 100. */
+    public int trail;
     public List<String> known = new ArrayList<>();
     public long deed;
     public @Nullable Arc arc;

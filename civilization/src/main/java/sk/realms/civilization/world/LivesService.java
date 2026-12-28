@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.Nullable;
+import sk.realms.civilization.api.CivilizationApi;
 import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
@@ -35,6 +36,7 @@ import sk.realms.economy.commerce.DirectorBook;
 import sk.realms.economy.content.Gesture;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.menu.PersonMenu;
+import sk.realms.economy.mind.Emotion;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Happening;
 import sk.realms.economy.mind.Mind;
@@ -54,7 +56,7 @@ import sk.realms.economy.world.RivalService;
  * nočné cesty s tajomstvom, stretnutie s tým, kto sa vrátil, a možnosti na karte človeka. Pravidlá a čísla má {@link Lives}.
  */
 public final class LivesService {
-    private static final int SETTLE = 10, WORK = 11, REFUSE = 12, MOCK = 13, ACCEPT = 14, DECLINE = 15, REPORT = 20, SILENT = 21, BLACKMAIL = 22, PRAISE = 23, SMALL = 30, BIG = 31, PASS = 32;
+    private static final int SETTLE = 10, WORK = 11, REFUSE = 12, MOCK = 13, ACCEPT = 14, DECLINE = 15, REPORT = 20, SILENT = 21, BLACKMAIL = 22, PRAISE = 23, INITIATE = 24, SCARE = 25, SUPPORT = 26, SMALL = 30, BIG = 31, PASS = 32;
     /** Kedy v noci chodia tí, čo niečo skrývajú. */
     private static final int OUT = 13_200, IN = 17_800;
     private static final int HEAR = 14, SPOT = 10, MEET = 26;
@@ -138,6 +140,7 @@ public final class LivesService {
         MinecraftServer server = level.getServer();
         CivilizationState state = CivilizationService.state(server);
         faith(server, state, s);
+        circle(server, state, s, day);
         Lives.Day d = batch(server, s, day);
         Lives.run(d);
         for (LifeEvent e : d.events) s.record(e);
@@ -168,7 +171,7 @@ public final class LivesService {
 
     /** Kto patrí tajnému kultu, nesie to ako svoje tajomstvo; kto z neho odišiel, už nič neskrýva. */
     private static void faith(MinecraftServer server, CivilizationState state, Settlement s) {
-        var faith = sk.realms.civilization.api.CivilizationApi.faith();
+        var faith = CivilizationApi.faith();
         for (Citizen c : state.citizensOf(s)) {
             Fate f = fate(server, c.id());
             if (f == null) continue;
@@ -177,6 +180,91 @@ public final class LivesService {
             f.hidden = member ? Hidden.CULTIST : Hidden.NONE;
             f.exposed = false;
             f.known.clear();
+        }
+    }
+
+    private static final int SEEKERS = 2;
+
+    /**
+     * Pátranie po Elite: koho sa dotkla cudzia moc, alebo je veľmi bystrý a odvážny, začne hľadať, kto za tým stojí. Asi za dva týždne
+     * to povie novinám, ak ho Elita dovtedy nezískala alebo neodplašila. Človek na strane Elity pátranie v osade brzdí.
+     */
+    private static void circle(MinecraftServer server, CivilizationState state, Settlement s, long day) {
+        var circle = CivilizationApi.circle();
+        boolean on = circle != null && circle.active(server);
+        List<Citizen> all = state.citizensOf(s).stream().filter(c -> !c.child() && !c.away && fate(server, c.id()) != null).toList();
+        int seekers = 0;
+        boolean helped = false;
+        for (Citizen c : all) {
+            Fate f = fate(server, c.id());
+            if (!on && (f.hidden == Hidden.SEEKER || f.hidden == Hidden.ACOLYTE)) quit(f);
+            if (f.hidden == Hidden.SEEKER && !f.exposed) seekers++;
+            helped |= f.hidden == Hidden.ACOLYTE;
+        }
+        if (!on) return;
+        Random r = new Random(s.id().getLeastSignificantBits() ^ day * 0x9E3779B97F4A7C15L);
+        for (Citizen c : all) {
+            Fate f = fate(server, c.id());
+            Mind m = Minds.of(server, c.id());
+            int wit = m.trait(c.id(), Trait.WIT), courage = m.trait(c.id(), Trait.COURAGE);
+            if (f.hidden == Hidden.NONE && !f.exposed && f.trail == 0 && seekers < SEEKERS) {
+                boolean touched = m.grip == null && m.memories.stream().anyMatch(x -> x.under || x.altered);
+                if (touched ? wit + courage < 80 || r.nextInt(3) != 0 : wit < 75 || courage < 55 || r.nextInt(30) != 0) continue;
+                f.hidden = Hidden.SEEKER;
+                f.trail = touched ? 25 : 1;
+                f.known.clear();
+                f.tell(day, "seek", "");
+                seekers++;
+            } else if (f.hidden == Hidden.SEEKER && !f.exposed) {
+                f.trail += (4 + wit / 20) / (helped ? 2 : 1);
+                if (f.trail >= 100) reveal(server, state, s, c, f, day, r);
+            }
+        }
+    }
+
+    private static void quit(Fate f) {
+        f.hidden = Hidden.NONE;
+        f.exposed = false;
+        f.known.clear();
+    }
+
+    /** Pátrač povedal novinám, čo zistil: žiadne meno, len že v tieni niekto je. Mesto sa zľakne. */
+    private static void reveal(MinecraftServer server, CivilizationState state, Settlement s, Citizen c, Fate f, long day, Random r) {
+        f.trail = 100;
+        f.exposed = true;
+        f.tell(day, "revealed", "");
+        PowerService.state(server).press.add(EconomyService.day(server), "life_seeker", "city", 3, "", 0, "t:" + c.fullName(), "t:" + (s.name().isEmpty() ? s.ownerName() : s.name()));
+        for (Citizen o : state.citizensOf(s)) if (o != c && !o.child() && r.nextInt(3) == 0) Minds.edit(server, o.id()).feel(Emotion.FEAR, 25, "", "", "", day);
+    }
+
+    /** Pre Elitu: kto po nej pátra a kto sa chystá na niekoho z nich. Čo sa len chystá, vie povedať iba človek na jej strane v tej osade. */
+    public static List<CivilizationApi.Whisper> whispers(MinecraftServer server) {
+        var circle = CivilizationApi.circle();
+        List<CivilizationApi.Whisper> out = new ArrayList<>();
+        if (circle == null) return out;
+        CivilizationState state = CivilizationService.state(server);
+        for (Settlement s : state.settlements()) {
+            List<Citizen> all = state.citizensOf(s);
+            boolean helped = all.stream().anyMatch(c -> fate(server, c.id()) instanceof Fate f && f.hidden == Hidden.ACOLYTE);
+            Component town = CivilizationService.displayName(s);
+            for (Citizen c : all) {
+                Fate f = fate(server, c.id());
+                if (f == null) continue;
+                if (f.hidden == Hidden.SEEKER && !f.exposed) out.add(new CivilizationApi.Whisper(c.id(), c.fullName(), town, "seeker", "", Math.min(99, f.trail)));
+                Arc a = f.arc;
+                if (a != null && a.foe && a.live() && (a.stage == 2 || helped) && member(server, circle, a.about))
+                    out.add(new CivilizationApi.Whisper(c.id(), c.fullName(), town, a.stage == 2 ? "back" : "foe", a.who, a.stage == 2 ? 60 : 50));
+            }
+        }
+        out.sort(Comparator.comparingInt(w -> -w.progress()));
+        return out;
+    }
+
+    private static boolean member(MinecraftServer server, CivilizationApi.Circle circle, String id) {
+        try {
+            return circle.member(server, UUID.fromString(id));
+        } catch (IllegalArgumentException e) {
+            return false;                                                   // meno, pod ktorým niekto vystupuje
         }
     }
 
@@ -231,8 +319,8 @@ public final class LivesService {
             } else return;
         }
         if (how == Path.POLITICIAN) {
-            var politics = sk.realms.civilization.api.CivilizationApi.politics();
-            String land = politics == null ? null : politics.enter(server, sk.realms.civilization.api.CivilizationApi.info(s), c.id());
+            var politics = CivilizationApi.politics();
+            String land = politics == null ? null : politics.enter(server, CivilizationApi.info(s), c.id());
             if (land != null) {
                 f.tell(day, "seat", land);
                 tell(server, a.about, tr("seat", c.fullName(), land).withStyle(ChatFormatting.GOLD));
@@ -342,7 +430,7 @@ public final class LivesService {
         Fate f = fate(server, c.id());
         Hidden h = f == null ? Hidden.POET : f.hidden;
         long day = CivilizationService.day(server);
-        int salt = c.id().hashCode() ^ (int) (h == Hidden.THIEF ? day * 7919 : 77);
+        int salt = c.id().hashCode() ^ (int) (h == Hidden.THIEF || h == Hidden.SEEKER ? day * 7919 : 77);
         Site x = switch (h) {
             case THIEF, AFFAIR -> {
                 List<Site> homes = state.sitesOf(s.id()).stream().filter(y -> y.done() && y.kind() == Blueprint.Kind.HOUSE && !y.id().equals(c.homeSite)).toList();
@@ -361,7 +449,7 @@ public final class LivesService {
     private static void discover(ServerPlayer p, CitizenEntity e, Citizen c, Fate f) {
         String me = Minds.guise(p).id();
         if (f.known.contains(me)) return;
-        var faith = sk.realms.civilization.api.CivilizationApi.faith();
+        var faith = CivilizationApi.faith();
         if (f.hidden == Hidden.CULTIST && faith != null && faith.serves(p.level().getServer(), c.id(), p)) return;
         f.known.add(me);
         dirty(p.level().getServer());
@@ -497,7 +585,13 @@ public final class LivesService {
             all.add(choice(MOCK, "mock", 0, true));
             return new PersonSnapshot.Plea("realms_civilization.lives.return", text, List.of(), "realms_civilization.lives.hint." + a.path.key(), 0, all);
         }
-        if (f.hidden != Hidden.NONE && !f.exposed && f.known.contains(me) && !f.known.contains("ok:" + me)) {
+        var circle = CivilizationApi.circle();
+        boolean inside = circle != null && circle.member(server, sp.getUUID());
+        // Elita o pátračovi vie z vlastných novín, ostatní ho musia v noci prichytiť.
+        if (f.hidden == Hidden.SEEKER && !f.exposed && !f.known.contains("ok:" + me) && (inside || f.known.contains(me)))
+            return new PersonSnapshot.Plea("realms_civilization.lives." + (inside ? "seeker" : "secret"), "realms_civilization.lives.secret.seeker" + (inside ? ".elite" : ""), List.of(), "realms_civilization.lives.hint.seeker." + (!inside ? "alone" : m.trait(person, Trait.COURAGE) >= BRAVE ? "brave" : "timid"), 0,
+                    inside ? List.of(choice(INITIATE, "initiate", 0, !f.known.contains("no:" + me)), choice(SCARE, "scare", 0, true), choice(SILENT, "leave", 0, true)) : List.of(choice(SUPPORT, "support", 0, true), choice(SILENT, "silent", 0, true)));
+        if (f.hidden != Hidden.NONE && f.hidden != Hidden.SEEKER && f.hidden != Hidden.ACOLYTE && !f.exposed && f.known.contains(me) && !f.known.contains("ok:" + me)) {
             if (f.hidden == Hidden.POET) return new PersonSnapshot.Plea("realms_civilization.lives.secret", "realms_civilization.lives.secret.poet", List.of(), "realms_civilization.lives.hint.poet", 0, List.of(choice(PRAISE, "praise", 0, true), choice(SILENT, "silent", 0, true)));
             return new PersonSnapshot.Plea("realms_civilization.lives.secret", "realms_civilization.lives.secret." + f.hidden.key(), List.of(), "realms_civilization.lives.hint." + (m.trait(person, Trait.COURAGE) >= 60 ? "bold" : "scared"), 0, List.of(
                     choice(REPORT, f.hidden == Hidden.AFFAIR ? "tell" : "report", 0, true), choice(SILENT, "silent", 0, true), choice(BLACKMAIL, "blackmail", hush(server, c), hush(server, c) > 0)));
@@ -507,6 +601,13 @@ public final class LivesService {
         long small = Math.max(5, wage / 10);
         return new PersonSnapshot.Plea("realms_civilization.lives.need", "realms_civilization.lives.need." + need, List.of(), "realms_civilization.lives.hint.need", 0,
                 List.of(choice(BIG, "big", wage, have >= wage), choice(SMALL, "small", small, have >= small), choice(PASS, "pass", 0, true)));
+    }
+
+    private static final int BRAVE = 65;
+
+    private static boolean inside(ServerPlayer sp) {
+        var circle = CivilizationApi.circle();
+        return circle != null && circle.member(sp.level().getServer(), sp.getUUID());
     }
 
     private static long gift(MinecraftServer server, Settlement s, Citizen c) { return s.budget().open ? Math.min(c.purse() / 3, wage(server) * 2) : 0; }
@@ -604,7 +705,7 @@ public final class LivesService {
                     if (fine > 0 && Purses.collect(MoneyService.bank(server), s, Purses.treasury(s), TxType.FINE, Map.of(c, fine), "realms_civilization.tx.fine")) s.budget().book(CivilizationService.day(server), sk.realms.civilization.core.Budget.Flow.FINES, fine);
                 }
                 Minds.happen(server, person, Happening.REPORTED, me.id(), me.name());
-                var faith = sk.realms.civilization.api.CivilizationApi.faith();
+                var faith = CivilizationApi.faith();
                 if (f.hidden == Hidden.CULTIST && faith != null) faith.exposed(server, person);
                 spread(server, s, c, f.hidden == Hidden.AFFAIR ? Rumor.Topic.AFFAIR : Rumor.Topic.SECRET, person.toString(), c.fullName(), 0, r);
                 for (Citizen o : state.citizensOf(s)) if (!o.child() && o != c && r.nextInt(4) == 0) Minds.edit(server, o.id()).learn(f.hidden == Hidden.AFFAIR ? Rumor.Topic.AFFAIR : Rumor.Topic.SECRET, person.toString(), c.fullName(), day);
@@ -613,10 +714,53 @@ public final class LivesService {
                 good = false;
                 g = Gesture.FIST;
             }
+            case INITIATE -> {
+                if (!inside(sp) || f.hidden != Hidden.SEEKER || f.exposed) return;
+                if (m.tie(me.id()).trust < -25 || m.trait(person, Trait.HONESTY) + m.trait(person, Trait.STUBBORN) > 140) {
+                    f.known.add("no:" + me.id());
+                    f.trail = Math.min(95, f.trail + 10);
+                    say = "unwilling";
+                    good = false;
+                } else {
+                    f.hidden = Hidden.ACOLYTE;
+                    f.trail = 0;
+                    Minds.happen(server, person, Happening.OFFER_TAKEN, me.id(), me.name());
+                    f.tell(day, "initiated", me.name());
+                    say = "initiated";
+                    g = Gesture.DEAL;
+                }
+            }
+            case SCARE -> {
+                if (!inside(sp) || f.hidden != Hidden.SEEKER || f.exposed) return;
+                Minds.happen(server, person, Happening.THREATENED, me.id(), me.name());
+                good = false;
+                if (m.trait(person, Trait.COURAGE) >= BRAVE) {
+                    f.trail = Math.min(95, f.trail + 25);
+                    f.known.add("ok:" + me.id());
+                    say = "defiant";
+                    g = Gesture.POINT;
+                } else {
+                    // Stopa ostáva zapísaná, aby ten istý človek nezačal zajtra odznova.
+                    quit(f);
+                    f.tell(day, "scared", me.name());
+                    say = "scared";
+                    g = Gesture.COWER;
+                }
+            }
+            case SUPPORT -> {
+                if (f.hidden != Hidden.SEEKER || f.exposed) return;
+                f.known.add("ok:" + me.id());
+                f.trail = Math.min(99, f.trail + 20);
+                Minds.happen(server, person, Happening.HELPED, me.id(), me.name());
+                say = "supported";
+                g = Gesture.CHEER;
+            }
             case SILENT, PRAISE -> {
                 f.known.add("ok:" + me.id());
-                Minds.happen(server, person, Happening.KEPT_SECRET, me.id(), me.name());
-                say = choice == PRAISE ? "praised" : "silent";
+                // Pátrač nevie, že ho Elita spoznala; nemá za čo ďakovať.
+                boolean unaware = f.hidden == Hidden.SEEKER && inside(sp);
+                if (!unaware) Minds.happen(server, person, Happening.KEPT_SECRET, me.id(), me.name());
+                say = unaware ? "unaware" : choice == PRAISE ? "praised" : "silent";
             }
             case BLACKMAIL -> {
                 f.known.add("ok:" + me.id());

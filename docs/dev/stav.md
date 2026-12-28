@@ -5,6 +5,7 @@
 - **Testy**: JUnit, GameTesty Civilization (nové `civ_lives_*`), snímky a videá `robota`, `zivoty`.
 - **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji.
 - **Kult a štát**: členstvo v kulte je tajomstvo obyvateľa, politik sa vráti do skutočnej rady štátu.
+- **Elita a EliNews**: obyvatelia po Elite pátrajú, dajú sa zasvätiť alebo odplašiť, tajná strana novín ich menuje.
 - **Ďalší krok**: dojmy zakladateľa.
 
 ## 2026-12-28 – Budovy z celých blokov, centrálna banka bez budovy

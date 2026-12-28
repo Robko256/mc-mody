@@ -32,6 +32,7 @@ final class LivesGameTests {
         tests.register("civ_lives_return", () -> WorkGameTests.loud(LivesGameTests::comeback));
         tests.register("civ_lives_secret", () -> WorkGameTests.loud(LivesGameTests::secret));
         tests.register("civ_lives_batch", () -> WorkGameTests.loud(LivesGameTests::batch));
+        tests.register("civ_lives_seeker", () -> WorkGameTests.loud(LivesGameTests::seeker));
         tests.register("civ_lives_cult", () -> WorkGameTests.loud(LivesGameTests::cult));
         tests.register("civ_lives_field", () -> WorkGameTests.loud(LivesGameTests::field));
     }
@@ -74,6 +75,52 @@ final class LivesGameTests {
                 h.assertTrue(fate(h, c).hidden == Fate.Hidden.NONE, "Tajomstvo ostalo aj po odchode z kultu");
             } finally {
                 sk.realms.civilization.api.CivilizationApi.setFaith(was);
+            }
+            finish(h, s);
+        });
+    }
+
+    /** Pátrač po Elite: člen ho získa na svoju stranu, cudzí o Elite nič nevie, bez zásahu to skončí v novinách. */
+    private static void seeker(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        Settlement s = LawGameTests.town(h, UUID.randomUUID(), 3);
+        Citizen c = WorkGameTests.state(h).citizensOf(s).getFirst(), o = WorkGameTests.state(h).citizensOf(s).get(1);
+        LawGameTests.body(h, s, c, 11, 12, 12, 12, true);
+        LawGameTests.at(h, p, 12, 12, 11, 12);
+        java.util.Set<UUID> members = new java.util.HashSet<>();
+        var was = sk.realms.civilization.api.CivilizationApi.circle();
+        LawGameTests.seen(h, s, () -> {
+            sk.realms.civilization.api.CivilizationApi.setCircle(new sk.realms.civilization.api.CivilizationApi.Circle() {
+                @Override public boolean active(MinecraftServer server) { return true; }
+                @Override public boolean member(MinecraftServer server, UUID player) { return members.contains(player); }
+            });
+            try {
+                long day = CivilizationService.day(server(h));
+                LivesService.devDay(h.getLevel(), s, day + 1);
+                for (Citizen x : List.of(c, o)) {
+                    fate(h, x).hidden = Fate.Hidden.SEEKER;
+                    fate(h, x).exposed = false;
+                    fate(h, x).trail = 98;
+                    fate(h, x).known.clear();
+                }
+                var talk = sk.realms.economy.mind.Minds.edit(server(h), c.id());
+                talk.traits = new java.util.EnumMap<>(java.util.Map.of(sk.realms.economy.mind.Trait.HONESTY, 40, sk.realms.economy.mind.Trait.STUBBORN, 40));
+                PersonMenu.open(p, c.id());
+                var plea = PersonMenu.plea(p, c.id());
+                h.assertTrue(plea == null || !plea.text().contains("seeker"), "Cudzí hráč vie o pátraní bez prichytenia");
+                members.add(p.getUUID());
+                h.assertTrue(sk.realms.civilization.api.CivilizationApi.whispers(server(h)).stream().filter(w -> w.kind().equals("seeker") && w.person().equals(c.id())).count() == 1, "Elita o pátračovi nevie");
+                PersonMenu.open(p, c.id());
+                plea = PersonMenu.plea(p, c.id());
+                h.assertTrue(plea != null && plea.text().endsWith("seeker.elite") && plea.choices().size() == 3, "Karta zasvätenie neponúka");
+                PersonMenu.choose(p, c.id(), 24);
+                h.assertTrue(fate(h, c).hidden == Fate.Hidden.ACOLYTE, "Pátrač sa nedal zasvätiť");
+                LivesService.devDay(h.getLevel(), s, day + 2);
+                h.assertTrue(fate(h, o).exposed, "Pátranie sa neskončilo v novinách: " + fate(h, o).trail);
+                h.assertTrue(sk.realms.economy.world.PowerService.state(server(h)).press.stories.stream().anyMatch(x -> x.type.equals("life_seeker") && x.args.contains("t:" + o.fullName())), "Noviny o pátraní nepíšu");
+                h.assertTrue(fate(h, c).hidden == Fate.Hidden.ACOLYTE, "Zasvätený nevydržal do druhého dňa");
+            } finally {
+                sk.realms.civilization.api.CivilizationApi.setCircle(was);
             }
             finish(h, s);
         });
