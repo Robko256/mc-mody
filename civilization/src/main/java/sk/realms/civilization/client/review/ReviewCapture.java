@@ -745,7 +745,7 @@ public final class ReviewCapture {
         server(srv -> been.forEach((id, all) -> System.out.println("ROBOTA " + CivilizationService.state(srv).citizen(id).job() + " miest za 20 sekúnd " + all.size())));
         look(new Vec3(18.5, -57.6, -1.5), new Vec3(28, -60.6, -5));
         waitTicks(20);
-        film("pole", 160);
+        film("pole", 60);
         shot("svet/robota_pole", "Roľníci pri práci na poli", "world", null, null);
         for (String plan : new String[] {"trade_smithy_m", "trade_bakery_m", "trade_kitchen_m"}) {
             server(srv -> {
@@ -756,17 +756,19 @@ public final class ReviewCapture {
                     errors.add(plan + ": nikto nepracuje");
                     return;
                 }
-                // Kamera stojí v miestnosti pri strope oproti človeku.
-                BlockPos best = e.blockPosition();
-                for (BlockPos p : BlockPos.betweenClosed(e.blockPosition().offset(-5, 1, -5), e.blockPosition().offset(5, 1, 5))) {
-                    var hit = srv.overworld().clip(new net.minecraft.world.level.ClipContext(Vec3.atCenterOf(p), e.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
-                    if (srv.overworld().getBlockState(p).isAir() && hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS && p.distSqr(e.blockPosition()) > best.distSqr(e.blockPosition())) best = p.immutable();
+                // Kamera stojí v miestnosti pri strope oproti pultu.
+                BlockPos mid = x.desk() == null ? e.blockPosition() : x.desk();
+                Vec3 aim = Vec3.atCenterOf(mid).add(0, 1.1, 0);
+                BlockPos best = mid;
+                for (BlockPos p : BlockPos.betweenClosed(mid.offset(-5, 1, -5), mid.offset(5, 1, 5))) {
+                    var hit = srv.overworld().clip(new net.minecraft.world.level.ClipContext(Vec3.atCenterOf(p), aim, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+                    if (srv.overworld().getBlockState(p).isAir() && hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS && p.distSqr(mid) > best.distSqr(mid)) best = p.immutable();
                 }
-                Vec3 eye = Vec3.atCenterOf(best).add(0, .4, 0), v = e.getEyePosition().add(0, -.5, 0).subtract(eye);
+                Vec3 eye = Vec3.atCenterOf(best).add(0, .4, 0), v = aim.add(0, -.6, 0).subtract(eye);
                 player(srv).teleportTo(srv.overworld(), eye.x, eye.y - 1.62, eye.z, java.util.Set.of(), (float) Math.toDegrees(Math.atan2(-v.x, v.z)), (float) -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())), true);
             });
             waitTicks(30);
-            film(plan.replace("trade_", "").replace("_m", ""), 60);
+            film(plan.replace("trade_", "").replace("_m", ""), 110);
             shot("svet/robota_" + plan.replace("trade_", "").replace("_m", ""), "Pri práci: " + plan, "world", null, null);
         }
     }

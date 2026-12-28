@@ -238,9 +238,9 @@ final class Chores {
             if (s == null) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos to = p.relative(d);
-                // Polica na stene: človek stojí pod ňou. Na pult ani na stôl sa pri práci nelezie.
+                // Polica na stene: človek stojí pod ňou. Na pult, stôl ani na schodík pri stene sa pri práci nelezie.
                 if (!open(level, to)) to = to.below();
-                if (!box.isInside(to) || !open(level, to) || furniture(level.getBlockState(to.below()))) continue;
+                if (!box.isInside(to) || desk != null && to.getY() > desk.getY() || !open(level, to) || furniture(level.getBlockState(to.below()))) continue;
                 out.get(s).add(new Station(p.immutable(), to, id));
                 break;
             }
