@@ -2,9 +2,16 @@ package sk.realms.civilization.world;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -49,10 +56,12 @@ import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
 import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.build.WallService;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Focus;
+import sk.realms.civilization.core.Infra;
 import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.Purses;
 import sk.realms.civilization.core.RoadStyle;
@@ -75,17 +84,19 @@ import sk.realms.economy.world.RivalService;
 
 /**
  * Prvé mesto sveta (docs/civilization/39): nový svet, plochý aj obyčajný, nezačína prázdny. Hneď po vzniku v ňom stojí mesto s ľuďmi,
- * námestím a obchodnou ulicou; hráč v nej má pekáreň a oproti nej má svoju jeho konkurent. Všetko sú skutočné stavby, firmy a ľudia
+ * námestím, štvrťami a hradbami; konkurent v ňom má pekáreň presne oproti voľnej budove, ktorú si hráč môže zobrať. Všetko sú skutočné stavby, firmy a ľudia
  * osady a Economy, nič sa nehrá len v číslach. Vo vlastnom svete sa stavia počas načítania, na serveri po častiach po príchode prvého
  * hráča. Chunky sú vynútene načítané len počas stavby.
  */
 public final class FirstTown {
-    /** Polovica šírky mesta a jeho okraje voči začiatku hlavnej ulice (ulica ide na juh). */
-    static final int HALF = 64, NORTH = -26, SOUTH = 105, RING = 14;
-    private static final int RADIUS = 66, MIDDLE = 40, STREET = 66;
-    private static final int SEARCH = 384, GRID = 16;
+    /** Pôdorys zo súboru (tools/art/civ/prve_mesto.py): polovica šírky mesta a jeho okraje voči severnému okraju námestia. */
+    private static final Layout TOWN = Layout.read();
+    static final int HALF = TOWN.size[0], NORTH = TOWN.size[1], SOUTH = TOWN.size[2], RING = 14;
+    /** Základný kameň osady stojí na námestí; územie z neho siaha za hradby na všetky strany. */
+    private static final int RADIUS = 97, HALL_X = -4, HALL_Z = 16, STAND = 33, YARDS = -42;
+    private static final int SEARCH = 384, GRID = 32;
     private static final int LAY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-    private static final int PEOPLE = 40;
+    private static final int PEOPLE = 60;
     /** Starý svet: ako ďaleko od hráča sa hľadá a koľko tikov smel niekto na mieste stráviť. */
     private static final int AWAY = 1_500, TOUCHED = 200;
 
@@ -130,46 +141,62 @@ public final class FirstTown {
 
     private record Lot(String plan, int x, int z, Direction facing) { }
 
-    /** Stavby osady: vpredu na sever námestie s radnicou, na konci ulice kostol a obytná ulica. */
-    private static final List<Lot> LOTS = List.of(
-            new Lot("trade_town_hall_m", 0, -2, Direction.SOUTH),
-            new Lot("trade_warehouse_m", -38, 61, Direction.SOUTH),
-            new Lot("trade_market_m", -26, -2, Direction.SOUTH),
-            new Lot("trade_treasury_m", 25, -2, Direction.SOUTH),
-            new Lot("trade_guardhouse_m", 47, -2, Direction.SOUTH),
-            new Lot("trade_farm_m", -52, -2, Direction.SOUTH),
-            new Lot("trade_kitchen_m", 38, 61, Direction.SOUTH),
-            new Lot("trade_builder_m", 56, 61, Direction.SOUTH),
-            new Lot("trade_church_m", 0, 71, Direction.NORTH),
-            new Lot("trade_large_house_a", -24, 71, Direction.NORTH),
-            new Lot("trade_house_b", -40, 71, Direction.NORTH),
-            new Lot("trade_large_house_c", -55, 71, Direction.NORTH),
-            new Lot("trade_large_house_b", 24, 71, Direction.NORTH),
-            new Lot("trade_house_c", 40, 71, Direction.NORTH),
-            new Lot("trade_large_house_d", 55, 71, Direction.NORTH),
-            new Lot("trade_house_a", -56, 61, Direction.SOUTH));
+    /** Pôdorys mesta: stavby osady, miesta podnikov, ulice, dlažba, polia, hradby a drobnosti ulíc. Kreslí ho nástroj, nie Java. */
+    private record Layout(int[] size, int[] wall, List<Lot> lots, Map<String, Lot> shops, List<int[]> roads, List<int[]> pave, List<ZoneUse> crops, List<int[]> fields,
+                          List<String> palette, List<int[]> blocks) {
+        static Layout read() {
+            Layout t = new Layout(new int[3], new int[4], new ArrayList<>(), new HashMap<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            try (var in = new BufferedReader(new InputStreamReader(FirstTown.class.getResourceAsStream("/data/realms_civilization/prve_mesto.txt"), StandardCharsets.UTF_8))) {
+                for (String line; (line = in.readLine()) != null; ) {
+                    String[] p = line.split(" ");
+                    switch (p[0]) {
+                        case "SIZE" -> System.arraycopy(ints(p, 1), 0, t.size, 0, 3);
+                        case "WALL" -> System.arraycopy(ints(p, 1), 0, t.wall, 0, 4);
+                        case "LOT" -> t.lots.add(new Lot(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), Direction.valueOf(p[4])));
+                        case "SHOP" -> t.shops.put(p[1], new Lot(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), Direction.valueOf(p[4])));
+                        case "ROAD" -> t.roads.add(ints(p, 1));
+                        case "PAVE" -> t.pave.add(ints(p, 1));
+                        case "FIELD" -> {
+                            t.crops.add(ZoneUse.valueOf(p[1]));
+                            t.fields.add(ints(p, 2));
+                        }
+                        case "P" -> t.palette.add(line.substring(2));
+                        case "B" -> t.blocks.add(ints(p, 1));
+                        default -> throw new IllegalStateException("Pôdorys prvého mesta: " + line);
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return t;
+        }
 
-    /** Podniky na hlavnej ulici: na západe magnát, na východe voľná budova a dvaja nezávislí. Hráč nemá nič, kým si sám neotvorí. */
+        private static int[] ints(String[] p, int from) { return Arrays.stream(p, from, p.length).mapToInt(Integer::parseInt).toArray(); }
+    }
+
+    private static final List<Lot> LOTS = TOWN.lots;
+
+    /** Podniky na námestí a na obchodnej ulici: tri má magnát, dva nezávislí a jedna budova je voľná, presne oproti magnátovej pekárni. Hráč nemá nič, kým si sám neotvorí. */
     private enum Shop {
-        VACANT("pekaren1", CompanyType.BAKERY, 6, 15, 0),
-        RIVAL_BAKERY("pekaren1", CompanyType.BAKERY, -6, 15, 9_000),
-        RIVAL_TAVERN("krcma1", CompanyType.TAVERN, -6, 34, 9_000),
-        RIVAL_TAILOR("krajcir1", CompanyType.TAILOR, -6, 54, 9_000),
-        RESTAURANT("restauracia1", CompanyType.RESTAURANT, 6, 33, 5_000),
-        FORGE("vyhna1", CompanyType.WORKSHOP, 6, 54, 5_000);
+        VACANT("pekaren1", CompanyType.BAKERY, 0),
+        RIVAL_BAKERY("pekaren1", CompanyType.BAKERY, 9_000),
+        RIVAL_TAVERN("krcma1", CompanyType.TAVERN, 9_000),
+        RIVAL_TAILOR("krajcir1", CompanyType.TAILOR, 9_000),
+        RESTAURANT("restauracia1", CompanyType.RESTAURANT, 5_000),
+        FORGE("vyhna1", CompanyType.WORKSHOP, 5_000);
 
         final String venue;
         final CompanyType type;
-        final int x, z;
+        final Lot lot = TOWN.shops.get(name());
         final long money;
 
-        Shop(String venue, CompanyType type, int x, int z, long money) {
+        Shop(String venue, CompanyType type, long money) {
             this.venue = venue;
             this.type = type;
-            this.x = x;
-            this.z = z;
             this.money = money;
         }
+
+        BlockPos front(BlockPos at) { return at.offset(lot.x, 0, lot.z); }
     }
 
     private FirstTown() {
@@ -264,7 +291,7 @@ public final class FirstTown {
     /** Miesto pred voľnou budovou oproti konkurentovi. */
     static @Nullable BlockPos vacant(MinecraftServer server) {
         BlockPos at = street(server);
-        return at == null ? null : at.offset(Shop.VACANT.x - 1, 0, Shop.VACANT.z);
+        return at == null ? null : Shop.VACANT.front(at).relative(Shop.VACANT.lot.facing);
     }
 
     public static @Nullable Settlement settlement(MinecraftServer server) {
@@ -316,8 +343,8 @@ public final class FirstTown {
         d.step++;
         d.setDirty();
         if (d.step == DONE) {
-            BlockPos at = d.at.offset(2, 0, 9);
-            level.setRespawnData(LevelData.RespawnData.of(level.dimension(), at, 0, 0));
+            BlockPos at = d.at.offset(0, 0, STAND);
+            level.setRespawnData(LevelData.RespawnData.of(level.dimension(), at, 180, 0));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) welcome(p, d);
         }
     }
@@ -338,20 +365,20 @@ public final class FirstTown {
         var source = level.getChunkSource();
         var gen = source.getGenerator();
         var random = source.randomState();
-        int n = (2 * SEARCH + 2 * HALF + SOUTH - NORTH) / GRID + 2, x0 = spawn.getX() - SEARCH - HALF, z0 = spawn.getZ() - SEARCH + NORTH;
+        int n = (2 * SEARCH + 2 * HALF + SOUTH - NORTH) / GRID + 4, x0 = spawn.getX() - SEARCH - HALF, z0 = spawn.getZ() - SEARCH + NORTH;
         int[][] top = new int[n][n];
         boolean[][] bad = new boolean[n][n], known = new boolean[n][n];
         int sea = gen.getSeaLevel();
         Optional<? extends Holder<net.minecraft.world.level.levelgen.structure.StructureSet>> villages = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).get(BuiltinStructureSets.VILLAGES);
         List<int[]> order = new ArrayList<>();
-        for (int i = 0; i * GRID <= 2 * SEARCH; i += 2) for (int j = 0; j * GRID <= 2 * SEARCH; j += 2) order.add(new int[]{i, j});
+        for (int i = 0; i * GRID <= 2 * SEARCH; i++) for (int j = 0; j * GRID <= 2 * SEARCH; j++) order.add(new int[]{i, j});
         order.sort(java.util.Comparator.comparingInt(p -> Math.abs(p[0] * GRID - SEARCH) + Math.abs(p[1] * GRID - SEARCH)));
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
         for (int[] p : order) {
             double far = (Math.abs(p[0] * GRID - SEARCH) + Math.abs(p[1] * GRID - SEARCH)) / 200.0;
             if (far >= bestScore) break;
-            int x = x0 + p[0] * GRID + HALF, z = z0 + p[1] * GRID - NORTH, wide = 2 * HALF / GRID, deep = (SOUTH - NORTH) / GRID + 1, wet = 0;
+            int x = x0 + p[0] * GRID + HALF, z = z0 + p[1] * GRID - NORTH, wide = (2 * HALF + GRID - 1) / GRID, deep = (SOUTH - NORTH) / GRID + 1, wet = 0;
             int[] heights = new int[(wide + 1) * (deep + 1)];
             int k = 0;
             for (int i = 0; i <= wide; i++) for (int j = 0; j <= deep; j++) {
@@ -412,11 +439,14 @@ public final class FirstTown {
         ServerLevel level = server.overworld();
         // Peniaze mesta, firmy a magnáti vzniknú prvou dennou dávkou ekonomiky.
         EconomyService.tick(server);
-        BlockPos hall = d.at.offset(0, 0, MIDDLE);
+        BlockPos hall = d.at.offset(HALL_X, 0, HALL_Z);
         level.setBlock(hall, CivContent.TOWN_HALL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH), 3);
         Settlement s = new Settlement(UUID.randomUUID(), Component.translatable("realms_civilization.first_town.name").getString(), d.owner, d.ownerName, hall, RADIUS, CivilizationService.day(server));
         s.setFocus(Focus.TRADE);
-        s.setRoadStyle(RoadStyle.PAVED);
+        // Kým stoja stavby, cesty sa samy neťahajú: ulice nakreslí až pôdorys.
+        s.setRoadStyle(RoadStyle.OFF);
+        // Lampy, lavičky a stromy má mesto rozmiestnené v pôdoryse; majiteľ si samočinné môže zapnúť.
+        s.setInfra(Infra.SQUARE.bit() | Infra.SIGNS.bit());
         CivilizationService.state(server).addSettlement(s);
         d.settlement = s.id();
         Random rng = new Random(s.id().getLeastSignificantBits());
@@ -440,13 +470,14 @@ public final class FirstTown {
         Site site = state.sites().getLast();
         BuildService.devRush(level, s, site);
         if (site.kind() != Blueprint.Kind.FARM) return;
-        // Polia pred statkom, už zasiate.
-        ZoneUse[] crops = {ZoneUse.WHEAT, ZoneUse.CARROT, ZoneUse.POTATO};
-        for (int i = 0; i < crops.length; i++) {
-            Zone z = new Zone(UUID.randomUUID(), crops[i], d.at.getX() - 61 + i * 11, d.at.getZ() + 8, d.at.getX() - 52 + i * 11, d.at.getZ() + 24);
+        // Mestské záhrady pod severnou hradbou, už zasiate.
+        for (int i = 0; i < TOWN.fields.size(); i++) {
+            int[] f = TOWN.fields.get(i);
+            ZoneUse use = TOWN.crops.get(i);
+            Zone z = new Zone(UUID.randomUUID(), use, d.at.getX() + f[0], d.at.getZ() + f[1], d.at.getX() + f[2], d.at.getZ() + f[3]);
             site.workplace().zones.add(z);
             // Prvá úroda už dozrela, roľníci ju začnú zberať hneď.
-            BlockState crop = ((CropBlock) crops[i].plant()).getStateForAge(CropBlock.MAX_AGE), soil = Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7);
+            BlockState crop = ((CropBlock) use.plant()).getStateForAge(CropBlock.MAX_AGE), soil = Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7);
             for (BlockPos p : BlockPos.betweenClosed(z.x0, d.at.getY(), z.z0, z.x1, d.at.getY(), z.z1)) {
                 level.setBlock(p.below(), soil, LAY);
                 level.setBlock(p, crop, LAY);
@@ -456,8 +487,8 @@ public final class FirstTown {
 
     private static void shop(ServerLevel level, Data d, Shop x) {
         MinecraftServer server = level.getServer();
-        BlockPos front = d.at.offset(x.x, 0, x.z);
-        Direction facing = x.x < 0 ? Direction.EAST : Direction.WEST;
+        BlockPos front = x.front(d.at);
+        Direction facing = x.lot.facing;
         if (x == Shop.VACANT) {
             RivalService.vacant(level, x.venue, front, facing);
             return;
@@ -474,23 +505,47 @@ public final class FirstTown {
     private static void streets(ServerLevel level, Data d) {
         Settlement s = CivilizationService.state(level.getServer()).settlement(d.settlement);
         int x = d.at.getX(), z = d.at.getZ();
-        for (int[] r : new int[][]{{0, 1, 0, STREET}, {0, STREET, -58, STREET}, {0, STREET, 58, STREET}, {0, 2, -54, 2}, {0, 2, 50, 2}}) {
+        s.setRoadStyle(RoadStyle.PAVED);
+        for (int[] r : TOWN.roads) {
             String no = RoadService.draw(level, s, x + r[0], z + r[1], x + r[2], z + r[3]);
             if (!no.isEmpty() && !no.endsWith("exists")) RealmsCivilization.LOGGER.error("Prvé mesto: ulica {} ({})", Arrays.toString(r), no);
         }
         RoadService.connectAll(level, s);
         RoadService.devRush(level, s);
-        // Hlavná ulica a námestie sú celé z dlažby, od dverí po dvere.
-        pave(level, d.at, -5, 1, 5, STREET - 2);
-        pave(level, d.at, -13, -1, 13, 7);
+        // Hradby majú brány tam, kde ich pretne ulica, preto stoja až po uliciach.
+        int[] w = TOWN.wall;
+        String no = WallService.order(level, s, x + w[0], z + w[1], x + w[2], z + w[3]);
+        if (no.isEmpty()) WallService.devRush(level, s);
+        if (!WallService.standing(s)) RealmsCivilization.LOGGER.error("Prvé mesto: hradby ({})", no);
+        // Ulice a námestie sú celé z dlažby, od dverí po dvere, dvory z udupanej hliny.
+        for (int[] p : TOWN.pave) pave(level, d.at, p[0], p[1], p[2], p[3], RoadService.paving(Focus.TRADE)[0]);
+        pave(level, d.at, w[0] + 3, YARDS, w[2] - 3, w[3] - 3, Blocks.PACKED_MUD);
+        dress(level, d.at);
     }
 
-    private static void pave(ServerLevel level, BlockPos at, int x0, int z0, int x1, int z1) {
-        Block[] stone = RoadService.paving(Focus.TRADE);
+    /** Stánky, lampy, lavičky a stromy z pôdorysu; čo už na mieste stojí (lampa ulice, tabuľa), má prednosť. */
+    private static void dress(ServerLevel level, BlockPos at) {
+        List<BlockState> states = new ArrayList<>();
+        try {
+            for (String p : TOWN.palette) states.add(net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK, p, false).blockState());
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        for (int[] b : TOWN.blocks) {
+            BlockPos p = at.offset(b[0], b[1], b[2]);
+            if (level.getBlockState(p).canBeReplaced()) level.setBlock(p, states.get(b[3]), LAY);
+        }
+        for (int[] b : TOWN.blocks) {
+            BlockPos p = at.offset(b[0], b[1], b[2]);
+            level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), LAY);
+        }
+    }
+
+    private static void pave(ServerLevel level, BlockPos at, int x0, int z0, int x1, int z1, Block stone) {
         for (BlockPos p : BlockPos.betweenClosed(at.offset(x0, -1, z0), at.offset(x1, -1, z1))) {
             BlockState above = level.getBlockState(p.above());
             if (!level.getBlockState(p).is(Blocks.GRASS_BLOCK) || above.is(BlockTags.LOGS)) continue;
-            level.setBlock(p, stone[Math.floorMod(p.hashCode() * 31, 100) < 74 ? 0 : 1].defaultBlockState(), LAY);
+            level.setBlock(p, stone.defaultBlockState(), LAY);
             if (above.canBeReplaced() && !above.isAir()) level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), LAY);
         }
     }
@@ -519,7 +574,7 @@ public final class FirstTown {
     // ---------------------------------------------------------------- hráč
 
     private static void place(ServerPlayer p, Data d) {
-        p.teleportTo(p.level().getServer().overworld(), d.at.getX() + 2.5, d.at.getY(), d.at.getZ() + 9.5, java.util.Set.of(), 0, 0, true);
+        p.teleportTo(p.level().getServer().overworld(), d.at.getX() + 0.5, d.at.getY(), d.at.getZ() + STAND + 0.5, java.util.Set.of(), 180, 0, true);
     }
 
     /** Prvý príchod: hráč stojí na začiatku hlavnej ulice a majiteľ dostane kroniku mesta. */

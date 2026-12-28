@@ -133,8 +133,8 @@ public final class ReviewCapture {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
                 worldFolder = folder;
                 // hranie = obyčajný svet a hra na prežitie, všetko ostatné plochý svet v tvorivom režime.
-                boolean play = scene().equals("hranie") || scene().equals("miesta") || scene().equals("prve_mesto");
-                // prve_mesto = nový obyčajný svet s hotovým mestom, prve_mesto_flat = to isté v plochom svete.
+                boolean play = scene().equals("hranie") || scene().equals("miesta") || scene().equals("prve_mesto") || scene().equals("prve_mesto_prikaz");
+                // prve_mesto = nový obyčajný svet s hotovým mestom, prve_mesto_flat = to isté v plochom svete, prve_mesto_prikaz = len príchod a príkaz /mesto.
                 sk.realms.civilization.world.FirstTown.auto = scene().startsWith("prve_mesto");
                 java.util.function.Function<net.minecraft.core.HolderLookup.Provider, net.minecraft.world.level.levelgen.WorldDimensions> world =
                         play ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions;
@@ -864,21 +864,31 @@ public final class ReviewCapture {
         command("weather clear 100000", "difficulty peaceful", "time set 2500");
         waitTicks(200);
         shot("mesto/" + kind + "_0_prichod", "Príchod do nového sveta", "world", null, null);
+        if (scene().endsWith("prikaz")) {
+            townCommand(kind);
+            return;
+        }
         client("skryť HUD", mc -> mc.options.hideGui = true);
         command("gamemode spectator @a");
         double[][] views = {
-                {0.5, 2.6, 3, 0.5, 2, 40}, {3.5, 2.2, 26, -8, 3, 13}, {-3.5, 2.2, 26, 8, 3, 13}, {-2.2, 1.7, 14, -7, 1.4, 18.6}, {2.6, 1.7, 14, 7, 1.4, 10.6},
-                {4, 2.4, 44, -8, 5, 30}, {-4, 2.4, 44, 8, 5, 30}, {3, 2.4, 60, -9, 4, 48}, {0.5, 6, 24, 0.5, 6, -8}, {0.5, 3, 54, 0.5, 10, 78},
-                {-30, 14, 34, -52, 0, 4}, {52, 44, 116, 0, 0, 34}, {-50, 38, -44, 0, 0, 30}, {0.5, 92, 40.5, 0.5, 0, 40}};
-        String[] names = {"ulica", "konkurent", "volna_budova", "tabula_konkurenta", "volna_tabula", "krcma", "restauracia", "krajcir", "radnica", "kostol", "statok", "zhora_juh", "zhora_sever", "plan"};
+                {0.5, 3.5, 33, 0.5, 5, 0}, {3.5, 2.2, 51, -8, 3, 38}, {-3.5, 2.2, 51, 8, 3, 38}, {-2.2, 1.7, 39, -7, 1.4, 43.6}, {2.6, 1.7, 39, 7, 1.4, 35.6},
+                {12, 5, 27, -20, 4, 10}, {-12, 5, 27, 20, 4, 10}, {42.5, 3, 64, 42.5, 3, 20}, {-42.5, 3, 5, -42.5, 3, 60}, {0.5, 4, 58, -10, 9, 84},
+                {34, 12, -52, -40, 0, -40}, {-88, 9, 28.5, -60, 4, 28.5}, {0.5, 9, 128, 0.5, 6, 60}, {74, 50, 132, 0, 0, 34}, {-70, 48, -76, 0, 0, 20}, {0.5, 118, 27.5, 0.5, 0, 27},
+                {24, 12, 34, -6, 1, 12}, {-55, 3, 28.5, 0, 3, 28.5}, {0.5, 3, -26, 60, 4, -24}};
+        String[] names = {"namestie", "konkurent", "volna_budova", "tabula_konkurenta", "volna_tabula", "krcma", "restauracia", "vychodna_ulica", "zapadna_ulica", "kostol", "zahrady", "zapadna_brana", "juzna_brana", "zhora_juh", "zhora_sever", "plan", "trh", "hlavna_ulica", "severna_ulica"};
         for (int i = 0; i < views.length; i++) {
             double[] v = views[i];
+            // Pohľady zhora potrebujú vidieť celé mesto.
+            if (i == 13 || i == 16) {
+                int far = i == 13 ? 16 : 8;
+                client("dohľad", mc -> mc.options.renderDistance().set(far));
+            }
             server(srv -> {
                 BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
                 if (at == null) { errors.add("Prvé mesto nestojí"); return; }
                 lookNow(srv, Vec3.atLowerCornerOf(at).add(v[0], v[1], v[2]), Vec3.atLowerCornerOf(at).add(v[3], v[4], v[5]));
             });
-            waitTicks(i == 0 || i > 10 ? 160 : 60);
+            waitTicks(i == 0 || i > 10 && i < 16 ? 160 : 60);
             shot("mesto/" + kind + "_" + (i + 1) + "_" + names[i], names[i], "world", null, null);
         }
         // Hráč si v prázdnej budove otvorí pekáreň, zatvorí ju a na tom istom pulte otvorí ďalší podnik.
@@ -908,19 +918,22 @@ public final class ReviewCapture {
             var shop = sk.realms.economy.world.CommerceService.state(srv).shops.shops.get(sk.realms.economy.world.RivalService.shopOf(srv, me));
             for (var l : shop.lines) l.price = Math.max(1, l.price * 8 / 10);
             RealmsCivilization.LOGGER.info("[mesto] zlacnenie konkurenta: {}", sk.realms.economy.world.RivalService.react(srv));
-            lookNow(srv, Vec3.atLowerCornerOf(at).add(-2.2, 1.7, 14), Vec3.atLowerCornerOf(at).add(-7, 1.4, 18.6));
+            lookNow(srv, Vec3.atLowerCornerOf(at).add(-2.2, 1.7, 39), Vec3.atLowerCornerOf(at).add(-7, 1.4, 43.6));
         });
         client("ukázať čet", mc -> mc.options.hideGui = false);
         waitTicks(60);
         shot("mesto/" + kind + "_15_zlacnil", "Konkurent zlacnil", "world", null, null);
-        if (kind.equals("flat")) return;
-        // Starý svet bez mesta: príkaz ho postaví ďaleko od hráča a prenesie ho tam.
+        if (!kind.equals("flat")) townCommand(kind);
+    }
+
+    /** Starý svet bez mesta: príkaz ho postaví ďaleko od hráča a prenesie ho tam. */
+    private void townCommand(String kind) {
         server(srv -> {
             sk.realms.civilization.world.FirstTown.devForget(srv);
             player(srv).getPersistentData().remove(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
             srv.getCommands().performPrefixedCommand(player(srv).createCommandSourceStack(), "mesto");
         });
-        waitTicks(100);
+        waitTicks(400);
         until("mesto z príkazu", mc -> mc.player != null && mc.getSingleplayerServer() != null && sk.realms.civilization.world.FirstTown.street(mc.getSingleplayerServer()) != null);
         waitTicks(200);
         shot("mesto/" + kind + "_16_prikaz", "Mesto postavené príkazom", "world", null, null);
@@ -928,7 +941,7 @@ public final class ReviewCapture {
 
     private static BlockPos counter(net.minecraft.server.MinecraftServer srv) {
         BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
-        var site = sk.realms.economy.world.VenueData.get(srv).all().stream().filter(x -> x.origin.closerThan(at.offset(12, 0, 15), 9)).findFirst().orElseThrow();
+        var site = sk.realms.economy.world.VenueData.get(srv).all().stream().filter(x -> x.origin.closerThan(at.offset(12, 0, 40), 9)).findFirst().orElseThrow();
         return sk.realms.economy.world.VenueSite.counter(srv.overworld(), site);
     }
 
@@ -959,7 +972,7 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         server(srv -> {
             BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
-            lookNow(srv, Vec3.atLowerCornerOf(at).add(-3.5, 2.2, 24), Vec3.atLowerCornerOf(at).add(8, 3, 14));
+            lookNow(srv, Vec3.atLowerCornerOf(at).add(-3.5, 2.2, 49), Vec3.atLowerCornerOf(at).add(8, 3, 39));
         });
         waitTicks(120);
         shot("mesto/" + name, "Budova z ulice", "world", null, null);
