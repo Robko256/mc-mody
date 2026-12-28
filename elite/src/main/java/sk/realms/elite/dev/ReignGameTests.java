@@ -104,6 +104,8 @@ public final class ReignGameTests {
         }
         USED.add(body.person);
         if (USED.size() > 6) USED.removeFirst();
+        // Ten istý mešťan mohol ostať stáť vo vzdialenej stavbe po inej skúške; akuma by potom vznikol tam a tu by ho nikto nenašiel.
+        helper.getLevel().getEntities(BuildingContent.VISITOR.get(), v -> body.person.equals(v.person)).forEach(net.minecraft.world.entity.Entity::discard);
         body.setNoAi(true);
         body.snapTo(f.getX() + dx, f.getY(), f.getZ(), 0, 0);
         helper.getLevel().addFreshEntity(body);

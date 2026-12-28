@@ -77,14 +77,25 @@ public final class VenueData extends SavedData {
                 Codec.BOOL.optionalFieldOf("done", false).forGetter(s -> s.done),
                 Codec.BOOL.optionalFieldOf("razing", false).forGetter(s -> s.razing),
                 Codec.INT.optionalFieldOf("color", VenueSite.GOLD).forGetter(s -> s.color),
-                Access.CODEC.optionalFieldOf("access").forGetter(s -> java.util.Optional.of(s.access))
-        ).apply(i, Site::new));
+                Access.CODEC.optionalFieldOf("access").forGetter(s -> java.util.Optional.of(s.access)),
+                Codec.BOOL.optionalFieldOf("vacant", false).forGetter(s -> s.vacant),
+                Codec.BOOL.optionalFieldOf("stale", false).forGetter(s -> s.stale)
+        ).apply(i, (venue, company, name, owner, origin, facing, progress, done, razing, color, access, vacant, stale) -> {
+            Site s = new Site(venue, company, name, owner, origin, facing, progress, done, razing, color, access);
+            s.vacant = vacant;
+            s.stale = stale;
+            return s;
+        }));
 
-        public final String venue, company, name, owner;
+        public final String venue;
+        /** Komu budova slúži; mení sa, keď podnik skončí a na jej pulte otvorí iný. */
+        public String company, name, owner;
         public final BlockPos origin;
         public final Direction facing;
         int progress;
         boolean done, razing;
+        /** Prázdna budova čaká na ďalší podnik; {@code stale} = tabuľu treba prepísať, keď bude niekto nablízku. */
+        boolean vacant, stale;
         int color;
         public final Access access;
 
@@ -103,6 +114,7 @@ public final class VenueData extends SavedData {
         }
 
         public boolean done() { return done; }
+        public boolean vacant() { return vacant; }
         public int color() { return color; }
         public BoundingBox lot() { return VenuePlan.info(venue).lot(origin, facing); }
 
@@ -132,6 +144,8 @@ public final class VenueData extends SavedData {
 
     /** Stredy hotových budov. */
     public List<BlockPos> doneAt() { return sites.stream().filter(s -> s.done && !s.razing).map(s -> s.lot().getCenter().atY(s.origin.getY() + 1)).toList(); }
+
+    public List<Site> all() { return List.copyOf(sites); }
 
     public List<Site> of(String company) { return sites.stream().filter(s -> s.company.equals(company) && !s.razing).toList(); }
 }

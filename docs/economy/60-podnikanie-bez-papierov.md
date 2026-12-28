@@ -33,6 +33,7 @@
 ## Návrh 3 (ako bol predložený)
 1. **26 podnikov hneď** (dnešných 27 bez poisťovne). Klik na pult, výber zo skupín, karta „Čo tu robíš“ a jedna cena otvorenia. Podnik má peniaze spoločné s majiteľom. Podniky bez práce ju dostanú (hotel izby, klinika liečenie, stráž ochrana, stavebná firma zákazky, developer pozemky).
 2. **Jedno okno podniku:** ceny presným číslom alebo +/−, odhad kupujúcich a zisku pri susedných cenách, predavači, reklama, kvalita, terminál, účtovník, pobočka. Zlé číslo hra dovolí, len ukáže následok.
+   **Zatvoriť podnik** (28. 12.) je vlastný riadok okna a ide vždy: tovar na pulte nebráni (vlastný sa vráti do batohu, zvyšok prepadne), dlh sa doplatí z účtu, zamestnanci odídu, vklady v banke hráča prejdú do inej banky. Budovu si hráč nechá prázdnu (na pulte môže otvoriť iný podnik), alebo ju dá zbúrať. Bráni len dlh, na ktorý nie sú peniaze, a okno povie, koľko chýba.
 3. **Predaj naživo a večerná karta** z návrhu 1 ostávajú (zákazník platí hneď; večer zisk, jedna lekcia, jedna voľba).
 4. **Peňažné inštitúcie:**
    - **Banka:** jedno okno, tri hotové štýly a deväť čísel v troch skupinách: Účty (úrok sporenia, poplatok, najmenší vklad), Pôžičky (úrok, najviac požičia, splácanie), Karty (cena karty, cena terminálu, podiel z platby). Pri každom hodnota v meste, pod nimi následok zmeny, vedľa rozpis, z čoho banka žije. Žiadosti sa neschvaľujú po jednej, rozhoduje hranica. Sankciu za výber, podiel splátky, limit bankomatu a povinné rezervy drží hra.

@@ -7,6 +7,12 @@
 - **Kult a štát**: členstvo v kulte je tajomstvo obyvateľa, politik sa vráti do skutočnej rady štátu.
 - **Ďalší krok**: dojmy zakladateľa.
 
+## 2026-12-28 – Zatvorenie podniku a začiatok bez podniku
+- **Stav**: `docs/economy/60` bod 2 a `docs/civilization/39`. Zatvorenie blokoval tovar na pulte, teraz ide vždy okrem dlhu bez peňazí. V prvom meste je namiesto hráčovej pekárne voľná budova.
+- **Testy**: GameTesty `commerce_close`, `venue_vacant`, `civ_first_town`, JUnit banky `ownerClosesBankAndNobodyLosesDeposit`, snímky `REVIEW_SCENE=prve_mesto_flat`.
+- **Neoverené**: hranie rukou, viac hráčov. Mestá založené pred touto zmenou majú hráčovu pekáreň ďalej, dá sa zatvoriť.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-28 – Elite: nové ovládanie mocí, ubližovanie ľuďom
 - **Stav**: `docs/elite/17-ovladanie.md`. Hladké koleso pre všetkých sedem, čistá obrazovka, krátke R opakuje moc, ľudia z Civilization a návštevníci podnikov sa dajú zraniť a zabiť (zločin so svedkami), Nekromant koná bez Kosy.
 - **Testy**: JUnit, GameTesty všetkých modov (nové `arts_necro_bare`, `civ_people_can_be_killed`), snímky `kolesa`, `argos_okna` aj na 1152 × 720.

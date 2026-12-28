@@ -478,8 +478,15 @@ public final class CultGameTests {
         Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 22), out = Crypt.pos(c.site, .5, 1, -6);
         AABB hall = new AABB(BlockPos.containing(in)).inflate(16);
         p.snapTo(out.x, out.y, out.z);
-        CryptLife.tick(server(t), c);
-        t.assertTrue(level.getEntitiesOfClass(Cultist.class, hall).size() == 7, "v krypte nie sú ľudia");
+        // Telo má stále UUID; kým svet neuvoľní to z krypty predošlého testu, nové sa pridá až pri ďalšej sekunde, rovnako ako v hre.
+        t.startSequence().thenWaitUntil(() -> {
+            if (level.getEntitiesOfClass(Cultist.class, hall).size() < 7) CryptLife.tick(server(t), c);
+            t.assertTrue(level.getEntitiesOfClass(Cultist.class, hall).size() == 7, "v krypte nie sú ľudia");
+        }).thenExecute(() -> strangers(t, p, c, hall, in)).thenSucceed();
+    }
+
+    private static void strangers(GameTestHelper t, ServerPlayer p, Cult c, AABB hall, Vec3 in) {
+        ServerLevel level = t.getLevel();
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         other.snapTo(in.x, in.y, in.z);
         CryptLife.tick(server(t), c);
@@ -499,7 +506,6 @@ public final class CultGameTests {
         t.assertTrue(CultService.gather(p) == Refusal.GATHERED, "zbierka dvakrát za týždeň");
         clear(t);
         CryptLife.tick(server(t), c);
-        t.succeed();
     }
 
     /** 3. úroveň: archív pod kryptou, krycí obchod, biskup za závesom a jeho úkryt pred cudzím. */

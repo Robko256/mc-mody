@@ -51,6 +51,7 @@ public final class CommerceGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsEconomy.MODID);
 
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SHOP = TESTS.register("commerce_shop", () -> CommerceGameTests::shop);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> CLOSE = TESTS.register("commerce_close", () -> CommerceGameTests::close);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PLACE = TESTS.register("commerce_marketplace", () -> CommerceGameTests::marketplace);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FORWARD = TESTS.register("commerce_forward", () -> CommerceGameTests::forward);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DEAL = TESTS.register("commerce_deal", () -> CommerceGameTests::deal);
@@ -159,6 +160,43 @@ public final class CommerceGameTests {
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         helper.assertTrue(eco(helper).ledger().balance(co.accountId()) == paid, "Kým plagát visí, druhý sa nekúpi");
+        ledger(helper);
+        helper.succeed();
+    }
+
+    /** Zatvorenie podniku: s tovarom na pulte aj s úverom, vlastný tovar sa vráti, pult je hneď voľný a budova čaká na ďalší podnik. */
+    private static void close(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 50_000), guest = player(helper, 0);
+        Company co = found(helper, p, "Koniec", CompanyType.BAKERY);
+        build(helper, CommerceContent.SHOP_COUNTER.get());
+        CommerceMenu menu = open(helper, p, CommerceMenu.Kind.SHOP);
+        p.getInventory().add(new ItemStack(Items.BREAD, 20));
+        ok(helper, menu, p, CommerceRequest.PUT, BREAD, 0, 0, 20);
+        ShopBook.Shop s = state(helper).shops.shops.get(co.id());
+        helper.assertTrue(s.stock() > 20 && MarketService.countInInventory(p, Items.BREAD) == 0, "Na pulte je prvý aj vlastný tovar");
+        CommerceMenu foreign = open(helper, guest, CommerceMenu.Kind.SHOP);
+        helper.assertTrue(!act(foreign, guest, CommerceRequest.CLOSE, "", 0, 0, 0), "Cudzí hráč podnik nezatvorí");
+        long day = EconomyService.day(server(helper));
+        String owner = p.getUUID().toString();
+        eco(helper).market().addToWarehouse(owner, "minecraft:wheat", 300);
+        var c = sk.realms.economy.world.FinanceService.ctx(server(helper));
+        var credit = sk.realms.economy.world.FinanceService.state(server(helper)).credit;
+        var loan = credit.take(c, co.accountId(), owner, "city", 200, 4, sk.realms.economy.finance.Loan.GOODS, "minecraft:wheat", 300);
+        helper.assertTrue(loan.ok() && credit.debt(co.accountId()) > 0, "Úver: " + loan.refusal());
+        ok(helper, menu, p, CommerceRequest.CLOSE, "", 0, 0, 0);
+        helper.assertTrue(!eco(helper).companies().company(co.id()).orElseThrow().active(), "Podnik sa s tovarom na pulte nezatvoril");
+        helper.assertTrue(credit.debt(co.accountId()) == 0 && EconomyService.account(p).balance() > 0, "Úver sa nedoplatil");
+        helper.assertTrue(MarketService.countInInventory(p, Items.BREAD) == 20, "Vlastný tovar sa nevrátil: " + MarketService.countInInventory(p, Items.BREAD));
+        helper.assertTrue(!state(helper).shops.shops.containsKey(co.id()) && eco(helper).companies().employees(co.id()).isEmpty(), "Po podniku ostal pult alebo ľudia");
+        // Na tom istom pulte sa dá hneď otvoriť ďalší, aj keď ten starý zatvoril krach a pult po ňom ostal obsadený.
+        Company next = found(helper, p, "Druhy", CompanyType.TAVERN);
+        open(helper, p, CommerceMenu.Kind.SHOP);
+        helper.assertTrue(state(helper).shops.shops.get(next.id()).places.size() == 1, "Pult po zatvorenom podniku nie je voľný");
+        eco(helper).companies().close(next.id(), EconomyService.account(p).id(), day, 0);
+        Company third = found(helper, p, "Treti", CompanyType.BAKERY);
+        open(helper, p, CommerceMenu.Kind.SHOP);
+        helper.assertTrue(state(helper).shops.shops.get(third.id()) != null, "Pult po krachu nie je voľný");
+        helper.assertTrue(sk.realms.economy.world.CompanyService.close(p, third.id(), false).ok(), "Tretí podnik sa nezatvoril");
         ledger(helper);
         helper.succeed();
     }

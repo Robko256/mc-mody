@@ -56,6 +56,7 @@ public final class VenueGameTests {
         TESTS.register("sliding_door", () -> VenueGameTests::sliding);
         TESTS.register("vault_door", () -> VenueGameTests::vault);
         TESTS.register("venue_life", () -> VenueGameTests::life);
+        TESTS.register("venue_vacant", () -> VenueGameTests::vacant);
         TESTS.register("venue_walk", () -> VenueGameTests::walk);
         TESTS.register("venue_audit", () -> VenueGameTests::audit);
     }
@@ -341,6 +342,7 @@ public final class VenueGameTests {
     }
 
     private static final BlockPos FAR = new BlockPos(-3_000, 0, 3_000), FAR_AUDIT = FAR.offset(0, 0, 400);
+    private static final BlockPos FAR_VACANT = new BlockPos(-4_600, 0, 4_600);
 
     private static ServerLevel far(GameTestHelper h, BlockPos at, int chunks) {
         ServerLevel level = h.getLevel().getServer().overworld();
@@ -419,6 +421,43 @@ public final class VenueGameTests {
             });
         }
         steps.thenExecute(() -> h.assertTrue(bad.isEmpty(), "Stavby s chybami: " + bad)).thenSucceed();
+    }
+
+    /** Zatvorený podnik nechá budovu prázdnu, na jej pulte otvorí majiteľ ďalší a ten sa zatvorí aj s budovou. */
+    @SuppressWarnings("removal")
+    private static void vacant(GameTestHelper h) {
+        ServerLevel level = far(h, FAR_VACANT, 3);
+        var server = level.getServer();
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setServerLevel(level);
+        BlockPos o = ground(level, FAR_VACANT);
+        p.setPos(Vec3.atBottomCenterOf(o.offset(0, 0, 14)));
+        String me = p.getUUID().toString();
+        java.util.function.Function<String, sk.realms.economy.core.company.Company> open = name -> {
+            var r = sk.realms.economy.world.CompanyService.open(p, name, CompanyType.BAKERY, true, "");
+            h.assertTrue(r.ok(), "Podnik nevznikol: " + r.refusal());
+            return r.company();
+        };
+        var first = open.apply("Prvá pec");
+        VenueData.Site s = VenueSite.buildNow(level, "pekaren1", first.id(), first.name(), me, o, Direction.SOUTH);
+        java.util.function.Supplier<String> board = () -> level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(o).inflate(20)).stream().map(t -> {
+            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+            t.saveWithoutId(out);
+            return out.buildResult().getCompoundOrEmpty("text").toString() + out.buildResult().get("text");
+        }).toList().toString();
+        BlockPos counter = VenueSite.counter(level, s);
+        h.assertTrue(counter != null && sk.realms.economy.world.CommerceService.state(server).shops.shops.containsKey(first.id()), "Pekáreň nemá pult");
+        h.assertTrue(sk.realms.economy.world.CompanyService.close(p, first.id(), false).ok() && s.vacant() && s.done() && s.owner.equals(me), "Budova neostala majiteľovi prázdna");
+        var next = new sk.realms.economy.core.company.Company[1];
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(!board.get().equals("[]") && !board.get().contains("Prvá pec"), "Na tabuli ostalo staré meno: " + board.get())).thenExecute(() -> {
+            next[0] = open.apply("Druhá pec");
+            h.assertTrue(sk.realms.economy.world.CommerceService.attach(server, next[0].id(), sk.realms.economy.world.CommerceService.key(level, counter)).ok(), "Pult v prázdnej budove nie je voľný");
+            h.assertTrue(!s.vacant() && VenueData.get(server).of(next[0].id()).equals(List.of(s)), "Nový podnik budovu neprevzal");
+            var tag = com.mojang.serialization.JsonOps.INSTANCE;
+            h.assertTrue(VenueData.CODEC.parse(tag, VenueData.CODEC.encodeStart(tag, VenueData.get(server)).getOrThrow()).getOrThrow().of(next[0].id()).size() == 1, "Nový majiteľ sa neuložil");
+        }).thenWaitUntil(() -> h.assertTrue(board.get().contains("Druhá pec"), "Na tabuli nie je nové meno: " + board.get())).thenExecute(() ->
+                h.assertTrue(sk.realms.economy.world.CompanyService.close(p, next[0].id(), true).ok() && !s.done(), "Podnik sa s búraním nezatvoril"))
+                .thenWaitUntil(() -> h.assertTrue(!VenueData.get(server).all().contains(s) && level.getBlockState(counter).isAir(), "Budova sa nezbúrala")).thenSucceed();
     }
 
     /** Budova cez noc zhasne a zamkne sa, PIN ju otvorí, ráno sa vráti personál a prídu návštevníci. */

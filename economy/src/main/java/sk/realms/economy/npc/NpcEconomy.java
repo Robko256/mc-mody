@@ -1724,11 +1724,7 @@ public final class NpcEconomy {
      * fungujúca banka (podiely a firmy sa presunú k nej).
      */
     private void failBank(Ledger ledger, EventJournal events, NpcRules rules, NpcBank failed, long day) {
-        NpcBank heir = null;
-        for (NpcBank b : banks) {
-            if (b == failed || !b.active()) continue;
-            if (heir == null || ledger.balance(b.accountId()) > ledger.balance(heir.accountId())) heir = b;
-        }
+        NpcBank heir = heir(ledger, failed);
         if (heir == null) return; // posledná banka v meste nesmie zaniknúť
         List<Leg> legs = new ArrayList<>();
         long lost = 0;
@@ -1742,9 +1738,27 @@ public final class NpcEconomy {
         }
         long reserves = ledger.balance(failed.accountId());
         if (reserves > 0) legs.add(new Leg(failed.accountId(), heir.accountId(), reserves));
+        long book = handOver(ledger, events, failed, heir, legs, "bank failure " + failed.id(), day);
+        if (failed.isPlayer() && registry != null) registry.close(failed.companyId(), heir.accountId(), day, day * 24_000L);
+        events.record(day, "npc_bank_failed", EventVisibility.PUBLIC, failed.accountId(), lost, Map.of(
+                "bank", failed.id(), "heir", heir.id(), "loans", Long.toString(Math.max(0, book))));
+    }
+
+    /** Najsilnejšia iná fungujúca banka; {@code null} = žiadna nie je. */
+    private NpcBank heir(Ledger ledger, NpcBank gone) {
+        NpcBank heir = null;
+        for (NpcBank b : banks) {
+            if (b == gone || !b.active()) continue;
+            if (heir == null || ledger.balance(b.accountId()) > ledger.balance(heir.accountId())) heir = b;
+        }
+        return heir;
+    }
+
+    /** Nástupca prevezme úvery, vkladateľov, firmy aj hráčov; banka prestane fungovať. Vráti hodnotu prevzatých úverov. */
+    private long handOver(Ledger ledger, EventJournal events, NpcBank failed, NpcBank heir, List<Leg> legs, String reason, long day) {
         long book = -ledger.balance(failed.creditAccountId());
         if (book > 0) legs.add(new Leg(heir.creditAccountId(), failed.creditAccountId(), book));
-        post(ledger, events, TxType.NPC_BANKRUPTCY, legs, "bank failure " + failed.id(), day);
+        post(ledger, events, TxType.NPC_BANKRUPTCY, legs, reason, day);
         for (HouseholdGroup g : groups) {
             int share = g.share(failed.id());
             g.bankShares().put(failed.id(), 0);
@@ -1755,12 +1769,17 @@ public final class NpcEconomy {
         for (NpcFirm f : firms) if (f.bankId().equals(failed.id())) f.setBank(heir.id());
         failed.fail(day);
         failed.pending().clear();
-        if (failed.isPlayer()) {
-            onPlayerBankFailed.accept(failed, heir);
-            if (registry != null) registry.close(failed.companyId(), heir.accountId(), day, day * 24_000L);
-        }
-        events.record(day, "npc_bank_failed", EventVisibility.PUBLIC, failed.accountId(), lost, Map.of(
-                "bank", failed.id(), "heir", heir.id(), "loans", Long.toString(Math.max(0, book))));
+        if (failed.isPlayer()) onPlayerBankFailed.accept(failed, heir);
+        return book;
+    }
+
+    /** Majiteľ svoju banku zatvára: nikto nepríde o vklad, rezervy ostávajú majiteľovi. {@code false} = niet jej nástupcu. */
+    public boolean windDown(Ledger ledger, EventJournal events, NpcBank bank, long day) {
+        NpcBank heir = heir(ledger, bank);
+        if (heir == null) return false;
+        handOver(ledger, events, bank, heir, new ArrayList<>(), "bank closed " + bank.id(), day);
+        events.record(day, "npc_bank_closed", EventVisibility.PRIVATE, bank.accountId(), 0, Map.of("bank", bank.id(), "heir", heir.id()));
+        return true;
     }
 
     // ---------------------------------------------------------------- 7-dňová dávka

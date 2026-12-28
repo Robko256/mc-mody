@@ -1112,7 +1112,7 @@ public final class ReviewCapture {
                 {0.5, 2.6, 3, 0.5, 2, 40}, {3.5, 2.2, 26, -8, 3, 13}, {-3.5, 2.2, 26, 8, 3, 13}, {-2.2, 1.7, 14, -7, 1.4, 18.6}, {2.6, 1.7, 14, 7, 1.4, 10.6},
                 {4, 2.4, 44, -8, 5, 30}, {-4, 2.4, 44, 8, 5, 30}, {3, 2.4, 60, -9, 4, 48}, {0.5, 6, 24, 0.5, 6, -8}, {0.5, 3, 54, 0.5, 10, 78},
                 {-30, 14, 34, -52, 0, 4}, {52, 44, 116, 0, 0, 34}, {-50, 38, -44, 0, 0, 30}, {0.5, 92, 40.5, 0.5, 0, 40}};
-        String[] names = {"ulica", "konkurent", "moja_pekaren", "tabula_konkurenta", "moja_tabula", "krcma", "restauracia", "krajcir", "radnica", "kostol", "statok", "zhora_juh", "zhora_sever", "plan"};
+        String[] names = {"ulica", "konkurent", "volna_budova", "tabula_konkurenta", "volna_tabula", "krcma", "restauracia", "krajcir", "radnica", "kostol", "statok", "zhora_juh", "zhora_sever", "plan"};
         for (int i = 0; i < views.length; i++) {
             double[] v = views[i];
             server(srv -> {
@@ -1123,12 +1123,31 @@ public final class ReviewCapture {
             waitTicks(i == 0 || i > 10 ? 160 : 60);
             shot("mesto/" + kind + "_" + (i + 1) + "_" + names[i], names[i], "world", null, null);
         }
+        // Hráč si v prázdnej budove otvorí pekáreň, zatvorí ju a na tom istom pulte otvorí ďalší podnik.
+        openShop(kind + "_20_vyber", sk.realms.economy.core.company.CompanyType.BAKERY, "Zlatá kôrka");
+        shot("mesto/" + kind + "_21_podnik", "Okno podniku", "world", null, null);
+        client("zatvorenie", mc -> ((sk.realms.economy.client.ShopScreen) mc.screen).open(sk.realms.economy.client.ShopScreen.Side.CLOSE));
+        waitTicks(20);
+        shot("mesto/" + kind + "_22_zatvorit", "Zatvorenie podniku", "world", null, null);
+        client("zavrieť okno", mc -> mc.player.closeContainer());
+        shopFront(kind + "_23_otvorene");
+        client("ukázať čet", mc -> mc.options.hideGui = false);
+        server(srv -> {
+            sk.realms.economy.menu.CommerceMenu.open(player(srv), sk.realms.economy.menu.CommerceMenu.Kind.SHOP, srv.overworld(), counter(srv));
+            var m = (sk.realms.economy.menu.CommerceMenu) player(srv).containerMenu;
+            var out = sk.realms.economy.world.CommerceService.handle(player(srv), m, new sk.realms.economy.net.CommerceRequest(m.containerId, sk.realms.economy.net.CommerceRequest.CLOSE, "", 0, 0, 0));
+            if (!out.ok() || sk.realms.economy.world.RivalService.shopOf(srv, player(srv).getUUID().toString()) != null) errors.add("Podnik sa nezatvoril: " + out.messageKey());
+        });
+        waitTicks(20);
+        shot("mesto/" + kind + "_24_zatvorene", "Správa po zatvorení", "world", null, null);
+        shopFront(kind + "_25_volne");
+        openShop(kind + "_26_vyber", sk.realms.economy.core.company.CompanyType.BAKERY, "Druhá šanca");
+        client("zavrieť okno", mc -> mc.player.closeContainer());
         // Hráč zlacní a konkurent odpovie.
         server(srv -> {
             BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
             String me = player(srv).getUUID().toString();
-            var co = sk.realms.economy.world.EconomyService.state(srv).companies().ownedBy(sk.realms.economy.core.company.OwnerKind.PLAYER, me).getFirst();
-            var shop = sk.realms.economy.world.CommerceService.state(srv).shops.shops.get(co.id());
+            var shop = sk.realms.economy.world.CommerceService.state(srv).shops.shops.get(sk.realms.economy.world.RivalService.shopOf(srv, me));
             for (var l : shop.lines) l.price = Math.max(1, l.price * 8 / 10);
             RealmsCivilization.LOGGER.info("[mesto] zlacnenie konkurenta: {}", sk.realms.economy.world.RivalService.react(srv));
             lookNow(srv, Vec3.atLowerCornerOf(at).add(-2.2, 1.7, 14), Vec3.atLowerCornerOf(at).add(-7, 1.4, 18.6));
@@ -1147,6 +1166,45 @@ public final class ReviewCapture {
         until("mesto z príkazu", mc -> mc.player != null && mc.getSingleplayerServer() != null && sk.realms.civilization.world.FirstTown.street(mc.getSingleplayerServer()) != null);
         waitTicks(200);
         shot("mesto/" + kind + "_16_prikaz", "Mesto postavené príkazom", "world", null, null);
+    }
+
+    private static BlockPos counter(net.minecraft.server.MinecraftServer srv) {
+        BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
+        var site = sk.realms.economy.world.VenueData.get(srv).all().stream().filter(x -> x.origin.closerThan(at.offset(12, 0, 15), 9)).findFirst().orElseThrow();
+        return sk.realms.economy.world.VenueSite.counter(srv.overworld(), site);
+    }
+
+    /** Prejde k pultu, klikne naň a vo výbere otvorí podnik. */
+    private void openShop(String name, sk.realms.economy.core.company.CompanyType type, String call) {
+        client("ukázať okná", mc -> mc.options.hideGui = false);
+        server(srv -> {
+            player(srv).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            BlockPos c = counter(srv);
+            lookNow(srv, Vec3.atCenterOf(c).add(-2, 0, 0), Vec3.atCenterOf(c));
+            sk.realms.economy.menu.CommerceMenu.open(player(srv), sk.realms.economy.menu.CommerceMenu.Kind.SHOP, srv.overworld(), c);
+        });
+        until("výber podniku", mc -> mc.screen instanceof sk.realms.economy.client.OpenScreen);
+        client("meno", mc -> {
+            var o = (sk.realms.economy.client.OpenScreen) mc.screen;
+            o.choose(type);
+            o.call(call);
+        });
+        waitTicks(20);
+        shot("mesto/" + name, "Klik na pult voľnej budovy", "world", null, null);
+        client("otvoriť", mc -> ((sk.realms.economy.client.OpenScreen) mc.screen).found());
+        until("okno podniku", mc -> mc.screen instanceof sk.realms.economy.client.ShopScreen);
+        waitTicks(20);
+    }
+
+    private void shopFront(String name) {
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        command("gamemode spectator @a");
+        server(srv -> {
+            BlockPos at = sk.realms.civilization.world.FirstTown.street(srv);
+            lookNow(srv, Vec3.atLowerCornerOf(at).add(-3.5, 2.2, 24), Vec3.atLowerCornerOf(at).add(8, 3, 14));
+        });
+        waitTicks(120);
+        shot("mesto/" + name, "Budova z ulice", "world", null, null);
     }
 
     private void streetScript() {
