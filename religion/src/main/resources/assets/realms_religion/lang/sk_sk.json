@@ -135,6 +135,7 @@
  "realms_religion.report.joined.fanatic": "Medzi fanatikov prišiel nový: %s.",
  "realms_religion.report.joined.believer": "Medzi veriacich prišiel nový: %s.",
  "realms_religion.report.lost": "Už nežije medzi nami: %s.",
+ "realms_religion.report.exposed": "Osada pozná tajomstvo: %s. Tento človek už nie je medzi nami.",
  "realms_religion.report.level": "Kult povýšil na úroveň %s.",
  "realms_religion.report.granted": "Prišiel tvoj dar %s €.",
  "realms_religion.report.ripe": "Pripravený čaká: %s.",

@@ -19,7 +19,8 @@
 ## Prepojenie
 - Priamo: konkurenčný podnik (prevezme ho ten, kto sa vrátil), noviny, kasíno (kto prehrá, viní majiteľa), pokladnica osady.
 - Cez spoločnú myseľ (`Minds`): moci Elity, kult aj politici pracujú s tými istými pocitmi a spomienkami. Vymazaná spomienka ukončí návrat.
-- **Zatiaľ nie**: vlastné príbehy kultu a štátu (napr. tajný člen kultu, politik s hlasom v parlamente).
+- **Kult** (`CivilizationApi.setFaith`, Religion `compat/CivilizationLink`): členstvo je tajomstvo `CULTIST`. Členovia sa každú tretiu noc schádzajú na jednom mieste; prezradeného kult stratí. Vlastného boha sa neskrývajú.
+- **Štát** (`CivilizationApi.setPolitics`, `GovernanceApi.seat`): kto sa vrátil ako politik, zasadne v rade štátu namiesto vymysleného radcu a hlasuje podľa toho, čo cíti k hlave štátu.
 
 ## Predpoklady (návrh, dajú sa zmeniť)
 - Naraz sa vracia najviac 5 ľudí osady. Odchádzajú len z osady od 8 ľudí. Smrť je konečná.

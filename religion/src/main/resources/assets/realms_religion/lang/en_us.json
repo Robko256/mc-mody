@@ -135,6 +135,7 @@
  "realms_religion.report.joined.fanatic": "A new fanatic joined: %s.",
  "realms_religion.report.joined.believer": "A new believer joined: %s.",
  "realms_religion.report.lost": "No longer among us: %s.",
+ "realms_religion.report.exposed": "The town knows the secret: %s. This person is no longer among us.",
  "realms_religion.report.level": "The cult rose to level %s.",
  "realms_religion.report.granted": "Your gift of €%s arrived.",
  "realms_religion.report.ripe": "Ready and waiting: %s.",

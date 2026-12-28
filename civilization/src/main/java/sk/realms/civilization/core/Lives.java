@@ -607,8 +607,8 @@ public final class Lives {
 
     // ------------------------------------------------------------------ tajomstvá
 
-    /** Ide tejto noci niekam potajomky? Každú tretiu noc, kým sa tajomstvo nevyrieši. */
-    public static boolean prowls(Fate f, UUID id, long day) { return f.hidden != Hidden.NONE && !f.exposed && f.back == 0 && Math.floorMod(id.hashCode() + day, 3L) == 0; }
+    /** Ide tejto noci niekam potajomky? Každú tretiu noc, kým sa tajomstvo nevyrieši; členovia kultu všetci v tú istú. */
+    public static boolean prowls(Fate f, UUID id, long day) { return f.hidden != Hidden.NONE && !f.exposed && f.back == 0 && Math.floorMod((f.hidden == Hidden.CULTIST ? 0 : id.hashCode()) + day, 3L) == 0; }
 
     private static void hidden(Day d, Citizen c, Fate f, List<Citizen> town) {
         if (f.hidden == Hidden.NONE || f.exposed || d.day < f.deed) return;

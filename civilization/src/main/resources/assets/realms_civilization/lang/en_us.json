@@ -2241,5 +2241,12 @@
   "realms_civilization.guide.returns.text": "Hurt someone badly and they leave, then return as a trader, brawler, scribe, speaker or thief. Help someone and they return with a gift. Click them to decide. A child can inherit the grudge.",
   "realms_civilization.guide.secrets": "Secrets at night",
   "realms_civilization.guide.secrets.text": "Some people go at night where they have no business. Catch them there and decide: report, keep quiet or blackmail.",
-  "container.realms_civilization.folk": "People and you"
+  "container.realms_civilization.folk": "People and you",
+  "realms_civilization.speak.caught.cultist.0": "You saw nothing. And they did not see you.",
+  "realms_civilization.speak.caught.cultist.1": "We are only… talking. To someone.",
+  "realms_civilization.speak.caught.cultist.2": "Leave, while we are alone.",
+  "realms_civilization.lives.seen.cultist": "%s meets others at night and whispers a strange name. Click to decide.",
+  "realms_civilization.lives.secret.cultist": "This person belongs to a secret cult and meets the others at night.",
+  "realms_civilization.lives.seat": "%1$s now sits on the council of %2$s and will vote against you.",
+  "realms_civilization.life.step.seat": "A seat on the council of %s"
 }

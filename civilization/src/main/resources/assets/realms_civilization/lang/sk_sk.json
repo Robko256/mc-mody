@@ -2241,5 +2241,12 @@
   "realms_civilization.guide.returns.text": "Komu veľmi ublížiš, ten odíde a po pár dňoch sa vráti ako obchodník, bitkár, pisár, rečník alebo zlodej. Komu pomôžeš, ten sa vráti s darom. Klikni naňho a rozhodni sa. Krivdu môže zdediť aj dieťa.",
   "realms_civilization.guide.secrets": "Tajomstvá v noci",
   "realms_civilization.guide.secrets.text": "Niektorí ľudia chodia v noci tam, kde nemajú čo robiť. Nájdi ich na mieste a rozhodni sa: nahlásiť, mlčať alebo vydierať.",
-  "container.realms_civilization.folk": "Ľudia a ty"
+  "container.realms_civilization.folk": "Ľudia a ty",
+  "realms_civilization.speak.caught.cultist.0": "Nič si nevidel. A oni nevideli teba.",
+  "realms_civilization.speak.caught.cultist.1": "My sa len… rozprávame. S niekým.",
+  "realms_civilization.speak.caught.cultist.2": "Odíď, kým sme sami.",
+  "realms_civilization.lives.seen.cultist": "%s sa v noci s niekým schádza a šepká cudzie meno. Klikni a rozhodni sa.",
+  "realms_civilization.lives.secret.cultist": "Tento človek patrí tajnému kultu a v noci sa schádza s ostatnými.",
+  "realms_civilization.lives.seat": "%1$s zasadá v rade štátu %2$s a bude hlasovať proti tebe.",
+  "realms_civilization.life.step.seat": "Miesto v rade štátu %s"
 }

@@ -137,6 +137,7 @@ public final class LivesService {
     static void day(ServerLevel level, Settlement s, long day) {
         MinecraftServer server = level.getServer();
         CivilizationState state = CivilizationService.state(server);
+        faith(server, state, s);
         Lives.Day d = batch(server, s, day);
         Lives.run(d);
         for (LifeEvent e : d.events) s.record(e);
@@ -163,6 +164,20 @@ public final class LivesService {
         }
         PAIRS.remove(s.id());
         dirty(server);
+    }
+
+    /** Kto patrí tajnému kultu, nesie to ako svoje tajomstvo; kto z neho odišiel, už nič neskrýva. */
+    private static void faith(MinecraftServer server, CivilizationState state, Settlement s) {
+        var faith = sk.realms.civilization.api.CivilizationApi.faith();
+        for (Citizen c : state.citizensOf(s)) {
+            Fate f = fate(server, c.id());
+            if (f == null) continue;
+            boolean member = faith != null && faith.member(server, c.id());
+            if (member == (f.hidden == Hidden.CULTIST)) continue;
+            f.hidden = member ? Hidden.CULTIST : Hidden.NONE;
+            f.exposed = false;
+            f.known.clear();
+        }
     }
 
     /** Raz denne: životy ľudí, ktorí už v žiadnej osade nie sú, sa zahodia. */
@@ -214,6 +229,15 @@ public final class LivesService {
                 }
                 how = Path.SCRIBE;
             } else return;
+        }
+        if (how == Path.POLITICIAN) {
+            var politics = sk.realms.civilization.api.CivilizationApi.politics();
+            String land = politics == null ? null : politics.enter(server, sk.realms.civilization.api.CivilizationApi.info(s), c.id());
+            if (land != null) {
+                f.tell(day, "seat", land);
+                tell(server, a.about, tr("seat", c.fullName(), land).withStyle(ChatFormatting.GOLD));
+                return;
+            }
         }
         if (how == Path.THIEF) {
             long sum = s.owner().toString().equals(a.about) && s.budget().open ? Math.min(MoneyService.balance(server, s) / 40, wage(server) * 3) : 0;
@@ -328,6 +352,8 @@ public final class LivesService {
             case GAMBLER -> CivilizationService.firstOf(state, s, Blueprint.Kind.TAVERN);
             default -> null;
         };
+        // Kult sa schádza na jednom mieste, každý stojí kúsok od ostatných.
+        if (h == Hidden.CULTIST) return spot(state, s, s.id().hashCode(), false).offset(Math.floorMod(salt, 5) - 2, 0, Math.floorMod(salt / 5, 5) - 2);
         Blueprint plan = x == null ? null : Blueprint.get(x.plan());
         return plan == null ? spot(state, s, salt, false) : plan.entrance(x.origin(), x.facing());
     }
@@ -335,6 +361,8 @@ public final class LivesService {
     private static void discover(ServerPlayer p, CitizenEntity e, Citizen c, Fate f) {
         String me = Minds.guise(p).id();
         if (f.known.contains(me)) return;
+        var faith = sk.realms.civilization.api.CivilizationApi.faith();
+        if (f.hidden == Hidden.CULTIST && faith != null && faith.serves(p.level().getServer(), c.id(), p)) return;
         f.known.add(me);
         dirty(p.level().getServer());
         e.say(Chatter.one("caught." + f.hidden.key(), c.id().hashCode()), 100);
@@ -576,6 +604,8 @@ public final class LivesService {
                     if (fine > 0 && Purses.collect(MoneyService.bank(server), s, Purses.treasury(s), TxType.FINE, Map.of(c, fine), "realms_civilization.tx.fine")) s.budget().book(CivilizationService.day(server), sk.realms.civilization.core.Budget.Flow.FINES, fine);
                 }
                 Minds.happen(server, person, Happening.REPORTED, me.id(), me.name());
+                var faith = sk.realms.civilization.api.CivilizationApi.faith();
+                if (f.hidden == Hidden.CULTIST && faith != null) faith.exposed(server, person);
                 spread(server, s, c, f.hidden == Hidden.AFFAIR ? Rumor.Topic.AFFAIR : Rumor.Topic.SECRET, person.toString(), c.fullName(), 0, r);
                 for (Citizen o : state.citizensOf(s)) if (!o.child() && o != c && r.nextInt(4) == 0) Minds.edit(server, o.id()).learn(f.hidden == Hidden.AFFAIR ? Rumor.Topic.AFFAIR : Rumor.Topic.SECRET, person.toString(), c.fullName(), day);
                 f.tell(day, "exposed", me.name());

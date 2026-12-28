@@ -192,7 +192,7 @@ class LivesTest {
         for (String c : List.of("settled", "hired", "stubborn", "refused", "mocked", "gift", "declined", "warn", "reported", "silent", "praised", "bold", "blackmailed", "helped", "small", "passed")) keys.add("realms_civilization.lives.say." + c);
         for (String c : List.of("return", "friend", "secret", "need")) keys.addAll(List.of("realms_civilization.lives." + c, "realms_civilization.lives." + c + ".hello"));
         for (String c : List.of("friend", "paid", "default", "unpaid", "loan", "gaveup", "refused_peace", "stole", "late", "refused", "split", "left", "returned", "let_go", "settled", "thanked", "tired", "fall", "vow", "grateful",
-                "heir_grudge", "heir_thanks", "company", "mocked", "exposed", "helped")) keys.add("realms_civilization.life.step." + c);
+                "heir_grudge", "heir_thanks", "company", "seat", "mocked", "exposed", "helped")) keys.add("realms_civilization.life.step." + c);
         for (LifeEvent.Kind k : LifeEvent.Kind.values()) keys.add(k.translationKey());
         for (String lang : List.of("sk_sk", "en_us")) {
             JsonObject o = JsonParser.parseString(Files.readString(Path.of(System.getProperty("realms.projectDir", "."), "src/main/resources/assets/realms_civilization/lang/" + lang + ".json"))).getAsJsonObject();

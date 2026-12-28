@@ -32,6 +32,7 @@ final class LivesGameTests {
         tests.register("civ_lives_return", () -> WorkGameTests.loud(LivesGameTests::comeback));
         tests.register("civ_lives_secret", () -> WorkGameTests.loud(LivesGameTests::secret));
         tests.register("civ_lives_batch", () -> WorkGameTests.loud(LivesGameTests::batch));
+        tests.register("civ_lives_cult", () -> WorkGameTests.loud(LivesGameTests::cult));
         tests.register("civ_lives_field", () -> WorkGameTests.loud(LivesGameTests::field));
     }
 
@@ -42,6 +43,40 @@ final class LivesGameTests {
     private static void finish(GameTestHelper h, Settlement s) {
         for (Citizen c : WorkGameTests.state(h).citizensOf(s)) LivesData.get(server(h)).book.fates.remove(c.id().toString());
         WorkGameTests.done(h, s);
+    }
+
+    /** Člen kultu nesie členstvo ako tajomstvo, svojmu bohu sa neskrýva a po prezradení oň kult príde. */
+    private static void cult(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        Settlement s = LawGameTests.town(h, UUID.randomUUID(), 3);
+        Citizen c = WorkGameTests.state(h).citizensOf(s).getFirst();
+        LawGameTests.body(h, s, c, 11, 12, 12, 12, true);
+        LawGameTests.at(h, p, 12, 12, 11, 12);
+        LawGameTests.fund(h, p, 1_000);
+        java.util.Set<UUID> members = new java.util.HashSet<>(List.of(c.id()));
+        var was = sk.realms.civilization.api.CivilizationApi.faith();
+        LawGameTests.seen(h, s, () -> {
+            sk.realms.civilization.api.CivilizationApi.setFaith(new sk.realms.civilization.api.CivilizationApi.Faith() {
+                @Override public boolean member(MinecraftServer server, UUID person) { return members.contains(person); }
+                @Override public boolean serves(MinecraftServer server, UUID person, ServerPlayer god) { return false; }
+                @Override public void exposed(MinecraftServer server, UUID person) { members.remove(person); }
+            });
+            try {
+                long day = CivilizationService.day(server(h));
+                fate(h, c).hidden = Fate.Hidden.NONE;
+                LivesService.devDay(h.getLevel(), s, day + 1);
+                h.assertTrue(fate(h, c).hidden == Fate.Hidden.CULTIST, "Členstvo v kulte nie je tajomstvom: " + fate(h, c).hidden);
+                fate(h, c).known.add(p.getUUID().toString());
+                h.assertTrue(PersonMenu.open(p, c.id()) && PersonMenu.plea(p, c.id()) != null, "Karta tajomstvo neponúka");
+                PersonMenu.choose(p, c.id(), 20);
+                h.assertTrue(members.isEmpty() && fate(h, c).exposed, "Kult o prezradeného neprišiel");
+                LivesService.devDay(h.getLevel(), s, day + 2);
+                h.assertTrue(fate(h, c).hidden == Fate.Hidden.NONE, "Tajomstvo ostalo aj po odchode z kultu");
+            } finally {
+                sk.realms.civilization.api.CivilizationApi.setFaith(was);
+            }
+            finish(h, s);
+        });
     }
 
     /** Roľník sa po poli naozaj pohybuje: obíde viac políčok a v ruke má náradie alebo osivo. */

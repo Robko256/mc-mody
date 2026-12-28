@@ -42,6 +42,7 @@ public final class GovernanceLink {
             }
             return out;
         });
+        CivilizationApi.setPolitics((server, s, person) -> GovernanceApi.stateAt(server, s.center()).filter(x -> GovernanceApi.seat(server, x.id(), person)).map(GovernanceApi.StateInfo::name).orElse(null));
         CivilizationApi.setGrants(GovernanceApi::takeGrant);
         // Vklad pri založení štátu smie zaplatiť pokladnica hráčovej osady (najbohatšej, ak ich má viac).
         GovernanceApi.setPurse((server, player) -> {

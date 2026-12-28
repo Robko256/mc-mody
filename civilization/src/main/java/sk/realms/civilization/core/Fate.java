@@ -22,7 +22,7 @@ public final class Fate {
 
     /** Čo o sebe nehovorí. */
     public enum Hidden {
-        NONE, THIEF, AFFAIR, GAMBLER, SMUGGLER, POET;
+        NONE, THIEF, AFFAIR, GAMBLER, SMUGGLER, POET, CULTIST;
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
 

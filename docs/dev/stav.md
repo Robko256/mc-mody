@@ -4,7 +4,9 @@
 - **Stav**: `docs/civilization/40-vlastne-zivoty.md`. Ciele, dvojice pri obede a večer, klebety, povesť, návraty, tajomstvá, okno „Ľudia a ty“ a práca, pri ktorej sa ľudia naozaj hýbu (pole, pastvina, les, dielne).
 - **Testy**: JUnit, GameTesty Civilization (nové `civ_lives_*`), snímky a videá `robota`, `zivoty`.
 - **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji.
-- **Ďalší krok**: dojmy zakladateľa; potom vlastné príbehy kultu a štátu.
+- **Kult a štát**: členstvo v kulte je tajomstvo obyvateľa, politik sa vráti do skutočnej rady štátu.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-28 – Elite: nové ovládanie mocí, ubližovanie ľuďom
 - **Stav**: `docs/elite/17-ovladanie.md`. Hladké koleso pre všetkých sedem, čistá obrazovka, krátke R opakuje moc, ľudia z Civilization a návštevníci podnikov sa dajú zraniť a zabiť (zločin so svedkami), Nekromant koná bez Kosy.
 - **Testy**: JUnit, GameTesty všetkých modov (nové `arts_necro_bare`, `civ_people_can_be_killed`), snímky `kolesa`, `argos_okna` aj na 1152 × 720.

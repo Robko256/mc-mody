@@ -180,6 +180,37 @@ public final class CivilizationApi {
 
     public static java.util.function.@Nullable ToLongBiFunction<MinecraftServer, String> grants() { return grants; }
 
+    /** Tajný kult (Religion): jeho člen v osade má tajomstvo, na ktoré sa dá v noci prísť. */
+    public interface Faith {
+        /** Patrí človek niektorému kultu? */
+        boolean member(MinecraftServer server, UUID person);
+
+        /** Slúži práve tomuto hráčovi? Vlastného boha sa človek neskrýva. */
+        boolean serves(MinecraftServer server, UUID person, net.minecraft.server.level.ServerPlayer god);
+
+        /** Hráč ho prezradil osade. */
+        void exposed(MinecraftServer server, UUID person);
+    }
+
+    private static @Nullable Faith faith;
+
+    public static void setFaith(@Nullable Faith f) { faith = f; }
+
+    public static @Nullable Faith faith() { return faith; }
+
+    @FunctionalInterface
+    public interface Politics {
+        /** Človek z osady sa dostane do rady štátu; vráti meno štátu, {@code null} = nie je kam alebo už úrad má. */
+        @Nullable String enter(MinecraftServer server, SettlementInfo settlement, UUID person);
+    }
+
+    private static @Nullable Politics politics;
+
+    /** Governance: kto sa vrátil ako politik, získa skutočný hlas. */
+    public static void setPolitics(@Nullable Politics p) { politics = p; }
+
+    public static @Nullable Politics politics() { return politics; }
+
     /** Nový druh bytostí: dĺžka života a výkon v povolaniach v % človeka; kľúče povolaní ako v {@link Person#job()}. */
     public static void registerSpecies(String id, int life, Map<String, Integer> talents) {
         Map<Job, Integer> byJob = new HashMap<>();
