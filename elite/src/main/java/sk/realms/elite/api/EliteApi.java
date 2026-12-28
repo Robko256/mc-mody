@@ -43,7 +43,7 @@ public final class EliteApi {
         void torn(MinecraftServer server, String face);
     }
 
-    private static final int LINES = 3;
+    private static final int LINES = 4;
     private static final List<Function<MinecraftServer, List<Component>>> PAGES = new CopyOnWriteArrayList<>();
     private static final List<Printed> PRINTED = new CopyOnWriteArrayList<>();
     private static final List<Marked> MARKED = new CopyOnWriteArrayList<>();
@@ -55,7 +55,7 @@ public final class EliteApi {
 
     // ------------------------------------------------------------------ noviny EliNews (docs/elite/06)
 
-    /** Riadky na tajnú stranu novín; spolu sa zmestia tri krátke. Server ich pošle len členom Elity. */
+    /** Riadky na tajnú stranu novín; spolu sa zmestia štyri krátke. Server ich pošle len členom Elity. */
     public static void addPage(Function<MinecraftServer, List<Component>> lines) { PAGES.add(lines); }
 
     public static void addPrinted(Printed p) { PRINTED.add(p); }

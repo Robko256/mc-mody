@@ -198,6 +198,28 @@ public final class CivilizationApi {
 
     public static @Nullable Faith faith() { return faith; }
 
+    /** Tajný kruh mocných (Elite). Bez neho v osadách nikto po ničom nepátra. */
+    public interface Circle {
+        /** Je v tomto svete niekto, po kom sa dá pátrať? */
+        boolean active(MinecraftServer server);
+
+        /** Patrí do neho tento hráč? Len takému sa smie povedať, o koho ide. */
+        boolean member(MinecraftServer server, UUID player);
+    }
+
+    private static @Nullable Circle circle;
+
+    public static void setCircle(@Nullable Circle c) { circle = c; }
+
+    public static @Nullable Circle circle() { return circle; }
+
+    /** Čo sa medzi ľuďmi chystá: {@code seeker} pátra po kruhu ({@code progress} %), {@code foe} sa chystá na hráča menom {@code about}, {@code back} sa za ním už vrátil. */
+    public record Whisper(UUID person, String name, net.minecraft.network.chat.Component town, String kind, String about, int progress) {
+    }
+
+    /** Najvážnejšie veci prvé. Tajné: výsledok smie vidieť len člen kruhu. */
+    public static List<Whisper> whispers(MinecraftServer server) { return sk.realms.civilization.world.LivesService.whispers(server); }
+
     @FunctionalInterface
     public interface Politics {
         /** Človek z osady sa dostane do rady štátu; vráti meno štátu, {@code null} = nie je kam alebo už úrad má. */

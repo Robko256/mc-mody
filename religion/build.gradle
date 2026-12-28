@@ -28,7 +28,7 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 // Hlavné menu so všetkými modmi naraz sa fotí odtiaľto: REVIEW_SCENE=menu tools/review/capture.sh religion sk_sk
-def allMods = System.getenv('REVIEW_SCENE') == 'menu' || project.hasProperty('vsetkyMody')
+def allMods = System.getenv('REVIEW_SCENE') in ['menu', 'patraci'] || project.hasProperty('vsetkyMody')
 
 neoForge {
     // Specify the version of NeoForge to use.

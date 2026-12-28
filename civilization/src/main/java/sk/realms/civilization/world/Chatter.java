@@ -21,7 +21,7 @@ public final class Chatter {
         for (Fate.Goal g : Fate.Goal.values()) COUNT.put("goal." + low(g), 6);
         for (Job j : Job.values()) if (j != Job.NONE && j != Job.HOST) COUNT.put("job." + j.key(), 4);
         for (Fate.Path p : Fate.Path.values()) COUNT.put("meet." + p.key(), 4);
-        for (Fate.Hidden x : Fate.Hidden.values()) if (x != Fate.Hidden.NONE) COUNT.put("caught." + x.key(), 3);
+        for (Fate.Hidden x : Fate.Hidden.values()) if (x != Fate.Hidden.NONE && x != Fate.Hidden.ACOLYTE) COUNT.put("caught." + x.key(), 3);
         COUNT.putAll(Map.of("jobless", 6, "hungry", 5, "homeless", 5, "poor", 6, "debt", 5, "grief", 5, "friend", 6, "evening", 8, "rain", 5, "noon", 8));
         COUNT.putAll(Map.of("fall", 5, "listen", 8, "mate", 3, "elder", 6));
     }

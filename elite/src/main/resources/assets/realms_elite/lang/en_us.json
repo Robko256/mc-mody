@@ -2254,6 +2254,8 @@
   "realms_elite.akuma.pav.fate": "Waits for you.",
   "realms_elite.akuma.pav.hint": "It is still a horse. Horses like golden carrots.",
   "realms_elite.akuma.pav.stare": "You cannot look away.",
+  "realms_elite.guide.seekers": "Who is searching for you",
+  "realms_elite.guide.seekers.text": "Anyone touched by your power may start asking who is behind it. Their name is on the secret page of EliNews. Click that person: initiate, scare off or leave be. Otherwise they go to the papers in about two weeks.",
   "realms_elite.guide.medicine": "How an akuma ends",
   "realms_elite.guide.medicine.text": "At most three live at once. First they go after whoever wronged them, then the town. They do not die in battle; only their own weakness ends them, shown in window G. The host is then a person or beast again.",
   "realms_elite.guide.peacock": "Night peacock",
@@ -2494,5 +2496,8 @@
   "realms_elite.key.click.sneak": "SNEAK + CLICK",
   "realms_elite.arts.jump": "2× SPACE",
   "realms_elite.beast.hud.pack": "Pack %s / %s, %s",
-  "realms_elite.necro.hud.line": "Souls %s, army %s / %s, %s"
+  "realms_elite.necro.hud.line": "Souls %s, army %s / %s, %s",
+  "realms_elite.press.people.seeker": "Searching for us: %s, %s (%s%%)",
+  "realms_elite.press.people.back": "Back in town: %s, %s. Target: %s",
+  "realms_elite.press.people.foe": "Planning revenge: %s, %s. Target: %s"
 }

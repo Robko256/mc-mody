@@ -88,6 +88,7 @@ public final class RealmsElite {
                 || e instanceof net.minecraft.world.entity.Mob m && (sk.realms.elite.arts.Brawl.fights(m) || sk.realms.elite.reign.Beasts.swayed(m)));
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.elite.compat.GovernanceLink.init();
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_civilization")) sk.realms.elite.compat.CivilizationLink.init();
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.elite.client.EliteClient.init(modBus);
         LOGGER.info("REALMS Elite načítaný (zakladateľ, 1. časť).");
     }

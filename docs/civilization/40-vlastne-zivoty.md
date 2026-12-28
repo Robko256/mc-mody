@@ -21,6 +21,8 @@
 - Cez spoločnú myseľ (`Minds`): moci Elity, kult aj politici pracujú s tými istými pocitmi a spomienkami. Vymazaná spomienka ukončí návrat.
 - **Kult** (`CivilizationApi.setFaith`, Religion `compat/CivilizationLink`): členstvo je tajomstvo `CULTIST`. Členovia sa každú tretiu noc schádzajú na jednom mieste; prezradeného kult stratí. Vlastného boha sa neskrývajú.
 - **Štát** (`CivilizationApi.setPolitics`, `GovernanceApi.seat`): kto sa vrátil ako politik, zasadne v rade štátu namiesto vymysleného radcu a hlasuje podľa toho, čo cíti k hlave štátu.
+- **Elita** (`CivilizationApi.setCircle`, Elite `compat/CivilizationLink`): koho sa dotkla cudzia moc (alebo je veľmi bystrý a odvážny), začne po Elite pátrať (`Fate.Hidden.SEEKER`, najviac dvaja v osade). Asi za dva týždne to povie novinám (`life_seeker`, bez mien). Člen Elity ho môže zasvätiť (`ACOLYTE`: brzdí ďalších pátračov a hlási, kto sa na Elitu chystá), odplašiť alebo nechať tak. Iný hráč ho musí v noci prichytiť a môže ho podporiť; o Elite sa z karty nedozvie.
+- **EliNews**: príbehy ľudí vychádzajú ako správy z mesta, tajná strana menuje pátračov a tých, čo sa na členov chystajú (`CivilizationApi.whispers`, najviac dva riadky).
 
 ## Predpoklady (návrh, dajú sa zmeniť)
 - Naraz sa vracia najviac 5 ľudí osady. Odchádzajú len z osady od 8 ľudí. Smrť je konečná.
@@ -30,4 +32,4 @@
 ## Kód a overenie
 - Pravidlá bez sveta `core/{Fate,Lives}`, uloženie `world/LivesData`, priebeh `world/LivesService`, vety `world/Chatter`, okno `world/FolkService` + `client/FolkScreen`. V Economy `mind/{Rumor,Say}`, bublina `client/people/Speech`, pohyby `content/Gesture`.
 - Životy sa počítajú raz za herný deň v dávke. 200 ľudí v cloude: priemer 2,8 ms na deň.
-- Testy `LivesTest`, `civ_lives_*` (`civ_lives_field` = roľník naozaj chodí po poli). Snímky a videá `REVIEW_SCENE=robota`, `zivoty`.
+- Testy `LivesTest`, `civ_lives_*` (`civ_lives_field` = roľník naozaj chodí po poli). Snímky a videá `REVIEW_SCENE=robota`, `zivoty`, pátrač po Elite `patraci` (religion).
