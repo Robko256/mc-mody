@@ -127,6 +127,7 @@ public final class ArtsGameTests {
 
     private static sk.realms.economy.content.VenueVisitor visitor(GameTestHelper h, double x, double z) {
         sk.realms.economy.content.VenueVisitor v = h.spawn(sk.realms.economy.content.BuildingContent.VISITOR.get(), new BlockPos(1, 1, 1));
+        v.sheltered = true;
         v.setNoAi(true);
         v.person = sk.realms.economy.mind.Townsfolk.pick(h.getLevel().getServer(), h.getLevel().getRandom());
         v.look();

@@ -78,10 +78,15 @@ public class VenueVisitor extends Villager implements Person {
         return age < 0 ? 18 + Look.roll(look(), 8, 60) : age;
     }
 
-    /** Mešťana zraní len ten, kto to chcel ({@link Harm}); deťom sa neublíži. */
+    /** Hosť podniku: zraní ho len ten, kto to chcel ({@link Harm}), nie pád ani zver. */
+    public boolean sheltered;
+    /** Magnát sa po porážke na druhý deň vráti; z mesta nezmizne. */
+    public boolean returns;
+
+    /** Deťom sa neublíži nikdy. */
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (person == null || !Harm.meant(source) || age() < Life.ADULT)) return false;
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (person == null || sheltered && !Harm.meant(source) || age() < Life.ADULT)) return false;
         return super.hurtServer(level, source, damage);
     }
 
@@ -90,7 +95,7 @@ public class VenueVisitor extends Villager implements Person {
     public void die(DamageSource source) {
         boolean was = dead;
         super.die(source);
-        if (was || !dead || person == null || !(level() instanceof ServerLevel level) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (was || !dead || person == null || returns || !(level() instanceof ServerLevel level) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         java.util.UUID who = person;
         look();
         person = null;

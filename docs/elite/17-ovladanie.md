@@ -25,7 +25,10 @@ Na obrazovke je pri výbave jeden znak: naposledy použitá moc, obruč sa plní
 - Rana prejde, keď ju myslel človek: hráč, jeho vojsko, svorka, amok, akuma (`economy/mind/Harm`). Pád, oheň a zvery ľudí nezabijú, aby osada nevymierala sama.
 - Zabitie je zločin so svedkami (`Law.Crime.MURDER`), blízki si ho pamätajú.
 - Z zabije dospelého človeka aj bez Red Moona; Red Moon ho navyše vymaže z pamäti.
-- **Predpoklad**: deti, predavači, magnáti, konkurent a postavy kultu ostávajú nezraniteľní.
+- Platí to aj pre hostí v podnikoch, predavačov (náhrada príde ráno) a konkurenta (vráti sa na druhý deň).
+- Hollow vytiahne cit z každého človeka, aj keď nič silné necíti; Eclipse zoslabí aj obyčajného človeka.
+- **Predpoklad**: deti a postavy kultu ostávajú nezraniteľné.
+- Kontrola na obyvateľoch hotového mesta: `./gradlew :religion:runGameTestServer -PvsetkyMody -PgameTests=realms_religion:town_powers` (bez `-PvsetkyMody` test len prejde naprázdno).
 
 ## Nekromant bez Kosy
 Duše, vojsko aj rozkazy fungujú s holou rukou, rana ňou je silnejšia než bežná. S Kosou bije ďalej najviac.

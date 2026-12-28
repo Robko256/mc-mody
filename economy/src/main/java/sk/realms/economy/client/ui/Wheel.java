@@ -252,6 +252,8 @@ public abstract class Wheel extends Screen {
         for (int i = 0; i < count; i++) {
             if (i == picked) continue;
             double m = angle(i), cos = Math.cos(m), d = (look.mid(i) / 0.7 * 1.13 + 18) * unit;
+            // Dole stojí názov vybranej moci, spodné meno by sa oň opieralo.
+            if (picked >= 0 && Math.sin(m) > 0.95) continue;
             int x = cx + (int) Math.round(cos * d), y = cy + (int) Math.round(Math.sin(m) * d) - 4;
             String t = name(i, false).getString();
             int color = wait(i, false) != 0 && lasts(i) == 0 ? 0xFF7D8298 : 0xFFC4C9DA;

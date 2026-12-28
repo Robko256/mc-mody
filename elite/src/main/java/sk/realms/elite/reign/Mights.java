@@ -162,8 +162,8 @@ public final class Mights {
         if (who == null || s != null && s.being) return Refusal.NO_TARGET;
         long day = Minds.day(server);
         Mind.Feeling f = Minds.of(server, who).strongest(day);
-        if (f == null || f.at(day) < 5) return Refusal.EMPTY;
-        Emotion e = f.emotion;
+        // Kto nič silné necíti, príde aspoň o svoj pokoj; naprázdno moc nevyjde.
+        Emotion e = f == null || f.at(day) < 5 ? Emotion.CONTENT : f.emotion;
         // Aj cit vnútený voči konkrétnemu človeku; nula bez cieľa by ho neprekryla.
         Minds.release(server, who, null);
         for (Emotion x : Emotion.values()) Minds.impose(server, who, x, 0, "", "", 7);
@@ -362,7 +362,7 @@ public final class Mights {
         return Refusal.NONE;
     }
 
-    /** Zhasne moc: členovi Elity do ďalšej premeny, cudzie puto človeka pustí, hráč a tvor na chvíľu zoslabnú. Obyčajných ľudí sa netýka. */
+    /** Zhasne moc: členovi Elity do ďalšej premeny, cudzie puto človeka pustí, hráč, tvor aj obyčajný človek na chvíľu zoslabnú. */
     private static boolean dim(ServerPlayer sp, LivingEntity e) {
         MinecraftServer server = sp.level().getServer();
         if (e instanceof FormEntity || Possession.husk(e) || e instanceof sk.realms.elite.world.InsectEntity) return false;
@@ -377,9 +377,9 @@ public final class Mights {
             }
         } else {
             UUID who = Folk.of(e);
-            if (who != null) {
-                Mind.Grip g = Minds.of(server, who).grip;
-                if (g == null || g.master.equals(sp.getUUID().toString()) || !Minds.unbind(server, who)) return false;
+            Mind.Grip g = who == null ? null : Minds.of(server, who).grip;
+            if (g != null) {
+                if (g.master.equals(sp.getUUID().toString()) || !Minds.unbind(server, who)) return false;
             } else {
                 if (!(e instanceof Mob m)) return false;
                 m.setTarget(null);

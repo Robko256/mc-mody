@@ -294,6 +294,7 @@ public final class VenueLife {
         v.setNoGravity(true);
         v.setSilent(true);
         v.addTag(VenueSite.TAG);
+        v.sheltered = true;
         RandomSource r = level.getRandom();
         v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, casino ? 18 : 8);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
