@@ -146,7 +146,8 @@ public final class FamilyService {
     /** Najbližší a k nim zopár susedov, aby sa nezastavila celá osada. */
     private static List<UUID> crowd(List<UUID> near, List<Citizen> all) {
         List<UUID> who = new ArrayList<>(near);
-        for (Citizen c : all) if (who.size() < 14 && c.sick == 0 && !who.contains(c.id())) who.add(c.id());
+        // Najprv tí, čo práve nemajú prácu: svadba nesmie vyprázdniť dielne.
+        for (boolean busy : new boolean[]{false, true}) for (Citizen c : all) if (who.size() < 14 && c.job().workplace() == busy && c.sick == 0 && !who.contains(c.id())) who.add(c.id());
         return who;
     }
 

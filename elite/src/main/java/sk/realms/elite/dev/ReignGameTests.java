@@ -524,6 +524,8 @@ public final class ReignGameTests {
         // Na slnku by horeli a rany by sa plietli.
         for (Mob m : List.of(front, back, side)) m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.CARVED_PUMPKIN));
         Mob cow = sheep(helper, f.position().add(look.yRot(-1.6F).scale(3)));
+        // Stojí ako zombíky: na okraji plochy by spadla o tri bloky a rany by sa plietli.
+        cow.setNoAi(true);
         look(f, front);
         sk.realms.elite.reign.Prowess.blades(f);
         helper.assertTrue(front.getHealth() == front.getMaxHealth(), "perá letia aj zo zavretého vejára");
@@ -537,7 +539,7 @@ public final class ReignGameTests {
             helper.assertTrue(f.isUsingItem() && back.getHealth() == back.getMaxHealth(), "odveta prišla hneď po prvej rane");
             hit(helper, f, front);
             helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth() + ", kupola " + f.isUsingItem() + ", zdravie " + f.getHealth() + " z " + full + ", predný " + front.getHealth() + ", vzdialení " + front.distanceTo(f) + " " + back.distanceTo(f) + " " + side.distanceTo(f));
-            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu");
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu: " + cow.getLastDamageSource() + " " + cow.position().subtract(f.position()));
             f.setShiftKeyDown(true);
             EliteContent.CANE.get().use(helper.getLevel(), f, net.minecraft.world.InteractionHand.MAIN_HAND);
             f.setShiftKeyDown(false);

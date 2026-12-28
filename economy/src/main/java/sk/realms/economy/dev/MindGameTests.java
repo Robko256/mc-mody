@@ -51,6 +51,12 @@ public final class MindGameTests {
 
     private static void talk(GameTestHelper t) {
         ServerPlayer p = t.makeMockServerPlayerInLevel();
+        // Telo sa vo svete nájde len na načítanom mieste; tam, kde sa hráč objaví, načítané byť nemusí.
+        p.snapTo(t.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)).getCenter());
+        t.startSequence().thenWaitUntil(() -> t.assertTrue(t.getLevel().isPositionEntityTicking(p.blockPosition()), "miesto hráča ešte nie je načítané")).thenExecute(() -> talk(t, p)).thenSucceed();
+    }
+
+    private static void talk(GameTestHelper t, ServerPlayer p) {
         MinecraftServer server = t.getLevel().getServer();
         VenueVisitor v = BuildingContent.VISITOR.get().create(t.getLevel(), EntitySpawnReason.EVENT);
         v.person = face(server, 1);
@@ -73,7 +79,6 @@ public final class MindGameTests {
         PersonSnapshot.View view = PersonTalk.view(p, v.person);
         t.assertTrue(view.memories.isEmpty() && view.traits.size() == 2 && view.wish.isEmpty(), "cudzí vidí len povrch");
         v.discard();
-        t.succeed();
     }
 
     /** Telo každého mešťana sedí s jeho záznamom: vek, pohlavie aj výška; v meste sú deti aj starí. */
@@ -97,6 +102,11 @@ public final class MindGameTests {
     private static void offer(GameTestHelper t) {
         MinecraftServer server = t.getLevel().getServer();
         UUID id = face(server, 5);
+        // Svet je spoločný so skúškami iných modov: moc Elity tu vie nechať vnútený hnev a človek by potom ponuku zvažoval inak.
+        sk.realms.economy.mind.Mind own = Minds.edit(server, id);
+        own.feelings.clear();
+        own.ties.clear();
+        own.grip = null;
         // Priemerná povaha: odvážny a ctižiadostivý mešťan by riskantnú ponuku nemusel odmietnuť ani po hádke.
         for (Trait x : Trait.values()) Minds.edit(server, id).setTrait(x, 50);
         String me = UUID.randomUUID().toString();

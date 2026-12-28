@@ -40,9 +40,11 @@ final class TownStartGameTests {
         Settlement s = FirstTown.devBuild(server, owner, "Test", new BlockPos(3_000_000, 64, 3_000_000));
         h.assertTrue(s != null, "Mesto nevzniklo");
         List<Site> sites = CivilizationService.state(server).sitesOf(s.id());
-        h.assertTrue(sites.size() == 16 && sites.stream().allMatch(Site::done), "Stavby: " + sites.size() + ", hotové " + sites.stream().filter(Site::done).count());
-        h.assertTrue(s.citizens().size() >= 24 && s.citizens().size() <= s.beds().size(), "Obyvatelia " + s.citizens().size() + ", postele " + s.beds().size());
+        h.assertTrue(sites.size() == 29 && sites.stream().allMatch(Site::done), "Stavby: " + sites.size() + ", hotové " + sites.stream().filter(Site::done).count());
+        h.assertTrue(s.citizens().size() >= 40 && s.citizens().size() <= s.beds().size(), "Obyvatelia " + s.citizens().size() + ", postele " + s.beds().size());
         h.assertTrue(!s.roads().isEmpty(), "Mesto nemá ulice");
+        h.assertTrue(sk.realms.civilization.build.WallService.standing(s) && s.admin().wall.gates.size() == 4, "Hradby so štyrmi bránami nestoja");
+        h.assertTrue(s.fittings().stream().filter(f -> f.kind == sk.realms.civilization.core.Fitting.Kind.BENCH && f.done).count() >= 4, "Osada nevie o lavičkách");
         h.assertTrue(EconomyService.state(server).ledger().checksum() == 0, "Kniha nie je vyrovnaná");
 
         List<Company> mine = EconomyService.state(server).companies().ownedBy(OwnerKind.PLAYER, owner.toString());

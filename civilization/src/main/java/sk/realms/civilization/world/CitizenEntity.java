@@ -83,10 +83,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         setPersistenceRequired();
     }
 
+    /** Ako ďaleko si človek vie naplánovať cestu po meste. */
+    private static final float WAY = 112;
+
     /** Človek po pultoch, stoloch a peciach nechodí, hoci by si tak skrátil cestu. */
     @Override
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
-        return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
+        var way = new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
             @Override
             protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxVisitedNodes) {
                 nodeEvaluator = new net.minecraft.world.level.pathfinder.WalkNodeEvaluator() {
@@ -99,6 +102,9 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
                 return new net.minecraft.world.level.pathfinder.PathFinder(nodeEvaluator, maxVisitedNodes);
             }
         };
+        // Z námestia do záhrad pri hradbách je ďalej, než tvor bežne dovidí: bez toho by ostal stáť v prvej slepej uličke.
+        way.setRequiredPathLength(WAY);
+        return way;
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -175,6 +181,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     private int quiet;
 
     /** Čo práve robí (pre testy a snímky). */
+    /** Len kontrola a snímky: kam práve ide za svojím denným programom. */
+    public String goal() { return goalSelector.getAvailableGoals().stream().map(g -> g.getGoal()).filter(DutyGoal.class::isInstance).map(g -> ((DutyGoal) g).target == null ? "-" : ((DutyGoal) g).target.toShortString()).findFirst().orElse("-"); }
     public String doing() { return goalSelector.getAvailableGoals().stream().map(g -> g.getGoal()).filter(DutyGoal.class::isInstance).map(g -> String.valueOf(((DutyGoal) g).task)).findFirst().orElse(""); }
 
     /** Povie vetu, ktorú hráč zblízka vidí nad jeho hlavou. */

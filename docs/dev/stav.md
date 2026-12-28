@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-28 – Menšie mesto namiesto ulice
+- **Stav**: `docs/civilization/39-prve-mesto.md`. Prvé mesto má námestie, sieť ulíc, štvrte a hradby so štyrmi bránami: 29 stavieb osady, 6 podnikov, vyše 50 ľudí. Pôdorys kreslí `tools/art/civ/prve_mesto.py`.
+- **Testy**: `civ_first_town`, skúšky mocí na obyvateľoch mesta v Religion, snímky `prve_mesto` a `prve_mesto_flat`.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji. Už postavené mestá ostávajú, aké sú; nové vznikne len v novom svete.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-28 – Vlastné životy ľudí a viditeľná práca
 - **Stav**: `docs/civilization/40-vlastne-zivoty.md`. Ciele, dvojice pri obede a večer, klebety, povesť, návraty, tajomstvá, okno „Ľudia a ty“ a práca, pri ktorej sa ľudia naozaj hýbu (pole, pastvina, les, dielne).
 - **Testy**: JUnit, GameTesty Civilization (nové `civ_lives_*`), snímky a videá `robota`, `zivoty`.
