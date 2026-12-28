@@ -23,8 +23,8 @@ import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.content.CentralBlock;
-import sk.realms.economy.content.Fittings;
 import sk.realms.economy.content.PanelBlock;
+import sk.realms.economy.content.Pieces;
 import sk.realms.economy.content.TallBlock;
 import sk.realms.economy.content.VenueBlock;
 
@@ -85,16 +85,14 @@ final class ObjectOutline {
             String kind = c.kind(s);
             return kind == null ? null : x -> x.getBlock() instanceof CentralBlock y && kind.equals(y.kind(x));
         }
-        if (b instanceof VenueBlock v) {
-            Fittings.Kind kind = v.kind(s);
-            return x -> x.is(b) && x.getValue(VenueBlock.FACING) == s.getValue(VenueBlock.FACING) && ((VenueBlock) b).kind(x) == kind;
-        }
+        if (b instanceof VenueBlock) return x -> x.is(b);
         if (b instanceof PanelBlock || b instanceof TallBlock) return x -> x.is(b) && x.getValue(HorizontalDirectionalBlock.FACING) == s.getValue(HorizontalDirectionalBlock.FACING);
         return null;
     }
 
     private static Set<BlockPos> cells(Level level, BlockPos from, BlockState s, Predicate<BlockState> same) {
         Set<BlockPos> out = new HashSet<>();
+        if (s.getBlock() instanceof VenueBlock) return Pieces.cells(level, from, s);
         if (s.getBlock() instanceof PanelBlock panel) {
             BlockPos origin = PanelBlock.originOf(from, s);
             for (int i = 0; i < panel.parts(); i++) {

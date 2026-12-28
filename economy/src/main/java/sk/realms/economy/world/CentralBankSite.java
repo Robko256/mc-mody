@@ -27,46 +27,72 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.RealmsEconomy;
 
 /**
- * Svet si centrálnu banku postaví sám: raz nájde rovné suché miesto blízko zrodu (odhad výšok z generátora, bez načítania chunkov),
- * počká, kým ho hráč uvidí, zarovná pozemok a po kúskoch stavia zdola nahor. Rozostavaná budova po reštarte pokračuje.
- * Keď mod prinesie nový plán, budova sa na tom istom mieste prestavia.
+ * Centrálna banka nie je budova, ale appka (docs/economy/61). Svety z minulosti, v ktorých jej budova stojí, ju tu po kúskoch zbúrajú,
+ * zarovnajú po nej pozemok a obsah schránok vrátia hráčom. {@link #buildNow} ju postaví len pre test a snímky.
  */
 public final class CentralBankSite {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** Šírka svahu okolo pozemku. */
     static final int MARGIN = 7;
-    private static final int COLUMNS_PER_TICK = 48, BLOCKS_PER_TICK = 160;
+    private static final int COLUMNS_PER_TICK = 48, BLOCKS_PER_TICK = 160, RAZE_PER_TICK = 12;
+    /** Verzia plánu vo svete, ktorý už budovu zbúral. */
+    static final String GONE = "gone";
     public static final String CLERK_TAG = "realms_central_bank";
 
-    private static boolean clerksChecked;
     /** Vypína len scenár snímok. */
     public static volatile boolean enabled = true;
 
     private CentralBankSite() {
     }
 
-    static void reset() {
-        clerksChecked = false;
-    }
-
-    /** Volá sa každý tik; po dostavaní je to jedno porovnanie. */
+    /** Volá sa každý tik; vo svete bez budovy je to jedno porovnanie. */
     public static void tick(MinecraftServer server) {
         CentralBankData d = CentralBankData.get(server);
-        ServerLevel level = server.overworld();
-        if (d.origin != null && d.version.equals(CentralBankPlan.get().version)) {
-            if (!clerksChecked && level.getGameTime() % 100 == 0) clerks(level, d.origin);
-            return;
-        }
-        // Nové svety budovu nedostanú, centrálna banka je appka (docs/economy/60); rozostavaná sa ešte dokončí.
+        if (d.version.equals(GONE) && d.origin == null && server.getTickCount() % 100 == 0) d.giveBack(server);
         if (d.origin == null || server.getPlayerList().getPlayers().isEmpty()) return;
-        if (d.progress == 0 && level.getGameTime() % 20 != 0 || !loaded(level, d.origin)) return;
-        if (d.progress == 0 && d.version.isEmpty() && !untouched(level, d.origin)) {
-            RealmsEconomy.LOGGER.info("Centrálna banka: na mieste {} už niečo stojí, hľadám ďalšie", d.origin.toShortString());
+        if (d.progress == 0 && d.version.isEmpty()) { // miesto bolo len vybrané, nič na ňom nestojí
             d.origin = null;
             d.setDirty();
             return;
         }
-        step(level, d);
+        if (loaded(server.overworld(), d.origin)) raze(server.overworld(), d);
+    }
+
+    /** Jeden tik búrania: niekoľko stĺpcov pozemku zhora nadol, pivnica sa zasype. */
+    static void raze(ServerLevel level, CentralBankData d) {
+        CentralBankPlan plan = CentralBankPlan.get();
+        BlockPos o = d.origin;
+        if (!d.version.equals(GONE)) {
+            d.version = GONE;
+            d.progress = 0;
+            clearPlayers(level, o);
+        }
+        level.getEntitiesOfClass(Villager.class, box(o), v -> v.entityTags().contains(CLERK_TAG)).forEach(Villager::discard);
+        int wide = plan.x1 - plan.x0 + 1, all = wide * (plan.z1 - plan.z0 + 1), to = Math.min(all, d.progress + RAZE_PER_TICK);
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (; d.progress < to; d.progress++) {
+            q.set(o.getX() + plan.x0 + d.progress % wide, 0, o.getZ() + plan.z0 + d.progress / wide);
+            for (int k = CentralBankPlan.TOP - 1; k >= 0; k--) place(level, q.setY(o.getY() + k), Blocks.AIR.defaultBlockState());
+            place(level, q.setY(o.getY() - 1), Blocks.GRASS_BLOCK.defaultBlockState());
+            for (int k = -2; k >= CentralBankPlan.BOTTOM; k--) {
+                BlockState s = level.getBlockState(q.setY(o.getY() + k));
+                if (!s.is(BlockTags.BASE_STONE_OVERWORLD) && !s.is(BlockTags.DIRT) && !s.is(BlockTags.SAND)) place(level, q, Blocks.DIRT.defaultBlockState());
+            }
+        }
+        if (d.progress == all) {
+            // Zvyšky vecí, ktoré stáli na zbúraných blokoch.
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box(o)).forEach(net.minecraft.world.entity.Entity::discard);
+            say(level.getServer(), "realms_economy.central.gone");
+            RealmsEconomy.LOGGER.info("Budova centrálnej banky na {} je preč, banka je len v appke", o.toShortString());
+            d.origin = null;
+            d.progress = 0;
+        }
+        d.setDirty();
+    }
+
+    /** Zbúra ju naraz (test). */
+    public static void razeNow(ServerLevel level, CentralBankData d) {
+        while (d.origin != null) raze(level, d);
     }
 
     private static boolean loaded(ServerLevel level, BlockPos o) {
@@ -74,20 +100,6 @@ public final class CentralBankSite {
         for (int x = SectionPos.blockToSectionCoord(o.getX() + p.x0 - MARGIN); x <= SectionPos.blockToSectionCoord(o.getX() + p.x1 + MARGIN); x++) {
             for (int z = SectionPos.blockToSectionCoord(o.getZ() + p.z0 - MARGIN); z <= SectionPos.blockToSectionCoord(o.getZ() + p.z1 + MARGIN); z++) {
                 if (level.getChunkSource().getChunkNow(x, z) == null) return false;
-            }
-        }
-        return true;
-    }
-
-    /** Na pozemku nesmie nič stáť: dedina, hráčova stavba ani pole. */
-    static boolean untouched(ServerLevel level, BlockPos o) {
-        CentralBankPlan p = CentralBankPlan.get();
-        for (int x = o.getX() + p.x0 - MARGIN; x <= o.getX() + p.x1 + MARGIN; x++) {
-            for (int z = o.getZ() + p.z0 - MARGIN; z <= o.getZ() + p.z1 + MARGIN; z++) {
-                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top; y >= Math.min(top, o.getY()) - 4; y--) {
-                    if (built(level.getBlockState(new BlockPos(x, y, z)))) return false;
-                }
             }
         }
         return true;
@@ -110,7 +122,6 @@ public final class CentralBankSite {
     private static void step(ServerLevel level, CentralBankData d) {
         CentralBankPlan plan = CentralBankPlan.get();
         BlockPos o = d.origin;
-        if (d.progress == 0) say(level.getServer(), "realms_economy.central.building", o);
         clearPlayers(level, o);
         int columns = columns();
         if (d.progress < columns) {
@@ -137,15 +148,13 @@ public final class CentralBankSite {
         }
         d.version = plan.version;
         d.progress = 0;
-        clerksChecked = false;
         clerks(level, d.origin);
-        say(level.getServer(), "realms_economy.central.ready", d.origin);
-        RealmsEconomy.LOGGER.info("Centrálna banka stojí na {}", d.origin.toShortString());
     }
 
-    /** Postaví všetko naraz (príkaz operátora, snímky a testy). */
-    public static void buildNow(ServerLevel level, BlockPos origin) {
-        CentralBankData d = CentralBankData.get(level.getServer());
+    /** Postaví všetko naraz (len snímky a testy). */
+    public static void buildNow(ServerLevel level, BlockPos origin) { buildNow(level, CentralBankData.get(level.getServer()), origin); }
+
+    public static void buildNow(ServerLevel level, CentralBankData d, BlockPos origin) {
         d.origin = origin.immutable();
         d.progress = 0;
         d.version = "";
@@ -186,7 +195,7 @@ public final class CentralBankSite {
 
     // ---------------------------------------------------------------- zamestnanci
 
-    /** Doplní chýbajúcich zamestnancov; raz po štarte, keď sú načítané entity celej budovy. */
+    /** Doplní chýbajúcich zamestnancov, keď sú načítané entity celej budovy. */
     public static void clerks(ServerLevel level, BlockPos o) {
         CentralBankPlan plan = CentralBankPlan.get();
         for (CentralBankPlan.Clerk c : plan.clerks) {
@@ -214,7 +223,6 @@ public final class CentralBankSite {
         }
         old.forEach(Villager::discard);
         GuestFurniture.refit(level, o, Rotation.NONE, CentralBankPlan.get().pos, CentralBankPlan.get().state);
-        clerksChecked = true;
     }
 
     /** Služba zamestnanca podľa toho, kde stojí. */
@@ -232,7 +240,7 @@ public final class CentralBankSite {
         return new AABB(o.getX() + p.x0, o.getY() + CentralBankPlan.BOTTOM, o.getZ() + p.z0, o.getX() + p.x1 + 1, o.getY() + CentralBankPlan.TOP, o.getZ() + p.z1 + 1);
     }
 
-    /** Leží miesto na budúcom pozemku banky alebo do {@code margin} blokov od neho? Platí hneď, ako mesto pozemok vyberie. */
+    /** Leží miesto na pozemku budovy alebo do {@code margin} blokov od neho? */
     public static boolean near(Level level, BlockPos pos, int margin) {
         if (!(level instanceof ServerLevel sl) || level.dimension() != Level.OVERWORLD) return false;
         CentralBankData d = CentralBankData.get(sl.getServer());
@@ -252,7 +260,7 @@ public final class CentralBankSite {
         return x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && y >= CentralBankPlan.BOTTOM && y < CentralBankPlan.TOP;
     }
 
-    static void say(MinecraftServer server, String key, BlockPos o) {
-        server.getPlayerList().broadcastSystemMessage(Component.translatable(key, o.getX(), o.getZ() + CentralBankPlan.get().z1).withStyle(ChatFormatting.GOLD), false);
+    private static void say(MinecraftServer server, String key) {
+        server.getPlayerList().broadcastSystemMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), false);
     }
 }

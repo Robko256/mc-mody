@@ -53,6 +53,7 @@ public final class VenueGameTests {
 
     static {
         TESTS.register("venue_fittings", () -> VenueGameTests::fittings);
+        TESTS.register("venue_piece", () -> VenueGameTests::piece);
         TESTS.register("sliding_door", () -> VenueGameTests::sliding);
         TESTS.register("vault_door", () -> VenueGameTests::vault);
         TESTS.register("venue_life", () -> VenueGameTests::life);
@@ -115,15 +116,17 @@ public final class VenueGameTests {
 
     /** Každý plán z ponuky sa dá načítať, zmestí sa na svoj pozemok a má sľúbené vybavenie, zamestnancov aj tabuľu. */
     private static void plans(GameTestHelper h) {
-        for (CompanyType type : List.of(CompanyType.BANK, CompanyType.INSURANCE, CompanyType.INVESTMENT_COMPANY)) h.assertTrue(VenueSite.offers(type).size() >= 9, "Málo stavieb pre " + type);
-        // Burza je len pre mestá, úverový register vedie centrálna banka a nevestinec má palác v osade.
-        for (CompanyType type : CompanyType.values()) if (type != CompanyType.CREDIT_REGISTRY && type != CompanyType.BROTHEL) h.assertTrue(!VenueSite.offers(type).isEmpty(), "Podnik nemá čo postaviť: " + type);
+        for (CompanyType type : List.of(CompanyType.BANK, CompanyType.INVESTMENT_COMPANY)) h.assertTrue(VenueSite.offers(type).size() >= 9, "Málo stavieb pre " + type);
+        // Poisťovňa je vyradená, burza je len pre mestá, úverový register vedie centrálna banka a nevestinec má palác v osade.
+        for (CompanyType type : CompanyType.values()) if (type != CompanyType.CREDIT_REGISTRY && type != CompanyType.INSURANCE && type != CompanyType.BROTHEL) h.assertTrue(!VenueSite.offers(type).isEmpty(), "Podnik nemá čo postaviť: " + type);
         for (VenuePlan.Info info : VenuePlan.all()) {
             VenuePlan plan = VenuePlan.get(info.id());
             Map<String, Integer> have = new HashMap<>();
             for (int i = 0; i < plan.pos.length; i++) {
                 BlockPos p = plan.pos[i];
-                h.assertTrue(!BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getNamespace().equals("realms_civilization"), info.id() + ": blok z iného modu");
+                var key = BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock());
+                h.assertTrue(!key.getNamespace().equals("realms_civilization") || key.getPath().startsWith("town_") || key.getPath().startsWith("oak_"), info.id() + ": pracovný blok osady " + key);
+                h.assertTrue(!key.getPath().startsWith("biz_own_") && !key.getPath().equals("biz_window"), info.id() + ": úlomok namiesto celého bloku " + p);
                 h.assertTrue(p.getX() >= info.x0() && p.getX() <= info.x1() && p.getZ() >= info.z0() && p.getZ() <= info.z1() && p.getY() >= info.low() && p.getY() <= info.top(), info.id() + ": blok mimo pozemku " + p);
                 have.merge(BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getPath(), 1, Integer::sum);
             }
@@ -161,7 +164,7 @@ public final class VenueGameTests {
         EconomyState state = EconomyService.state(server);
         VenuePlan.Info info = VenueSite.offers(CompanyType.BANK).getFirst();
         VenueOrder order = new VenueOrder(bank.companyId(), bank.displayName(), VenuePlan.key(info.id(), true), Optional.of(front), Direction.EAST);
-        h.assertTrue(!VenueSite.order(p, new VenueOrder(bank.companyId(), "", VenueSite.offers(CompanyType.INSURANCE).getFirst().id(), Optional.of(front), Direction.EAST)).ok(), "Banka si nesmie postaviť poisťovňu");
+        h.assertTrue(!VenueSite.order(p, new VenueOrder(bank.companyId(), "", VenueSite.offers(CompanyType.INVESTMENT_COMPANY).getFirst().id(), Optional.of(front), Direction.EAST)).ok(), "Banka si nesmie postaviť investičný dom");
         h.assertTrue(!VenueSite.order(p, new VenueOrder("cudzia", "", info.id(), Optional.of(front), Direction.EAST)).ok(), "Za cudziu firmu sa stavať nedá");
         String account = bank.accountId();
         long own = state.ledger().balance(account);
@@ -207,6 +210,27 @@ public final class VenueGameTests {
     private static void pin(ServerPlayer p, String code) {
         var menu = p.containerMenu;
         for (char c : code.toCharArray()) menu.clickMenuButton(p, c - '0');
+    }
+
+    /** Stôl z viacerých buniek sa rozbije naraz, z dlhej steny regálov len jeden stĺpec, z ničoho neostane kúsok. */
+    @SuppressWarnings("removal")
+    private static void piece(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.CREATIVE);
+        BlockPos table = h.absolutePos(new BlockPos(1, 2, 1)), wall = table.above(4);
+        p.setPos(Vec3.atBottomCenterOf(table.south()));
+        BlockState top = fitting("biz_table", sk.realms.economy.content.Fittings.Kind.TABLE), books = fitting("biz_shelf", sk.realms.economy.content.Fittings.Kind.SHELF);
+        for (int i = 0; i < 3; i++) level.setBlockAndUpdate(table.east(i), top);
+        level.setBlockAndUpdate(table.east(3), books);
+        h.assertTrue(p.gameMode.destroyBlock(table.east()), "Stôl sa dá rozbiť");
+        for (int i = 0; i < 3; i++) h.assertTrue(level.getBlockState(table.east(i)).isAir(), "Zo stola ostal kúsok " + i);
+        h.assertTrue(level.getBlockState(table.east(3)) == books, "Vedľajší regál nie je súčasť stola");
+        for (int i = 0; i < 20; i++) for (int k = 0; k < 3; k++) level.setBlockAndUpdate(wall.offset(i, k, 0), books);
+        p.gameMode.destroyBlock(wall.offset(5, 1, 0));
+        for (int k = 0; k < 3; k++) h.assertTrue(level.getBlockState(wall.offset(5, k, 0)).isAir() && level.getBlockState(wall.offset(4, k, 0)) == books && level.getBlockState(wall.offset(6, k, 0)) == books, "Zo steny regálov zmizne jeden stĺpec");
+        for (int i = 0; i < 20; i++) for (int k = 0; k < 3; k++) level.removeBlock(wall.offset(i, k, 0), false);
+        h.succeed();
     }
 
     /** Lampa sa zhasne, regál drží veci a po rozbití ich vydá raz, sejf pustí len s kódom, PIN zámok dá signál. */
@@ -415,7 +439,9 @@ public final class VenueGameTests {
                 if (up > 0) for (BlockPos q : soil) level.setBlock(q, Blocks.DIRT.defaultBlockState(), 2);
                 VenueData.Site s = VenueSite.buildNow(level, info.id(), "", info.id(), "", o.above(up), Direction.SOUTH);
                 VenueAudit.Report r = VenueAudit.run(level, s);
-                if (r.broken()) bad.add(r.toString());
+                // Kamenárstvo je otvorený dvor, statok a sklad majú bránu bez krídel, dvere sa od nich nečakajú.
+                boolean gate = java.util.Set.of("kamenar1", "sklad1", "statok1").contains(info.id());
+                if (gate ? r.closed() >= 40 || !r.clerks().isEmpty() || !r.floating().isEmpty() : r.broken()) bad.add(r.toString());
                 VenueSite.razeNow(level, s);
                 if (up > 0) for (BlockPos q : soil) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             });

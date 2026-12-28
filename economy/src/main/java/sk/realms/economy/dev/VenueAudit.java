@@ -61,6 +61,8 @@ public final class VenueAudit {
         todo.removeIf(q -> walk.reaches(q) || !level.getBlockState(q).getCollisionShape(level, q).isEmpty() || Fittings.of(level.getBlockState(q.below())) != null);
         while (!todo.isEmpty()) {
             Set<BlockPos> room = flood(todo, todo.iterator().next(), 1);
+            // Prázdna povala bez okna, svetla a zariadenia nie je miestnosť, len priestor pod strechou.
+            if (room.stream().noneMatch(q -> used(level, q))) continue;
             big = Math.max(big, room.size());
             if (room.size() >= 6) rooms.add(at(room.iterator().next().subtract(s.origin)) + " (" + room.size() + ") prekáža: " + walk.obstacles(room).stream()
                     .map(q -> at(q.subtract(s.origin)) + " " + BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath()).toList());
@@ -100,6 +102,16 @@ public final class VenueAudit {
         double low = plan.clerks.stream().mapToDouble(c -> c.at().y).min().orElse(1) + s.origin.getY() - .01;
         boolean open = inside.stream().filter(q -> q.getY() >= low && shut.reaches(q)).count() > 25;
         return new Report(s.venue, clerks, rooms, dark, floating, open, furniture, views, big);
+    }
+
+    /** Stojí pri tomto mieste okno, dvere, svetlo alebo zariadenie? */
+    private static boolean used(ServerLevel level, BlockPos c) {
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-1, 0, -1), c.offset(1, 2, 1))) {
+            BlockState b = level.getBlockState(q);
+            String name = BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath();
+            if (Fittings.of(b) != null || b.getLightEmission(level, q) > 0 || List.of("glass", "door", "casement", "town_window", "glazing", "chair", "table", "bed", "barrel", "chest").stream().anyMatch(name::contains) && !name.contains("trapdoor")) return true;
+        }
+        return false;
     }
 
     /** Vnútri = strecha nad hlavou a steny aspoň na troch stranách. */

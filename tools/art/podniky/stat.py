@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Štátny dom (docs/governance/12): radnica štýlu Hlavné mesto prerobená na sídlo štátu s blokmi Governance.
 
-Spúšťa sa po remesla.py: python3 tools/art/podniky/stat.py (prepíše plán statnydom1 a jeho riadok v zozname stavieb).
+PÔVODNÝ nástroj, nespúšťaj ho: vznikol ním plán podniky/stare/statnydom1.txt. Dnešný dom z celých blokov robí cele.py práve z neho (docs/economy/61).
 Bez modu Governance ostanú miesta jeho blokov prázdne, stavbu vtedy nikto neponúka."""
 import re
 import remesla as r

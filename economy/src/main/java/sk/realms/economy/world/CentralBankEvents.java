@@ -21,11 +21,10 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import sk.realms.economy.content.CentralBlock;
 
-/** Ochrana budovy a námestia centrálnej banky, zamestnanci a príkaz {@code /centralna_banka}. Kreatívny hráč smie všetko. */
+/** Príkaz {@code /centralna_banka} otvorí appku. Zvyšok stráži starú budovu, kým ju svet nezbúra ({@link CentralBankSite}); kreatívny hráč smie všetko. */
 public final class CentralBankEvents {
     private CentralBankEvents() {
     }
@@ -34,7 +33,6 @@ public final class CentralBankEvents {
         bus.addListener(ServerTickEvent.Post.class, e -> {
             if (CentralBankSite.enabled && !(e.getServer() instanceof GameTestServer)) CentralBankSite.tick(e.getServer());
         });
-        bus.addListener(ServerStoppedEvent.class, e -> CentralBankSite.reset());
         bus.addListener(BreakBlockEvent.class, e -> {
             if (guarded(e.getPlayer(), e.getPlayer().level(), e.getPos())) {
                 e.setCanceled(true);
@@ -87,15 +85,7 @@ public final class CentralBankEvents {
         bus.addListener(RegisterCommandsEvent.class, e -> e.getDispatcher().register(Commands.literal("centralna_banka").executes(ctx -> {
             CentralBankService.app(ctx.getSource().getPlayerOrException(), "");
             return 1;
-        }).then(Commands.literal("tu").requires(s -> s.getPlayer() != null && PowerService.operator(s.getPlayer())).executes(ctx -> {
-            ServerPlayer p = ctx.getSource().getPlayerOrException();
-            if (p.level().dimension() != Level.OVERWORLD || CentralBankData.get(p.level().getServer()).origin() != null) {
-                ctx.getSource().sendFailure(Component.translatable("realms_economy.central.command.no"));
-                return 0;
-            }
-            CentralBankSite.buildNow(p.level(), p.blockPosition().offset(0, 0, -CentralBankPlan.get().z1 - 4));
-            return 1;
-        }))));
+        })));
     }
 
     /** Najbližší blok danej služby, na ktorý hráč pri zamestnancovi dosiahne. */

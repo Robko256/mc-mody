@@ -7,6 +7,12 @@
 - **Kult a štát**: členstvo v kulte je tajomstvo obyvateľa, politik sa vráti do skutočnej rady štátu.
 - **Ďalší krok**: dojmy zakladateľa.
 
+## 2026-12-28 – Budovy z celých blokov, centrálna banka bez budovy
+- **Stav**: `docs/economy/61-cele-bloky.md`. 21 obchodov, 19 finančných budov, burza, štátny dom a 28 stavieb Hlavného mesta bez úlomkov, jedna tabuľa na budovu, nábytok sa rozbije naraz, budova centrálnej banky sa v starom svete sama rozoberie, zelená je z budov preč.
+- **Testy**: JUnit, GameTesty (nové `central_gone`, `venue_piece`, `venue_plans` zakazuje úlomky), snímky `budovy`, `hlavne`, `financne`, `prve_mesto_flat`.
+- **Neoverené**: hranie rukou, starý svet zakladateľa. Domy postavené skôr si nechávajú starý vzhľad, nový vidno v novom svete.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-28 – Zatvorenie podniku a začiatok bez podniku
 - **Stav**: `docs/economy/60` bod 2 a `docs/civilization/39`. Zatvorenie blokoval tovar na pulte, teraz ide vždy okrem dlhu bez peňazí. V prvom meste je namiesto hráčovej pekárne voľná budova.
 - **Testy**: GameTesty `commerce_close`, `venue_vacant`, `civ_first_town`, JUnit banky `ownerClosesBankAndNobodyLosesDeposit`, snímky `REVIEW_SCENE=prve_mesto_flat`.
