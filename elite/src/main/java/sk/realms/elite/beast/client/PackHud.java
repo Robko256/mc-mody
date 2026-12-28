@@ -30,12 +30,8 @@ final class PackHud {
         Entity eyes = BeastClient.eyes();
         if (eyes != null) sight(g, font, eyes);
         if (eyes != null) return;
-        int x = ArtsHud.left(g), y = ArtsHud.top(g) - 20, w = ArtsHud.width();
         Command c = Command.of(BeastClient.now.command());
-        S.panel(g, x, y, x + w, y + 18, false);
-        BeastClient.draw(g, BeastClient.icon(c.key()), x + 5, y + 1, 16, -1);
-        Ui.text(g, font, tr("command." + c.key() + ".short"), x + 26, y + 5, w - 70, S.ink());
-        Ui.textRight(g, font, BeastClient.now.points() + " / " + Beastlord.LIMIT, x + w - 6, y + 5, S.inkSoft());
+        if (BeastClient.now.points() > 0) ArtsHud.note(g, font, tr("hud.pack", BeastClient.now.points(), Beastlord.LIMIT, tr("command." + c.key() + ".short")), S.ink());
     }
 
     private static void sight(GuiGraphicsExtractor g, Font font, Entity e) {

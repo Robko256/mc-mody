@@ -63,6 +63,7 @@ public final class CivGameTests {
         TESTS.register("civ_beds_housing", () -> WorkGameTests.loud(CivGameTests::bedsHousing));
         TESTS.register("civ_food_migration", () -> WorkGameTests.loud(CivGameTests::foodMigration));
         TESTS.register("civ_bodies_no_duplicates", () -> WorkGameTests.loud(CivGameTests::bodiesNoDuplicates));
+        TESTS.register("civ_people_can_be_killed", () -> WorkGameTests.loud(CivGameTests::peopleCanBeKilled));
         TESTS.register("civ_town_hall_menu", () -> WorkGameTests.loud(CivGameTests::townHallMenu));
         TESTS.register("civ_hall_survives_blast", () -> WorkGameTests.loud(CivGameTests::hallSurvivesBlast));
         TESTS.register("civ_citizen_card", () -> WorkGameTests.loud(CivGameTests::citizenCard));
@@ -357,6 +358,30 @@ public final class CivGameTests {
         helper.assertTrue(c.body() != null && !c.body().equals(old) && level.getEntity(c.body()) instanceof CitizenEntity, "Telo sa neobnovilo");
         long bodies = level.getEntities(CivContent.CITIZEN.get(), e -> c.id().equals(e.citizenId())).size();
         helper.assertTrue(bodies == 1, "Obyvateľ má " + bodies + " tiel");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Rana od hráča človeka zraní, smrť je skutočná: záznam zmizne, telo nevyrastie, kronika to vie. Zem a dieťa sú v bezpečí. */
+    static void peopleCanBeKilled(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        Citizen c = state(helper).citizensOf(s).get(0), other = state(helper).citizensOf(s).get(1);
+        CitizenEntity body = (CitizenEntity) level.getEntity(c.body());
+        var hit = level.damageSources().playerAttack(player);
+        helper.assertTrue(!body.hurtServer(level, level.damageSources().fall(), 5) && !body.hurtServer(level, level.damageSources().lava(), 5), "Človeka zranil svet sám");
+        helper.assertTrue(body.hurtServer(level, hit, 5) && body.getHealth() == 15, "Rana hráča nezranila: " + body.getHealth());
+        int people = state(helper).citizensOf(s).size();
+        body.invulnerableTime = 0;
+        body.hurtServer(level, hit, 100);
+        helper.assertTrue(!body.isAlive() && state(helper).citizen(c.id()) == null && state(helper).citizensOf(s).size() == people - 1, "Zabitý ostal v osade");
+        helper.assertTrue(sk.realms.economy.mind.Folk.find(level.getServer(), c.id()) == null, "Zabitého stále nájde adresár ľudí");
+        CivilizationService.ensureBodies(level, s);
+        helper.assertTrue(level.getEntities(CivContent.CITIZEN.get(), e -> c.id().equals(e.citizenId()) && e.isAlive()).isEmpty(), "Zabitému narástlo nové telo");
+        other.years = 6;
+        CitizenEntity small = (CitizenEntity) level.getEntity(other.body());
+        helper.assertTrue(!other.child() || !small.hurtServer(level, hit, 5), "Dieťa sa dá zraniť");
         cleanup(helper, s);
         helper.succeed();
     }

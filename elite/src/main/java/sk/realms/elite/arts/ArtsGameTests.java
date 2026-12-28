@@ -46,6 +46,7 @@ public final class ArtsGameTests {
         TESTS.register("arts_judge", () -> ArtsGameTests::judge);
         TESTS.register("arts_phantom", () -> ArtsGameTests::phantom);
         TESTS.register("arts_necro", () -> ArtsGameTests::necro);
+        TESTS.register("arts_necro_bare", () -> ArtsGameTests::bareNecro);
         TESTS.register("arts_pack", () -> ArtsGameTests::pack);
         TESTS.register("arts_dimen", () -> ArtsGameTests::dimen);
     }
@@ -103,6 +104,34 @@ public final class ArtsGameTests {
         m.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 2000, 0));
         stand(h, m, x, z, 90);
         return m;
+    }
+
+    /** Nekromant s holými rukami: úder zraní aj človeka, rozkaz platí a vojak človeka zabije. */
+    private static void bareNecro(GameTestHelper h) {
+        ServerPlayer p = appointed(h, Seat.NECROMANCER);
+        MinecraftServer s = h.getLevel().getServer();
+        p.getInventory().clearContent();
+        sk.realms.economy.content.VenueVisitor v = visitor(h, 5, 4);
+        UUID who = v.person;
+        use(h, p, Act.STRIKE);
+        h.assertTrue(v.getHealth() < v.getMaxHealth() && v.isAlive(), "úder bez Kosy človeka nezranil: " + v.getHealth());
+        NecroService.wield(p, sk.realms.elite.necro.NecroNetwork.Action.COMMAND, 2);
+        h.assertTrue(NecroService.necro(s).command == sk.realms.elite.necro.Necro.Command.values()[2], "rozkaz bez Kosy neplatil");
+        v.invulnerableTime = 0;
+        h.assertTrue(!v.hurtServer(h.getLevel(), h.getLevel().damageSources().lava(), 4), "človeka zranila láva");
+        for (int i = 0; i < 3 && v.isAlive(); i++) Arts.hurt(p, v, 9);
+        h.assertTrue(!v.isAlive() && sk.realms.economy.mind.Folk.find(s, who) == null, "zabitý mešťan ostal v meste");
+        dismiss(s);
+        h.succeed();
+    }
+
+    private static sk.realms.economy.content.VenueVisitor visitor(GameTestHelper h, double x, double z) {
+        sk.realms.economy.content.VenueVisitor v = h.spawn(sk.realms.economy.content.BuildingContent.VISITOR.get(), new BlockPos(1, 1, 1));
+        v.setNoAi(true);
+        v.person = sk.realms.economy.mind.Townsfolk.pick(h.getLevel().getServer(), h.getLevel().getRandom());
+        v.look();
+        stand(h, v, x, z, 90);
+        return v;
     }
 
     private static void use(GameTestHelper h, ServerPlayer p, Act a) {

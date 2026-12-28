@@ -340,7 +340,7 @@ final class AkumasTown {
             bolt.setVisualOnly(true);
             bolt.snapTo(at);
             c.level.addFreshEntity(bolt);
-            for (LivingEntity e : Arcana.around(c.level, at, 2.4, null)) e.hurtServer(c.level, c.level.damageSources().lightningBolt(), damage);
+            for (LivingEntity e : Arcana.around(c.level, at, 2.4, null)) sk.realms.economy.mind.Harm.will(() -> e.hurtServer(c.level, c.level.damageSources().lightningBolt(), damage));
             FormEntity b = ReignService.body(c.s);
             if (b != null && b.level() == c.level && b.position().distanceTo(at) < 2.6) Sentis.halt(c.server, c.s);
         }

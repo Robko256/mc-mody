@@ -129,6 +129,9 @@ public final class Beasts {
         };
     }
 
+    /** Koná pod mocou zakladateľa, nie sám od seba. */
+    public static boolean swayed(Mob m) { return MOODS.containsKey(m); }
+
     static @Nullable Mood of(Mob m) { return MOODS.get(m) instanceof Held h ? h.mood : null; }
 
     static void feel(Mob m, Mood mood, int seconds) { feel(m, mood, seconds, null); }

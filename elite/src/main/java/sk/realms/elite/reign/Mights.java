@@ -505,7 +505,7 @@ public final class Mights {
 
     // ------------------------------------------------------------------ zánik
 
-    /** Koho by zánik zrušil: vlastného služobníka, tvora, človeka (s mesiacom) alebo všetkých, ktorých mesiac drží. */
+    /** Koho by zánik zrušil: vlastného služobníka, tvora, dospelého človeka (s mesiacom aj spomienku naň) alebo všetkých, ktorých mesiac drží. */
     private static Plan end(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         if (Possession.away(sp) || Abyss.inside(sp.level())) return new Plan(Snap.NOTHING, null, null);
@@ -513,7 +513,7 @@ public final class Mights {
         Servant s = looked(sp), moon = ReignService.reign(server).of(Senti.RED_MOON);
         if (moon != null && moon.halted) moon = null;
         if (s != null) return new Plan(Snap.LEAVE, s, seen);
-        if (Beasts.is(seen) || moon != null && seen != null && !(seen instanceof ServerPlayer) && Folk.of(seen) != null) return new Plan(Snap.KILL, moon, seen);
+        if (Beasts.is(seen) || seen != null && !(seen instanceof ServerPlayer) && Folk.of(seen) != null && (moon != null || !(seen instanceof sk.realms.economy.people.Person x) || x.age() >= sk.realms.economy.people.Life.ADULT)) return new Plan(Snap.KILL, moon, seen);
         if (seen == null && moon != null && moon.holds() > 0) return new Plan(Snap.TAKE_ALL, moon, null);
         return new Plan(Snap.NOTHING, null, seen);
     }
@@ -532,7 +532,10 @@ public final class Mights {
             case KILL -> {
                 UUID who = Folk.of(p.on);
                 if (who == null) Beasts.wipe(p.on, p.by == null ? null : ReignService.body(p.by));
-                else {
+                else if (p.by == null) {
+                    Beasts.vanish(p.on, sp);
+                    r = sk.realms.economy.mind.Minds.end(server, who, sk.realms.economy.mind.MindEvent.Kind.KILLED) ? Refusal.NONE : Refusal.REFUSED;
+                } else {
                     Amok.Here c = Amok.Here.of(server, p.by);
                     r = c != null && c.end(who, sk.realms.economy.mind.MindEvent.Kind.ERASED) ? Refusal.NONE : Refusal.REFUSED;
                 }
