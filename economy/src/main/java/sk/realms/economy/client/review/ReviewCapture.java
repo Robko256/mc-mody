@@ -3014,7 +3014,7 @@ public final class ReviewCapture {
         guiShot("company_registry", "staff", "Ľudia – 3 NPC pracovníci a mzdy", null, "Hráč klikne na záložku „Ľudia“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.INFO));
         guiShot("company_registry", "info", "Pohyby peňazí a zatvorenie", null, "Hráč klikne na záložku „Pohyby“");
-        companyClient(sk.realms.economy.client.CompanyScreen::closeCompany);
+        companyClient(s -> s.closeCompany(false));
         guiShot("company_registry", "info_close", "Pohyby – potvrdenie zatvorenia podniku", null, "Hráč stlačí „Zatvoriť firmu“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.HOME));
         guiShot("company_registry", "list", "Moje firmy – karta firmy so zostatkom a trendom", null, "Hráč stlačí „◂ Moje firmy“");

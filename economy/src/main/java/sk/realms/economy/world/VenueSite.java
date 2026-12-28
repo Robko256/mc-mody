@@ -183,6 +183,64 @@ public final class VenueSite {
         d.setDirty();
     }
 
+    // ---------------------------------------------------------------- voľná budova
+
+    /** Podnik skončil: jeho budovy sa zbúrajú, alebo ostanú majiteľovi prázdne. */
+    static void closed(ServerPlayer p, String company, boolean raze) {
+        VenueData d = VenueData.get(p.level().getServer());
+        // Rozostavaná budova bez podniku nemá pre koho stáť.
+        for (VenueData.Site s : d.of(company)) if (raze || !s.done) raze(d, s);
+        vacate(p.level().getServer(), company);
+    }
+
+    static void vacate(MinecraftServer server, String company) { VenueData.get(server).of(company).forEach(s -> vacate(server, s)); }
+
+    /** Vyprázdni budovu: zhasne, ľudia odídu, na tabuli je Voľné a na pulte si môže otvoriť podnik ten, komu patrí (alebo ktokoľvek). */
+    static void vacate(MinecraftServer server, VenueData.Site s) {
+        s.company = "";
+        s.name = Component.translatable("realms_economy.venue.vacant").getString();
+        s.access.hours = VenueData.Access.NEVER;
+        s.vacant = s.stale = true;
+        VenueData.get(server).setDirty();
+    }
+
+    /** Nový podnik na pulte voľnej budovy ju celú prevezme. */
+    static void moveIn(MinecraftServer server, Company co, String where) {
+        VenueData.Site s = at(VenueData.get(server), CommerceService.posOf(where));
+        if (s == null || !s.vacant || !s.owner.isEmpty() && !s.owner.equals(co.owner()) || !where.equals(CommerceService.key(server.overworld(), CommerceService.posOf(where)))) return;
+        s.company = co.id();
+        s.name = co.name();
+        s.owner = co.ownerKind() == sk.realms.economy.core.company.OwnerKind.PLAYER ? co.owner() : "";
+        s.access.hours = VenueData.Access.DAY;
+        s.vacant = false;
+        s.stale = true;
+        VenueData.get(server).setDirty();
+    }
+
+    /** Stojí pri tomto mieste (aj na chodníku pred vchodom) voľná budova? */
+    static boolean vacantAt(ServerLevel level, BlockPos p) {
+        for (VenueData.Site s : VenueData.get(level.getServer()).sites) if (s.vacant && s.done && s.lot().inflatedBy(4).isInside(p)) return true;
+        return false;
+    }
+
+    /** Pult v budove, na ktorom sa otvára podnik; {@code null} = nemá ho. */
+    public static @Nullable BlockPos counter(ServerLevel level, VenueData.Site s) {
+        VenuePlan plan = VenuePlan.get(s.venue);
+        for (int i = 0; i < plan.pos.length; i++) {
+            BlockPos p = s.origin.offset(plan.pos[i].rotate(VenuePlan.turn(s.facing)));
+            if (level.getBlockState(p).getBlock() instanceof sk.realms.economy.content.CommercePanel.Counter) return sk.realms.economy.content.PanelBlock.originOf(p, level.getBlockState(p));
+        }
+        return null;
+    }
+
+    /** Prepíše meno na tabuli; volá sa, až keď je budova načítaná. */
+    static void resign(ServerLevel level, VenueData.Site s) {
+        entities(level, s).stream().filter(e -> e instanceof Display.TextDisplay).forEach(Entity::discard);
+        boards(level, s, VenuePlan.get(s.venue));
+        s.stale = false;
+        VenueData.get(level.getServer()).setDirty();
+    }
+
     /** Ponúka sa ešte táto budova? Domy bývalej poisťovne ostali len kvôli starým svetom. */
     static boolean offered(VenuePlan.Info i) { return java.util.Arrays.stream(i.kind().split(",")).anyMatch(k -> sk.realms.economy.core.company.CompanyRules.OPENABLE.stream().anyMatch(t -> t.name().equalsIgnoreCase(k))); }
 
@@ -452,8 +510,7 @@ public final class VenueSite {
         if (!near || s.color == dye.getTextColor()) return false;
         s.color = dye.getTextColor();
         d.setDirty();
-        entities(p.level(), s).stream().filter(e -> e instanceof Display.TextDisplay).forEach(Entity::discard);
-        boards(p.level(), s, plan);
+        resign(p.level(), s);
         if (!p.hasInfiniteMaterials()) stack.shrink(1);
         p.level().playSound(null, at, net.minecraft.sounds.SoundEvents.DYE_USE, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
         return true;

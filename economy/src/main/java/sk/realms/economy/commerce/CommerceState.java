@@ -48,7 +48,6 @@ public final class CommerceState {
     public void wire(Supplier<Finance.Ctx> ctx, CommerceRules rules, sk.realms.economy.core.EconomyState economy, sk.realms.economy.npc.NpcEconomy npc) {
         economy.market().setSupply(supply());
         economy.market().setFundInflation(fair::inflationBps);
-        economy.companies().setStocked(id -> shops.shops.containsKey(id) && shops.shops.get(id).stock() > 0);
         npc.setShops(port(ctx, rules));
     }
 

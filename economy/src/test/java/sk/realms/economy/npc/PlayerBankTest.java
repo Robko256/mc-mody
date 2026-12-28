@@ -84,6 +84,28 @@ class PlayerBankTest {
     }
 
     @Test
+    void ownerClosesBankAndNobodyLosesDeposit() {
+        World w = withBank();
+        NpcBank b = bank(w);
+        b.setProducts(BankProducts.Template.PREMIUM.products().with(1, 60));
+        b.setNetwork(2, 2);
+        w.run(28);
+        long homes = 0, after = 0, own = w.ledger().balance(b.accountId());
+        for (HouseholdGroup g : w.npc.groups()) homes += w.ledger().balance(g.accountId());
+        assertTrue(w.npc.deposits(w.ledger(), b.id()) > 0);
+        assertTrue(w.npc.windDown(w.ledger(), w.state.events(), b, w.day));
+        for (HouseholdGroup g : w.npc.groups()) after += w.ledger().balance(g.accountId());
+        assertEquals(homes, after);
+        assertEquals(own, w.ledger().balance(b.accountId()), "rezervy ostávajú majiteľovi");
+        assertEquals(0, w.npc.deposits(w.ledger(), b.id()));
+        assertTrue(!b.active() && w.npc.firms().stream().noneMatch(f -> f.bankId().equals(b.id())));
+        assertEquals(0, w.ledger().balance(b.creditAccountId()));
+        assertEquals(0, w.ledger().checksum());
+        w.run(7);
+        assertEquals(0, w.ledger().checksum());
+    }
+
+    @Test
     void withoutNetworkNoClientsWithNetworkDepositsArrive() {
         World w = withBank();
         NpcBank b = bank(w);

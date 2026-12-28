@@ -57,7 +57,7 @@ public class CompanyMenu extends AbstractContainerMenu {
             case CompanyRequest.HIRE_PLAYER -> lastOutcome = CompanyService.hirePlayer(sp, selected, r.text(), r.amount());
             case CompanyRequest.DISMISS -> lastOutcome = CompanyService.dismiss(sp, selected, r.text());
             case CompanyRequest.ACCOUNTANT -> lastOutcome = CompanyService.toggleAccountant(sp, selected);
-            case CompanyRequest.CLOSE -> lastOutcome = CompanyService.close(sp, selected);
+            case CompanyRequest.CLOSE -> lastOutcome = CompanyService.close(sp, selected, r.a() == 1);
             case CompanyRequest.VENUE_PLAN -> lastOutcome = sk.realms.economy.world.VenueSite.givePlan(sp, selected, r.text());
             case CompanyRequest.VENUE_RAZE -> lastOutcome = sk.realms.economy.world.VenueSite.raze(sp, selected);
             default -> {

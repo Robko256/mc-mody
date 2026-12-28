@@ -507,12 +507,12 @@ public final class CreditBook {
         checked.values().removeIf(Map::isEmpty);
     }
 
-    /** Keď banka skrachovala, úver patrí tej, ktorá ju prevzala (jej účet už má celú knihu úverov). */
+    /** Keď banka skrachovala alebo ju majiteľ zatvoril, úver patrí tej, ktorá ju prevzala (jej účet už má celú knihu úverov). */
     private void adopt(Ctx c, Loan l) {
         NpcBank b = c.npc().bank(l.bank);
         if (b != null && b.active()) return;
         String failed = l.bank;
-        List<EconomicEvent> found = c.events().recent(1, e -> e.type().equals("npc_bank_failed") && failed.equals(e.data().get("bank")));
+        List<EconomicEvent> found = c.events().recent(1, e -> (e.type().equals("npc_bank_failed") || e.type().equals("npc_bank_closed")) && failed.equals(e.data().get("bank")));
         l.bank = found.isEmpty() ? sk.realms.economy.core.CommercialBank.CITY_BANK : found.getFirst().data().get("heir");
     }
 

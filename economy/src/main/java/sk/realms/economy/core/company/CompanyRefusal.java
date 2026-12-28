@@ -35,8 +35,6 @@ public enum CompanyRefusal {
     LISTED,
     /** Firma má nesplatený úver: najprv ho treba splatiť. */
     HAS_LOAN,
-    /** V predajni firmy ešte leží tovar. */
-    HAS_STOCK,
     /** Firma na burze: mzda hráča je nad stropom (peniaze akcionárom patria dividendou). */
     WAGE_CAP,
     /** V meste nie sú voľní ľudia s týmto vzdelaním a ponúknutá mzda ich nepritiahne od iných firiem. */

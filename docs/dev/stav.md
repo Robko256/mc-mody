@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-28 – Zatvorenie podniku a začiatok bez podniku
+- **Stav**: `docs/economy/60` bod 2 a `docs/civilization/39`. Zatvorenie blokoval tovar na pulte, teraz ide vždy okrem dlhu bez peňazí. V prvom meste je namiesto hráčovej pekárne voľná budova.
+- **Testy**: GameTesty `commerce_close`, `venue_vacant`, `civ_first_town`, JUnit banky `ownerClosesBankAndNobodyLosesDeposit`, snímky `REVIEW_SCENE=prve_mesto_flat`.
+- **Neoverené**: hranie rukou, viac hráčov. Mestá založené pred touto zmenou majú hráčovu pekáreň ďalej, dá sa zatvoriť.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-26 – Prvé mesto a skutočný konkurent
 - **Stav**: `docs/civilization/39-prve-mesto.md`. Nový svet (plochý aj obyčajný) začína s hotovým mestom, hráč má pekáreň a oproti nej konkurenta, ktorý zlacňuje pod jeho ceny. Cenové tabule, nakupovanie ľudí po ulici, `/mesto` pre staré svety, kapitola v sprievodcovi.
 - **Testy**: JUnit, 77 GameTestov Economy, 204 spolu s Civilization (nový `civ_first_town`), snímky `prve_mesto` a `prve_mesto_flat`. Testy `civ_law_*` a `panel_blocks_drop_once` už čakajú na úplne načítaný svet.

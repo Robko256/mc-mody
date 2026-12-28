@@ -25,7 +25,7 @@ public record CommerceSnapshot(int containerId, View view) implements CustomPack
     public record Panel(String id, String type, int workers, long wage, long usualWage, boolean accountant, long accountantWage, boolean terminal, long terminalCost, int advert,
                         int materials, int equipment, long equipmentCost, int way, int places, long branchCost, int serves, int quality, int others, int name, int nameOthers,
                         int came, int bought, long revenue, long profit, int posterDays, List<Long> flow, List<Integer> left,
-                        int mark, long markDays, long auditFee, int weak) { }
+                        int mark, long markDays, long auditFee, int weak, boolean house, long debt) { }
     /** Vec, ktorú podnik ešte neponúka; {@code gain} = odhad zisku za deň pri bežnej cene. */
     public record More(String item, long usual, long gain) { }
     /** Typ podniku na otvorenie: jedna cena a koľko hráč vloží ako imanie banky alebo fondov. */

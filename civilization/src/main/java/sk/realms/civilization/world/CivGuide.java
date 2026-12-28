@@ -28,8 +28,9 @@ public final class CivGuide {
                 Guide.tip("birds"))));
         Guide.add(new Guide.Chapter("realms_civilization.town", List.of(
                 Guide.step("rival", (p) -> FirstTown.street(server(p)) == null || seen(p)).at(CivGuide::rival),
-                Guide.step("price", (p) -> FirstTown.street(server(p)) == null || RivalService.priced(server(p), p.getUUID().toString())).at(CivGuide::bakery),
-                Guide.step("beat", (p) -> FirstTown.street(server(p)) == null || RivalService.beaten(server(p), p.getUUID().toString())).at(CivGuide::bakery),
+                Guide.step("open", (p) -> FirstTown.street(server(p)) == null || RivalService.shopOf(server(p), p.getUUID().toString()) != null).at(CivGuide::shop),
+                Guide.step("price", (p) -> FirstTown.street(server(p)) == null || RivalService.priced(server(p), p.getUUID().toString())).at(CivGuide::shop),
+                Guide.step("beat", (p) -> FirstTown.street(server(p)) == null || RivalService.beaten(server(p), p.getUUID().toString())).at(CivGuide::shop),
                 Guide.tip("build"))));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
         sk.realms.economy.world.HubService.notes((p, notes) -> CivilizationService.state(p.level().getServer()).ownedBy(p.getUUID()).ifPresent(s ->
@@ -43,9 +44,12 @@ public final class CivGuide {
         return company == null || p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD ? null : RivalService.door(server(p), company);
     }
 
-    /** Pekáreň hráča stojí presne oproti konkurentovej. */
-    private static net.minecraft.core.BlockPos bakery(ServerPlayer p) {
-        return p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD ? null : FirstTown.bakery(server(p));
+    /** Podnik hráča; kým žiadny nemá, voľná budova presne oproti konkurentovi. */
+    private static net.minecraft.core.BlockPos shop(ServerPlayer p) {
+        if (p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) return null;
+        String mine = RivalService.shopOf(server(p), p.getUUID().toString());
+        var door = mine == null ? null : RivalService.door(server(p), mine);
+        return door != null ? door : mine == null ? FirstTown.vacant(server(p)) : null;
     }
 
     /** Hráč už pri konkurentovej tabuli stál; pamätá si to on, nie svet. */

@@ -18,7 +18,6 @@ import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.MarketRules;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.core.company.Company;
-import sk.realms.economy.core.company.CompanyRefusal;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.Employment;
 import sk.realms.economy.core.company.FoundingRequest;
@@ -374,7 +373,8 @@ class CommerceTest {
         // Náklad je cena predaného tovaru, nie nákupu: objaví sa, až keď sa prikúpené kusy predajú.
         run(1);
         assertTrue(shop.soldItems > 0 && shop.refillCost > 0);
-        assertEquals(CompanyRefusal.HAS_STOCK, state.companies().close(shop.company, alice, day, 0).refusal());
+        // Tovar na pulte zatvoreniu nebráni.
+        assertTrue(shop.stock() > 0 && state.companies().close(shop.company, alice, day, 0).ok());
     }
 
     @Test

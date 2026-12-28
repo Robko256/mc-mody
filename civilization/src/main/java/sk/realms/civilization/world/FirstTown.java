@@ -149,9 +149,9 @@ public final class FirstTown {
             new Lot("trade_large_house_d", 55, 71, Direction.NORTH),
             new Lot("trade_house_a", -56, 61, Direction.SOUTH));
 
-    /** Podniky na hlavnej ulici: na západe magnát, na východe hráč a dvaja nezávislí. */
+    /** Podniky na hlavnej ulici: na západe magnát, na východe voľná budova a dvaja nezávislí. Hráč nemá nič, kým si sám neotvorí. */
     private enum Shop {
-        MINE("pekaren1", CompanyType.BAKERY, 6, 15, 6_000),
+        VACANT("pekaren1", CompanyType.BAKERY, 6, 15, 0),
         RIVAL_BAKERY("pekaren1", CompanyType.BAKERY, -6, 15, 9_000),
         RIVAL_TAVERN("krcma1", CompanyType.TAVERN, -6, 34, 9_000),
         RIVAL_TAILOR("krajcir1", CompanyType.TAILOR, -6, 54, 9_000),
@@ -261,10 +261,10 @@ public final class FirstTown {
         return d.step == DONE ? d.at : null;
     }
 
-    /** Miesto pred hráčovou pekárňou. */
-    static @Nullable BlockPos bakery(MinecraftServer server) {
+    /** Miesto pred voľnou budovou oproti konkurentovi. */
+    static @Nullable BlockPos vacant(MinecraftServer server) {
         BlockPos at = street(server);
-        return at == null ? null : at.offset(Shop.MINE.x - 1, 0, Shop.MINE.z);
+        return at == null ? null : at.offset(Shop.VACANT.x - 1, 0, Shop.VACANT.z);
     }
 
     public static @Nullable Settlement settlement(MinecraftServer server) {
@@ -458,11 +458,14 @@ public final class FirstTown {
         MinecraftServer server = level.getServer();
         BlockPos front = d.at.offset(x.x, 0, x.z);
         Direction facing = x.x < 0 ? Direction.EAST : Direction.WEST;
+        if (x == Shop.VACANT) {
+            RivalService.vacant(level, x.venue, front, facing);
+            return;
+        }
         String me = d.owner.toString(), name = Component.translatable("realms_civilization.first_town.shop." + x.name().toLowerCase(java.util.Locale.ROOT)).getString();
-        boolean mine = x == Shop.MINE, rival = x.name().startsWith("RIVAL");
-        String owner = mine ? me : rival ? "magnate:kral" : "npc:" + x.venue;
-        var co = RivalService.open(level, x.venue, x.type, name, mine ? OwnerKind.PLAYER : OwnerKind.NPC, owner, x.money, front, facing);
-        if (mine) return;
+        boolean rival = x.name().startsWith("RIVAL");
+        String owner = rival ? "magnate:kral" : "npc:" + x.venue;
+        var co = RivalService.open(level, x.venue, x.type, name, OwnerKind.NPC, owner, x.money, front, facing);
         boolean female = x.ordinal() % 2 == 0;
         int seed = Math.floorMod(d.settlement.hashCode() + x.ordinal() * 7, 10_000);
         RivalService.manage(server, co.id(), Calendar.at(female, seed) + " " + Surnames.at(female, seed), rival ? DirectorBook.Goal.CRUSH : DirectorBook.Goal.EARN, rival ? me : "");
