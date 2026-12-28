@@ -3,38 +3,30 @@ package sk.realms.elite.reign.client;
 import static sk.realms.elite.reign.client.PlumeClient.tr;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import sk.realms.economy.client.ui.Skin;
-import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.Wheel;
 import sk.realms.economy.mind.Emotion;
+import sk.realms.elite.RealmsElite;
 import sk.realms.elite.core.Flock.Might;
 import sk.realms.elite.core.Senti;
 import sk.realms.elite.reign.PlumeNetwork;
 
 /**
- * Koleso Argosa: vpravo štyri moci páva, vľavo štyri mory; drž kláves, ukáž smer a pusti, v strede sa roztvorí pávie koleso. Rovnako
- * sa vyberá, aké sentimonštrum vystúpi z pierka, aký cit človeku našepká a na čo z videného sa zmení.
+ * Koleso Argosa: vpravo pávi vejár so štyrmi mocami, vľavo krídlo mory so štyrmi. Ukáž a pusti, moc sa hneď použije; kto potiahne až za oblúk,
+ * použije jej hlbšiu podobu. Rovnako sa vyberá, aký amok vystúpi z pierka, aký cit človeku našepká a na čo z videného sa zmení.
  */
-public final class PlumeWheel extends Screen {
+public final class PlumeWheel extends Wheel {
     public enum Kind { MIGHT, SENTI, WHISPER, SEEN }
 
-    private static final int DARK = 0xFF0B0E18, WHITE = 0xFFFFFFFF, SILVER = 0xFFC8D0E0;
+    /** Najširšie miesto dielika moci; rovnaké ako {@code top} v koleso.cjs. */
+    private static final int[] RIM = {338, 338, 338, 338, 300, 300, 396, 392};
     /** Farba citu v poradí {@link Emotion}: hnev, strach, smútok, frustrácia, závisť, ambície, spokojnosť, dôvera, lojalita, pomsta, krivda, náklonnosť. */
     private static final int[] MOOD = {0xFFFF5A4A, 0xFFB08CFF, 0xFF6E8CFF, 0xFFFF9A4A, 0xFFC95AD8, 0xFFFFD25A, 0xFFFFF0C0, 0xFF9AD8FF, 0xFF4A78FF, 0xFFC02A3A, 0xFFA8A0B8, 0xFFFF9AC8};
     private final Kind kind;
-    private final boolean mights;
-    private final int n, radius, disc;
-    /** Vybrané miesto, n = stred, −1 = nič. */
-    private int picked = -1;
-    /** Snímky na kontrolu: koleso ukazuje na túto položku bez myši (−1 = vypnuté). */
-    public static int point = -1;
 
     public PlumeWheel(Kind kind) {
         super(tr(switch (kind) {
@@ -42,107 +34,76 @@ public final class PlumeWheel extends Screen {
             case SENTI -> "senti.wheel";
             case WHISPER -> "might.whisper";
             case SEEN -> "might.metamorphosis";
-        }));
-        this.kind = kind;
-        mights = kind == Kind.MIGHT;
-        n = switch (kind) {
+        }), kind == Kind.MIGHT ? PlumeClient.KEY : null, switch (kind) {
+            case MIGHT -> new Look(art("argos"), 0.5, PlumeClient.BLUE, 232, 237, 237, 232, 183, 188, 260, 246);
+            case SENTI -> new Look(art("amoky"), 0, PlumeClient.BLUE, 292);
+            case WHISPER -> new Look(art("city"), 0, PlumeClient.MOTH, 262);
+            case SEEN -> new Look(null, 0, PlumeClient.BLUE, 260);
+        }, switch (kind) {
             case MIGHT -> Might.values().length;
             case SENTI -> Senti.values().length;
             case WHISPER -> Emotion.values().length;
             case SEEN -> Math.max(1, PlumeClient.kinds.size());
-        };
-        radius = mights ? 78 : kind == Kind.SENTI ? 100 : 90;
-        disc = mights ? 24 : kind == Kind.SENTI ? 17 : 19;
+        }, kind == Kind.MIGHT && PlumeClient.now != null ? PlumeClient.now.selected() : -1);
+        this.kind = kind;
     }
 
-    @Override
-    public boolean isPauseScreen() { return false; }
+    private static Identifier art(String name) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/gui/koleso/" + name); }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) { g.fill(0, 0, width, height, 0x70080A12); }
-
-    /** Prvá moc páva je hore vpravo, posledná moc mory hore vľavo. */
-    private double angle(double i) { return -Math.PI / 2 + (i + (mights ? 0.5 : 0)) * Math.PI * 2 / n; }
-
-    private int cy() { return height / 2 - 20; }
-
-    private int at(double mx, double my) {
-        double dx = mx - width / 2.0, dy = my - cy(), d = Math.hypot(dx, dy);
-        if (d < 28) return n;
-        return d > radius + 46 ? -1 : Math.floorMod((int) Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2 / n) - (mights ? 0.5 : 0)), n);
-    }
-
-    private static int color(boolean blue, boolean on) { return blue ? on ? 0xFF2A4FD8 : 0xFF14225E : on ? 0xFF6E32C8 : 0xFF341A5C; }
-
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractRenderState(g, mouseX, mouseY, a);
-        picked = point >= 0 ? point : at(mouseX, mouseY);
-        int cx = width / 2, cy = cy();
-        Ui.disc(g, cx, cy, radius + disc + 5, 0, 0xB00B0E18);
-        Ui.disc(g, cx, cy, radius + disc + 5, radius + disc + 4, SILVER);
-        // Od stredu k vybranému miestu vedie pierko alebo cesta mory z bodiek.
-        if (picked >= 0 && picked < n) for (int i = 0; i < 8; i++) {
-            double r = 34 + i * (radius - disc - 36) / 7.0;
-            int x = cx + (int) Math.round(Math.cos(angle(picked)) * r), y = cy + (int) Math.round(Math.sin(angle(picked)) * r);
-            g.fill(x - 1, y - 1, x + 1, y + 1, blue(picked) ? PlumeClient.BLUE : PlumeClient.MOTH);
-        }
-        for (int i = 0; i < n; i++) {
-            int x = cx + (int) Math.round(Math.cos(angle(i)) * radius), y = cy + (int) Math.round(Math.sin(angle(i)) * radius), wait = mights ? PlumeClient.wait(i, false) : 0;
-            boolean on = i == picked, chosen = mights && PlumeClient.now != null && i == PlumeClient.now.selected();
-            Ui.disc(g, x, y, disc + 1, 0, DARK);
-            Ui.disc(g, x, y, disc, 0, on ? WHITE : chosen ? PlumeClient.GOLD : blue(i) ? 0xFF3E5BB8 : 0xFF6B48A0);
-            Ui.disc(g, x, y, disc - 2, 0, color(blue(i), on));
-            int s = disc * 2 - (mights ? 14 : 8);
-            if (kind == Kind.SEEN) g.item(egg(i), x - 8, y - 8);
-            else if (kind == Kind.WHISPER) PlumeClient.draw(g, "noc", x - s / 2, y - s / 2, s, MOOD[i % MOOD.length]);
-            else PlumeClient.draw(g, mights ? Might.of(i).icon : "amok_" + Senti.of(i).key(), x - s / 2, y - s / 2, s, wait != 0 ? 0x60FFFFFF : -1);
-            if (wait == 0) continue;
-            String t = Integer.toString(wait);
-            int w = Ui.width(font, t, Ui.BOLD);
-            g.fill(x - w / 2 - 3, y + 6, x + w / 2 + 3, y + 18, 0xD00B0E18);
-            Ui.bold(g, font, Component.literal(t), x - w / 2, y + 8, 60, WHITE);
-        }
-        Ui.disc(g, cx, cy, 27, 0, picked == n ? WHITE : SILVER);
-        Ui.disc(g, cx, cy, 25, 0, picked == n && mights ? color(true, true) : DARK);
-        PlumeClient.draw(g, mights ? "oci" : kind == Kind.WHISPER ? "noc" : kind == Kind.SEEN ? "dvojnik" : "pierko", cx - 18, cy - 18, 36, -1);
-        int w = 330, x0 = cx - w / 2, h = mights ? 66 : 46, y0 = Math.min(height - h - 2, cy + radius + disc + 10);
-        Skin.ELITE.panel(g, x0, y0, x0 + w, y0 + h, picked >= 0);
-        if (mights && picked >= 0 && picked < n) {
-            Might m = Might.of(picked);
-            int half = w / 2 - 12;
-            for (int d = 0; d < 2; d++) {
-                String key = "might." + m.key(d == 1);
-                int x = x0 + 8 + d * (half + 8);
-                Ui.bold(g, font, tr(key), x, y0 + 5, half - 50, WHITE);
-                Component press = tr(d == 0 ? "might.tap" : "might.hold", PlumeClient.KEY.getTranslatedKeyMessage());
-                Ui.text(g, font, press, x + half - Ui.width(font, press.getString()), y0 + 5, 60, m.peacock() ? PlumeClient.BLUE : PlumeClient.MOTH);
-                Ui.wrap(g, font, tr(key + ".text"), x, y0 + 17, half, Skin.ELITE.ink(), 5);
+    protected void icon(GuiGraphicsExtractor g, int i, int tint) {
+        switch (kind) {
+            case MIGHT -> PlumeClient.sign(g, Might.of(i).key(), -16, -16, 32, (tint >>> 24) << 24 | (tint == -1 ? 0xFFFFFF : i < 4 ? 0xC3D2FF : 0xE0C8FF));
+            case SENTI -> PlumeClient.draw(g, "amok_" + Senti.of(i).key(), -16, -16, 32, tint);
+            case WHISPER -> PlumeClient.sign(g, "akuma", -14, -14, 28, (tint >>> 24) << 24 | MOOD[i % MOOD.length] & 0xFFFFFF);
+            case SEEN -> {
+                g.pose().pushMatrix();
+                g.pose().scale(1.8F);
+                g.item(egg(i), -8, -8);
+                g.pose().popMatrix();
             }
-            return;
         }
-        Component name, text;
-        if (picked < 0) {
-            name = title;
-            text = tr(kind == Kind.SENTI ? "senti.wheel.text" : mights ? "might.wheel.text" : kind == Kind.WHISPER ? "might.whisper.text" : "might.metamorphosis.text");
-        } else if (picked == n) {
-            name = tr(mights ? "might.authority" : kind == Kind.SENTI ? "senti.wheel.close" : "might.close");
-            text = tr(mights ? "might.authority.text" : kind == Kind.SENTI ? "senti.wheel.close.text" : "might.close.text");
-        } else if (kind == Kind.SENTI) {
-            name = tr("senti." + Senti.of(picked).key());
-            text = tr("senti." + Senti.of(picked).key() + ".text");
-        } else if (kind == Kind.WHISPER) {
-            name = Component.translatable(Emotion.values()[picked].key());
-            text = tr("might.whisper.pick");
-        } else {
-            name = seen(picked);
-            text = tr("might.metamorphosis.pick");
-        }
-        Ui.bold(g, font, name, x0 + 8, y0 + 5, w - 16, WHITE);
-        Ui.wrap(g, font, text, x0 + 8, y0 + 17, w - 14, Skin.ELITE.ink(), 3);
     }
 
-    private boolean blue(int i) { return kind == Kind.SENTI || kind == Kind.SEEN || mights && i < 4; }
+    @Override
+    protected void center(GuiGraphicsExtractor g, boolean on) { PlumeClient.sign(g, "oko", -50, -50, 100, -1); }
+
+    @Override
+    protected boolean hub() { return kind == Kind.MIGHT; }
+
+    @Override
+    protected int rim(int i) { return kind == Kind.MIGHT ? RIM[i] : 0; }
+
+    @Override
+    protected int wait(int i, boolean deep) { return kind == Kind.MIGHT ? PlumeClient.wait(i, deep) * 20 : 0; }
+
+    @Override
+    protected Component name(int i, boolean deep) {
+        if (i < 0) return title;
+        if (i == count) return tr("might.authority");
+        return switch (kind) {
+            case MIGHT -> tr("might." + Might.of(i).key(deep));
+            case SENTI -> tr("senti." + Senti.of(i).key());
+            case WHISPER -> Component.translatable(Emotion.values()[i].key());
+            case SEEN -> seen(i);
+        };
+    }
+
+    @Override
+    protected Component about(int i, boolean deep) {
+        return tr(i == count ? "might.authority.short" : switch (kind) {
+            case MIGHT -> "might." + Might.of(i).key(deep) + ".short";
+            case SENTI -> "senti." + Senti.of(i).key() + ".text";
+            case WHISPER -> "might.whisper.pick";
+            case SEEN -> "might.metamorphosis.pick";
+        });
+    }
+
+    @Override
+    protected void idle(GuiGraphicsExtractor g, int cx, int y) {
+        Component t = kind != Kind.MIGHT || PlumeClient.now == null ? tr(kind == Kind.SENTI ? "senti.wheel.text" : kind == Kind.WHISPER ? "might.whisper.pick" : "might.metamorphosis.pick") : tr("might.wheel.idle", PlumeClient.now.moths(), PlumeClient.now.sleepers());
+        sk.realms.economy.client.ui.Ui.snug(g, font, t.getString(), cx, y, width - 16, 0xFFD5D8E6, sk.realms.economy.client.ui.Ui.BODY);
+    }
 
     private static Component seen(int i) {
         if (i >= PlumeClient.kinds.size()) return Component.empty();
@@ -157,33 +118,17 @@ public final class PlumeWheel extends Screen {
         return BuiltInRegistries.ITEM.getOptional(kind.withSuffix("_spawn_egg")).map(ItemStack::new).orElseGet(() -> new ItemStack(Items.PLAYER_HEAD));
     }
 
-    private void choose(int i) {
-        onClose();
-        if (i < 0) return;
-        if (i == n) {
-            if (mights) PlumeClient.send(PlumeNetwork.AUTHORITY, 0);
+    @Override
+    protected void done(int i, boolean deep) {
+        if (i == count) {
+            if (kind == Kind.MIGHT) PlumeClient.send(PlumeNetwork.AUTHORITY, 0);
             return;
         }
-        PlumeClient.send(switch (kind) {
-            case MIGHT -> PlumeNetwork.SELECT;
-            case SENTI -> PlumeNetwork.SUMMON;
-            case WHISPER -> PlumeNetwork.WHISPER;
-            case SEEN -> PlumeNetwork.BECOME;
-        }, i);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        choose(at(event.x(), event.y()));
-        return true;
-    }
-
-    @Override
-    public boolean keyReleased(KeyEvent event) {
-        if (mights && PlumeClient.KEY.matches(event)) {
-            choose(picked);
-            return true;
+        switch (kind) {
+            case MIGHT -> PlumeClient.might(i, deep);
+            case SENTI -> PlumeClient.send(PlumeNetwork.SUMMON, i);
+            case WHISPER -> PlumeClient.send(PlumeNetwork.WHISPER, i);
+            case SEEN -> PlumeClient.send(PlumeNetwork.BECOME, i);
         }
-        return super.keyReleased(event);
     }
 }

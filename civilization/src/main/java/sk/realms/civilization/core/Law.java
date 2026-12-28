@@ -8,8 +8,8 @@ import java.util.Map;
 /** Pravidlá svedkov, pokút a mlčania (docs/civilization/38). Čistý výpočet bez sveta; čísla sú na jednom mieste. */
 public final class Law {
     public enum Crime {
-        /** Vrecková krádež, bitka. {@code fine} = koľko denných miezd mesta stojí pokuta, {@code noise} = na koľko blokov ju počuť. */
-        POCKET(2, 6), ASSAULT(4, 16);
+        /** Vrecková krádež, bitka, zabitie. {@code fine} = koľko denných miezd mesta stojí pokuta, {@code noise} = na koľko blokov ju počuť. */
+        POCKET(2, 6), ASSAULT(4, 16), MURDER(20, 24);
 
         public final int fine, noise;
 

@@ -25,11 +25,7 @@ final class MaskHud {
         // Vlastná maska zvnútra: čierny lak s dvoma otvormi pre oči sa priblíži a zmizne.
         if (Veils.inside > 0 && mc.options.getCameraType().isFirstPerson()) inside(g, (Veils.inside - delta.getGameTimeDeltaPartialTick(false)) / 14);
         String face = PhantomClient.now.face();
-        if (!face.isEmpty()) {
-            int x = ArtsHud.left(g), y = ArtsHud.top(g) - 18, w = ArtsHud.width();
-            s.panel(g, x, y, x + w, y + 16, true);
-            Ui.text(g, font, Component.translatable("realms_elite.phantom.hud.as", Folk.name(face)), x + 6, y + 4, w - 10, 0xFFFFFFFF);
-        }
+        if (!face.isEmpty()) ArtsHud.note(g, font, Component.translatable("realms_elite.phantom.hud.as", Folk.name(face)), 0xFFFFFFFF);
         int hidden = PhantomClient.lasts(Power.DEATH.ordinal());
         if (hidden <= 0) return;
         String t = Component.translatable("realms_elite.phantom.hud.hidden", (hidden + 19) / 20).getString();

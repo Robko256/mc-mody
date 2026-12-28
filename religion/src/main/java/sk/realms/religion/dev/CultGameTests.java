@@ -72,6 +72,8 @@ public final class CultGameTests {
         TESTS.register("cult_orders", () -> CultGameTests::orders);
         TESTS.register("cult_life", () -> CultGameTests::life);
         TESTS.register("cult_small", () -> CultGameTests::small);
+        // Mesto je z Civilization, preto naozaj beží len s -PvsetkyMody.
+        TESTS.register("town_powers", () -> net.neoforged.fml.ModList.get().isLoaded("realms_civilization") ? h -> TownPowerGameTests.town(h) : GameTestHelper::succeed);
         TESTS.register("cult_town", () -> CultGameTests::town);
         TESTS.register("cult_dark", () -> CultGameTests::dark);
         TESTS.register("cult_shop", () -> CultGameTests::shop);

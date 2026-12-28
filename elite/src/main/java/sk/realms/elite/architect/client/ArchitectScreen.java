@@ -35,7 +35,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
     public static final int TAB_HEAD = ArchitectMenu.HEAD, TAB_MEMORIES = ArchitectMenu.MEMORIES, TAB_DREAMS = ArchitectMenu.DREAMS, TAB_POWERS = 3, TAB_HOW = 4;
     private static final Skin S = Skin.MIND;
     private static final int PW = Ui.PAGE_W, CARD = 57, ROW = 17, MEMORIES = 8, OPTION = 26, OPTIONS = 5, OPTION_Y = 69, FEELINGS = 3;
-    private static final int TEAL = 0xFF5FD0C6, AMBER = 0xFFE3A766, WHITE = 0xFFFFFFFF, BAD = Ui.RED;
+    private static final int ICE = 0xFF9FD2FF, AMBER = 0xFFE3A766, WHITE = 0xFFFFFFFF, BAD = Ui.RED;
     private ArchitectMenu.@Nullable View shown;
     private int page, memory, lie;
     private String about = "";
@@ -241,7 +241,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         if (tab == TAB_HEAD) for (int i = 0; i < v.minds.size(); i++) S.card(g, Ui.LX0, rowY(i), Ui.LX1, rowY(i) + ROW - 2, v.minds.get(i).id.equals(v.chosen));
         if (tab == TAB_HEAD && in != null) {
             layer(g, 20, 54, WHITE);
-            layer(g, 57, 113, TEAL);
+            layer(g, 57, 113, ICE);
             layer(g, 116, 196, AMBER);
         }
         if (tab == TAB_MEMORIES && in != null) for (int i = 0; i < MEMORIES && page * MEMORIES + i < in.memories.size(); i++) S.card(g, Ui.LX0, rowY(i), Ui.LX1, rowY(i) + ROW - 2, in.memories.get(page * MEMORIES + i) == memo(in));
@@ -259,7 +259,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
 
     /** Okno do sna: pekný má nočnú oblohu s ostrovom, zlý hnedú tmu s očami. */
     private static void window(GuiGraphicsExtractor g, boolean bad) {
-        int x0 = Ui.RX0, y0 = Ui.RTOP - 1, x1 = Ui.RX1, y1 = 122, line = bad ? AMBER : TEAL;
+        int x0 = Ui.RX0, y0 = Ui.RTOP - 1, x1 = Ui.RX1, y1 = 122, line = bad ? AMBER : ICE;
         double now = (System.currentTimeMillis() % 1000000L) / 1000.0;
         g.fillGradient(x0, y0, x1, y1 - 2, bad ? 0xFF120A08 : 0xFF0B1E3A, bad ? 0xFF3A1D10 : 0xFF1B5560);
         for (int i = 0; i < 40; i++) {
@@ -325,7 +325,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         Component role = in.role.isEmpty() ? tr("head.nobody") : Component.translatable(in.role);
         Ui.label(g, font, tr("head.age", in.age, role), x + 25, 39, w - 26, S.inkSoft());
         // Vedomie: čo práve cíti.
-        Ui.label(g, font, tr("head.mind"), x, 62, 90, TEAL);
+        Ui.label(g, font, tr("head.mind"), x, 62, 90, ICE);
         Ui.labelRight(g, font, tr("head.resist", r.resistance).getString(), Ui.RX1 - 2, 62, r.resistance >= Architect.FIRM ? AMBER : S.inkSoft());
         if (in.feelings.isEmpty()) Ui.wrap(g, font, tr("head.calm"), x, 76, w, S.ink(), 2);
         for (int i = 0; i < Math.min(FEELINGS, in.feelings.size()); i++) {
@@ -333,7 +333,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
             int y = feelY(i);
             draw(g, ArchitectClient.feeling(f.emotion), x, y - 1, 12, -1);
             Ui.label(g, font, ArchitectClient.emotion(f.emotion), x + 15, y + 1, 60, WHITE);
-            MindHud.meter(g, x + 76, y + 1, 33, 7, f.level, f.held ? 0xFFB57BFF : Emotion.values()[f.emotion].good ? TEAL : AMBER);
+            MindHud.meter(g, x + 76, y + 1, 33, 7, f.level, f.held ? 0xFFB57BFF : Emotion.values()[f.emotion].good ? ICE : AMBER);
             Ui.labelRight(g, font, f.level + " %", Ui.RX1 - 33, y + 1, S.ink());
         }
         // Podvedomie: povaha, vzťahy a sen.
@@ -359,7 +359,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
             Memo m = in.memories.get(page * MEMORIES + i);
             int y = rowY(i);
             // Farebný prúžok hovorí, či je spomienka dobrá alebo zlá.
-            g.fill(Ui.LX0 + 4, y + 3, Ui.LX0 + 7, y + ROW - 5, m.weight >= 0 ? TEAL : BAD);
+            g.fill(Ui.LX0 + 4, y + 3, Ui.LX0 + 7, y + ROW - 5, m.weight >= 0 ? ICE : BAD);
             if (m.locked || m.altered) draw(g, icon(m.locked ? "lock" : "plant"), Ui.LX0 + 9, y + 1, 13, -1);
             int x = Ui.LX0 + (m.locked || m.altered ? 25 : 11);
             Ui.text(g, font, Component.translatable(m.key), x, y + 4, Ui.LX1 - 42 - x, m.locked ? S.inkOff() : WHITE);
@@ -406,7 +406,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         for (int i = 0; i < 9; i++) {
             if (i == 4) y = Ui.RTOP + 12;
             int x = i < 4 ? Ui.LX0 : Ui.RX0;
-            Skin.diamond(g, x + 3, y + 4, 2, i < 4 ? TEAL : AMBER, WHITE);
+            Skin.diamond(g, x + 3, y + 4, 2, i < 4 ? ICE : AMBER, WHITE);
             y += Ui.wrap(g, font, i == 0 ? tr("how.0", ArchitectClient.KEY.getTranslatedKeyMessage()) : tr("how." + i), x + 10, y, PW - 10, S.ink(), 4) + 5;
         }
         Ui.bold(g, font, tr("how.count", v.visited, v.built), Ui.RX0, Ui.ACTION_Y + 4, PW, WHITE);

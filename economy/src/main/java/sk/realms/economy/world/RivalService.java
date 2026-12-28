@@ -60,6 +60,8 @@ public final class RivalService {
     public record Door(String company, BlockPos at, Direction facing, int buyers) { }
 
     private static final Map<String, Boss> BOSSES = new HashMap<>();
+    /** Deň, keď konkurenta niekto zložil. */
+    private static final Map<String, Long> AWAY = new HashMap<>();
     private static List<Door> street = List.of();
     private static long streetAt = Long.MIN_VALUE;
 
@@ -68,6 +70,7 @@ public final class RivalService {
 
     static void reset() {
         BOSSES.clear();
+        AWAY.clear();
         street = List.of();
         streetAt = Long.MIN_VALUE;
     }
@@ -279,6 +282,13 @@ public final class RivalService {
                 BOSSES.remove(company);
                 return;
             }
+            // Porazený konkurent sa vráti až na druhý deň; podnik mu medzitým beží ďalej.
+            if (b != null && b.body.isDeadOrDying()) {
+                AWAY.put(company, EconomyService.day(server));
+                BOSSES.remove(company);
+                return;
+            }
+            if (AWAY.getOrDefault(company, -1L) == EconomyService.day(server)) return;
             if (b == null || b.body.isRemoved()) {
                 b = arrive(level, s, m);
                 if (b == null) return;
@@ -298,7 +308,8 @@ public final class RivalService {
         v.setNoAi(true);
         v.setNoGravity(true);
         v.setSilent(true);
-        v.setInvulnerable(true);
+        v.sheltered = true;
+        v.returns = true;
         v.addTag(VenueSite.TAG);
         v.person = Townsfolk.magnate(magnate);
         v.setCustomName(Component.translatable("realms_economy.magnate." + magnate));

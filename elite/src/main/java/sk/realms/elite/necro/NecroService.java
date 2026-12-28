@@ -170,10 +170,11 @@ public final class NecroService {
         return n.is(sp.getUUID()) && ScytheItem.valid(sp.getMainHandItem(), n);
     }
 
-    /** Sila Kosy platí len v ruke Nekromanta. V cudzej je to ťažký kov: neublíži a spomalí. */
+    /** Sila Kosy platí len v ruke Nekromanta, holou rukou bije slabšie. V cudzej je to ťažký kov: neublíži a spomalí. */
     public static void heft(ServerPlayer sp) {
         boolean holds = sp.getMainHandItem().is(NecroContent.SCYTHE.get()), mine = holds && armed(sp);
-        power(sp, Attributes.ATTACK_DAMAGE, mine ? 11 : 0, AttributeModifier.Operation.ADD_VALUE);
+        boolean bare = sp.getMainHandItem().isEmpty() && necro(sp.level().getServer()).is(sp.getUUID());
+        power(sp, Attributes.ATTACK_DAMAGE, mine ? 11 : bare ? 6 : 0, AttributeModifier.Operation.ADD_VALUE);
         power(sp, Attributes.ATTACK_SPEED, mine ? -2.8 : holds ? -3.4 : 0, AttributeModifier.Operation.ADD_VALUE);
         power(sp, Attributes.ENTITY_INTERACTION_RANGE, mine ? 1.5 : 0, AttributeModifier.Operation.ADD_VALUE);
         power(sp, Attributes.SWEEPING_DAMAGE_RATIO, mine ? 0.6 : 0, AttributeModifier.Operation.ADD_VALUE);
@@ -196,9 +197,9 @@ public final class NecroService {
         hud(sp);
     }
 
-    /** Želanie z ruky: platí len s pravou Kosou v hlavnej ruke. */
+    /** Želanie z ruky. Moc patrí Nekromantovi, nie Kose: rozkazuje, berie duše a posiela armádu aj s prázdnou rukou. */
     public static void wield(ServerPlayer sp, NecroNetwork.Action action, int number) {
-        if (!sp.isAlive() || sp.isSpectator() || !armed(sp)) return;
+        if (!sp.isAlive() || sp.isSpectator() || !necro(sp.level().getServer()).is(sp.getUUID())) return;
         switch (action) {
             case CLICK -> click(sp, false);
             case SNEAK_CLICK -> click(sp, true);

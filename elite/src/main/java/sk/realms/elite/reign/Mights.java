@@ -162,8 +162,8 @@ public final class Mights {
         if (who == null || s != null && s.being) return Refusal.NO_TARGET;
         long day = Minds.day(server);
         Mind.Feeling f = Minds.of(server, who).strongest(day);
-        if (f == null || f.at(day) < 5) return Refusal.EMPTY;
-        Emotion e = f.emotion;
+        // Kto nič silné necíti, príde aspoň o svoj pokoj; naprázdno moc nevyjde.
+        Emotion e = f == null || f.at(day) < 5 ? Emotion.CONTENT : f.emotion;
         // Aj cit vnútený voči konkrétnemu človeku; nula bez cieľa by ho neprekryla.
         Minds.release(server, who, null);
         for (Emotion x : Emotion.values()) Minds.impose(server, who, x, 0, "", "", 7);
@@ -362,7 +362,7 @@ public final class Mights {
         return Refusal.NONE;
     }
 
-    /** Zhasne moc: členovi Elity do ďalšej premeny, cudzie puto človeka pustí, hráč a tvor na chvíľu zoslabnú. Obyčajných ľudí sa netýka. */
+    /** Zhasne moc: členovi Elity do ďalšej premeny, cudzie puto človeka pustí, hráč, tvor aj obyčajný človek na chvíľu zoslabnú. */
     private static boolean dim(ServerPlayer sp, LivingEntity e) {
         MinecraftServer server = sp.level().getServer();
         if (e instanceof FormEntity || Possession.husk(e) || e instanceof sk.realms.elite.world.InsectEntity) return false;
@@ -377,9 +377,9 @@ public final class Mights {
             }
         } else {
             UUID who = Folk.of(e);
-            if (who != null) {
-                Mind.Grip g = Minds.of(server, who).grip;
-                if (g == null || g.master.equals(sp.getUUID().toString()) || !Minds.unbind(server, who)) return false;
+            Mind.Grip g = who == null ? null : Minds.of(server, who).grip;
+            if (g != null) {
+                if (g.master.equals(sp.getUUID().toString()) || !Minds.unbind(server, who)) return false;
             } else {
                 if (!(e instanceof Mob m)) return false;
                 m.setTarget(null);
@@ -505,7 +505,7 @@ public final class Mights {
 
     // ------------------------------------------------------------------ zánik
 
-    /** Koho by zánik zrušil: vlastného služobníka, tvora, človeka (s mesiacom) alebo všetkých, ktorých mesiac drží. */
+    /** Koho by zánik zrušil: vlastného služobníka, tvora, dospelého človeka (s mesiacom aj spomienku naň) alebo všetkých, ktorých mesiac drží. */
     private static Plan end(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         if (Possession.away(sp) || Abyss.inside(sp.level())) return new Plan(Snap.NOTHING, null, null);
@@ -513,7 +513,7 @@ public final class Mights {
         Servant s = looked(sp), moon = ReignService.reign(server).of(Senti.RED_MOON);
         if (moon != null && moon.halted) moon = null;
         if (s != null) return new Plan(Snap.LEAVE, s, seen);
-        if (Beasts.is(seen) || moon != null && seen != null && !(seen instanceof ServerPlayer) && Folk.of(seen) != null) return new Plan(Snap.KILL, moon, seen);
+        if (Beasts.is(seen) || seen != null && !(seen instanceof ServerPlayer) && Folk.of(seen) != null && (moon != null || !(seen instanceof sk.realms.economy.people.Person x) || x.age() >= sk.realms.economy.people.Life.ADULT)) return new Plan(Snap.KILL, moon, seen);
         if (seen == null && moon != null && moon.holds() > 0) return new Plan(Snap.TAKE_ALL, moon, null);
         return new Plan(Snap.NOTHING, null, seen);
     }
@@ -532,7 +532,10 @@ public final class Mights {
             case KILL -> {
                 UUID who = Folk.of(p.on);
                 if (who == null) Beasts.wipe(p.on, p.by == null ? null : ReignService.body(p.by));
-                else {
+                else if (p.by == null) {
+                    Beasts.vanish(p.on, sp);
+                    r = sk.realms.economy.mind.Minds.end(server, who, sk.realms.economy.mind.MindEvent.Kind.KILLED) ? Refusal.NONE : Refusal.REFUSED;
+                } else {
                     Amok.Here c = Amok.Here.of(server, p.by);
                     r = c != null && c.end(who, sk.realms.economy.mind.MindEvent.Kind.ERASED) ? Refusal.NONE : Refusal.REFUSED;
                 }

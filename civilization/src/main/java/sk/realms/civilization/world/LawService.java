@@ -227,7 +227,7 @@ public final class LawService {
         if (sum > 0 || noticed) commit(p, body, s, c, Crime.POCKET, sum, noticed);
     }
 
-    /** Hráč udrel človeka. Zraniť ho nemôže, ale on aj okolie na to nezabudnú. */
+    /** Hráč udrel človeka: on aj okolie na to nezabudnú. */
     public static void struck(ServerPlayer p, CitizenEntity body) {
         MinecraftServer server = p.level().getServer();
         Citizen c = body.citizen();
@@ -236,10 +236,21 @@ public final class LawService {
         if (s == null || p.isSpectator() || STRUCK.getOrDefault(c.id(), -1_000L) > now - 100) return;
         STRUCK.put(c.id(), now);
         if (body.isSleeping()) body.stopSleeping();
-        body.playSound(SoundEvents.VILLAGER_HURT, 1, 1);
         // Ten istý bitkár a tá istá obeť sú jeden zločin, aj keď úderov bolo viac.
         for (Incident i : INCIDENTS) if (i.player.equals(p.getUUID()) && i.victim.equals(c.id()) && i.crime == Crime.ASSAULT) return;
         commit(p, body, s, c, Crime.ASSAULT, 0, true);
+    }
+
+    /** Hráč zabil človeka: bitka sa mení na zabitie a mŕtvy už svedčiť nebude. */
+    static void slain(ServerPlayer p, CitizenEntity body) {
+        Citizen c = body.citizen();
+        Settlement s = c == null ? null : CivilizationService.state(p.level().getServer()).settlement(c.settlement());
+        if (s == null || p.isSpectator()) return;
+        for (Incident i : List.copyOf(INCIDENTS)) if (i.player.equals(p.getUUID()) && i.victim.equals(c.id())) end(p.level(), i);
+        // Kto niesol iné svedectvo, bežať už nemusí.
+        Found f = find(c.id());
+        if (f != null) drop(p.level(), f.incident, f.witness);
+        commit(p, body, s, c, Crime.MURDER, 0, false);
     }
 
     private static void commit(ServerPlayer p, CitizenEntity body, Settlement s, Citizen victim, Crime crime, long stolen, boolean noticed) {

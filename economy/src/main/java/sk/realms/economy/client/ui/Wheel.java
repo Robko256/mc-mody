@@ -4,50 +4,66 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Spoločné koleso výberu: podrž kláves, ukáž smer a pusti. Ide aj číslami 1–9 (0 = stred) a kolieskom myši. Hra pod ním beží ďalej.
- * Modul dodá len farby, výzdobu, obrázky a texty; rozmery, pohyb, časomieru a ovládanie rieši toto okno, a zmestí sa pri každej veľkosti rozhrania.
+ * Spoločné koleso výberu: podrž kláves, ukáž smer a pusti. V strede sa nič nestane, takže sa dá vždy rozmyslieť. Ide aj číslami 1–9 (0 = stred),
+ * kolieskom a kliknutím. Voľba s hlbšou podobou má za okrajom oblúk: kto potiahne až zaň, vyberie ju. Hra pod kolesom beží ďalej.
+ * <p>
+ * Dieliky sú hladké obrázky ({@code <priečinok>/pokoj.png}, {@code <i>.png} pre vybraný, {@code hlbka_<i>.png}); kreslí ich
+ * {@code tools/art/elite/koleso/koleso.cjs} v bodoch obrazovky 1920 × 1080 a rovnakých bodoch počíta aj toto okno. Bez obrázkov
+ * ({@code art} = null) leží každá voľba na hladkom krúžku, čo stačí pre zoznam, ktorého dĺžka sa mení.
  */
 public abstract class Wheel extends Screen {
-    /** Farby: tieň, obruč, obruč platnej voľby, obruč pod myšou, výplň, výplň pod myšou, plynúci čas. */
-    public record Paint(int dark, int rim, int chosen, int on, int fill, int fillOn, int time) {
+    /** Vzhľad: priečinok dielikov, posun prvého dielika (0 = hore, 0,5 = vpravo od vrchu), farba času a stredu, vzdialenosť obrázka voľby od stredu. */
+    public record Look(@Nullable Identifier art, double offset, int tint, int... mid) {
+        int mid(int i) { return mid[i % mid.length]; }
     }
 
-    /** Rozmery pri plnej veľkosti: vzdialenosť volieb od stredu, polomer voľby a stredu, okraj a výška popisu. */
-    private static final int REACH = 80, NODE = 26, CORE = 25, GAP = 6, INFO = 52;
-    private static final double OPEN_MS = 190;
-    protected final Skin skin;
+    /** Polovica obrázka celého kolesa, polomer stredu, body návrhu na jeden bod rozhrania. */
+    private static final int HALF = 460, CORE = 74;
+    private static final float UNIT = 3;
+    private static final double OPEN_MS = 160;
+    private static final Identifier DOT = Identifier.fromNamespaceAndPath("realms_economy", "textures/gui/koleso/plocha.png"), RING = Identifier.fromNamespaceAndPath("realms_economy", "textures/gui/koleso/kruh.png"),
+            GEM = Identifier.fromNamespaceAndPath("realms_economy", "textures/gui/koleso/stred.png");
+    /** Snímky na kontrolu: ukáže na voľbu bez myši (−1 = vypnuté); {@link #pointDeep} jej hlbšiu podobu. */
+    public static int point = -1;
+    public static boolean pointDeep;
     protected final int count;
-    private final KeyMapping key;
-    private final Paint paint;
+    private final @Nullable KeyMapping key;
+    protected final Look look;
     private final int selected;
     private final float[] grown;
     private final long born = System.nanoTime();
     private long last = born;
     /** 0 až count − 1 voľba, count = stred, −1 = nič. */
     private int picked = -1;
+    private boolean deep;
     /** Voľba číslom alebo kolieskom platí, kým sa myš nepohne. */
     private int typed = -2;
     private double typedX, typedY;
-    private int r = REACH, cy;
+    private float unit = 1 / UNIT;
+    private int cy;
     private boolean moved;
     private double startX = Double.NaN, startY;
 
-    protected Wheel(Component title, KeyMapping key, Skin skin, Paint paint, int count, int selected) {
+    /** @param key kláves, ktorého pustenie vyberá; {@code null} = vyberá sa len kliknutím */
+    protected Wheel(Component title, @Nullable KeyMapping key, Look look, int count, int selected) {
         super(title);
         this.key = key;
-        this.skin = skin;
-        this.paint = paint;
+        this.look = look;
         this.count = count;
         this.selected = selected;
         grown = new float[count + 1];
@@ -55,49 +71,56 @@ public abstract class Wheel extends Screen {
 
     // ------------------------------------------------------------------ čo dodá modul
 
-    /** Výzdoba pod voľbami; {@code r} = skutočný polomer, {@code seconds} beží pre pomalé pohyby. */
-    protected abstract void decor(GuiGraphicsExtractor g, int cx, int cy, int r, double seconds, int picked);
-
-    /** Obrázok 32 × 32 so stredom v počiatku. */
+    /** Obrázok voľby 32 × 32 so stredom v počiatku. */
     protected abstract void icon(GuiGraphicsExtractor g, int i, int tint);
 
-    /** Názov a vysvetlenie; {@code count} = stred, −1 = ešte nič nevybral. */
-    protected abstract Component name(int i);
+    /** Stred kolesa so stredom v počiatku, v bodoch návrhu. */
+    protected void center(GuiGraphicsExtractor g, boolean on) { image(g, GEM, 0, 0, 100, on ? -1 : look.tint); }
 
-    protected abstract Component about(int i);
+    /** Názov a jedna veta; {@code count} = stred, −1 = ešte nič nevybral. */
+    protected abstract Component name(int i, boolean deep);
+
+    protected abstract Component about(int i, boolean deep);
+
+    /** Má voľba aj hlbšiu podobu za okrajom? Vráti polomer okraja dielika v bodoch návrhu, 0 = nemá. */
+    protected int rim(int i) { return 0; }
+
+    /** Zväčšenie obrázka voľby; čím viac volieb, tým menší. */
+    protected float zoom() { return look.art == null && count > 12 ? 1.7F : count > 14 ? 1.75F : count > 9 ? 1.9F : 2.45F; }
 
     /** Tiky do ďalšieho použitia; záporné = čaká sa na iný deň. */
-    protected int wait(int i) { return 0; }
+    protected int wait(int i, boolean deep) { return 0; }
 
     protected int lasts(int i) { return 0; }
-
-    /** Celé čakanie alebo trvanie v tikoch (pre ubúdajúci oblúk). */
-    protected int full(int i, boolean lasting) { return 0; }
 
     /** Text namiesto sekúnd, keď sa čaká na iný deň. */
     protected Component days(int wait) { return Component.empty(); }
 
-    protected abstract void done(int i);
+    /** Riadok pod názvom, kým ešte nič nevybral (napríklad klávesy člena). */
+    protected void idle(GuiGraphicsExtractor g, int cx, int y) { }
+
+    /** Má stred čo ponúknuť? Vyberá sa len kliknutím alebo nulou, nikdy pustením klávesu. */
+    protected boolean hub() { return true; }
+
+    protected abstract void done(int i, boolean deep);
 
     // ------------------------------------------------------------------ rozmery
 
-    protected final double angle(double i) { return -Math.PI / 2 + i * Math.PI * 2 / count; }
+    protected final double angle(double i) { return -Math.PI / 2 + (i + look.offset) * Math.PI * 2 / count; }
 
     @Override
     protected void init() {
-        // Koleso aj popis sa musia zmestiť; pri veľkom rozhraní sa koleso zmenší.
-        r = Mth.clamp((height - INFO - 3 * GAP) / 2 - NODE, 44, REACH);
-        int whole = 2 * (r + node()) + GAP + INFO;
-        cy = (height - whole) / 2 + r + node();
+        float f = Math.min(Math.min(height / 360F, width / 480F), 1.35F);
+        unit = f / UNIT;
+        cy = Math.round(height * 0.4167F);
         Window w = Minecraft.getInstance().getWindow();
         if (!moved) GLFW.glfwSetCursorPos(w.handle(), w.getScreenWidth() / 2.0, (double) cy * w.getScreenHeight() / height);
     }
 
-    private float scale() { return r / (float) REACH; }
-
-    private int node() { return Math.round(NODE * Math.max(0.72F, scale())); }
+    private double far(double mx, double my) { return Math.hypot(mx - width / 2.0, my - cy) / unit; }
 
     private int at(double mx, double my) {
+        if (point >= 0) return Math.min(point, count);
         if (typed != -2) {
             if (Math.hypot(mx - typedX, my - typedY) < 4) return typed;
             typed = -2;
@@ -106,11 +129,36 @@ public abstract class Wheel extends Screen {
             startX = mx;
             startY = my;
         }
-        if (!moved && Math.hypot(mx - startX, my - startY) < 3) return count;
+        if (!moved && Math.hypot(mx - startX, my - startY) < 3) return -1;
         moved = true;
-        double dx = mx - width / 2.0, dy = my - cy, d = Math.hypot(dx, dy);
-        if (d < (CORE + 2) * scale()) return count;
-        return d > r + 90 ? -1 : Math.floorMod((int) Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2 / count)), count);
+        // Vyberá smer, nie vzdialenosť: stačí trhnúť myšou.
+        if (far(mx, my) < CORE) return hub() ? count : -1;
+        return Math.floorMod((int) Math.round((Math.atan2(my - cy, mx - width / 2.0) + Math.PI / 2) / (Math.PI * 2 / count) - look.offset), count);
+    }
+
+    private boolean deep(int i, double mx, double my) {
+        if (i < 0 || i >= count || rim(i) == 0) return false;
+        return point >= 0 ? pointDeep : typed == -2 && far(mx, my) > rim(i) * 1.06 + 10;
+    }
+
+    /** Obal dielika v bodoch návrhu; presne tak ho počíta aj koleso.cjs. */
+    private int[] box(int i) {
+        double step = Math.PI * 2 / count, m = angle(i), a0 = m - step / 2, a1 = m + step / 2;
+        double[] b = {1e9, 1e9, -1e9, -1e9};
+        reach(b, a0);
+        reach(b, a1);
+        for (int q = -4; q <= 4; q++) if (q * Math.PI / 2 > a0 && q * Math.PI / 2 < a1) reach(b, q * Math.PI / 2);
+        return new int[] {(int) Math.floor(b[0] + 1e-6) - 4, (int) Math.floor(b[1] + 1e-6) - 4, (int) Math.ceil(b[2] - 1e-6) + 4, (int) Math.ceil(b[3] - 1e-6) + 4};
+    }
+
+    private static void reach(double[] b, double a) {
+        for (int r : new int[] {60, HALF}) {
+            double x = r * Math.cos(a), y = r * Math.sin(a);
+            b[0] = Math.min(b[0], x);
+            b[1] = Math.min(b[1], y);
+            b[2] = Math.max(b[2], x);
+            b[3] = Math.max(b[3], y);
+        }
     }
 
     @Override
@@ -118,109 +166,156 @@ public abstract class Wheel extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        int veil = (int) (0x70 * open());
-        g.fill(0, 0, width, height, veil << 24 | paint.dark & 0xFFFFFF);
+        float open = open();
+        g.fill(0, 0, width, height, (int) (0xA6 * open) << 24 | 0x05060D);
+        // Dole je len názov a veta: výbava pod nimi zhasne.
+        int top = height * 7 / 10, full = height * 17 / 20, dark = (int) (0xF0 * open) << 24 | 0x05060D;
+        g.fillGradient(0, top, width, full, 0x0005060D, dark);
+        g.fill(0, full, width, height, dark);
     }
 
     private float open() { return (float) Math.min(1, (System.nanoTime() - born) / 1e6 / OPEN_MS); }
 
-    /** Rozbehne sa rýchlo a jemne prejde za cieľ. */
-    private static float spring(float t) {
-        float k = t - 1;
-        return 1 + 2.2F * k * k * k + 1.2F * k * k;
-    }
+    private static int fade(int color, float a) { return Mth.clamp((int) ((color >>> 24) * a), 0, 255) << 24 | color & 0xFFFFFF; }
 
     // ------------------------------------------------------------------ kreslenie
+
+    /** Štvorcový obrázok so stredom v bode; rozmer v bodoch, v ktorých sa práve kreslí. */
+    public static void image(GuiGraphicsExtractor g, Identifier id, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, id, x - size / 2, y - size / 2, 0, 0, size, size, size, size, tint); }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractRenderState(g, mouseX, mouseY, a);
         int was = picked;
+        boolean before = deep;
         picked = at(mouseX, mouseY);
-        if (picked != was && was >= 0 && picked >= 0) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.9F, 0.1F));
+        deep = deep(picked, mouseX, mouseY);
+        if ((picked != was || deep != before) && picked >= 0) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), deep ? 1.4F : 1.9F, 0.1F));
         long now = System.nanoTime();
-        float step = Math.min(1, (now - last) / 1e6F / 70), open = open(), out = spring(open);
+        float step = Math.min(1, (now - last) / 1e6F / 60), open = open(), k = 1 - (1 - open) * (1 - open);
         last = now;
+        for (int i = 0; i <= count; i++) grown[i] += ((i == picked ? 1 : 0) - grown[i]) * step;
         int cx = width / 2;
         var pose = g.pose();
         pose.pushMatrix();
         pose.translate(cx, cy);
-        pose.scale(0.7F + 0.3F * out);
-        decor(g, 0, 0, r, (now / 1000000L % 1000000L) / 1000.0, picked);
-        pose.popMatrix();
-        for (int i = 0; i <= count; i++) grown[i] += ((i == picked ? 1 : 0) - grown[i]) * step;
+        pose.scale(unit * (0.86F + 0.14F * k));
+        if (look.art != null) image(g, look.art.withSuffix("/pokoj.png"), 0, 0, 2 * HALF, fade(-1, k));
         // Vybraná voľba sa kreslí posledná, aby jej okraj nikto neprekryl.
-        for (int i = 0; i < count; i++) if (i != picked) option(g, cx, i, out);
-        core(g, cx, out);
-        if (picked >= 0 && picked < count) option(g, cx, picked, out);
-        if (open > 0.5F) info(g, cx);
+        for (int i = 0; i < count; i++) if (i != picked) option(g, i, k);
+        if (picked >= 0 && picked < count) option(g, picked, k);
+        pose.pushMatrix();
+        pose.scale(1 + 0.12F * grown[count]);
+        center(g, picked == count);
+        pose.popMatrix();
+        pose.popMatrix();
+        if (open > 0.4F) {
+            if (count <= 8) names(g, cx);
+            info(g, cx);
+        }
     }
 
-    private void option(GuiGraphicsExtractor g, int cx, int i, float out) {
-        double m = angle(i), d = r * out;
-        float size = Math.max(0.72F, scale()) * (0.6F + 0.4F * out) * (1 + 0.14F * grown[i]);
-        boolean on = i == picked, chosen = i == selected;
-        int wait = wait(i), lasts = lasts(i);
+    private void option(GuiGraphicsExtractor g, int i, float open) {
+        double m = angle(i);
+        float on = grown[i];
+        int wait = wait(i, i == picked && deep), lasts = lasts(i);
         var pose = g.pose();
+        double d = look.mid(i) * (1 + 0.06 * on);
+        float x = (float) (Math.cos(m) * d), y = (float) (Math.sin(m) * d);
+        if (look.art != null && on > 0.02F) {
+            int[] b = box(i);
+            int w = b[2] - b[0], h = b[3] - b[1];
+            g.blit(RenderPipelines.GUI_TEXTURED, look.art.withSuffix("/" + i + ".png"), b[0], b[1], 0, 0, w, h, w, h, fade(-1, on * open));
+            if (rim(i) > 0) g.blit(RenderPipelines.GUI_TEXTURED, look.art.withSuffix("/hlbka_" + i + ".png"), b[0], b[1], 0, 0, w, h, w, h, fade(i == picked && deep ? -1 : 0x70000000 | look.tint & 0xFFFFFF, on * open));
+        }
         pose.pushMatrix();
-        pose.translate((float) (cx + Math.cos(m) * d), (float) (cy + Math.sin(m) * d));
-        pose.scale(size);
-        Ui.disc(g, 0, 0, NODE, 0, paint.dark);
-        Ui.disc(g, 0, 0, NODE - 1, 0, on ? paint.on : chosen ? paint.chosen : paint.rim);
-        Ui.disc(g, 0, 0, NODE - 3, 0, paint.dark);
-        Ui.disc(g, 0, 0, NODE - 4, 0, on ? paint.fillOn : paint.fill);
-        int full = wait != 0 || lasts > 0 ? full(i, lasts > 0) : 0;
-        if (full > 0) arc(g, Math.clamp((lasts > 0 ? lasts : wait) / (float) full, 0, 1), lasts > 0 ? paint.time : 0xFFFFFFFF);
-        icon(g, i, wait != 0 && lasts == 0 ? 0x58FFFFFF : -1);
+        pose.translate(x, y);
+        if (look.art == null) {
+            int size = Mth.clamp((int) (Math.PI * 2 * look.mid(i) / count * 0.98), 60, 132);
+            image(g, DOT, 0, 0, size, fade(on > 0.5F ? look.tint : 0xE00C1230, open));
+            image(g, RING, 0, 0, size, fade(on > 0.5F ? -1 : 0xA0000000 | look.tint & 0xFFFFFF, open));
+        }
+        pose.scale(zoom() * (1 + 0.22F * on));
+        icon(g, i, fade(wait != 0 && lasts == 0 ? 0x50FFFFFF : on > 0.5F || i == selected ? -1 : 0xDCFFFFFF, open));
+        pose.popMatrix();
         String t = lasts > 0 ? clock(lasts) : wait < 0 ? days(wait).getString() : wait > 0 ? clock(wait) : "";
-        if (!t.isEmpty()) {
-            int w = Ui.width(font, t, Ui.BOLD);
-            g.fill(-w / 2 - 3, 6, w - w / 2 + 3, 18, 0xD0000000 | paint.dark & 0xFFFFFF);
-            Ui.bold(g, font, Component.literal(t), -w / 2, 8, 70, lasts > 0 ? paint.time : 0xFFFFFFFF);
-        }
-        pose.popMatrix();
-    }
-
-    /** Koľko času ešte ostáva: oblúk, ktorý sa odvíja od vrchu. */
-    private static void arc(GuiGraphicsExtractor g, float part, int color) {
-        int n = 64;
-        for (int k = 0; k < n * part; k++) {
-            double m = -Math.PI / 2 + k * Math.PI * 2 / n;
-            int x = (int) Math.round(Math.cos(m) * (NODE - 2.5)), y = (int) Math.round(Math.sin(m) * (NODE - 2.5));
-            g.fill(x - 1, y - 1, x + 1, y + 1, color);
-        }
-    }
-
-    private void core(GuiGraphicsExtractor g, int cx, float out) {
-        boolean on = picked == count;
-        var pose = g.pose();
+        if (t.isEmpty()) return;
         pose.pushMatrix();
-        pose.translate(cx, cy);
-        pose.scale(Math.max(0.6F, scale()) * (0.6F + 0.4F * out) * (1 + 0.1F * grown[count]));
-        Ui.disc(g, 0, 0, CORE, 0, paint.dark);
-        Ui.disc(g, 0, 0, CORE - 1, 0, on ? paint.on : paint.chosen);
-        Ui.disc(g, 0, 0, CORE - 3, 0, on ? paint.fillOn : paint.fill);
-        icon(g, count, -1);
+        pose.translate(x, y);
+        pose.scale(UNIT);
+        Ui.snug(g, font, t, 0, wait != 0 && lasts == 0 ? -4 : 11, 60, lasts > 0 ? look.tint | 0xFF000000 : -1, Ui.BOLD);
         pose.popMatrix();
+    }
+
+    /** Mená okolo kolesa, aby sa nemuselo hádať z obrázkov; vybraná voľba má svoje dole veľké. */
+    private void names(GuiGraphicsExtractor g, int cx) {
+        for (int i = 0; i < count; i++) {
+            if (i == picked) continue;
+            double m = angle(i), cos = Math.cos(m), d = (look.mid(i) / 0.7 * 1.13 + 18) * unit;
+            // Dole stojí názov vybranej moci, spodné meno by sa oň opieralo.
+            if (picked >= 0 && Math.sin(m) > 0.95) continue;
+            int x = cx + (int) Math.round(cos * d), y = cy + (int) Math.round(Math.sin(m) * d) - 4;
+            String t = name(i, false).getString();
+            int color = wait(i, false) != 0 && lasts(i) == 0 ? 0xFF7D8298 : 0xFFC4C9DA;
+            if (Math.abs(cos) < 0.2) Ui.snug(g, font, t, cx, y, 120, color, Ui.BODY);
+            else {
+                int room = Math.min(110, cos < 0 ? x - 4 : width - 4 - x), w = Math.min(room, Ui.width(font, t));
+                Ui.tight(g, font, t, cos < 0 ? x - w : x, y, room, color, Ui.BODY);
+            }
+        }
     }
 
     private void info(GuiGraphicsExtractor g, int cx) {
-        int w = Math.min(300, width - 12), x = cx - w / 2, y = Math.min(height - INFO - 2, cy + r + node() + GAP);
-        // Pod textom býva čet, preto plný podklad.
-        g.fill(x, y, x + w, y + INFO, 0xF0000000 | paint.dark & 0xFFFFFF);
-        skin.panel(g, x, y, x + w, y + INFO, picked >= 0);
-        String state = "";
-        int ink = skin.accent();
-        if (picked >= 0 && picked < count) {
-            int wait = wait(picked), lasts = lasts(picked);
-            state = lasts > 0 ? text("lasts", clock(lasts)) : wait < 0 ? days(wait).getString() : wait > 0 ? text("wait", clock(wait)) : text("ready");
-            if (wait != 0 && lasts == 0) ink = skin.inkSoft();
+        int y = Math.round(height * 0.835F), w = Math.min(420, width - 16);
+        float big = height >= 300 ? 1.7F : 1.35F;
+        if (picked >= 0 && picked < count && rim(picked) > 0) {
+            // Meno hlbšej podoby stojí pri oblúku, za ktorý treba potiahnuť.
+            double m = angle(picked), d = (rim(picked) * 1.06 + 44) * unit;
+            Component t = name(picked, true);
+            int tw = Ui.width(font, t.getString(), Ui.BOLD), x = cx + (int) Math.round(Math.cos(m) * d), ty = cy + (int) Math.round(Math.sin(m) * d) - 4;
+            Ui.bold(g, font, t, Math.cos(m) < 0 ? x - tw : x, Math.max(2, ty), tw + 4, deep ? -1 : 0xFFB9C0D6);
         }
-        int sw = state.isEmpty() ? 0 : Ui.width(font, state) + 10;
-        Ui.bold(g, font, name(picked), x + 8, y + 6, w - 16 - sw, 0xFFFFFFFF);
-        if (sw > 0) Ui.textRight(g, font, state, x + w - 8, y + 6, ink);
-        int lines = Ui.wrap(g, font, about(picked), x + 8, y + 19, w - 16, skin.ink(), 2);
-        if (lines <= 11) Ui.label(g, font, Component.translatable("realms_economy.wheel.keys", count), x + 8, y + INFO - 12, w - 16, skin.inkSoft());
+        String name = name(picked, deep).getString();
+        g.pose().pushMatrix();
+        g.pose().translate(cx, y);
+        g.pose().scale(big);
+        Ui.snug(g, font, name, 0, 0, (int) (w / big), -1, Ui.BOLD);
+        g.pose().popMatrix();
+        y += Math.round(9 * big) + 4;
+        if (picked < 0) {
+            idle(g, cx, y);
+            return;
+        }
+        Component about = about(picked, deep);
+        var lines = font.split(Ui.in(Ui.BODY, about), w);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) g.text(font, lines.get(i), cx - font.width(lines.get(i)) / 2, y + i * Ui.LINE, 0xFFD5D8E6, false);
+        y += Math.min(2, lines.size()) * Ui.LINE + 2;
+        String state = "";
+        if (picked < count) {
+            int wait = wait(picked, deep), lasts = lasts(picked);
+            state = lasts > 0 ? text("lasts", clock(lasts)) : wait < 0 ? days(wait).getString() : wait > 0 ? text("wait", clock(wait)) : "";
+        } else if (key != null) state = text("click");
+        if (!state.isEmpty()) Ui.snug(g, font, state, cx, y, w, look.tint | 0xFF000000, Ui.BODY);
+    }
+
+    /** Hladký krúžok pre znak na obrazovke; obruč sa plní odspodu, kým je moc pripravená ({@code ready} 0 až 1). */
+    public static void medal(GuiGraphicsExtractor g, int cx, int cy, int size, float ready, int color) {
+        image(g, DOT, cx, cy, size, 0xB8070A18);
+        image(g, RING, cx, cy, size, 0x40FFFFFF);
+        int h = Math.round(size * Mth.clamp(ready, 0, 1)), y = cy - size / 2 + size - h;
+        if (h > 0) g.blit(RenderPipelines.GUI_TEXTURED, RING, cx - size / 2, y, 0, size - h, size, h, size, size, color | 0xFF000000);
+    }
+
+    /** Kláves v rámčeku; vráti jeho šírku. */
+    public static int cap(GuiGraphicsExtractor g, Font font, String key, int x, int y) {
+        int tw = Ui.width(font, key, Ui.BOLD), w = Math.max(11, tw + 6);
+        g.fill(x, y, x + w, y + 11, 0xB00A0C18);
+        g.fill(x + 1, y, x + w - 1, y + 1, 0xC8FFFFFF);
+        g.fill(x + 1, y + 10, x + w - 1, y + 11, 0xC8FFFFFF);
+        g.fill(x, y + 1, x + 1, y + 10, 0xC8FFFFFF);
+        g.fill(x + w - 1, y + 1, x + w, y + 10, 0xC8FFFFFF);
+        Ui.bold(g, font, Component.literal(key), x + (w - tw + 1) / 2, y + 2, tw + 4, -1);
+        return w;
     }
 
     private static String text(String key, Object... args) { return Component.translatable("realms_economy.wheel." + key, args).getString(); }
@@ -230,9 +325,9 @@ public abstract class Wheel extends Screen {
 
     // ------------------------------------------------------------------ ovládanie
 
-    private void choose(int i) {
+    private void choose(int i, boolean deep) {
         onClose();
-        if (i >= 0) done(i);
+        if (i >= 0) done(i, deep);
     }
 
     private void type(int i) {
@@ -245,8 +340,8 @@ public abstract class Wheel extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int digit = event.key() - InputConstants.KEY_0;
-        if (digit >= 0 && digit <= Math.min(9, count)) {
-            choose(digit == 0 ? count : digit - 1);
+        if (digit >= 0 && digit <= Math.min(9, count) && (digit > 0 || hub())) {
+            choose(digit == 0 ? count : digit - 1, false);
             return true;
         }
         return super.keyPressed(event);
@@ -261,14 +356,17 @@ public abstract class Wheel extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        choose(at(event.x(), event.y()));
+        int i = at(event.x(), event.y());
+        // Kliknutie do stredu platí aj bez pohnutia myšou.
+        if (i < 0 && hub() && far(event.x(), event.y()) < CORE) i = count;
+        choose(i, deep(i, event.x(), event.y()));
         return true;
     }
 
     @Override
     public boolean keyReleased(KeyEvent event) {
-        if (key.matches(event)) {
-            choose(picked);
+        if (key != null && key.matches(event)) {
+            choose(picked == count ? -1 : picked, deep);
             return true;
         }
         return super.keyReleased(event);

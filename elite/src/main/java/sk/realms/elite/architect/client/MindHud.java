@@ -31,14 +31,14 @@ final class MindHud {
     }
 
     private static void mind(GuiGraphicsExtractor g, Font font, Seen m) {
-        int w = 126, h = 38, x = g.guiWidth() / 2 + 14, y = g.guiHeight() / 2 + 10;
+        int w = 126, h = 38, x = g.guiWidth() / 2 + 14, y = g.guiHeight() / 2 + 16;
         boolean firm = m.resistance() >= Architect.FIRM;
         S.panel(g, x, y, x + w, y + h, false);
         ArchitectClient.draw(g, ArchitectClient.feeling(m.emotion()), x + 4, y + 4, 24, -1);
         Ui.bold(g, font, Folk.name(m.name()), x + 32, y + 5, w - 36, 0xFFFFFFFF);
         Ui.label(g, font, m.emotion() < 0 ? tr("calm") : tr("hud.feels", ArchitectClient.emotion(m.emotion()), m.level()), x + 32, y + 17, w - 36, S.ink());
         Ui.label(g, font, tr("hud.resist"), x + 5, y + 29, 40, S.inkSoft());
-        meter(g, x + 46, y + 29, w - 78, 5, m.resistance(), firm ? 0xFFE3A766 : 0xFF5FD0C6);
+        meter(g, x + 46, y + 29, w - 78, 5, m.resistance(), firm ? 0xFFE3A766 : 0xFF9FD2FF);
         Ui.labelRight(g, font, m.resistance() + " %", x + w - 5, y + 28, firm ? 0xFFE3A766 : S.ink());
     }
 
