@@ -56,19 +56,19 @@ public final class PlumeClient {
     static {
         for (int i = 0; i < MIGHTS.length; i++) {
             MIGHTS[i] = new KeyMapping("key.realms_elite.might." + Might.values()[i].key(), net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, net.neoforged.neoforge.client.settings.KeyModifier.ALT, com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_1 + i, KeyMapping.Category.GAMEPLAY);
-            DIRECT[i] = new Press(MIGHTS[i]);
+            DIRECT[i] = new Press(MIGHTS[i], 7);
         }
     }
 
     /** Čo práve teraz robí lusknutie a zánik. */
     static PlumeNetwork.Hints hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false, 0, "");
     static final int BLUE = 0xFF3E6BFF, MOTH = 0xFFB57BFF, GOLD = 0xFFF0C65A;
-    /** Od koľkých tikov je stlačenie podržaním. */
-    private static final int HOLD = 7;
+    /** Od koľkých tikov sa podržané R mení na koleso. */
+    private static final int HOLD = 4;
     /** Čo o sebe vie zakladateľ; {@code null} = hráč ním nie je. */
     static PlumeNetwork.@Nullable Hud now;
     private static long since;
-    private static final Press MIGHT = new Press(KEY), FINGERS = new Press(SNAP);
+    private static final Press MIGHT = new Press(KEY, HOLD), FINGERS = new Press(SNAP, 7);
     /** Čo Argos videl, na výber na kolese. */
     static List<String> kinds = List.of(), names = List.of();
 
@@ -77,7 +77,12 @@ public final class PlumeClient {
         private final KeyMapping key;
         private int held = -1;
 
-        private Press(KeyMapping key) { this.key = key; }
+        private final int hold;
+
+        private Press(KeyMapping key, int hold) {
+            this.key = key;
+            this.hold = hold;
+        }
 
         /** 0 = nič, 1 = pustil krátko, 2 = podržal, 3 = stlačil so zakrádaním. */
         private int tick(Minecraft mc) {
@@ -96,7 +101,7 @@ public final class PlumeClient {
                 held = -1;
                 return 1;
             }
-            if (++held < HOLD) return 0;
+            if (++held < hold) return 0;
             held = -1;
             return 2;
         }
@@ -110,6 +115,18 @@ public final class PlumeClient {
     static Identifier icon(String name) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/gui/moc/" + name + ".png"); }
 
     public static void draw(GuiGraphicsExtractor g, String icon, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, icon(icon), x, y, 0, 0, size, size, 96, 96, 96, 96, tint); }
+
+    /** Hladký znak moci (biely, farbí sa). */
+    static void sign(GuiGraphicsExtractor g, String sign, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/gui/koleso/znak/" + sign + ".png"), x, y, 0, 0, size, size, size, size, tint); }
+
+    /** Naposledy použil hlbšiu podobu; krátke stlačenie zopakuje presne to. */
+    static boolean deep;
+
+    /** Použije moc a zapamätá si ju pre krátke stlačenie. */
+    static void might(int i, boolean deeper) {
+        deep = deeper;
+        send(PlumeNetwork.DIRECT, deeper ? i + MIGHTS.length : i);
+    }
 
     static void send(int action, int number) { ClientPacketDistributor.sendToServer(new PlumeNetwork.Request(action, number)); }
 
@@ -251,15 +268,24 @@ public final class PlumeClient {
         while (SPEED.consumeClick()) if (mc.screen == null) send(PlumeNetwork.SPEED, 0);
         for (int i = 0; i < DIRECT.length; i++) {
             int how = DIRECT[i].tick(mc);
-            if (how > 0) send(PlumeNetwork.DIRECT, how == 2 ? i + DIRECT.length : i);
+            if (how > 0) might(i, how == 2);
         }
         switch (MIGHT.tick(mc)) {
-            case 1 -> send(PlumeNetwork.USE, 0);
-            case 2 -> send(PlumeNetwork.USE, 1);
+            // V cudzom tele a v mysli patrí kláves tomu miestu, inde krátko zopakuje moc a podržaný otvorí koleso.
+            case 1 -> {
+                if (away()) send(PlumeNetwork.USE, 0);
+                else might(now.selected(), deep);
+            }
+            case 2 -> {
+                if (away()) send(PlumeNetwork.USE, 1);
+                else open(PlumeWheel.Kind.MIGHT);
+            }
             case 3 -> open(PlumeWheel.Kind.MIGHT);
             default -> { }
         }
     }
+
+    private static boolean away() { return now.mode() >= 0 || sk.realms.elite.client.AstralSky.mind(); }
 
     private static boolean linked(net.minecraft.client.player.LocalPlayer p) {
         if (p == null) return false;

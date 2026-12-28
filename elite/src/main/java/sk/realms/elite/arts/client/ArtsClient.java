@@ -45,7 +45,7 @@ public final class ArtsClient {
     /** Ten istý pohyb ako dvojitý medzerník; treba ho tomu, komu dvojitý medzerník zapína lietanie. */
     public static final KeyMapping DASH = new KeyMapping("key.realms_elite.dash", GLFW.GLFW_KEY_X, KeyMapping.Category.GAMEPLAY);
     static final KeyMapping[] POWERS = new KeyMapping[8];
-    private static final int HOLD = 6, TWICE = 7;
+    private static final int HOLD = 4, TWICE = 7;
 
     static {
         for (int i = 0; i < POWERS.length; i++) POWERS[i] = new KeyMapping("key.realms_elite.power." + (i + 1), KeyConflictContext.IN_GAME, KeyModifier.ALT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_1 + i, KeyMapping.Category.GAMEPLAY);
@@ -76,7 +76,9 @@ public final class ArtsClient {
     private static final Map<Seat, Side> SIDES = new EnumMap<>(Seat.class);
     private static ArtsNetwork.@Nullable Hud now;
     private static long since;
-    private static int held = -1, sinceJump = 99;
+    private static int held = -1, sinceJump = 99, last = -1;
+    /** Mieri na niekoho na dosah úderu do konca; sú okolo aspoň traja. Počíta sa štyrikrát za sekundu. */
+    static boolean aimed, crowd;
     private static boolean jumped;
 
     private ArtsClient() {
@@ -97,17 +99,41 @@ public final class ArtsClient {
 
     static @Nullable Side side() { return now == null ? null : SIDES.get(seat()); }
 
+    /** Naposledy použitá moc z kolesa alebo čísla; −1 = žiadna. */
+    static int last() {
+        Side s = side();
+        return s == null || last >= s.powers() ? -1 : last;
+    }
+
+    private static boolean prey(LocalPlayer p, net.minecraft.world.entity.LivingEntity e) {
+        var bond = sk.realms.elite.necro.Bond.of(e);
+        var kin = sk.realms.elite.beast.Kin.of(e);
+        return e != p && e.isAlive() && !e.isSpectator() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && (bond == null || !bond.owner().equals(p.getUUID())) && (kin == null || !kin.owner().equals(p.getUUID()));
+    }
+
+    private static void look(LocalPlayer p) {
+        if (p.tickCount % 5 != 0) return;
+        var near = p.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(18), e -> prey(p, e));
+        var eye = p.getEyePosition();
+        var look = p.getViewVector(1);
+        aimed = near.stream().anyMatch(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.97 && p.hasLineOfSight(e));
+        crowd = near.stream().filter(e -> e.distanceToSqr(p) < 100).limit(3).count() == 3;
+    }
+
     static int wait(Act a) { return now == null || a.ordinal() >= now.waits().size() ? 0 : Math.max(0, now.waits().get(a.ordinal()) - (int) ((System.currentTimeMillis() - since) / 50)); }
 
     /** Moc vybraná na kolese alebo číslom sa hneď použije. */
     public static void power(int i) {
         Side s = side();
         LocalPlayer p = Minecraft.getInstance().player;
-        if (s != null && p != null && i >= 0 && i < s.powers()) s.use(i, p.isShiftKeyDown());
+        if (s == null || p == null || i < 0 || i >= s.powers()) return;
+        last = i;
+        s.use(i, p.isShiftKeyDown());
     }
 
     public static void init(IEventBus modBus) {
         ArtsNetwork.onHud = h -> {
+            if (now == null || now.seat() != h.seat()) last = -1;
             now = h.seat() < 0 ? null : h;
             since = System.currentTimeMillis();
         };
@@ -154,6 +180,7 @@ public final class ArtsClient {
             held = -1;
             return;
         }
+        look(mc.player);
         boolean free = mc.screen == null;
         if (clicked(CROWD, free)) send(Act.CROWD);
         if (clicked(FINISH, free)) send(Act.FINISH);

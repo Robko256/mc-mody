@@ -83,6 +83,9 @@ public final class RealmsElite {
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addGuise(sk.realms.elite.reign.Shape::guise);
+        // Vojaci, svorka, bábky, amoky a vyvolení konajú za svojho pána, preto ľuďom ublížiť môžu.
+        sk.realms.economy.mind.Harm.add(e -> sk.realms.elite.necro.Bond.of(e) != null || sk.realms.elite.beast.Kin.of(e) != null || e instanceof sk.realms.elite.reign.FormEntity
+                || e instanceof net.minecraft.world.entity.Mob m && (sk.realms.elite.arts.Brawl.fights(m) || sk.realms.elite.reign.Beasts.swayed(m)));
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.elite.compat.GovernanceLink.init();
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.elite.client.EliteClient.init(modBus);

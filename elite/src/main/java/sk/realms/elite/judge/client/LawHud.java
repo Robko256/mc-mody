@@ -27,9 +27,7 @@ final class LawHud {
         Font font = mc.font;
         laws(g, font, mc);
         if (JudgeClient.now == null || JudgeClient.now.oaths() == 0) return;
-        int x = ArtsHud.left(g), y = ArtsHud.top(g) - 18, w = ArtsHud.width();
-        S.panel(g, x, y, x + w, y + 16, false);
-        Ui.text(g, font, tr("hud.oaths", JudgeClient.now.oaths()), x + 6, y + 4, w - 10, S.ink());
+        ArtsHud.note(g, font, tr("hud.oaths", JudgeClient.now.oaths()), S.ink());
     }
 
     private static void laws(GuiGraphicsExtractor g, Font font, Minecraft mc) {

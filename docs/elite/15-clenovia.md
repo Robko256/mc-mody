@@ -31,7 +31,7 @@ Pôvodný Tribunál Sudcu (Alt + 6) sa volá **Pravidlá kruhu**.
 ## Ako to je v kóde
 - `elite/arts`: pravidlá na serveri. `Act` sú štyri činy a ich čakanie, `Arts` spoločné nástroje (cieľ, rana, hod, beh v čase), pravidlá členov `MindArts`, `LawArts`, `MaskArts`, `GraveArts`, `PackArts`, `RiftArts`, bábky a masky `Brawl`. Nový čin vždy cez `Arts.use`.
 - `arts/client/Scenes` kreslí všetky obrazy. `Solids` zoberie skutočné kocky tela cieľa aj s textúrou, takže telo sa naozaj rozreže, rozoberie, zloží alebo rozpadne; `Boxes` sú pevné veci z kvádrov (kladivo, Kolos, reťaz, zrkadlo). **Častice sa v moduloch členov nepoužívajú vôbec.** Staršie moci majú namiesto prachu `Arts.emblem` (znak z kociek), `Arts.wave` (vlna v zemi) a `Arts.leave` (telo odíde po kusoch); duša Nekromanta je `SoulModel`.
-- `ArtsClient` má klávesy a rozhranie `Side`, cez ktoré člen dodá svoje moci; `ArtsHud` je nápoveda vpravo dole. Klávesy fungujú len členovi, Argosovi ostávajú jeho.
+- `ArtsClient` má klávesy a rozhranie `Side`, cez ktoré člen dodá svoje moci; `ArtsHud` je čistá obrazovka (docs/elite/17). Klávesy fungujú len členovi, Argosovi ostávajú jeho.
 - Premena členov ide cez `reign/client/Morphs.member` ako u Argosa.
 - Pohyby `tools/art/motion/elita.py` (`<člen>_uder`, `_dav`, `_koniec`, `_pohyb`).
 - Rana vrátená útočníkovi vždy cez `Arts.back`: vybuchujúci creeper by inak zhodil hru.

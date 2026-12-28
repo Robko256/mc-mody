@@ -66,6 +66,9 @@ public final class Brawl {
 
     static boolean serves(LivingEntity e, ServerPlayer sp) { return ALL.get(e.getUUID()) instanceof Soul s && s.mode == Mode.PUPPET && s.owner.equals(sp.getUUID()); }
 
+    /** Bije sa preto, lebo ho k tomu člen Elity prinútil. */
+    public static boolean fights(LivingEntity e) { return ALL.containsKey(e.getUUID()); }
+
     static @Nullable Mode mode(LivingEntity e) { return ALL.get(e.getUUID()) instanceof Soul s ? s.mode : null; }
 
     /** Akou silou tvor bije; kto útok nemá, bije trojkou. */

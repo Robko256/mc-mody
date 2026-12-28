@@ -255,6 +255,11 @@ public final class VenueLife {
         }
         for (Iterator<Guest> it = l.guests.iterator(); it.hasNext(); ) {
             Guest g = it.next();
+            // Zabitý sa už len zosype na zem.
+            if (g.body.isDeadOrDying()) {
+                if (g.body.isRemoved()) it.remove();
+                continue;
+            }
             if (g.body.isRemoved() || step(level, d, s, l, g, now)) {
                 g.body.discard();
                 it.remove();
@@ -289,8 +294,8 @@ public final class VenueLife {
         v.setNoAi(true);
         v.setNoGravity(true);
         v.setSilent(true);
-        v.setInvulnerable(true);
         v.addTag(VenueSite.TAG);
+        v.sheltered = true;
         RandomSource r = level.getRandom();
         v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, casino ? 18 : 8);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
