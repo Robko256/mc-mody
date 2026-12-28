@@ -72,6 +72,13 @@ final class StateLinkTest {
             InstitutionService.daily(h.getLevel(), s, day);
             h.assertTrue(s.budget().day(day).of(Budget.Flow.STATE) == got, "Rozpočet osady peniaze od štátu nevidí: " + s.budget().day(day).of(Budget.Flow.STATE));
             h.assertTrue(GovernanceApi.care(server, state.id) >= 0, "Služby štátu");
+            // Kto sa vrátil ako politik, získa skutočné miesto v rade a nenávisť k hlave štátu mu uberie oddanosť.
+            state.council.add(sk.realms.governance.core.Person.random(new java.util.Random(1), day));
+            sk.realms.economy.mind.Minds.happen(server, c.id(), sk.realms.economy.mind.Happening.HUMILIATED, owner.toString(), "Skúšobný");
+            h.assertTrue(state.name.equals(CivilizationApi.politics().enter(server, CivilizationApi.info(s), c.id())), "Politik sa do rady nedostal");
+            var seat = state.council.stream().filter(p -> c.id().equals(p.id)).findFirst().orElse(null);
+            h.assertTrue(seat != null && seat.real && seat.loyalty < 50, "Radca svoju krivdu do hlasovania nepreniesol: " + (seat == null ? "nikde" : seat.loyalty));
+            h.assertTrue(CivilizationApi.politics().enter(server, CivilizationApi.info(s), c.id()) == null, "Jeden človek sedí v rade dvakrát");
         } finally {
             realm.states.remove(state);
         }

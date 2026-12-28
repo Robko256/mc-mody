@@ -43,13 +43,15 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
         state.look = entity.skin();
         state.age = entity.age();
         state.job = Job.values()[Math.min(entity.job(), Job.values().length - 1)];
-        state.outfit = CitizenLooks.outfit(state.look, state.job, 0);
+        String dress = entity.garb();
+        state.outfit = dress.equals(state.job.key()) ? CitizenLooks.outfit(state.look, state.job, 0) : sk.realms.economy.client.people.Outfits.of(dress);
         state.asleep = entity.isSleeping();
         state.isPassenger = entity.sitting();
         var g = entity.gesture();
         state.gestureTime = g == null ? 1 : (entity.tickCount + partialTicks - entity.gestureAt()) / g.ticks;
         state.gesture = state.gestureTime < 1 ? g : null;
         state.mark = entity.mark();
+        sk.realms.economy.client.people.Speech.extract(entity.said(), state);
         state.dance = entity.act() == Act.NONE ? null : dancer.createRenderState(entity, partialTicks);
     }
 
@@ -58,6 +60,7 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
         if (state.dance == null) super.submit(state, poseStack, collector, camera);
         else dancer.submit(state.dance, poseStack, collector, camera);
         sk.realms.economy.client.people.Marks.submit(state, poseStack, collector, camera);
+        sk.realms.economy.client.people.Speech.submit(state, poseStack, collector, camera);
     }
 
     @Override

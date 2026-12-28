@@ -20,7 +20,19 @@ public final class PersonTalk {
     private PersonTalk() {
     }
 
-    private static final int SMALL_TALK = 8;
+    /** Reči z vlastného života (osada): {@code n} = koľká veta dnes; {@code null} = nemá čo dodať. */
+    public interface Voice { @Nullable String line(MinecraftServer server, UUID person, String me, int n); }
+
+    private static final List<Voice> VOICES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addVoice(Voice v) { VOICES.add(v); }
+
+    /** Príbeh človeka do jeho karty; {@code null} = tento mod ho nepozná. */
+    public interface Tale { PersonSnapshot.@Nullable Story story(ServerPlayer p, UUID person, boolean open); }
+
+    private static final List<Tale> TALES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addTale(Tale t) { TALES.add(t); }
     /** Koľko viet dnes komu kto povedal; po reštarte sa začne odznova. */
     private static final java.util.Map<String, Integer> SAID = new java.util.HashMap<>();
 
@@ -30,23 +42,37 @@ public final class PersonTalk {
         if (Folk.find(server, id) == null || !Folk.reaches(p, id)) return "";
         String me = Minds.guise(p).id();
         Mind m = Minds.of(server, id);
-        int trust = m.tie(me).trust;
-        return "realms_economy.mind.say.hello." + (hostile(m, me, Minds.day(server)) ? "hostile" : trust >= OPEN ? "friend" : m.talked.containsKey(me) ? "known" : "stranger");
+        return hello(m, id, me, Minds.day(server));
+    }
+
+    /** Čo povie na ulici alebo pri oslovení: podľa strachu, hnevu a dôvery. */
+    public static String hello(Mind m, UUID id, String me, long day) {
+        String kind = hostile(m, me, day) ? "hostile" : m.level(Emotion.FEAR, me, day) >= Reactions.AFRAID ? "afraid" : m.tie(me).trust >= OPEN ? "friend" : m.talked.containsKey(me) || m.tie(me).trust != 0 ? "known" : "stranger";
+        return Say.one("hello." + kind, id.hashCode() + day);
     }
 
     private static boolean hostile(Mind m, String me, long day) { return m.level(Emotion.ANGER, me, day) >= 40 || m.level(Emotion.REVENGE, me, day) >= 40; }
 
     /** Ďalšia veta v ten istý deň: povaha, práca a potom reči o všeličom. Vzťah už nemení. */
-    private static String more(Mind m, Folk.Person who, UUID id, String me, long day) {
-        if (hostile(m, me, day)) return "hostile";
+    private static String more(MinecraftServer server, Mind m, Folk.Person who, UUID id, String me, long day) {
+        if (hostile(m, me, day)) return Say.one("hello.hostile", id.hashCode() + day * 7 + System.nanoTime());
         if (SAID.size() > 4_096) SAID.clear();
         int n = SAID.merge(me + id + day, 1, Integer::sum) - 1;
         if (n == 0) {
             Trait t = java.util.Arrays.stream(Trait.values()).max(Comparator.comparingInt(x -> Math.abs(m.trait(id, x) - 50))).orElseThrow();
-            return "trait." + t.name().toLowerCase(Locale.ROOT) + (m.trait(id, t) >= 50 ? ".high" : ".low");
+            return "realms_economy.mind.say.trait." + t.name().toLowerCase(Locale.ROOT) + (m.trait(id, t) >= 50 ? ".high" : ".low");
         }
-        if (n == 1) return who.roles().stream().anyMatch(r -> r.key().contains("jobless")) ? "idle" : "work";
-        return "more." + Math.floorMod(id.hashCode() + day * 3 + n, SMALL_TALK);
+        if (n == 1) return "realms_economy.mind.say." + (who.roles().stream().anyMatch(r -> r.key().contains("jobless")) ? "idle" : "work");
+        // Čo sa hovorí o tebe, ti povie len ten, kto ti verí; o ostatných povie každý.
+        Rumor mine = n == 2 && m.tie(me).trust >= OPEN ? Rumor.best(m.heard, me, "", day) : null;
+        if (mine != null) return mine.toYou();
+        Rumor other = n % 3 == 0 ? Rumor.best(m.heard, null, me, day) : null;
+        if (other != null) return other.text();
+        for (Voice v : VOICES) {
+            String s = v.line(server, id, me, n);
+            if (s != null) return s;
+        }
+        return Say.one("more", id.hashCode() + day * 31 + n * 7L);
     }
 
     /** Hovoriť sa dá vždy; dôveru zvýši len prvý rozhovor dňa. Vráti kľúč vety alebo {@code null}, ak je človek ďaleko. */
@@ -60,7 +86,7 @@ public final class PersonTalk {
         long day = Minds.day(server);
         Mind m = Minds.of(server, id);
         String say;
-        if (m.talked.getOrDefault(me, -1L) >= day) say = "realms_economy.mind.say." + more(m, who, id, me, day);
+        if (m.talked.getOrDefault(me, -1L) >= day) say = more(server, m, who, id, me, day);
         else {
             Mind.Feeling f = m.strongest(day);
             say = "realms_economy.mind.say." + (f == null ? "calm" : hostile(m, me, day) ? "hostile" : f.emotion.name().toLowerCase(Locale.ROOT));
@@ -99,6 +125,7 @@ public final class PersonTalk {
             v.places.add(r.place());
         }
         Mind.Tie tie = m.tie(me);
+        for (Tale t : TALES) if (v.story == null) v.story = t.story(p, id, v.inside || v.book || tie.trust >= OPEN);
         v.trust = tie.trust;
         v.affection = tie.affection;
         boolean open = v.inside || tie.trust >= OPEN;

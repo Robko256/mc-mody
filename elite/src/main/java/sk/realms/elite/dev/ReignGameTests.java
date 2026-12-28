@@ -95,8 +95,13 @@ public final class ReignGameTests {
 
     private static UUID person(GameTestHelper helper, ServerPlayer f, double dx) {
         var body = BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
-        // Každý iný, inak by priateľ mohol byť ten istý človek ako agent.
-        do body.person = Townsfolk.pick(helper.getLevel().getServer(), helper.getLevel().getRandom()); while (USED.contains(body.person));
+        // Každý iný, inak by priateľ mohol byť ten istý človek ako agent. Kto má telo inde (zostalo po inej skúške) alebo je v cudzej
+        // moci, toho by akuma pri sebe nenašiel.
+        MinecraftServer server = server(helper);
+        for (int i = 0; i < 400; i++) {
+            body.person = Townsfolk.pick(server, helper.getLevel().getRandom());
+            if (!USED.contains(body.person) && Folk.where(server, body.person) == null && Minds.of(server, body.person).grip == null) break;
+        }
         USED.add(body.person);
         if (USED.size() > 6) USED.removeFirst();
         // Ten istý mešťan mohol ostať stáť vo vzdialenej stavbe po inej skúške; akuma by potom vznikol tam a tu by ho nikto nenašiel.
@@ -531,7 +536,7 @@ public final class ReignGameTests {
             hit(helper, f, front);
             helper.assertTrue(f.isUsingItem() && back.getHealth() == back.getMaxHealth(), "odveta prišla hneď po prvej rane");
             hit(helper, f, front);
-            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth() + ", kupola " + f.isUsingItem() + ", zdravie " + f.getHealth());
+            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth() + ", kupola " + f.isUsingItem() + ", zdravie " + f.getHealth() + " z " + full + ", predný " + front.getHealth() + ", vzdialení " + front.distanceTo(f) + " " + back.distanceTo(f) + " " + side.distanceTo(f));
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu");
             f.setShiftKeyDown(true);
             EliteContent.CANE.get().use(helper.getLevel(), f, net.minecraft.world.InteractionHand.MAIN_HAND);

@@ -73,9 +73,10 @@ final class FamilyGameTests {
             h.assertTrue(p != null && c.id().equals(p.partner), "Manželstvo nie je obojstranné");
         }
         h.assertTrue(all.stream().map(Citizen::home).distinct().count() == all.size(), "Dvaja v jednej posteli");
-        // Dieťa zje polovicu.
-        long kids = all.stream().filter(Citizen::child).count();
-        h.assertTrue(CivilizationService.need(all, 6) == (all.size() - kids) * 6 + kids * 3, "Spotreba nesedí");
+        // Dieťa zje polovicu, kto je na cestách (docs/civilization/40), z osady neje.
+        long kids = all.stream().filter(c -> c.child() && !c.away).count(), grown = all.stream().filter(c -> !c.child() && !c.away).count();
+        long need = CivilizationService.need(all, 6);
+        h.assertTrue(need == grown * 6 + kids * 3, "Spotreba nesedí: " + need + ", dospelých " + grown + ", detí " + kids + " z " + all.size());
         // Príchod rodiny: nikdy viac ľudí než postelí.
         s.setMigration(MigrationMode.OPEN);
         for (int day = 41; day <= 90; day++) {

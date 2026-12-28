@@ -359,6 +359,14 @@ public final class Purses {
         return pay(b, s, from, type, Map.of(c, amount), memo, null) == amount;
     }
 
+    /** Z vrecka do vrecka v tej istej osade: spoločný účet sa nezmení, len podiely. {@code false} = nemá toľko. */
+    static boolean hand(Citizen from, Citizen to, long sum) {
+        if (sum <= 0 || from == to || from.purse < sum) return false;
+        from.purse -= sum;
+        to.purse += sum;
+        return true;
+    }
+
     /** Nákup za úspory: {@code spent} už z účtu ľudí odišlo, zníži podiely tých, čo nakupovali. */
     public static void spent(Map<Citizen, Long> wishes, long spent) {
         // Druhé kolo dorovná eurá, o ktoré nákup zaokrúhlením prekročil želania.

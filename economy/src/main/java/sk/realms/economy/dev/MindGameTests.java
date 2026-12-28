@@ -24,6 +24,7 @@ import sk.realms.economy.mind.Minds;
 import sk.realms.economy.mind.Offer;
 import sk.realms.economy.mind.PersonTalk;
 import sk.realms.economy.mind.Townsfolk;
+import sk.realms.economy.mind.Trait;
 import sk.realms.economy.net.PersonSnapshot;
 import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.world.PowerService;
@@ -96,6 +97,8 @@ public final class MindGameTests {
     private static void offer(GameTestHelper t) {
         MinecraftServer server = t.getLevel().getServer();
         UUID id = face(server, 5);
+        // Priemerná povaha: odvážny a ctižiadostivý mešťan by riskantnú ponuku nemusel odmietnuť ani po hádke.
+        for (Trait x : Trait.values()) Minds.edit(server, id).setTrait(x, 50);
         String me = UUID.randomUUID().toString();
         Minds.happen(server, id, Happening.QUARREL, me, "Skúšobný");
         Offer risky = new Offer(me, "Skúšobný", 30, 100);

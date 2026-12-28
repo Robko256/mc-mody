@@ -207,6 +207,25 @@ public final class CultService {
 
     private static void free(MinecraftServer server, Cult c, UUID person) { if (Minds.obeys(server, person, c.god)) Minds.unbind(server, person); }
 
+    /** Patrí niektorému kultu? */
+    public static boolean member(MinecraftServer server, UUID person) { return CultData.get(server).cults().stream().anyMatch(c -> c.member(person.toString()) != null); }
+
+    public static boolean serves(MinecraftServer server, UUID person, ServerPlayer god) {
+        Cult c = cult(god);
+        return c != null && c.has(person.toString());
+    }
+
+    /** Osada sa dozvedela, že patrí kultu: kult o neho príde. */
+    public static void exposed(MinecraftServer server, UUID person) {
+        for (Cult c : CultData.get(server).cults()) {
+            Cult.Member m = c.member(person.toString());
+            if (m == null || c.expel(m.id) != Refusal.NONE) continue;
+            free(server, c, person);
+            c.report(day(server), "exposed", m.name);
+            dirty(server);
+        }
+    }
+
     /** Človek zomrel alebo odišiel. */
     public static void lost(MinecraftServer server, UUID person) {
         String id = person.toString();

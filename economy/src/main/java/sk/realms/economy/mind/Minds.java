@@ -74,6 +74,7 @@ public final class Minds {
             e.getValue().ties.remove(id.toString());
             e.getValue().memories.removeIf(x -> id.toString().equals(x.about));
             e.getValue().feelings.removeIf(x -> id.toString().equals(x.about));
+            e.getValue().heard.removeIf(x -> id.toString().equals(x.about));
         } else if (e.getValue().tie(id.toString()).affection >= 10 && !e.getKey().equals(id.toString())) e.getValue().happen(UUID.fromString(e.getKey()), Happening.LOSS, id.toString(), p.name(), day(server));
         gone(server, id);
         d.setDirty();
@@ -90,8 +91,45 @@ public final class Minds {
         if (d.book.pruned >= day) return;
         d.book.pruned = day;
         Townsfolk.day(server, d.book);
+        // Mesto klebetí tiež: desať stretnutí denne.
+        List<UUID> town = d.book.living.stream().sorted().map(UUID::fromString).toList();
+        java.util.Random r = new java.util.Random(day * 0x9E3779B97F4A7C15L);
+        for (int i = 0; i < 10 && town.size() > 1; i++) gossip(server, town.get(r.nextInt(town.size())), town.get(r.nextInt(town.size())), r);
         d.book.minds.values().removeIf(m -> m.prune(day));
         d.setDirty();
+    }
+
+    /** Dvaja ľudia sa stretnú a povedia si, čo ten druhý ešte nepočul. Vráti, čo sa dozvedel {@code b}. */
+    public static @Nullable Rumor gossip(MinecraftServer server, UUID a, UUID b, java.util.Random r) {
+        if (a.equals(b) || of(server, a).heard.isEmpty() && of(server, b).heard.isEmpty()) return null;
+        long day = day(server);
+        Mind x = edit(server, a), y = edit(server, b);
+        Rumor.tell(y, b, "", x, a, day, r);
+        return Rumor.tell(x, a, "", y, b, day, r);
+    }
+
+    /** Obyvateľ iného modu stretne niekoho z mesta: reči sa dostanú aj medzi mešťanov a magnátov a späť. */
+    public static void gossipTown(MinecraftServer server, UUID a, java.util.Random r) {
+        List<String> town = MindData.get(server).book.living.stream().sorted().toList();
+        if (!town.isEmpty()) gossip(server, a, UUID.fromString(town.get(r.nextInt(town.size()))), r);
+    }
+
+    /** Všetky mysle, ktoré o hráčovi niečo vedia: vzťah, silná emócia alebo klebeta. Prejde všetky, volať len pri otvorení okna alebo raz denne. */
+    public static List<UUID> about(MinecraftServer server, String who) {
+        List<UUID> out = new java.util.ArrayList<>();
+        for (Map.Entry<String, Mind> e : MindData.get(server).book.minds.entrySet()) {
+            Mind m = e.getValue();
+            if (m.ties.containsKey(who) || m.heard.stream().anyMatch(x -> x.about.equals(who)) || m.feelings.stream().anyMatch(f -> f.about.equals(who))) out.add(UUID.fromString(e.getKey()));
+        }
+        return out;
+    }
+
+    /** Zlá povesť: pozná ho aspoň päť ľudí a v priemere mu neveria. V cudzích podnikoch ho vtedy neobslúžia. */
+    public static final int KNOWN = 5, SHUNNED = -20;
+
+    public static boolean shunned(MinecraftServer server, String who) {
+        Standing s = standing(server, who);
+        return s.known() >= KNOWN && s.trust() <= SHUNNED;
     }
 
     // ------------------------------------------------------------------ moc nad ľuďmi

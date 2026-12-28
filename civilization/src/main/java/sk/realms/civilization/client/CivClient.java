@@ -13,7 +13,10 @@ public final class CivClient {
     }
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(CivContent.TOWN_HALL_MENU.get(), CivScreen::new));
+        modBus.addListener(RegisterMenuScreensEvent.class, e -> {
+            e.register(CivContent.TOWN_HALL_MENU.get(), CivScreen::new);
+            e.register(CivContent.FOLK_MENU.get(), FolkScreen::new);
+        });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CivContent.CITIZEN.get(), CitizenRenderer::new);
             e.registerEntityRenderer(CivContent.BIRD.get(), BirdRenderer::new);
@@ -30,6 +33,8 @@ public final class CivClient {
     private static void menu() {
         var house = HubPages.icon("house");
         HubPages.section("settlement", "realms_civilization.hub.part", house, Skin.CITY, 10);
+        HubPages.window(sk.realms.civilization.world.FolkService.KEY, "settlement", HubPages.icon("people")).tab("realms_civilization.folk.tab.known", HubPages.icon("people"))
+                .tab("realms_civilization.folk.tab.talk", HubPages.icon("news")).tab("realms_civilization.folk.tab.lives", HubPages.icon("star"));
         HubPages.Window w = HubPages.window("realms_civilization.hub", "settlement", house);
         Object[][] pages = {{CivScreen.Tab.OVERVIEW, "stats"}, {CivScreen.Tab.CITIZENS, "people"}, {CivScreen.Tab.WORK, "hammer"}, {CivScreen.Tab.SITES, "house"}, {CivScreen.Tab.CATALOG, "scroll"}, {CivScreen.Tab.ROADS, "road"},
                 {CivScreen.Tab.STORE, "crate"}, {CivScreen.Tab.MONEY, "coins"}, {CivScreen.Tab.WAGES, "tax"}, {CivScreen.Tab.TRADE, "tent"}, {CivScreen.Tab.TOWN, "map"}, {CivScreen.Tab.STEWARDS, "office"},

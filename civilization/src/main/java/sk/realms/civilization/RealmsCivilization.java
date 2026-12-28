@@ -44,6 +44,7 @@ public final class RealmsCivilization {
         sk.realms.civilization.world.CivGuide.register();
         sk.realms.civilization.world.MindLink.register(NeoForge.EVENT_BUS);
         sk.realms.civilization.world.LawService.register();
+        sk.realms.civilization.world.LivesService.register();
         sk.realms.civilization.world.FirstTown.register(NeoForge.EVENT_BUS);
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
@@ -64,6 +65,7 @@ public final class RealmsCivilization {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
             sk.realms.civilization.build.BuildService.reset();
             sk.realms.civilization.world.LawService.reset();
+            sk.realms.civilization.world.LivesService.reset();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 0) sk.realms.civilization.world.Drunkenness.tick(sp);

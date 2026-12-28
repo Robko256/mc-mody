@@ -56,7 +56,7 @@ final class LawGameTests {
     private static Ledger ledger(GameTestHelper h) { return EconomyService.state(server(h)).ledger(); }
 
     /** Osada na rovine, každý človek má 400 €. */
-    private static Settlement town(GameTestHelper h, UUID owner, int people) {
+    static Settlement town(GameTestHelper h, UUID owner, int people) {
         WorkGameTests.ground(h, 24);
         WorkGameTests.awake(h, 24);
         Settlement s = WorkGameTests.town(h, h.absolutePos(new BlockPos(12, 2, 12)), 11, owner, people, 0);
@@ -66,12 +66,12 @@ final class LawGameTests {
         return s;
     }
 
-    private static void fund(GameTestHelper h, ServerPlayer p, long sum) {
+    static void fund(GameTestHelper h, ServerPlayer p, long sum) {
         ledger(h).post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), sum)), "test", null, 0, 0);
     }
 
     /** Telo obyvateľa na mieste (x, z), otočené k bodu. */
-    private static CitizenEntity body(GameTestHelper h, Settlement s, Citizen c, double x, double z, double toX, double toZ, boolean still) {
+    static CitizenEntity body(GameTestHelper h, Settlement s, Citizen c, double x, double z, double toX, double toZ, boolean still) {
         ServerLevel level = h.getLevel();
         if (c.body() != null && level.getEntity(c.body()) != null) level.getEntity(c.body()).discard();
         CitizenEntity e = CivContent.CITIZEN.get().create(level, EntitySpawnReason.EVENT);
@@ -90,7 +90,7 @@ final class LawGameTests {
     /**
      * Spustí skúšku, až keď svet telá naozaj vidí: vynútený chunk sa načíta na pozadí a kým nie je pripravený, telo v ňom nenájde nikto.
      */
-    private static void seen(GameTestHelper h, Settlement s, Runnable then) {
+    static void seen(GameTestHelper h, Settlement s, Runnable then) {
         BlockPos o = h.absolutePos(BlockPos.ZERO), far = h.absolutePos(new BlockPos(23, 0, 23));
         boolean ready = h.getTick() >= 2;
         for (BlockPos p : BlockPos.betweenClosed(o, far)) ready &= h.getLevel().isPositionEntityTicking(p);
@@ -100,7 +100,7 @@ final class LawGameTests {
         else h.runAfterDelay(1, () -> seen(h, s, then));
     }
 
-    private static void at(GameTestHelper h, ServerPlayer p, double x, double z, double toX, double toZ) {
+    static void at(GameTestHelper h, ServerPlayer p, double x, double z, double toX, double toZ) {
         BlockPos o = h.absolutePos(new BlockPos(0, 2, 0));
         p.setPos(o.getX() + x, o.getY(), o.getZ() + z);
         float yaw = (float) Math.toDegrees(Math.atan2(x - toX, toZ - z));
@@ -109,11 +109,11 @@ final class LawGameTests {
     }
 
     /** Peniaze všetkých zúčastnených: účet a vrecko hráča, ľudia a pokladnica. Iné testy bežia súbežne, preto nie celá kniha. */
-    private static long money(GameTestHelper h, Settlement s, ServerPlayer p) {
+    static long money(GameTestHelper h, Settlement s, ServerPlayer p) {
         return ledger(h).balance(EconomyService.account(p).id()) + cash(p) + ledger(h).balance(Purses.people(s)) + ledger(h).balance(Purses.treasury(s));
     }
 
-    private static void check(GameTestHelper h, Settlement s, ServerPlayer p, long before) {
+    static void check(GameTestHelper h, Settlement s, ServerPlayer p, long before) {
         long sum = WorkGameTests.state(h).citizensOf(s).stream().mapToLong(Citizen::purse).sum();
         h.assertTrue(sum == ledger(h).balance(Purses.people(s)), "Podiely " + sum + ", účet " + ledger(h).balance(Purses.people(s)));
         h.assertTrue(ledger(h).checksum() == 0 && money(h, s, p) == before, "Peniaze vznikli alebo zmizli: " + before + " → " + money(h, s, p));

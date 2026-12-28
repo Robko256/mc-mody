@@ -29,14 +29,18 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     public static void open(UUID person) { ClientPacketDistributor.sendToServer(new PersonRequest(person, PersonRequest.CARD)); }
 
     /** Záložka so spomienkami a vzťahmi. */
-    public void showLife() { reopen(tabs().size() - 1); }
+    public void showLife() { reopen(tabs().size() - (told() ? 2 : 1)); }
 
     private PersonSnapshot.Plea plea() { return loaded() ? menu.view().plea : null; }
 
     /** Čo treba vybaviť (svedok, stráž), je prvá záložka; bez toho ostane len človek a jeho život. */
-    @Override protected List<Component> tabs() { return plea() == null ? List.of(tr("tab.person"), tr("tab.life")) : List.of(Component.translatable(plea().title()), tr("tab.person"), tr("tab.life")); }
+    @Override protected List<Component> tabs() { return plea() == null ? pages() : java.util.stream.Stream.concat(java.util.stream.Stream.of((Component) Component.translatable(plea().title())), pages().stream()).toList(); }
 
-    /** Poradie záložky človeka: 0 = človek, 1 = život, −1 = čo treba vybaviť. */
+    private boolean told() { return loaded() && menu.view().story != null; }
+
+    private List<Component> pages() { return told() ? List.of(tr("tab.person"), tr("tab.life"), tr("tab.story")) : List.of(tr("tab.person"), tr("tab.life")); }
+
+    /** Poradie záložky človeka: 0 = človek, 1 = život, 2 = jeho príbeh, −1 = čo treba vybaviť. */
     private int page(int tab) { return plea() == null ? tab : tab - 1; }
     @Override protected boolean loaded() { return menu.view() != null; }
     @Override protected long balance() { return 0; }
@@ -70,7 +74,8 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
         View v = menu.view();
         if (page(tab) < 0) plea(g, v);
         else if (page(tab) == 0) person(g, v);
-        else life(g, v);
+        else if (page(tab) == 1) life(g, v);
+        else story(g, v.story);
     }
 
     private static final int CHOICE = 46;
@@ -93,7 +98,7 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
         int x = p.mark() > 0 ? 42 : 0, y = Ui.TOP + 2;
         Ui.wrap(g, font, Component.translatable(p.text(), p.args().toArray()), LX0 + x, y, PW - x, Ui.INK, 5);
         y = Ui.TOP + 62;
-        if (!v.say.isEmpty()) y += Ui.wrap(g, font, Component.literal("„").append(Component.translatable(v.say)).append("“"), LX0, y, PW, Ui.STAMP, 3) + 8;
+        if (!v.say.isEmpty()) y += Ui.wrap(g, font, Component.literal("„").append(sk.realms.economy.mind.Say.text(v.say)).append("“"), LX0, y, PW, Ui.STAMP, 3) + 8;
         if (!p.hint().isEmpty()) Ui.wrap(g, font, Component.translatable(p.hint()), LX0, y, PW, Ui.INK_SOFT, 4);
         label(g, tr("plea"), RX0, y = Ui.RTOP);
         y += 14;
@@ -146,7 +151,28 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
         both(g, tr("trust"), v.trust, y + 12);
         both(g, tr("affection"), v.affection, y + 23);
         y += 38;
-        if (!v.say.isEmpty()) Ui.wrap(g, font, Component.literal("„").append(Component.translatable(v.say)).append("“"), RX0, y, PW, Ui.STAMP, 3);
+        if (!v.say.isEmpty()) Ui.wrap(g, font, Component.literal("„").append(sk.realms.economy.mind.Say.text(v.say)).append("“"), RX0, y, PW, Ui.STAMP, 3);
+    }
+
+    /** O čo sa usiluje a čo má za sebou. */
+    private void story(GuiGraphicsExtractor g, PersonSnapshot.Story s) {
+        label(g, tr("goal"), LX0, Ui.TOP);
+        int y = Ui.TOP + 13;
+        if (s.goal().isEmpty()) y += Ui.wrap(g, font, tr("goal.closed", sk.realms.economy.mind.PersonTalk.OPEN), LX0, y, PW, Ui.INK_SOFT, 4);
+        else {
+            y += Ui.wrap(g, font, sk.realms.economy.mind.Say.text(s.goal()), LX0, y, PW, Ui.INK, 3) + 4;
+            Ui.bar(g, LX0, y, PW, 5, s.percent() / 100.0, Ui.BRASS);
+            y += 14;
+        }
+        for (String n : s.notes()) y += Ui.wrap(g, font, sk.realms.economy.mind.Say.text(n), LX0, y, PW, Ui.INK_SOFT, 3) + 5;
+        label(g, tr("story"), RX0, y = Ui.RTOP);
+        y += 13;
+        if (s.steps().isEmpty()) Ui.wrap(g, font, tr("story.none"), RX0, y, PW, Ui.INK_SOFT, 4);
+        for (PersonSnapshot.Step x : s.steps()) {
+            if (y > Ui.BOTTOM - 14) break;
+            Ui.text(g, font, x.ago() <= 0 ? common("today") : tr("ago", days(x.ago())), RX0, y, PW, Ui.INK_SOFT);
+            y += 10 + Ui.wrap(g, font, sk.realms.economy.mind.Say.text(x.text()), RX0, y + 10, PW, Ui.INK, 2) + 5;
+        }
     }
 
     private void life(GuiGraphicsExtractor g, View v) {

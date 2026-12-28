@@ -46,6 +46,21 @@ public enum Happening {
     THREATENED(-45, -30, Map.of(Emotion.FEAR, 65)),
     BRIBED(12, -2, Map.of(Emotion.CONTENT, 10)),
     AMENDS(18, 18, Map.of(Emotion.CONTENT, 15)),
+    /**
+     * Vlastný život (docs/civilization/40): vyhodil ho hráč, pomohol mu, zosmiešnil ho, zmieril sa s ním, udal ho, vydieral ho, mlčal
+     * o jeho tajomstve; splnil si sen, stroskotala mu láska alebo manželstvo, neplatí mu dlžník, odišiel a vrátil sa.
+     */
+    SACKED(-70, -40, Map.of(Emotion.REVENGE, 48, Emotion.INJUSTICE, 40, Emotion.SADNESS, 25)),
+    HELPED(65, 35, Map.of(Emotion.LOYALTY, 45, Emotion.AFFECTION, 20, Emotion.CONTENT, 30)),
+    HUMILIATED(-65, -35, Map.of(Emotion.REVENGE, 50, Emotion.ANGER, 45)),
+    RECONCILED(50, 55, Map.of(Emotion.CONTENT, 30, Emotion.TRUST, 25)),
+    REPORTED(-60, -45, Map.of(Emotion.REVENGE, 42, Emotion.ANGER, 35)),
+    BLACKMAILED(-55, -40, Map.of(Emotion.FEAR, 40, Emotion.REVENGE, 38)),
+    KEPT_SECRET(45, 35, Map.of(Emotion.LOYALTY, 35, Emotion.TRUST, 25)),
+    DREAM(60, 0, Map.of(Emotion.CONTENT, 45, Emotion.AMBITION, 10)),
+    HEARTBREAK(-45, -20, Map.of(Emotion.SADNESS, 45, Emotion.ANGER, 10)),
+    UNPAID_DEBT(-40, -40, Map.of(Emotion.ANGER, 40, Emotion.INJUSTICE, 20)),
+    JOURNEY(35, 0, Map.of(Emotion.AMBITION, 25, Emotion.CONTENT, 15)),
     POWER_LOST(-50, 0, Map.of(Emotion.SADNESS, 25, Emotion.FEAR, 15));
 
     public final int weight, trust;

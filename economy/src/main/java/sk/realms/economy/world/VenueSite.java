@@ -528,6 +528,12 @@ public final class VenueSite {
             p.sendOverlayMessage(Component.translatable("realms_economy.building.closed"));
             return;
         }
+        // Povesť: v cudzom podniku hráča so zlým menom neobslúžia (docs/civilization/40).
+        String me = sk.realms.economy.mind.Minds.guise(p).id();
+        if (s != null && !s.company.isEmpty() && VenueSponsor.of(s.company) == null && CompanyService.companiesOf(p).stream().noneMatch(c -> c.id().equals(s.company)) && sk.realms.economy.mind.Minds.shunned(p.level().getServer(), me)) {
+            p.sendOverlayMessage(sk.realms.economy.mind.Say.text(sk.realms.economy.mind.Say.one("refuse", p.level().getGameTime() / 40)));
+            return;
+        }
         BlockPos best = s == null ? null : functional(p, s, from);
         if (best == null) p.sendSystemMessage(Component.translatable("realms_economy.venue.clerk.hello"), true);
         else p.level().getBlockState(best).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(best), Direction.UP, best, false));

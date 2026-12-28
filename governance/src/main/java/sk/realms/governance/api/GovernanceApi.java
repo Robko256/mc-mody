@@ -120,6 +120,17 @@ public final class GovernanceApi {
         return true;
     }
 
+    /**
+     * Skutočný človek zasadne do rady namiesto vymysleného poslanca a prevezme jeho stranu. Hlasuje podľa toho, čo cíti k hlave štátu.
+     * {@code false} = štát nemá radu, nie je v nej voľné miesto alebo človek už úrad má.
+     */
+    public static boolean seat(MinecraftServer server, UUID state, UUID person) {
+        State s = GovService.realm(server).byId(state);
+        if (s == null || !sk.realms.governance.world.PeopleLink.seat(server, s, person)) return false;
+        sk.realms.governance.world.GovSavedData.get(server).setDirty();
+        return true;
+    }
+
     /** Štát podľa mena (adresár ľudí pozná miesta podľa mena). */
     public static Optional<StateInfo> stateNamed(MinecraftServer server, String name) {
         for (State s : GovService.realm(server).states) if (s.name.equals(name)) return Optional.of(info(s));
