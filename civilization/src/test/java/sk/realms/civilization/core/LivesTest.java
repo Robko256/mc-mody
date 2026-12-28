@@ -181,18 +181,20 @@ class LivesTest {
             keys.add("realms_civilization.lives.back." + p.key());
             if (p != Fate.Path.PATRON) keys.add("realms_civilization.lives.hint." + p.key());
         }
-        for (Fate.Hidden x : Fate.Hidden.values()) if (x != Fate.Hidden.NONE) {
+        for (Fate.Hidden x : Fate.Hidden.values()) if (x != Fate.Hidden.NONE && x != Fate.Hidden.ACOLYTE) {
             keys.add("realms_civilization.lives.seen." + x.key());
             keys.add("realms_civilization.lives.secret." + x.key());
         }
-        for (String c : List.of("settle", "work", "refuse", "mock", "accept", "decline", "report", "tell", "silent", "blackmail", "praise", "big", "small", "pass")) {
+        for (String c : List.of("settle", "work", "refuse", "mock", "accept", "decline", "report", "tell", "silent", "blackmail", "praise", "initiate", "scare", "support", "leave", "big", "small", "pass")) {
             keys.add("realms_civilization.lives.choice." + c);
             keys.add("realms_civilization.lives.choice." + c + ".text");
         }
-        for (String c : List.of("settled", "hired", "stubborn", "refused", "mocked", "gift", "declined", "warn", "reported", "silent", "praised", "bold", "blackmailed", "helped", "small", "passed")) keys.add("realms_civilization.lives.say." + c);
-        for (String c : List.of("return", "friend", "secret", "need")) keys.addAll(List.of("realms_civilization.lives." + c, "realms_civilization.lives." + c + ".hello"));
+        for (String c : List.of("settled", "hired", "stubborn", "refused", "mocked", "gift", "declined", "warn", "reported", "silent", "praised", "initiated", "unwilling", "scared", "defiant", "supported", "unaware", "bold", "blackmailed", "helped", "small", "passed")) keys.add("realms_civilization.lives.say." + c);
+        for (String c : List.of("return", "friend", "secret", "seeker", "need")) keys.addAll(List.of("realms_civilization.lives." + c, "realms_civilization.lives." + c + ".hello"));
         for (String c : List.of("friend", "paid", "default", "unpaid", "loan", "gaveup", "refused_peace", "stole", "late", "refused", "split", "left", "returned", "let_go", "settled", "thanked", "tired", "fall", "vow", "grateful",
-                "heir_grudge", "heir_thanks", "company", "seat", "mocked", "exposed", "helped")) keys.add("realms_civilization.life.step." + c);
+                "heir_grudge", "heir_thanks", "company", "seat", "seek", "revealed", "initiated", "scared", "mocked", "exposed", "helped")) keys.add("realms_civilization.life.step." + c);
+        keys.add("realms_civilization.lives.secret.seeker.elite");
+        for (String c : List.of("alone", "brave", "timid")) keys.add("realms_civilization.lives.hint.seeker." + c);
         for (LifeEvent.Kind k : LifeEvent.Kind.values()) keys.add(k.translationKey());
         for (String lang : List.of("sk_sk", "en_us")) {
             JsonObject o = JsonParser.parseString(Files.readString(Path.of(System.getProperty("realms.projectDir", "."), "src/main/resources/assets/realms_civilization/lang/" + lang + ".json"))).getAsJsonObject();

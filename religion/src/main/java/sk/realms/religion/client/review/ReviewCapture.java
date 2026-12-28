@@ -129,6 +129,7 @@ public final class ReviewCapture {
                 "V meste: maskéreň", "Predajňa", "Za závesom sedí biskup", "Keď príde Prízrak", "Prízrak na zrkadlovom tróne", "Režisér", "List prinesie straka",
                 "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
         else if (scene().equals("menu")) new MenuScene(this).script();
+        else if (scene().equals("patraci")) new SeekerScene(this).script();
         else if (scene().startsWith("postavy")) people(scene().substring(7).replace("_", ""));
         else crypt();
         finish();

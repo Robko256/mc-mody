@@ -6241,5 +6241,10 @@
   "realms_economy.news.life_thanks.why": "Why: help in a hard moment became known in town.",
   "realms_economy.board.news.life_grudge": "%s complains in the papers about %s.",
   "realms_economy.board.news.life_politician": "%s speaks in the square and blames %s.",
-  "realms_economy.board.news.life_thanks": "%s thanks %s in the papers."
+  "realms_economy.board.news.life_thanks": "%s thanks %s in the papers.",
+  "realms_economy.news.life_seeker.title": "Who is steering us?",
+  "realms_economy.news.life_seeker.sub": "%s speaks of people in the shadows of %s",
+  "realms_economy.news.life_seeker.body": "Two weeks of searching at night led %s to one conclusion: someone stands behind the events in %s. The names are still missing.",
+  "realms_economy.news.life_seeker.why": "Why: someone noticed too many coincidences and nobody stopped them.",
+  "realms_economy.board.news.life_seeker": "%s claims that someone secretly runs %s."
 }

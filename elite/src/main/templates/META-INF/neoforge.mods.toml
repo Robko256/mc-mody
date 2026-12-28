@@ -112,3 +112,11 @@ Tajná Elita REALMS: zakladateľ, mory a motýle, palica a premena.
     versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Obyvatelia, ktorí po Elite pátrajú; bez Civilization sa nič nedeje.
+[[dependencies.${mod_id}]]
+    modId="realms_civilization"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

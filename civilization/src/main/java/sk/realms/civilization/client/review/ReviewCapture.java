@@ -763,11 +763,13 @@ public final class ReviewCapture {
                     return;
                 }
                 // Kamera stojí v miestnosti pri strope oproti pultu.
-                BlockPos mid = x.desk() == null ? e.blockPosition() : x.desk();
+                BlockPos mid = x.desk() == null || plan.contains("smithy") ? e.blockPosition() : x.desk();
                 Vec3 aim = Vec3.atCenterOf(mid).add(0, 1.1, 0);
                 BlockPos best = mid;
                 for (BlockPos p : BlockPos.betweenClosed(mid.offset(-5, 1, -5), mid.offset(5, 1, 5))) {
-                    var hit = srv.overworld().clip(new net.minecraft.world.level.ClipContext(Vec3.atCenterOf(p), aim, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+                    // Voľno musí byť aj okolo kamery, inak hľadí do trámu.
+                    if (BlockPos.betweenClosedStream(p.offset(-1, 0, -1), p.offset(1, 0, 1)).anyMatch(q -> !srv.overworld().getBlockState(q).isAir())) continue;
+                    var hit = srv.overworld().clip(new net.minecraft.world.level.ClipContext(Vec3.atCenterOf(p), aim, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
                     if (srv.overworld().getBlockState(p).isAir() && hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS && p.distSqr(mid) > best.distSqr(mid)) best = p.immutable();
                 }
                 Vec3 eye = Vec3.atCenterOf(best).add(0, .4, 0), v = aim.add(0, -.6, 0).subtract(eye);

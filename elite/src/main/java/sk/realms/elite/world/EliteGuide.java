@@ -52,6 +52,7 @@ public final class EliteGuide {
                 Guide.step("manor", p -> EliteService.founder(p) && EliteService.order(p.level().getServer()).manor != null).opens(EliteMenu::open),
                 Guide.step("world", mine(m -> m.swayed > 0)).opens(EliteMenu::open),
                 Guide.step("press", mine(m -> m.inked)).opens(EliteMenu::open),
+                Guide.tip("seekers"),
                 Guide.tip("name"),
                 Guide.tip("secret"))).after(EliteService::founder));
         Guide.secret("realms_elite.guide");

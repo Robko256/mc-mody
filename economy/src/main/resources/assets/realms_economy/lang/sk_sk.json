@@ -6241,5 +6241,10 @@
   "realms_economy.news.life_thanks.why": "Prečo: pomoc v ťažkej chvíli sa v meste rozchýrila.",
   "realms_economy.board.news.life_grudge": "%s sa v novinách sťažuje na meno %s.",
   "realms_economy.board.news.life_politician": "%s reční na námestí. Vinník má meno %s.",
-  "realms_economy.board.news.life_thanks": "%s v novinách ďakuje. Komu? %s"
+  "realms_economy.board.news.life_thanks": "%s v novinách ďakuje. Komu? %s",
+  "realms_economy.news.life_seeker.title": "Kto nás riadi?",
+  "realms_economy.news.life_seeker.sub": "%s hovorí o ľuďoch v tieni. Miesto: %s",
+  "realms_economy.news.life_seeker.body": "Dva týždne nočného pátrania a jeden záver, ktorý prináša %s: za dianím v meste %s niekto stojí. Mená zatiaľ chýbajú.",
+  "realms_economy.news.life_seeker.why": "Prečo: niekto si všimol priveľa náhod a nikto ho nezastavil.",
+  "realms_economy.board.news.life_seeker": "%s tvrdí, že mesto %s niekto potajomky riadi."
 }

@@ -2254,6 +2254,8 @@
   "realms_elite.akuma.pav.fate": "Čaká na teba.",
   "realms_elite.akuma.pav.hint": "Je to stále kôň. Kôň má rád zlatú mrkvu.",
   "realms_elite.akuma.pav.stare": "Nevieš od neho odtrhnúť oči.",
+  "realms_elite.guide.seekers": "Kto po vás pátra",
+  "realms_elite.guide.seekers.text": "Koho sa dotkne tvoja moc, môže začať pátrať, kto za tým stojí. Meno nájdeš na tajnej strane EliNews. Klikni na toho človeka: zasvätiť, odplašiť alebo nechať tak. Inak to asi za dva týždne povie novinám.",
   "realms_elite.guide.medicine": "Ako skončí akuma",
   "realms_elite.guide.medicine.text": "Naraz žijú najviac traja. Najprv idú po tom, kto im ublížil, potom po meste. V boji nezomrú, porazí ich len vlastná slabina: nájdeš ju v okne G. Hostiteľ je potom zase človek alebo tvor.",
   "realms_elite.guide.peacock": "Nočný páv",
@@ -2494,5 +2496,8 @@
   "realms_elite.key.click.sneak": "ZAKRÁDANIE + KLIK",
   "realms_elite.arts.jump": "2× MEDZERNÍK",
   "realms_elite.beast.hud.pack": "Svorka %s / %s, %s",
-  "realms_elite.necro.hud.line": "Duše %s, armáda %s / %s, %s"
+  "realms_elite.necro.hud.line": "Duše %s, armáda %s / %s, %s",
+  "realms_elite.press.people.seeker": "Pátra po nás: %s, %s (%s %%)",
+  "realms_elite.press.people.back": "Späť v meste: %s, %s. Cieľ: %s",
+  "realms_elite.press.people.foe": "Chystá pomstu: %s, %s. Cieľ: %s"
 }

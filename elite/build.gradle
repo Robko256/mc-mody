@@ -7,6 +7,7 @@ plugins {
 // Economy dodáva rámec obrazoviek, sprievodcu a hlavné menu.
 evaluationDependsOn(':economy')
 evaluationDependsOn(':governance')
+evaluationDependsOn(':civilization')
 
 version = mod_version
 group = mod_group_id
@@ -192,6 +193,8 @@ dependencies {
     // Hlasovanie v štáte: voliteľné, bez Governance sa nič nedeje.
     compileOnly project(':governance')
     localRuntime project(':governance')
+    // Pátrači v osadách: voliteľné, bez Civilization po Elite nikto nepátra.
+    compileOnly project(':civilization')
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
