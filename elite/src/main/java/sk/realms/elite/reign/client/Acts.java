@@ -295,6 +295,7 @@ final class Acts {
             b.pose.mulPose(Axis.YP.rotation((float) Mth.atan2(x, z)));
             b.pose.mulPose(Axis.XP.rotation((float) -Mth.atan2(yc - ya, flat)));
             if (links) b.pose.mulPose(Axis.ZP.rotation(i % 2 * Mth.HALF_PI));
+            else if (s.what == Act.SLUZ) b.pose.mulPose(Axis.ZP.rotation(i * 1.9F + g.dy()));
             float thick = s.what.size * (1 - fall) + 0.001F, along = links ? thick : Mth.sqrt(flat * flat + (yc - ya) * (yc - ya)) * 1.02F;
             b.pose.scale(thick, thick, along);
             b.draw(s.what, s, t, i);

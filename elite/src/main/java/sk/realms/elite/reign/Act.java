@@ -12,7 +12,7 @@ public enum Act {
     // Vyrastie zo zeme alebo do nej dopadne.
     LAD(Way.STANDS, 1.1F, 40), STIT(Way.STANDS, 1.1F, 46), MEC(Way.STANDS, 1.1F, 40),
     // Spojivo medzi dvoma miestami.
-    NIT(Way.LINKS, 1, 30), RETAZ(Way.LINKS, 0.9F, 36), IHLA(Way.FLIES, 0.9F, 22), KOTVA(Way.PLAYS, 1.6F, 40),
+    NIT(Way.LINKS, 1, 30), RETAZ(Way.LINKS, 0.9F, 36), SLUZ(Way.LINKS, 1.1F, 150), IHLA(Way.FLIES, 0.9F, 22), KOTVA(Way.PLAYS, 1.6F, 40),
     // Výjav na jednom mieste.
     KRIZ(Way.PLAYS, 1.3F, 50), SEK(Way.PLAYS, 1.8F, 9), SEK_OCEL(Way.PLAYS, 1.6F, 9), FLASA(Way.PLAYS, 0.9F, 34), PRSTEN(Way.PLAYS, 1.2F, 40), PASCA(Way.PLAYS, 1, 34), MRAK(Way.PLAYS, 1.8F, 50), SVATOZIARA(Way.PLAYS, 1.6F, 44),
     HODINY(Way.PLAYS, 4, 60), MASKA(Way.PLAYS, 1, 34);

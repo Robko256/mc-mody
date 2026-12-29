@@ -34,7 +34,7 @@ public final class CultClient {
         HubPages.section("cult", "realms_religion.hub.part", HubPages.item("realms_religion", "crypt_seal"), Skin.ELITE, 40);
         HubPages.window("realms_religion.hub", "cult", HubPages.item("realms_religion", "crypt_seal"))
                 .tab(t + "cult", HubPages.item("realms_religion", "crypt_seal")).tab(t + "people", HubPages.icon("people")).tab(t + "ready", HubPages.icon("star"))
-                .tab(t + "orders", HubPages.icon("scroll")).tab(t + "archive", HubPages.icon("key"));
+                .tab(t + "orders", HubPages.icon("scroll")).tab(t + "archive", HubPages.icon("key")).tab(t + "cocoons", HubPages.icon("people")).tab(t + "night", HubPages.icon("star"));
         HubPages.section("church", "realms_religion.church.part", HubPages.icon("cross"), Skin.OATH, 41);
         HubPages.window("realms_religion.church.hub", "church", HubPages.icon("cross"))
                 .tab("realms_religion.church.tab.church", HubPages.icon("people")).tab("realms_religion.church.tab.parish", HubPages.icon("star"))
@@ -49,6 +49,7 @@ public final class CultClient {
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CultContent.CULTIST.get(), CultistRenderer::new);
+            e.registerEntityRenderer(CultContent.COCOON.get(), CocoonRenderer::new);
             e.registerEntityRenderer(CultContent.COURIER.get(), CourierRenderer::new);
             e.registerEntityRenderer(CultContent.TOWNSMAN.get(), TownsmanRenderer::new);
             e.registerEntityRenderer(CultContent.CLERIC.get(), sk.realms.economy.client.people.PersonRenderer<sk.realms.religion.content.Cleric>::new);

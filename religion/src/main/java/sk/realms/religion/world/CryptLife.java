@@ -30,10 +30,14 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.content.VenueVisitor;
+import sk.realms.elite.reign.Act;
+import sk.realms.elite.reign.Arcana;
+import sk.realms.religion.content.CocoonEntity;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.Cult;
+import sk.realms.religion.core.Inner;
 import sk.realms.religion.core.Words;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.CryptPlan;
@@ -62,6 +66,11 @@ public final class CryptLife {
     private final Map<String, double[]> where = new HashMap<>();
     private Cult.@Nullable Site home;
     private long spoke = -1;
+    /** Vysviacka: kto kľačí pred oltárom, ktorá kukla sa mu otvorila, na ktorom mieste visela a dokedy (sekundy). */
+    private String kneeler = "", opened = "";
+    private int hook, until;
+    /** Miesto na reťazi každej kukly, aby sa po ohni ostatné neposunuli. */
+    private final Map<String, Integer> hooks = new HashMap<>();
 
     private CryptLife() {
     }
@@ -97,7 +106,8 @@ public final class CryptLife {
             clear();
             march = List.of();
             words.clear();
-            seconds = 0;
+            seconds = until = 0;
+            hooks.clear();
             spoke = -1;
             home = s;
         }
@@ -113,7 +123,7 @@ public final class CryptLife {
         for (Cult.Member m : c.members) {
             CryptPlan.Stand at = Crypt.stand(c, m);
             if (at == null) continue;
-            boolean pope = m.rank == Cult.Rank.POPE;
+            boolean pope = c.made(m);
             // Koho pápež poslal von, ten v krypte nie je; pápež má telo až od svojho zrodu.
             if (m.silent || c.busy(m.id) || pope && !c.born) continue;
             now.add("m" + m.id);
@@ -125,6 +135,13 @@ public final class CryptLife {
             Cultist b = cultist(level, c, m);
             if (b == null) continue;
             b.kneel(kneel);
+            if (m.id.equals(kneeler) && seconds < until && here) {
+                b.kneel(true);
+                routes.remove(m.id);
+                where.remove(m.id);
+                stand(b, s, CryptPlan.kneeler(), god.position());
+                continue;
+            }
             Vec3 face = !here ? null : pope || throne ? god.position() : null;
             double[] home = {at.x(), at.z()};
             double[] to = kneel || pope || !b.isAddedToLevel() ? null : errand(s.built, m, c.members.indexOf(m), at);
@@ -133,7 +150,7 @@ public final class CryptLife {
             if (kneel || pope || !b.isAddedToLevel()) {
                 routes.remove(m.id);
                 where.put(m.id, home);
-                stand(b, s, pope && throne ? CryptPlan.aside() : at, face);
+                stand(b, s, m.rank == Cult.Rank.POPE && throne ? CryptPlan.aside() : at, face);
             } else if (from[0] != goal[0] || from[1] != goal[1]) {
                 // Uličkou: nabok do stredu, po nej a až potom k cieľu, aby nešiel cez lavice a oltár.
                 double lane = s.built < 2 ? -1.9 : .5;
@@ -152,6 +169,7 @@ public final class CryptLife {
             if (x.ripe()) level.sendParticles(ParticleTypes.WITCH, b.getX(), b.getY() + 1.6, b.getZ(), 2, .3, .3, .3, 0);
             now.add("s" + x.id);
         }
+        cocoons(level, c, s, now);
         if (here) for (LivingEntity b : bodies.values()) if (b instanceof Cultist x) x.greet(Math.sqrt(x.distanceToSqr(god)));
         bodies.entrySet().removeIf(e -> {
             if (now.contains(e.getKey())) return false;
@@ -162,6 +180,75 @@ public final class CryptLife {
         voices(level, c, s);
         if (god != null && !words.isEmpty() && seconds % PAUSE == 0) god.sendOverlayMessage(words.poll());
         if (march.isEmpty() && level.isDarkOutside() && c.day - c.marched >= Cult.WEEK && c.day - c.rite >= Cult.WEEK) start(server, level, c, s);
+    }
+
+    /** Kukly na reťaziach a zradca, ktorý čaká na rozsudok. */
+    private void cocoons(ServerLevel level, Cult c, Cult.Site s, Set<String> now) {
+        Inner in = c.inner();
+        if (in == null || s.built < 2) return;
+        hooks.keySet().removeIf(id -> in.cocoon(id) == null);
+        for (Inner.Cocoon x : in.cocoons) {
+            if (!hooks.containsKey(x.id)) for (int i = 0; i < Inner.COCOONS; i++) if (!hooks.containsValue(i) && !(seconds < until && i == hook)) {
+                hooks.put(x.id, i);
+                break;
+            }
+            Integer at = hooks.get(x.id);
+            if (at != null) cocoon(level, s, "k" + x.id, at, x.ripe(c.day) ? CocoonEntity.RIPE : CocoonEntity.SLEEPS, now);
+        }
+        if (!opened.isEmpty() && seconds < until) cocoon(level, s, "k" + opened, hook, CocoonEntity.OPEN, now);
+        if (in.trial == null) return;
+        VenueVisitor b = (VenueVisitor) body(bodies, level, "t" + in.trial.id, () -> BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT));
+        if (b == null) return;
+        b.person = in.trial.uuid();
+        stand(b, s, CryptPlan.accused(), null);
+        now.add("t" + in.trial.id);
+        if (seconds % 2 == 0 || b.gesture() == null) sk.realms.economy.content.Gesture.BOUND.play(b);
+        CocoonEntity rack = (CocoonEntity) body(bodies, level, "rack", () -> CultContent.COCOON.get().create(level, EntitySpawnReason.EVENT));
+        if (rack == null) return;
+        rack.state(CocoonEntity.RACK);
+        stand(rack, s, CryptPlan.accused(), null);
+        now.add("rack");
+    }
+
+    private void cocoon(ServerLevel level, Cult.Site s, String key, int at, int state, Set<String> now) {
+        CocoonEntity b = (CocoonEntity) body(bodies, level, key, () -> CultContent.COCOON.get().create(level, EntitySpawnReason.EVENT));
+        if (b == null) return;
+        b.state(state);
+        stand(b, s, CryptPlan.cocoon(at), null);
+        now.add(key);
+    }
+
+    /** Vysviacka: zvon, všetci kľačia, kukla sa otvorí a symbiont prejde do kľačiaceho pred oltárom. */
+    static void ordain(MinecraftServer server, Cult c, String person, String cocoon) {
+        Cult.Site s = c.site;
+        ServerLevel level = s == null ? null : Crypt.level(server, s);
+        if (level == null) return;
+        CryptLife l = of(c);
+        l.bow = RITE;
+        l.kneeler = person;
+        l.opened = cocoon;
+        l.hook = l.hooks.getOrDefault(cocoon, 0);
+        l.until = l.seconds + RITE;
+        sound(level, s, .5, 24, CultContent.BELL.get(), 1.4F, .7F);
+        sound(level, s, .5, 27, CultContent.CHANT.get(), 1, .8F);
+        CryptPlan.Stand from = CryptPlan.cocoon(l.hook), to = CryptPlan.kneeler();
+        // Symbiont sa z kukly natiahne do hlavy, hrude a pliec; hmota je model, nie častice.
+        Vec3 a = Crypt.pos(s, from.x(), from.y() + 1, from.z());
+        for (double[] end : new double[][]{{0, 1.35, 0}, {.3, .95, .1}, {-.3, .9, -.1}, {.05, .6, .15}})
+            Arcana.chain(level, a.add(end[0] * .5, end[1] * .8 - .9, end[2]), Crypt.pos(s, to.x() + end[0], to.y() + end[1], to.z() + end[2]), Act.SLUZ);
+    }
+
+    /** Oheň: kukla zhorí na reťazi. */
+    static void burn(MinecraftServer server, Cult c, String cocoon) {
+        Cult.Site s = c.site;
+        ServerLevel level = s == null ? null : Crypt.level(server, s);
+        if (level == null) return;
+        CryptPlan.Stand at = CryptPlan.cocoon(of(c).hooks.getOrDefault(cocoon, 0));
+        Vec3 p = Crypt.pos(s, at.x(), at.y() + 1.3, at.z());
+        level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 90, .25, .8, .25, .03);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + .6, p.z, 30, .3, .8, .3, .02);
+        level.playSound(null, BlockPos.containing(p), SoundEvents.FIRECHARGE_USE, SoundSource.AMBIENT, 1, .7F);
+        sound(level, s, .5, 27, CultContent.CHANT.get(), .8F, .9F);
     }
 
     /** Kým je v krypte cudzí bez boha, je tma a nikto v nej nie je. Boh sa dozvie, kto to bol. */
@@ -308,7 +395,7 @@ public final class CryptLife {
     public static void start(MinecraftServer server, ServerLevel level, Cult c) { of(c).start(server, level, c, java.util.Objects.requireNonNull(c.site)); }
 
     private void start(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
-        march = c.members.stream().filter(m -> m.rank != Cult.Rank.POPE && !m.silent && !c.busy(m.id) && Crypt.stand(c, m) != null).map(m -> m.id).toList();
+        march = c.members.stream().filter(m -> !c.made(m) && !m.silent && !c.busy(m.id) && Crypt.stand(c, m) != null).map(m -> m.id).toList();
         if (march.isEmpty()) return;
         marched = 0;
         c.marched = c.day;

@@ -13,12 +13,13 @@ import sk.realms.economy.mind.Emotion;
 import sk.realms.religion.core.Cult.Rank;
 import sk.realms.religion.core.Cult.Refusal;
 
+/** Pravidlá spoločné pre všetky kulty; vnútorný poriadok zakladateľa skúša InnerTest. */
 class CultTest {
     private static String id(int i) { return new UUID(7, i).toString(); }
 
     /** Kult s pápežom a hotovou pivnicou. */
     private static Cult cult() {
-        Cult c = new Cult();
+        Cult c = Cult.of(God.NECROMANCER);
         assertEquals(Refusal.NONE, c.found(id(99), 10));
         c.site = new Cult.Site();
         c.site.built = 1;
@@ -39,7 +40,7 @@ class CultTest {
 
     @Test
     void levelNeedsCryptAndClaimedPerson() {
-        Cult c = new Cult();
+        Cult c = Cult.of(God.NECROMANCER);
         assertEquals(Refusal.NO_POPE, c.ready());
         c.found(id(99), 10);
         assertEquals(1, c.level);
@@ -167,8 +168,8 @@ class CultTest {
         assertEquals(Refusal.NONE, c.promote(id(5)));
         assertEquals(Rank.FANATIC, c.member(id(5)).rank);
         assertEquals(2, c.count(Rank.FANATIC));
-        c.lost(Cult.popeId(0), 13);
-        assertEquals(Cult.popeId(0), c.pope().id);
+        c.lost(Cult.popeId(4), 13);
+        assertEquals(Cult.popeId(4), c.pope().id);
         c.lost(id(1), 13);
         assertEquals(Rank.PRIEST, c.vacancy());
     }
@@ -197,7 +198,7 @@ class CultTest {
 
     @Test
     void popeSendsOthersAndWorkWaitsWithoutThem() {
-        Cult c = new Cult();
+        Cult c = Cult.of(God.NECROMANCER);
         c.found(id(99), 10);
         assertEquals(Refusal.HANDS, c.mayOrder(id(30)));
         c.join(id(1), "A", 10);
@@ -277,12 +278,12 @@ class CultTest {
         assertEquals(Refusal.EARLY, c.rite(26));
         Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
         assertEquals(15, back.subject(id(1)).ready);
-        assertEquals(Cult.popeName(0), back.pope().name);
+        assertEquals(Cult.popeName(4), back.pope().name);
     }
 
     /** Plný kult na danej úrovni bez krypty. */
     private static Cult full(int level) {
-        Cult c = new Cult();
+        Cult c = Cult.of(God.NECROMANCER);
         c.found("god", 0);
         c.level = level;
         for (int i = 0; c.vacancy() != null; i++) c.join("m" + i, "M" + i, i);

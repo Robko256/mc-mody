@@ -32,6 +32,7 @@ import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.Cult.Site;
 import sk.realms.religion.core.CultData;
+import sk.realms.religion.core.God;
 import sk.realms.religion.world.CultService;
 
 /** Krypta vo svete: kontrola miesta, postupná stavba podľa {@link CryptPlan} a prepočet miest na skutočné súradnice. */
@@ -257,6 +258,10 @@ public final class Crypt {
     public static CryptPlan.@Nullable Stand stand(Cult c, Cult.Member m) {
         Site s = c.site;
         if (s == null || s.built < 1 || Shop.serves(c, m)) return null;
+        if (c.kind() == God.FOUNDER) {
+            if (m.rank == Cult.Rank.ARCHCARDINAL) return CryptPlan.arch(s.built);
+            if (m.rank == Cult.Rank.CARDINAL && m.power != null) return CryptPlan.cardinal(s.built, m.power);
+        }
         int n = 0;
         for (Cult.Member x : c.members) {
             if (x == m) break;

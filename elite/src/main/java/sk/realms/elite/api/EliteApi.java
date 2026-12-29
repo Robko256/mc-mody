@@ -80,6 +80,24 @@ public final class EliteApi {
     /** Riadky na tajnú stranu novín; spolu sa zmestia štyri krátke. Server ich pošle len členom Elity. */
     public static void addPage(Function<MinecraftServer, List<Component>> lines) { PAGES.add(lines); }
 
+    /** Symbiont z kukly kultu: ID a meno človeka, z ktorého sa zrodil, a v koľkých ľuďoch už žil. */
+    public record Symbiont(String id, String name, int lives) {
+    }
+
+    private static final List<Function<MinecraftServer, @Nullable Symbiont>> COCOONS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Kult dodá zrelého symbionta zo svojej krypty. */
+    public static void addCocoon(Function<MinecraftServer, @Nullable Symbiont> cocoon) { COCOONS.add(cocoon); }
+
+    /** Zakuklení si vezmú najzrelšieho symbionta; {@code null} = žiadna kukla ešte nedozrela. */
+    public static @Nullable Symbiont hatch(MinecraftServer server) {
+        for (var c : COCOONS) {
+            Symbiont s = c.apply(server);
+            if (s != null) return s;
+        }
+        return null;
+    }
+
     public static void addPrinted(Printed p) { PRINTED.add(p); }
 
     public static void addMarked(Marked m) { MARKED.add(m); }

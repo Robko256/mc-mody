@@ -34,7 +34,7 @@ public final class CryptPlan {
     public static final int FLOOR = -11, START = 14, SMALL_END = 24, END = 36, HALL = 7, CELL = 11;
 
     /** Verzia stavby: staršej krypte sa doplní, čo v nej pribudlo. */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
     /** Trón boha za oltárom, pod presvetlenou morou. */
     public static final BlockPos THRONE = new BlockPos(0, FLOOR + 4, 34);
 
@@ -76,7 +76,15 @@ public final class CryptPlan {
         if (god == God.FOUNDER) {
             p.palace();
             // Úrad: v salóne pri zadnej stene, neskôr v sieni hneď pri vchode.
-            if (level >= 2) p.set(-4, FLOOR + 1, START + 1, furniture(CultContent.OFFICE.get(), Direction.SOUTH));
+            if (level >= 2) {
+                p.set(-4, FLOOR + 1, START + 1, furniture(CultContent.OFFICE.get(), Direction.SOUTH));
+                // Štyri reťaze pri oltári; visia na nich kukly.
+                for (int i = 0; i < 4; i++) {
+                    Stand at = cocoon(i);
+                    int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z);
+                    for (int y = -6; y < vault(x) - (Math.abs(x) == 5 ? 1 : 0); y++) p.set(x, y, z, Blocks.IRON_CHAIN);
+                }
+            }
         }
         if (god == God.NECROMANCER && level > 1) {
             Style.ossuary(p.out);
@@ -93,7 +101,28 @@ public final class CryptPlan {
     public static Stand pope(int level) { return level < 2 ? new Stand(0.5, FLOOR + 1, 19.3, -1) : new Stand(0.5, FLOOR + 2, 30.2, -1); }
 
     /** Kam pápež ustúpi, keď jeho boh sedí na tróne. */
-    public static Stand aside() { return new Stand(3.6, FLOOR + 2, 31.2, 1); }
+    public static Stand aside() { return new Stand(-2.3, FLOOR + 2, 32.3, 1); }
+
+    /** Arcikardinál zakladateľa, kým nemá sieň zasadnutí: v salóne vedľa oltára, v sieni po pápežovej ľavici. */
+    public static Stand arch(int built) { return built < 2 ? new Stand(3.4, FLOOR + 1, 21.4, -1) : built < 5 ? new Stand(3.4, FLOOR + 2, 30.6, -1) : java.util.Objects.requireNonNull(place(Cult.Rank.ARCHCARDINAL, 0)); }
+
+    /** Každý kardinál zakladateľa stojí pri znaku svojej moci. */
+    public static @Nullable Stand cardinal(int built, Cult.Power p) {
+        return built < 4 ? null : switch (p) {
+            case MONEY -> new Stand(-10.5, FLOOR + 1, 34, -1);
+            case POLITICS -> new Stand(-13.5, FLOOR + 1, 34.4, -1);
+            case LAW -> new Stand(-7.5, FLOOR + 1, 30.6, 1);
+            case PRESS -> new Stand(-13.5, FLOOR + 1, 30.6, 1);
+        };
+    }
+
+    /** Kde visí i-tá kukla; dve po každej strane oltára. */
+    public static Stand cocoon(int i) { return new Stand(i == 0 ? -3.5 : i == 1 ? 4.5 : i == 2 ? -4.5 : 5.5, -8.65, i < 2 ? 27.5 : 31.5, -1); }
+
+    /** Kde pred oltárom kľačí ten, koho boh svätí, a kde stojí zradca pred súdom. */
+    public static Stand kneeler() { return new Stand(.5, FLOOR + 1, 27.6, 1); }
+
+    public static Stand accused() { return new Stand(.5, FLOOR + 1, 26, -1); }
 
     /** Prvý veriaci v pivnici. */
     public static Stand first() { return new Stand(2.5, FLOOR + 1, 17.6, 1); }
@@ -117,8 +146,8 @@ public final class CryptPlan {
             case POPE -> n > 0 ? null : pope(2);
             case ARCHCARDINAL -> n > 0 ? null : new Stand(-23.5, FLOOR + 1, 32.5, 0);
             case CARDINAL -> n > 0 ? null : new Stand(-10.5, FLOOR + 1, 33.6, -1);
-            case BISHOP -> n > 0 ? null : new Stand(4.4, FLOOR + 1, 26.8, -1);
-            case PRIEST -> n == 0 ? l.getFirst() : n == 1 ? new Stand(-3.4, FLOOR + 1, 26.8, -1) : n == 2 ? new Stand(12.5, FLOOR + 1, 33.3, -1) : null;
+            case BISHOP -> n > 0 ? null : new Stand(3, FLOOR + 1, 28.2, -1);
+            case PRIEST -> n == 0 ? l.getFirst() : n == 1 ? new Stand(-2, FLOOR + 1, 28.2, -1) : n == 2 ? new Stand(12.5, FLOOR + 1, 33.3, -1) : null;
             case FANATIC -> n < 2 ? l.get(1 + n) : n < 4 ? new Stand(n == 2 ? -4.7 : 5.7, FLOOR + 1, 22.4, 0) : n < 6 ? new Stand(n == 4 ? -4.5 : 5.5, FLOOR + 1, 33.4, -1)
                     : n < 8 ? new Stand(-16.4, FLOOR + 1, n == 6 ? 29.5 : 35.5, 0) : null;
             case BELIEVER -> n < 3 ? l.get(3 + n) : n - 3 < MORE.length ? new Stand(MORE[n - 3][0], FLOOR + 1, MORE[n - 3][1], 1) : null;

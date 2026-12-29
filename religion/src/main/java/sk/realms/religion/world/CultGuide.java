@@ -29,7 +29,12 @@ public final class CultGuide {
                 Guide.step("claim", mine(c -> c.taken > 0)).opens(CultMenu::open),
                 Guide.step("level", mine(c -> c.level > 1)).opens(CultMenu::open),
                 Guide.step("bishop", mine(c -> c.city != null && c.city.built > 0)).opens(CultMenu::open),
-                Guide.step("cardinal", mine(c -> c.power != null)).opens(CultMenu::open),
+                Guide.step("cocoon", mine(c -> c.inner() == null || !c.inner().cocoons.isEmpty() || c.count(Cult.Rank.CARDINAL) > 0)).opens(p -> CultMenu.open(p, CultMenu.COCOONS)),
+                Guide.step("night", mine(c -> c.inner() == null || c.inner().mood != null)).opens(p -> CultMenu.open(p, CultMenu.NIGHT)),
+                Guide.step("cardinal", mine(c -> c.power != null || c.count(Cult.Rank.CARDINAL) > 0)).opens(p -> CultMenu.open(p, CultMenu.PEOPLE)),
+                Guide.tip("depth"),
+                Guide.tip("traitor"),
+                Guide.tip("omen"),
                 Guide.tip("church"),
                 Guide.tip("bishops"),
                 Guide.tip("voice"),
@@ -56,6 +61,10 @@ public final class CultGuide {
             notes.put(tab + "people", "realms_religion.hub.note.count|" + c.members.size());
             notes.put(tab + "ready", "realms_religion.hub.note.count|" + c.subjects.stream().filter(Cult.Subject::ripe).count());
             if (c.level < 3) notes.put(tab + "archive", "-");
+            if (c.inner() == null || c.level < 2) {
+                notes.put(tab + "cocoons", "-");
+                notes.put(tab + "night", "-");
+            } else notes.put(tab + "cocoons", "realms_religion.hub.note.count|" + c.inner().cocoons.size());
         });
     }
 }
