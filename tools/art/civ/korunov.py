@@ -249,6 +249,29 @@ def inside(d):
             if name_at(d, x, y, z) and (x, y - 1, z) not in d.B: d.lamp(x, y, z)
 
 
+    attic(d)
+
+
+def attic(d):
+    """Rebrík na povalu: opiera sa o múr bez okna, hore sa pri ňom dá vystrieť. Na povale je svetlo a truhlica."""
+    top = 12 if d.big else 8; B = d.B; best = None
+    free = lambda x, y, z: (x, y, z) not in B
+    for x in range(d.x0 + 1, d.x1):
+        for z in range(d.z0 + 1, 0):
+            for f, (dx, dz) in {"east": (1, 0), "west": (-1, 0), "south": (0, 1)}.items():
+                back = [name_at(d, x - dx, y, z - dz) for y in range(top - 3, top)]
+                if not all(b and not any(t in b for t in ("window", "bed", "ladder", "door", "stairs", "fence", "slab")) for b in back) or not all(free(x, y, z) and free(x + dx, y, z + dz) for y in range(top - 3, top)): continue
+                if free(x, top - 4, z) or free(x + dx, top - 4, z + dz) or not all(free(x + a * dx, top + k, z + a * dz) for a in (0, 1) for k in (1, 2)): continue
+                room = next(k for k in range(1, 12) if not free(x, top + k, z)); near = -abs(z - (d.z0 // 2)) * .1
+                if best is None or room + near > best[0]: best = (room + near, x, z, f, dx, dz)
+    if not best: print("  bez rebríka na povalu:", d.kind); return
+    _, x, z, f, dx, dz = best
+    for y in range(top - 3, top + 1): d.put(x, y, z, f"ladder[facing={f}]")
+    cx, cz = 0, d.z0 // 2
+    for a, b in ((cx, cz), (cx + 1, cz), (cx, cz + 1), (cx - 1, cz)):
+        if free(a, top + 1, b) and (a, b) not in ((x, z), (x + dx, z + dz)): d.put(a, top + 1, b, "lantern"); break
+
+
 def name_at(d, x, y, z): return d.B.get((x, y, z), "")
 
 
