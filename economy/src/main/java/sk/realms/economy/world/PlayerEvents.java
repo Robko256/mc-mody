@@ -20,7 +20,9 @@ public final class PlayerEvents {
             }
         });
         bus.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer p) p.level().getServer().getDataStorage().scheduleSave();
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            WealthService.count(p);
+            p.level().getServer().getDataStorage().scheduleSave();
         });
     }
 

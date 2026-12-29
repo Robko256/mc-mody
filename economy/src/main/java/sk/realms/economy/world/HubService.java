@@ -48,7 +48,9 @@ public final class HubService {
         /** Appka centrálnej banky; id = čo sa v nej kliklo. */
         CENTRAL,
         /** Všetky podniky na jednom okne a ich riaditelia. */
-        EMPIRE;
+        EMPIRE,
+        /** Majetok hráča a ocenenie firiem. */
+        WEALTH;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -80,6 +82,8 @@ public final class HubService {
     /** Živé poznámky na dlaždiciach iného modu: id dlaždice ({@code kľúč okna#kľúč stránky}) → „kľúč prekladu|doplnok“; „-“ dlaždicu skryje. */
     public static void notes(java.util.function.BiConsumer<ServerPlayer, java.util.Map<String, String>> source) { NOTES.add(source); }
 
+    /** Hráč už otvoril okno Majetok (krok sprievodcu). */
+    static final String SEEN_WEALTH = "realms_seen_wealth";
     private static final String PINS = "realms_menu_pins";
     public static final int MAX_PINS = 5;
 
@@ -157,6 +161,7 @@ public final class HubService {
         v.firms.sort(Comparator.comparing(HubSnapshot.Firm::name, String.CASE_INSENSITIVE_ORDER));
         String home = BankService.home(p).id();
         NpcBank homeBank = PlayerBankService.bank(server, home);
+        v.services.add(service(Target.WEALTH, "", true));
         v.services.add(service(Target.CARD, homeBank == null ? "" : homeBank.displayName(), true));
         v.services.add(service(Target.LOANS, "", true));
         v.services.add(service(Target.CENTRAL, "", true));
@@ -270,6 +275,11 @@ public final class HubService {
         }
         if (t == Target.CENTRAL) {
             CentralBankService.app(p, id);
+            return;
+        }
+        if (t == Target.WEALTH) {
+            GuideTrack.keep(p, k -> k.putBoolean(SEEN_WEALTH, true));
+            CommerceMenu.open(p, CommerceMenu.Kind.WEALTH);
             return;
         }
         if (t == Target.OPEN || t == Target.EVENING || t == Target.EMPIRE || t == Target.FIRM && id.isEmpty()) {

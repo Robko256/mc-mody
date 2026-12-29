@@ -44,6 +44,7 @@ import sk.realms.economy.power.PowerRules;
 import sk.realms.economy.power.PowerState;
 import sk.realms.economy.power.PressBook;
 import sk.realms.economy.power.StandingBook;
+import sk.realms.economy.power.Valuation;
 import sk.realms.economy.power.Words;
 
 /** Noviny, magnáti, šachový stôl a cisárska pečať na serveri: denná dávka, akcie s overením, bloky a prehľady. */
@@ -100,12 +101,24 @@ public final class PowerService {
 
     // ---------------------------------------------------------------- denná dávka
 
-    static void wire(MinecraftServer server) { state(server).wire(FinanceService.ctx(server), CommerceService.state(server), FinanceService.state(server)); }
+    static void wire(MinecraftServer server) {
+        PowerState s = state(server);
+        s.wire(FinanceService.ctx(server), CommerceService.state(server), FinanceService.state(server));
+        if (s.outside() == Valuation.Outside.NONE) s.setOutside(new WealthService.World(server));
+    }
+
+    /** Stav napojený na ostatné časti ekonomiky; bezpečné aj pred prvým dňom sveta. */
+    public static PowerState wired(MinecraftServer server) {
+        PowerState s = state(server);
+        if (s.finance() == null) wire(server);
+        return s;
+    }
 
     static void tick(MinecraftServer server, long day) {
         if (!NpcConfig.enabled()) return;
         PowerState s = state(server);
         if (s.lastDay < day && CommerceService.lastDay(server) >= day) {
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) WealthService.count(p);
             s.onNewDay(FinanceService.ctx(server, day), PowerConfig.rules());
             MightService.onNewDay(server, s);
             dirty(server);
@@ -619,7 +632,7 @@ public final class PowerService {
         v.placeBefore = s.standing.placeBefore(v.me);
         for (StandingBook.Parts x : s.standing.wealth.getOrDefault(v.me, List.of())) v.wealth.add(x.total());
         v.placeHistory.addAll(s.standing.place.getOrDefault(v.me, List.of()));
-        v.parts = StandingBook.parts(c, s.finance(), v.me);
+        v.parts = StandingBook.parts(c, s, v.me);
         v.why.addAll(s.standing.why(c, v.me));
         v.ranking.addAll(s.standing.ranking(c, s));
     }

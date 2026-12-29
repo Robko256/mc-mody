@@ -24,7 +24,9 @@ public class CommerceMenu extends AbstractContainerMenu {
         /** Výber podniku bez pultu a večerná karta; otvárajú sa odkiaľkoľvek. */
         OPEN, EVENING,
         /** Všetky podniky a ich riaditelia. */
-        EMPIRE;
+        EMPIRE,
+        /** Majetok hráča a ocenenie firiem. */
+        WEALTH;
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
     }
@@ -91,7 +93,7 @@ public class CommerceMenu extends AbstractContainerMenu {
 
     public void handle(ServerPlayer sp, CommerceRequest r) {
         if (!stillValid(sp)) return;
-        if (kind == Kind.EMPIRE && r.action() == CommerceRequest.GO) {
+        if ((kind == Kind.EMPIRE || kind == Kind.WEALTH) && r.action() == CommerceRequest.GO) {
             sk.realms.economy.world.HubService.openMain(sp, r.id());
             return;
         }

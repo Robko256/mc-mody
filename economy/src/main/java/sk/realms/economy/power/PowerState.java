@@ -23,6 +23,13 @@ public final class PowerState {
     private transient FinanceState finance;
     private transient sk.realms.economy.capital.CapitalState capital;
 
+    private transient Valuation.Outside outside = Valuation.Outside.NONE;
+
+    /** Budovy, kasíno a pravidlá predajní pre ocenenie majetku. */
+    public Valuation.Outside outside() { return outside == null ? Valuation.Outside.NONE : outside; }
+
+    public void setOutside(Valuation.Outside o) { outside = o; }
+
     /** Veľké fondy a dlhy (míľnik 5); pečať mení aj ich čísla. */
     public sk.realms.economy.capital.CapitalState capital() { return capital; }
 

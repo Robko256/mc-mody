@@ -126,6 +126,9 @@ public final class CityMarket {
             return ceilDiv(Math.multiplyExact(filled + units, price), 100) - settled;
         }
 
+        /** Koľko peňazí ešte leží v zábezpeke kúpnej objednávky. */
+        public long escrowLeft() { return Math.max(0, escrowTotal() - settled); }
+
         /** Zábezpeka celej objednávky v eurách. */
         long escrowTotal() {
             return ceilDiv(Math.multiplyExact(qty, price), 100);
