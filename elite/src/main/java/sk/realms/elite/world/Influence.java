@@ -30,7 +30,7 @@ public final class Influence {
     /** Dosah okolo Argosa (bloky) a ako dlho tam vplyv drží: ľudí dni, tvory sekundy. */
     public static final int AROUND = 48, AREA_DAYS = 2, AREA_SECONDS = 180;
 
-    public enum Refusal { NONE, NOT_FOUNDER, NO_PLACE, NO_INSECT, ACTIVE, NO_MOTION, LIMIT }
+    public enum Refusal { NONE, NOT_FOUNDER, NO_PLACE, NO_INSECT, ACTIVE, NO_MOTION, LIMIT, ASLEEP }
 
     /** Otvorený návrh v štáte; dodá ho Governance. */
     public record Motion(int id, String kind, int yes, int needed, int sway) {
@@ -62,7 +62,7 @@ public final class Influence {
     }
 
     /** Ľudia podľa miesta; človek s úradom patrí do osady aj do štátu. */
-    private static Map<String, List<UUID>> byPlace(MinecraftServer server) {
+    public static Map<String, List<UUID>> byPlace(MinecraftServer server) {
         Map<String, List<UUID>> out = new LinkedHashMap<>();
         for (Folk.Person p : Folk.all(server).values()) {
             if (!p.adult()) continue;
@@ -201,6 +201,7 @@ public final class Influence {
     public static Refusal near(ServerPlayer sp, int kind) {
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
+        if (sk.realms.elite.supreme.SupremeService.blocked(sp, kind == Order.BUTTERFLY ? sk.realms.elite.core.Supreme.ESSENCE : sk.realms.elite.core.Supreme.AUTHORITY)) return Refusal.ASLEEP;
         boolean calm = kind == Order.BUTTERFLY;
         List<UUID> people = beside(sp);
         String who = sp.getUUID().toString();
@@ -216,6 +217,7 @@ public final class Influence {
     public static Refusal sway(ServerPlayer sp, String place, int kind) {
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
+        if (sk.realms.elite.supreme.SupremeService.blocked(sp, kind == Order.BUTTERFLY ? sk.realms.elite.core.Supreme.ESSENCE : sk.realms.elite.core.Supreme.AUTHORITY)) return Refusal.ASLEEP;
         List<UUID> people = byPlace(server).get(place);
         if (people == null || people.isEmpty()) return Refusal.NO_PLACE;
         Order o = EliteService.order(server);

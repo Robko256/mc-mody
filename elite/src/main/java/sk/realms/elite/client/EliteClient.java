@@ -57,6 +57,7 @@ public final class EliteClient {
                 .tab(s + "world", art("tab_city")).tab(s + "name", art("tab_name")).tab(s + "press", HubPages.icon("news"));
         HubPages.window(e + "hub.reign", "elite", art("tab_offer"))
                 .tab(r + "people", art("tab_people")).tab(r + "offer", art("tab_offer")).tab(r + "servants", art("tab_servants")).tab(r + "senti", art("moc/amok_idol"));
+        HubPages.window(e + "supreme.hub", "elite", art("supreme"));
         HubPages.window(e + "trial.hub", "elite", art("look_mask"));
         member("necro", "scythe", "star", "army", "swords", "orders", "scroll");
         member("dimen", "net", "globe", "powers", "star", "how", "key");
@@ -153,6 +154,7 @@ public final class EliteClient {
         sk.realms.elite.architect.client.ArchitectClient.init(modBus);
         sk.realms.elite.beast.client.BeastClient.init(modBus);
         sk.realms.elite.arts.client.ArtsClient.init(modBus);
+        sk.realms.elite.supreme.client.SupremeClient.init(modBus);
         sk.realms.elite.trial.client.TrialClient.init(modBus);
         sk.realms.elite.client.review.ReviewCapture.initIfEnabled();
     }

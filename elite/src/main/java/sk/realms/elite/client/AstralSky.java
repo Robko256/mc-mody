@@ -78,7 +78,7 @@ public final class AstralSky implements CustomSkyboxRenderer, net.neoforged.neof
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         int count = SIDES * RINGS * 6;
         GpuBuffer index = indices.getBuffer(count);
-        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrix(), new Vector4f(1, 1, 1, 1), new Vector3f(), new Matrix4f());
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrix(), new Vector4f(sk.realms.elite.supreme.client.SupremeClient.sky()), new Vector3f(), new Matrix4f());
         var target = mc.getMainRenderTarget();
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Astral sky", target.getColorTextureView(), OptionalInt.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
             pass.setPipeline(RenderPipelines.END_SKY);
