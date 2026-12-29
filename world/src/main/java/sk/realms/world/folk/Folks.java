@@ -24,7 +24,11 @@ public final class Folks {
         for (String line : RealmsWorld.list("postavy.txt")) {
             String[] a = line.split(" ");
             Kind k = new Kind(a[0], Float.parseFloat(a[1]), Float.parseFloat(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), Float.parseFloat(a[5]), a[6].equals("1"));
-            ALL.put(k, ENTITIES.registerEntityType(k.key(), Folk::new, k.boss() ? MobCategory.MONSTER : MobCategory.CREATURE, t -> t.sized(k.width(), k.height()).eyeHeight(k.height() * 0.88F).clientTrackingRange(12)));
+            ALL.put(k, ENTITIES.registerEntityType(k.key(), Folk::new, k.boss() ? MobCategory.MONSTER : MobCategory.CREATURE, t -> {
+                t.sized(k.width(), k.height()).eyeHeight(k.height() * 0.88F).clientTrackingRange(12);
+                // vládcovia bývajú pri láve, nesmú v nej zhorieť skôr, než k nim hráč príde
+                return k.boss() || k.key().startsWith("drake") ? t.fireImmune() : t;
+            }));
         }
     }
 

@@ -17,7 +17,7 @@ N = {
  "orc": dict(sk="Orčí", en="Orcish", stena="d9caa4", druha="8b573a", doplnok="b4382a", ziar="ffb050", strecha="96603e", vzor="balvan", krytina="koza", pas="zuby",
              zem=("bd6b3e", "7c4630", "a88a72"), strom=("6c5040", "c89468", "c2492e", "dazdnik"), rast=("e8b868", "a83a2a")),
  "goblin": dict(sk="Goblinský", en="Goblin", stena="95835e", druha="a5542c", doplnok="ecc63e", ziar="ffe060", strecha="7d6f78", vzor="plech", krytina="plech", pas="nity",
-                zem=("ae9c44", "5e4e34", "7c7462"), strom=("5e5046", "b49a6c", "dcbc3c", "vrba"), rast=("f0dc5c", "c87838")),
+                zem=("b88e54", "644a34", "7c7462"), strom=("5e5046", "b49a6c", "dc9c34", "vrba"), rast=("f0dc5c", "c87838")),
  "sea": dict(sk="Perlový", en="Pearl", stena="f3e4dc", druha="f0a292", doplnok="46b4c6", ziar="b8fbff", strecha="3a86ac", vzor="vlna", krytina="musla", pas="vlny",
              zem=("f2cfc0", "d8a898", "e8b8ac"), strom=("f0887c", "ffd8cc", "ff9c98", "koral"), rast=("ff7c8c", "8ce0ec")),
  "giant": dict(sk="Obrí", en="Giant", stena="a4cbe8", druha="64748c", doplnok="eef6ff", ziar="8cecff", strecha="7ea8d0", vzor="lad", krytina="supiny", pas="ladik",

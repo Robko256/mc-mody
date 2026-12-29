@@ -246,7 +246,10 @@ def _paste(v, w, x, y, z):
 
 # ---------------------------------------------------------------- kraje
 SKY = {"dwarf": ("8fb4e8", "c8cfd8", "3f76a4"), "elf": ("a8c8ff", "e4ecff", "8fc4ee"), "dusk": ("3c3466", "4a4070", "3a4aa8"), "hill": ("8cc0ff", "f6e8c0", "4a9ae0"), "drake": ("b0705c", "a86a54", "7a3a30"), "orc": ("e0a878", "e8b890", "8a6a58"),
-       "goblin": ("b8b484", "c0b888", "8a8238"), "sea": ("80d8f4", "ccf4f8", "48dcea"), "giant": ("a0ccf4", "dcecfc", "6ab0ec"), "bird": ("a4ccff", "ffe4ec", "80c4ff"), "fox": ("a8c0e8", "f4d8c0", "5a88b8"), "dune": ("88d0ec", "fcdcc4", "28b4c8")}
+       "goblin": ("c8b49c", "dcc4a0", "9a6440"), "sea": ("80d8f4", "ccf4f8", "48dcea"), "giant": ("a0ccf4", "dcecfc", "6ab0ec"), "bird": ("a4ccff", "ffe4ec", "80c4ff"), "fox": ("a8c0e8", "f4d8c0", "5a88b8"), "dune": ("88d0ec", "fcdcc4", "28b4c8")}
+# farba svetla lámp a najnižšie svetlo v podzemí; bežné oranžové svetlo mení tyrkysové steny na zelené
+GLOW = {"elf": "f2f4ff", "dusk": "ccd6ff", "sea": "eaf4ff", "giant": "dce8ff", "bird": "fff6e8", "dune": "fff0dc"}
+AMBIENT = {"dusk": "242840", "giant": "20283a", "sea": "1c2634", "elf": "1e222c"}
 DENS = {"dwarf": 5, "elf": 5, "dusk": 7, "hill": 1, "drake": 2, "orc": 1, "goblin": 4, "sea": 3, "giant": 3, "bird": 2, "fox": 6, "dune": 1}
 
 
@@ -269,7 +272,8 @@ def lands():
         for q, c in (("sprout", 5), ("bloom", 1)):
             dump(W / f"worldgen/configured_feature/{n}_{q}.json", {"type": "minecraft:simple_block", "config": {"to_place": {"type": "minecraft:simple_state_provider", "state": {"Name": f"realms_world:{n}_{q}"}}}})
             dump(W / f"worldgen/placed_feature/{n}_{q}.json", {"feature": f"realms_world:{n}_{q}", "placement": [{"type": "minecraft:count", "count": c}, {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}, {"type": "minecraft:count", "count": 22 if q == "sprout" else 10}, {"type": "minecraft:random_offset", "xz_spread": {"type": "minecraft:trapezoid", "max": 7, "min": -7, "plateau": 0}, "y_spread": {"type": "minecraft:trapezoid", "max": 3, "min": -3, "plateau": 0}}, {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": [{"type": "minecraft:matching_block_tag", "tag": "minecraft:air"}, {"type": "minecraft:would_survive", "state": {"Name": f"realms_world:{n}_{q}"}}]}}]})
-        b["attributes"] = {"minecraft:audio/background_music": b["attributes"]["minecraft:audio/background_music"], "minecraft:visual/sky_color": "#" + sky, "minecraft:visual/fog_color": "#" + fog, "minecraft:visual/water_fog_color": "#" + water}
+        b["attributes"] = {"minecraft:audio/background_music": b["attributes"]["minecraft:audio/background_music"], "minecraft:visual/sky_color": "#" + sky, "minecraft:visual/fog_color": "#" + fog, "minecraft:visual/water_fog_color": "#" + water, "minecraft:visual/ambient_light_color": "#" + AMBIENT.get(n, "1a1714")}
+        if n in GLOW: b["attributes"]["minecraft:visual/block_light_tint"] = "#" + GLOW[n]
         b["effects"] = {"water_color": "#" + water, "grass_color": "#" + N[n]["zem"][0], "foliage_color": "#" + N[n]["strom"][2]}
         b["temperature"] = {"giant": 0.0, "dune": 2.0, "drake": 2.0, "orc": 2.0}.get(n, .7); b["has_precipitation"] = n not in ("dune", "drake", "orc"); b["downfall"] = 0.4
         b["features"][4] = [f"realms_world:{k}" for k in marks]; b["features"][9] = ["minecraft:glow_lichen", f"realms_world:{n}_trees", f"realms_world:{n}_bloom", f"realms_world:{n}_sprout"]; b["features"][10] = []

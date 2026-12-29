@@ -155,6 +155,8 @@ def _(v, r):
     # cesta dole: rampa po stene priepasti
     v.box(-2, -10, -21, 2, -9, -12, "dark"); v.arch(0, -9, -14, 3, 3.4, 3, None); spiral(v, 0, 0, -43.9, -9, 21, 3.2, 35, "floor", "dark", math.pi / 2); v.rot(0, 0, -45, -44, 21, "floor"); v.rot(0, 0, -44.9, -44, 9, "dark", 8); v.rot(0, 0, -44.9, -44, 7.4, "floor", 8); v.put((-9, -45, -9, 9, -43, 9), lambda x, y, z: (y < -44) & (np.hypot(x, z) < 6.4) & (np.hypot(x - 2.4, z) > 5), "glass")
     for i in range(10): a = i * .628 + .3; v.curve([(20 * math.cos(a), -44, 20 * math.sin(a), 1.1), (17 * math.cos(a + .2), -38, 17 * math.sin(a + .2), .8), (18.6 * math.cos(a + .5), -30, 18.6 * math.sin(a + .5), .4)], 1, "log"); v.b(17 * math.cos(a), -44, 17 * math.sin(a), "bloom"); i % 2 and v.b(19.5 * math.cos(a), -36 + i, 19.5 * math.sin(a), "lamp")
+    # svetlo: lampy na stĺpikoch v kruhu okolo vládkyne, bez nich je dno priepasti čierne
+    for i in range(10): a = i * .628 + .62; x, z = 14.5 * math.cos(a), 14.5 * math.sin(a); v.b(x, -44, z, "pillar"); v.b(x, -43, z, "pillar"); v.b(x, -42, z, "lamp"); i % 2 or v.b(9.5 * math.cos(a), -45, 9.5 * math.sin(a), "lamp")
     v.trail.append((np.array([0, -9, 17.]), np.array([0, -9, -19.]), 1.6)); chest(v, -4, -9, -11, "south"); chest(v, -4, -9, 9, "north"); chest(v, 4, -44, -14, "south", True); mob(v, "dusk", (0, -9, 4), (-3, -9, -6), (3, -9, -2), (12, -44, 8), (-12, -44, 8), (13, -44, -6), (-13, -44, -6)); mob(v, "dusk", (0, -44, -13), kind="king", yaw=0.)
 
 
@@ -240,6 +242,9 @@ def _(v, r):
     v.way = None; v.box(-18, -40, -10, -12, -31, -6, None); bridge(v, (-15, -30, -7), (-15, -40, -20), 2.2, 0, "metal", "dark", False); [v.box(x, -42, -28, x + 2, -41 + 1, -4, "dark") for x in (-20, -2, 18)]
     for x in (-20, -10, 0, 10, 20): v.box(x - .5, -20, -27, x + .5, -17, -5, "dark"); lantern(v, x, -18, -16, 5)
     for x, z in ((-20, -23), (20, -23), (20, -9)): v.rot(x, z, -40, -18, 1.8, "roof"); [v.rot(x, z, y, y + 1, 2.4, "metal") for y in (-38, -31, -24)]; v.b(x - (2 if x > 0 else -2), -36, z, "lamp")
+    # svetlo: žiarovky v plášti kotla a rad lámp nízko nad halou
+    for i in range(12): a = i * .5236; v.b(4 + 8 * math.cos(a), -37, -15 + 8 * math.sin(a), "lamp")
+    for x in (-15, -5, 13, 18): lantern(v, x, -18, -10, 11); lantern(v, x, -18, -21, 11)
     chest(v, -16, -24, 8, "east"); chest(v, 9, -24, 5, "south"); chest(v, -20, -40, -17, "east"); chest(v, 19, -40, -16, "west", True); mob(v, "goblin", (-8, -24, 9), (0, -24, 7), (-13, -24, 9), (-18, -40, -12), (-8, -40, -22), (14, -40, -20), (15, -40, -10), (-3, -40, -9)); mob(v, "goblin", (4, -34, -17), kind="king", yaw=90.)
 
 
@@ -404,8 +409,8 @@ def worldgen():
     for i, n in enumerate(C):
         y0 = C[n][4]; ident = f"realms_world:{n}_dungeon"
         dump(W / f"worldgen/template_pool/{n}_dungeon.json", {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {"element_type": "realms_world:dlazdice", "location": f"realms_world:dungeon/{n}", "size": [C[n][1], C[n][2], C[n][3]], "tile": 16, "projection": "rigid"}}]})
-        dump(W / f"worldgen/structure/{n}_dungeon.json", {"type": "minecraft:jigsaw", "biomes": f"realms_world:{n}", "max_distance_from_center": 80, "project_start_to_heightmap": "WORLD_SURFACE_WG", "size": 1, "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}}, "start_height": {"absolute": 1 - y0}, "start_pool": ident, "step": "surface_structures", "terrain_adaptation": "none", "use_expansion_hack": False})
-        dump(W / f"worldgen/structure_set/{n}_dungeon.json", {"placement": {"type": "minecraft:random_spread", "spacing": 18, "separation": 8, "salt": 8230000 + i * 613, "exclusion_zone": {"other_set": f"realms_world:{n}_city", "chunk_count": 8}}, "structures": [{"structure": ident, "weight": 1}]})
+        dump(W / f"worldgen/structure/{n}_dungeon.json", {"type": "realms_world:miesto", "site_radius": 30, "site_drop": 8, "biomes": f"realms_world:{n}", "max_distance_from_center": 80, "project_start_to_heightmap": "WORLD_SURFACE_WG", "size": 1, "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}}, "start_height": {"absolute": 1 - y0}, "start_pool": ident, "step": "surface_structures", "terrain_adaptation": "none", "use_expansion_hack": False})
+        dump(W / f"worldgen/structure_set/{n}_dungeon.json", {"placement": {"type": "minecraft:random_spread", "spacing": 14, "separation": 6, "salt": 8230000 + i * 613, "exclusion_zone": {"other_set": f"realms_world:{n}_city", "chunk_count": 8}}, "structures": [{"structure": ident, "weight": 1}]})
         it = lambda name, a, b, w: {"type": "minecraft:item", "name": name, "weight": w, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b}}]}; own = [it(f"realms_world:{n}_{k}", a, b, w) for k, a, b, w in (("lamp", 2, 6, 6), ("panel", 6, 16, 5), ("pillar", 6, 16, 5), ("metal", 3, 9, 5), ("glass", 4, 12, 4))]
         dump(W / f"loot_table/chests/{n}.json", {"type": "minecraft:chest", "pools": [{"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": own + [it("minecraft:gold_ingot", 2, 6, 6), it("minecraft:iron_ingot", 3, 9, 7), it("minecraft:emerald", 1, 4, 4), it("minecraft:diamond", 1, 2, 2), it("minecraft:golden_apple", 1, 1, 2), it("minecraft:bread", 2, 6, 6)]}]})
         dump(W / f"loot_table/chests/{n}_king.json", {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": [it(f"realms_world:{n}_crest_{q}", 1, 1, 1)]} for q in range(9)] + [{"rolls": {"type": "minecraft:uniform", "min": 5, "max": 7}, "entries": [it("minecraft:diamond", 3, 7, 6), it("minecraft:gold_block", 1, 4, 5), it("minecraft:emerald_block", 1, 2, 4), it("minecraft:netherite_scrap", 1, 3, 3), it("minecraft:enchanted_golden_apple", 1, 1, 1), it(f"realms_world:{n}_chest", 1, 2, 3)]}]})

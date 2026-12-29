@@ -41,6 +41,10 @@ public final class Live {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> live.tick(Minecraft.getInstance()));
     }
 
+    private void up(Minecraft mc) { up = false; camera(mc, view); }
+
+    private int steady;
+
     private void tick(Minecraft mc) {
         ticks++;
         if (phase == 0) {
@@ -98,8 +102,11 @@ public final class Live {
             if (ticks % 60 == 0) log("caka " + mc.level.getChunkSource().getLoadedChunksCount() + " fps " + mc.getFps() + " " + ready + " server " + srv.getAverageTickTimeNanos() / 1000000 + " " + java.time.LocalTime.now().withNano(0));
             // kým sa svet nahráva, pozerá sa do neba, nech kreslenie neberie výkon výrobe sveta
             if (view != null && ready == up) { up = !ready; camera(mc, up ? new String[] {view[0], view[1], view[2], view[0], "" + (Double.parseDouble(view[1]) + 9), view[2]} : view); }
-            if (ready) patience = Math.min(patience, 160);
-            if ((!ready || !mc.levelRenderer.hasRenderedAllSections()) && patience-- > 0) return;
+            if (ready) patience = Math.min(patience, 900);
+            // hneď po otočení hra ešte nevie, čo má kresliť, a hlási hotovo; platí až tri sekundy po sebe
+            steady = ready && mc.levelRenderer.hasRenderedAllSections() ? steady + 1 : 0;
+            if (steady < 60 && patience-- > 0) return;
+            steady = 0;
             near = null;
             wait = 8;
             return;
@@ -136,6 +143,37 @@ public final class Live {
                         var s = sk.realms.world.WorldCommand.find(player(server).level(), player(server).blockPosition(), b[0]);
                         log("stavba " + b[0] + " " + (s == null ? "nie je" : s.box().minX() + " " + s.box().minY() + " " + s.box().minZ() + " " + s.box().maxX() + " " + s.box().maxY() + " " + s.box().maxZ() + " " + s.front().getName()));
                     });
+                    // vladca <druh> <vzdialenosť> <výška>: kamera na najvoľnejšiu stranu od najbližšej postavy druhu
+                    case "vladca" -> {
+                        var me = mc.player.position();
+                        net.minecraft.world.entity.Entity king = null;
+                        for (var q : mc.level.entitiesForRendering())
+                            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(q.getType()).getPath().equals(b[0]) && (king == null || q.distanceToSqr(me) < king.distanceToSqr(me))) king = q;
+                        if (king == null) { log("vladca " + b[0] + " nie je"); continue; }
+                        Vec3 eye = king.getEyePosition();
+                        double far = Double.parseDouble(b[1]), up = Double.parseDouble(b[2]), best = -1;
+                        Vec3 from = eye;
+                        for (int i = 0; i < 24; i++) {
+                            double r = Math.toRadians(king.getYRot() + 90 + i * 15);
+                            Vec3 to = eye.add(Math.cos(r) * far, up, Math.sin(r) * far);
+                            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+                            double free = hit.getLocation().distanceTo(eye) - (i <= 3 || i >= 21 ? 0 : 3);
+                            if (free > best + 0.5) { best = free; from = eye.add(hit.getLocation().subtract(eye).scale(0.94)); }
+                        }
+                        view = new String[] {"" + from.x, "" + from.y, "" + from.z, "" + eye.x, "" + (eye.y + 0.5), "" + eye.z};
+                        up(mc);
+                        var id = king.getUUID();
+                        float yaw = (float) Math.toDegrees(Math.atan2(-(from.x - eye.x), from.z - eye.z));
+                        server.execute(() -> {
+                            if (player(server).level().getEntity(id) instanceof net.minecraft.world.entity.Mob m) {
+                                m.setNoAi(true);
+                                m.snapTo(m.getX(), m.getY(), m.getZ(), yaw, 0);
+                                m.setYHeadRot(yaw);
+                                m.setYBodyRot(yaw);
+                            }
+                        });
+                        log("vladca " + b[0] + " volno " + best + " " + king.blockPosition().toShortString());
+                    }
                     case "wait" -> { wait = Integer.parseInt(b[0]); return; }
                     case "fov" -> mc.options.fov().set(Integer.parseInt(b[0]));
                     case "dohlad" -> { mc.options.renderDistance().set(Integer.parseInt(b[0])); mc.options.broadcastOptions(); }
