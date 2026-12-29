@@ -34,10 +34,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Celé stavebné bloky podľa zoznamov {@code data/realms_civilization/bloky/*.txt}: riadok je „druh meno látka [light=N] [of=základ]“.
- * Zoznam, textúry, modely aj preklady robia nástroje v tools/art/civ (bloky_oxford.py); tu sa len zaregistrujú.
+ * Zoznam, textúry, modely aj preklady robia nástroje v tools/art/civ (bloky_oxford.py, bloky_korun.py); tu sa len zaregistrujú.
  */
 public final class Masonry {
-    private static final List<String> LISTS = List.of("oxford");
+    private static final List<String> LISTS = List.of("oxford", "korun");
     private static final Map<String, DeferredBlock<Block>> ALL = new LinkedHashMap<>();
 
     private Masonry() { }
@@ -73,6 +73,7 @@ public final class Masonry {
             case "leaves" -> p.strength(0.2F).sound(SoundType.AZALEA_LEAVES).noOcclusion().randomTicks().mapColor(MapColor.COLOR_ORANGE).pushReaction(PushReaction.DESTROY).isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false);
             default -> throw new IllegalStateException("Neznáma látka " + stuff);
         };
+        if (kind.equals("hang")) return p.noOcclusion().noCollision().strength(0.4F).forceSolidOff();
         return kind.equals("door") ? p.noOcclusion().pushReaction(PushReaction.DESTROY) : p;
     }
 
@@ -87,6 +88,9 @@ public final class Masonry {
             case "facing" -> new Faced(p);
             case "door" -> new DoorBlock(BlockSetType.OAK, p);
             case "leaves" -> new Leaves(p);
+            case "window" -> new Facade.Joined(p, Facade.Form.PANE, true);
+            case "hang" -> new Facade(p, Facade.Form.HANG);
+            case "clock" -> new Facade.Clock(p, false, Facade.Form.WALL);
             default -> throw new IllegalStateException("Neznámy druh bloku " + kind);
         };
     }

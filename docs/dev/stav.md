@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Civilization: vlastné bloky mesta a ukážková ulica
+- 105 celých blokov `korun_*` a ulica s 12 domami a hodinovou vežou (len ukážka, v meste hry nie je). Popis docs/civilization/41.
+- Testy: JUnit civilization, kontrola prekrytia modelov, fotky zo skutočného klienta. Neoverené: GameTesty, rozbíjanie a pokladanie rukou.
+- Ďalší krok: slovo zakladateľa, potom prestavba celého Korunova.
+
 ## 2026-12-29 – Religion: cirkev, 5. a 6. časť (majetok, politika, sviatky, sedem zrniek)
 - Pokladnica, sviatky a synoda, voľby, zmluva so štátom, kasíno, vylúčenie, sedem zrniek (Supreme už neuspí). Popis a čo chýba: docs/religion/06.
 - Testy: build, GameTesty religion, church (-PvsetkyMody), snímky cirkev. Hranie rukou neoverené.

@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/template_wall_post",
+ "textures": {
+  "wall": "realms_civilization:block/korun/korun_rubble_0"
+ }
+}

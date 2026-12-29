@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "realms_civilization:block/korun/korun_shutter_blue"
+  },
+  "facing=west": {
+   "model": "realms_civilization:block/korun/korun_shutter_blue",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "realms_civilization:block/korun/korun_shutter_blue",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "realms_civilization:block/korun/korun_shutter_blue",
+   "y": 270
+  }
+ }
+}

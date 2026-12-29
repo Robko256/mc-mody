@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_white_0",
+    "weight": 16
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_white_1",
+    "weight": 12
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_white_2",
+    "weight": 12
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_white_3",
+    "weight": 1
+   }
+  ]
+ }
+}

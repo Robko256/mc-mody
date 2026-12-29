@@ -1,0 +1,64 @@
+{
+ "variants": {
+  "facing=south,part=0": {
+   "model": "realms_civilization:block/korun/korun_shopfront_s"
+  },
+  "facing=west,part=0": {
+   "model": "realms_civilization:block/korun/korun_shopfront_s",
+   "y": 90
+  },
+  "facing=north,part=0": {
+   "model": "realms_civilization:block/korun/korun_shopfront_s",
+   "y": 180
+  },
+  "facing=east,part=0": {
+   "model": "realms_civilization:block/korun/korun_shopfront_s",
+   "y": 270
+  },
+  "facing=south,part=1": {
+   "model": "realms_civilization:block/korun/korun_shopfront_b"
+  },
+  "facing=west,part=1": {
+   "model": "realms_civilization:block/korun/korun_shopfront_b",
+   "y": 90
+  },
+  "facing=north,part=1": {
+   "model": "realms_civilization:block/korun/korun_shopfront_b",
+   "y": 180
+  },
+  "facing=east,part=1": {
+   "model": "realms_civilization:block/korun/korun_shopfront_b",
+   "y": 270
+  },
+  "facing=south,part=2": {
+   "model": "realms_civilization:block/korun/korun_shopfront_m"
+  },
+  "facing=west,part=2": {
+   "model": "realms_civilization:block/korun/korun_shopfront_m",
+   "y": 90
+  },
+  "facing=north,part=2": {
+   "model": "realms_civilization:block/korun/korun_shopfront_m",
+   "y": 180
+  },
+  "facing=east,part=2": {
+   "model": "realms_civilization:block/korun/korun_shopfront_m",
+   "y": 270
+  },
+  "facing=south,part=3": {
+   "model": "realms_civilization:block/korun/korun_shopfront_t"
+  },
+  "facing=west,part=3": {
+   "model": "realms_civilization:block/korun/korun_shopfront_t",
+   "y": 90
+  },
+  "facing=north,part=3": {
+   "model": "realms_civilization:block/korun/korun_shopfront_t",
+   "y": 180
+  },
+  "facing=east,part=3": {
+   "model": "realms_civilization:block/korun/korun_shopfront_t",
+   "y": 270
+  }
+ }
+}

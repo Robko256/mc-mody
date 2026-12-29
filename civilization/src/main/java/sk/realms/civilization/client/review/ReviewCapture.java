@@ -106,6 +106,7 @@ public final class ReviewCapture {
     public static void initIfEnabled() {
         String dir = System.getProperty(PROPERTY);
         if (dir == null || dir.isBlank()) return;
+        if (System.getenv("SVET_DIR") != null) { Live.initIfEnabled(); return; }
         ReviewCapture capture = new ReviewCapture(Path.of(dir));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> capture.tick());
         RealmsCivilization.LOGGER.info("[review] Snímanie screenshotov zapnuté → {}", dir);

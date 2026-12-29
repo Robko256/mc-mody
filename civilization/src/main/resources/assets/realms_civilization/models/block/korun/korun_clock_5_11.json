@@ -1,0 +1,12 @@
+{
+ "parent": "minecraft:block/cube",
+ "textures": {
+  "particle": "realms_civilization:block/korun/korun_smooth",
+  "south": "realms_civilization:block/korun/korun_dial_11_5",
+  "north": "realms_civilization:block/korun/korun_smooth",
+  "east": "realms_civilization:block/korun/korun_smooth",
+  "west": "realms_civilization:block/korun/korun_smooth",
+  "up": "realms_civilization:block/korun/korun_smooth",
+  "down": "realms_civilization:block/korun/korun_smooth"
+ }
+}

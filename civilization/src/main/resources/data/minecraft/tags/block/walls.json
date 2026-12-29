@@ -3,6 +3,10 @@
   "realms_civilization:oxford_stone_wall",
   "realms_civilization:oxford_smooth_wall",
   "realms_civilization:noc_stone_wall",
-  "realms_civilization:noc_smooth_wall"
+  "realms_civilization:noc_smooth_wall",
+  "realms_civilization:korun_stone_wall",
+  "realms_civilization:korun_rubble_wall",
+  "realms_civilization:korun_brick_wall",
+  "realms_civilization:korun_smooth_wall"
  ]
 }

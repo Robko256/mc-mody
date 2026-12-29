@@ -1,0 +1,225 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "realms_civilization:block/korun/korun_tile_0",
+  "s": "realms_civilization:block/korun/korun_tile_steep_low_side",
+  "u": "realms_civilization:block/korun/korun_boards",
+  "t": "realms_civilization:block/korun/korun_tile_0",
+  "a": "realms_civilization:block/korun/korun_tile_steep_low_a",
+  "b": "realms_civilization:block/korun/korun_tile_steep_low_b"
+ },
+ "elements": [
+  {
+   "from": [
+    -4,
+    8,
+    0
+   ],
+   "to": [
+    12,
+    8,
+    16
+   ],
+   "rotation": {
+    "origin": [
+     4,
+     8,
+     8
+    ],
+    "axis": "z",
+    "angle": 63.4349,
+    "rescale": true
+   },
+   "faces": {
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "rotation": 90
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    8,
+    -4
+   ],
+   "to": [
+    16,
+    8,
+    12
+   ],
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     4
+    ],
+    "axis": "x",
+    "angle": -63.4349,
+    "rescale": true
+   },
+   "faces": {
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "rotation": 180
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    0,
+    16
+   ],
+   "faces": {
+    "down": {
+     "texture": "#u",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    16,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "east": {
+     "texture": "#u",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    16
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "south": {
+     "texture": "#u",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    16,
+    16
+   ],
+   "faces": {
+    "west": {
+     "texture": "#s",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#s",
+     "uv": [
+      16,
+      0,
+      0,
+      16
+     ],
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    16,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#u",
+     "uv": [
+      8,
+      0,
+      16,
+      16
+     ],
+     "cullface": "up"
+    }
+   }
+  }
+ ]
+}

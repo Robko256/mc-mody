@@ -2,6 +2,9 @@
  "values": [
   "realms_civilization:town_door",
   "realms_civilization:oxford_door",
-  "realms_civilization:noc_door"
+  "realms_civilization:noc_door",
+  "realms_civilization:korun_door_oak",
+  "realms_civilization:korun_door_wine",
+  "realms_civilization:korun_door_blue"
  ]
 }

@@ -135,13 +135,15 @@ public class Facade extends HorizontalDirectionalBlock {
         public static final IntegerProperty HOUR = IntegerProperty.create("hour", 0, 11);
         private final boolean tower;
 
-        public Clock(Properties p, boolean tower) {
-            super(p, Form.HANG);
+        public Clock(Properties p, boolean tower) { this(p, tower, Form.HANG); }
+
+        public Clock(Properties p, boolean tower, Form form) {
+            super(p, form);
             this.tower = tower;
             registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HOUR, 0));
         }
 
-        @Override protected MapCodec<Clock> codec() { return simpleCodec(p -> new Clock(p, tower)); }
+        @Override protected MapCodec<Clock> codec() { return simpleCodec(p -> new Clock(p, tower, form)); }
 
         /** Hodina na ciferníku; herný deň sa začína o šiestej ráno. */
         public static int hour(int clock) { return (clock / 1000 + 6) % 12; }

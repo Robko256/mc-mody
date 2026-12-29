@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "side": "realms_civilization:block/korun/korun_boards",
+  "top": "realms_civilization:block/korun/korun_boards",
+  "bottom": "realms_civilization:block/korun/korun_boards"
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "variants": {
+  "facing=south": [
+   {
+    "model": "realms_civilization:block/korun/korun_vine_0"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_vine_1"
+   }
+  ],
+  "facing=west": [
+   {
+    "model": "realms_civilization:block/korun/korun_vine_0",
+    "y": 90
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_vine_1",
+    "y": 90
+   }
+  ],
+  "facing=north": [
+   {
+    "model": "realms_civilization:block/korun/korun_vine_0",
+    "y": 180
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_vine_1",
+    "y": 180
+   }
+  ],
+  "facing=east": [
+   {
+    "model": "realms_civilization:block/korun/korun_vine_0",
+    "y": 270
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_vine_1",
+    "y": 270
+   }
+  ]
+ }
+}

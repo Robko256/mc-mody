@@ -32,7 +32,7 @@ for L in $LANGS; do
   case "${REVIEW_SCENE:-}" in cb) python3 tools/art/cb/building.py "$MOD/run-review/cb_views.txt" ;;
     podniky|stavby) [ "$MOD" = civilization ] || { python3 tools/art/podniky/main.py "$MOD/run-review/podniky"; (cd "$MOD/run-review/podniky" && ls -d */ | tr -d / > queue)
       if [ "$REVIEW_SCENE" = stavby ]; then echo "*gui" >> "$MOD/run-review/podniky/queue"; rm -rf "$MOD/run-review/resourcepacks/podnik"; fi; } ;; esac
-  timeout "${REVIEW_TIMEOUT:-2400}" xvfb-run -a -s "-screen 0 1280x720x24" \
+  timeout "${REVIEW_TIMEOUT:-2400}" xvfb-run -a -s "-screen 0 ${REVIEW_SCREEN:-1280x720}x24" \
     ./gradlew ":$MOD:runReviewCapture" --no-parallel --max-workers=2 --console=plain
   test -s "$OUT/captures.json"
   python3 -I -c "import json,sys;d=json.load(open(sys.argv[1]));print(sys.argv[2],len(d['shots']),'snímok, chyby:',d['errors']);sys.exit(1 if d['errors'] else 0)" "$OUT/captures.json" "$L"
