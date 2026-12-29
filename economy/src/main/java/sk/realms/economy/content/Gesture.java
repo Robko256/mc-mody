@@ -9,7 +9,9 @@ public enum Gesture {
     /** Ulica (docs/civilization/38): zakýva, cúvne s rukami pred sebou, pohrozí päsťou, ukáže prstom, zľakne sa. */
     WAVE(44), COWER(60), FIST(48), POINT(50), GASP(26),
     /** Práca (docs/civilization/40): motyka, zohnutie k zemi, kladivo či sekera, miešanie, zápis, polievanie, utieranie pultu, miesenie. */
-    HOE(26), BEND(56), HAMMER(22), STIR(48), WRITE(56), POUR(44), WIPE(44), KNEAD(40);
+    HOE(26), BEND(56), HAMMER(22), STIR(48), WRITE(56), POUR(44), WIPE(44), KNEAD(40),
+    /** Pripútaný za zápästia: visí v reťaziach a trhá sebou. Svet ho opakuje, kým je v putách. */
+    BOUND(60);
 
     /** Udalosti bytosti s týmto číslom a vyššie patria gestám; vanilla ich nepoužíva. */
     private static final int EVENT = 100;

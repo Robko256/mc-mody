@@ -77,6 +77,13 @@ final class Gestures {
                 turn(m.body, w, -.2F, 0);
                 turn(m.head, w, .12F, .42F + shake);
             }
+            case BOUND -> {                    // ruky v putách hore do strán, hlava visí, občas sebou trhne
+                float jerk = Mth.sin(t * Mth.TWO_PI * 13) * .1F * Math.max(0, Mth.sin(t * Mth.TWO_PI * 1.5F) - .55F);
+                arm(m.rightArm, 1, -.12F + jerk, 0, 2.3F);
+                arm(m.leftArm, 1, -.12F - jerk, 0, -2.3F);
+                turn(m.body, 1, .06F, jerk);
+                turn(m.head, 1, .5F + slow * .04F, jerk * 2.5F);
+            }
             case FIST -> {                     // päsť nad hlavou
                 arm(m.rightArm, w, -2.55F + s * .3F, 0, -.34F);
                 turn(m.body, w, .1F, 0);

@@ -68,7 +68,9 @@ public final class Cult {
         public static Task of(int i) { return values()[Math.floorMod(i, values().length)]; }
     }
 
-    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED, NEAR, NO_CARDINAL, WAIT }
+    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED, NEAR, NO_CARDINAL, WAIT,
+        /** Len kult zakladateľa: treba kňaza alebo biskupa, moc už niekto drží, nie je zrelá kukla, kukly sú plné, kult je mladý, ďalšie proroctvo ešte nie, magnáta nie. */
+        LOW, HELD, NO_COCOON, COCOONS, YOUNG, OMEN, MIGHTY, NO_CHURCH }
 
     public static class Human {
         public String id = "", name = "";
@@ -81,6 +83,13 @@ public final class Cult {
         public long since;
         /** Bez peňazí stíchol; dotácia ho vráti. */
         public boolean silent;
+        /** Len kult zakladateľa: stupeň 1 až 5 a od ktorého dňa ho lieči cirkev (−1 = nelieči). */
+        public int depth;
+        public long healed = -1;
+        /** Kardinál so symbiontom: jeho moc, od ktorého dňa ju má a koľký je to život symbionta. */
+        public @Nullable Power power;
+        public long fused;
+        public int lives;
     }
 
     public static final class Subject extends Human {
@@ -188,6 +197,56 @@ public final class Cult {
     /** Koľko duší kult dokopy priniesol Nekromantovi alebo koľko zmierení Sudcovi. */
     public int souls;
 
+    /** Vnútorný poriadok má len kult zakladateľa, ostatné kulty rastú po starom. */
+    private @Nullable Inner inner;
+
+    public @Nullable Inner inner() {
+        if (kind() != God.FOUNDER) return null;
+        if (inner == null) inner = new Inner();
+        return inner;
+    }
+
+    private boolean founders() { return kind() == God.FOUNDER; }
+
+    /** Arcikardinála stvoril zakladateľ sám, preto má stále ID ako pápež. */
+    public static String archId() { return UUID.nameUUIDFromBytes("realms_religion:arch:0".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(); }
+
+    public static final String ARCH = "#realms_religion.arch.0";
+
+    /** Pápež a u zakladateľa aj arcikardinál nie sú ľudia. */
+    public boolean made(Member m) { return m.rank == Rank.POPE || founders() && m.rank == Rank.ARCHCARDINAL; }
+
+    /**
+     * Doplní starším svetom, čo kult zakladateľa predtým nemal: stvoreného arcikardinála, stupne ľudí a symbiontov v kardináloch.
+     * Doterajší arcikardinál z ľudí ostane kardinálom.
+     */
+    public void settle(long day) {
+        Inner in = inner();
+        if (in == null || pope() == null) return;
+        if (in.weekly < 0) in.weekly = day;
+        for (Member m : members) {
+            if (m.rank == Rank.ARCHCARDINAL && !m.id.equals(archId())) m.rank = Rank.CARDINAL;
+            if (m.rank == Rank.CARDINAL && m.power == null) {
+                m.power = power != null && cardinal(power) == null ? power : java.util.Arrays.stream(Power.values()).filter(p -> cardinal(p) == null).findFirst().orElse(Power.MONEY);
+                m.lives = 1;
+                m.silent = false;
+            }
+            if (m.depth < 1) m.depth = Inner.floor(m.rank);
+        }
+        if (member(archId()) == null) members.add(member(archId(), ARCH, Rank.ARCHCARDINAL, day));
+        sort();
+    }
+
+    void sort() { members.sort(Comparator.comparing(m -> m.rank)); }
+
+    /** Kto drží túto moc; {@code null} = nikto. */
+    public @Nullable Member cardinal(Power p) { return members.stream().filter(m -> m.rank == Rank.CARDINAL && m.power == p).findFirst().orElse(null); }
+
+    /** Koľko ľudí má plný kult. */
+    public int most() { return founders() ? 2 + quota(Rank.BISHOP) + Inner.seats(level) + quota(Rank.PRIEST) + quota(Rank.FANATIC) + BELIEVERS[level] : people(level); }
+
+    private static final int[] BELIEVERS = {0, 1, 3, 12, 12, 13};
+
     public static Cult of(God g) {
         Cult c = new Cult();
         c.seat = g.seat;
@@ -209,6 +268,7 @@ public final class Cult {
         if (pledged == null) pledged = new LinkedHashMap<>();
         if (used == null) used = new LinkedHashMap<>();
         if (freedom == null) freedom = Freedom.ASKS;
+        if (inner != null) inner.sane();
         members.removeIf(m -> m.rank == null);
         subjects.removeIf(s -> s.emotion == null);
         chosen.removeIf(s -> s.emotion == null);
@@ -256,7 +316,7 @@ public final class Cult {
     }
 
     /** Patrí už kultu v akejkoľvek úlohe. */
-    public boolean has(String id) { return member(id) != null || subject(id) != null || chosen(id) != null; }
+    public boolean has(String id) { return member(id) != null || subject(id) != null || chosen(id) != null || inner() != null && inner().trial != null && inner().trial.id.equals(id); }
 
     public boolean rested(String id, long day) { return day - used.getOrDefault(id, -1000L) >= REST; }
 
@@ -270,6 +330,7 @@ public final class Cult {
             founded = granted = faded = reported = gifted = day;
             this.day = day;
         }
+        settle(day);
         report(day, "founded", popeName(seat));
         return Refusal.NONE;
     }
@@ -280,12 +341,16 @@ public final class Cult {
         m.name = name;
         m.rank = rank;
         m.since = day;
+        m.depth = Inner.floor(rank);
         return m;
     }
 
     /** Koho kult ešte potrebuje na svojej úrovni, najvyššia hodnosť prvá; {@code null} = nikoho. */
     public @Nullable Rank vacancy() {
-        if (level < 1 || pope() == null || members.size() >= people(level)) return null;
+        if (level < 1 || pope() == null) return null;
+        // Biskupa a kardinálov si kult zakladateľa sám nedoplní, tých určuje len boh.
+        if (founders()) return count(Rank.PRIEST) < quota(Rank.PRIEST) ? Rank.PRIEST : count(Rank.FANATIC) < quota(Rank.FANATIC) ? Rank.FANATIC : count(Rank.BELIEVER) < BELIEVERS[level] ? Rank.BELIEVER : null;
+        if (members.size() >= people(level)) return null;
         // Kto stojí nad kňazom, nikdy nepríde zvonka: povýši sa zdola, preto jeho voľné miesto znamená, že treba kňaza.
         int have = 0, want = 0;
         for (Rank r : LADDER) {
@@ -301,6 +366,7 @@ public final class Cult {
 
     /** Voľné vyššie miesto dostane ten, kto je najbližšie pod ním a slúži najdlhšie. */
     private void rise(long day) {
+        if (founders()) return;
         for (Rank up : LADDER) {
             if (up == Rank.PRIEST || count(up) >= quota(up)) continue;
             Member m = members.stream().filter(x -> !x.silent && x.rank.compareTo(up) > 0 && x.rank.compareTo(Rank.PRIEST) <= 0)
@@ -315,11 +381,15 @@ public final class Cult {
     // ------------------------------------------------------------------ kardinál a arcikardinál
 
     /** Drží kardinál práve túto moc? */
-    public boolean holds(Power p) { return power == p && speaking(Rank.CARDINAL) > 0; }
+    public boolean holds(Power p) {
+        if (!founders()) return power == p && speaking(Rank.CARDINAL) > 0;
+        Member m = cardinal(p);
+        return m != null && day >= m.fused;
+    }
 
     /** Kardinál presunie svoju sieť do inej moci; raz za sedem dní. */
     public Refusal wield(Power p, long day) {
-        if (speaking(Rank.CARDINAL) == 0) return Refusal.NO_CARDINAL;
+        if (founders() || speaking(Rank.CARDINAL) == 0) return Refusal.NO_CARDINAL;
         if (power == p) return Refusal.ALREADY;
         if (day - powered < WEEK) return Refusal.WAIT;
         power = p;
@@ -353,10 +423,11 @@ public final class Cult {
         Member m = member(id);
         if (m == null) return Refusal.NOBODY;
         Rank up = m.rank == Rank.POPE ? Rank.POPE : Rank.values()[m.rank.ordinal() - 1];
-        if (up == Rank.POPE || quota(up) == 0) return Refusal.MAX;
+        if (up == Rank.POPE || quota(up) == 0 || founders() && up.compareTo(Rank.BISHOP) < 0) return Refusal.MAX;
         Member old = members.stream().filter(x -> x.rank == up).reduce((a, b) -> b).orElse(null);
         if (old != null) old.rank = m.rank;
         m.rank = up;
+        m.depth = Math.max(m.depth, Inner.floor(up));
         members.sort(Comparator.comparing(x -> x.rank));
         return Refusal.NONE;
     }
@@ -364,7 +435,7 @@ public final class Cult {
     public Refusal expel(String id) {
         Member m = member(id);
         if (m == null) return Refusal.NOBODY;
-        if (m.rank == Rank.POPE) return Refusal.MAX;
+        if (made(m) || founders() && m.rank == Rank.CARDINAL) return Refusal.MAX;
         members.remove(m);
         rise(day);
         assign();
@@ -377,14 +448,14 @@ public final class Cult {
     /** Koho pápež pošle: najprv fanatikov a veriacich, potom od kňaza nahor, lebo vyšší majú svoju prácu. */
     public @Nullable Member hand() {
         Member picked = favoured.isEmpty() ? null : member(favoured);
-        if (picked != null && picked.rank != Rank.POPE && !picked.silent && !busy(picked.id)) return picked;
-        return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparingInt(m -> m.rank.compareTo(Rank.PRIEST) > 0 ? m.rank.ordinal() : 100 - m.rank.ordinal())).orElse(null);
+        if (picked != null && !made(picked) && !picked.silent && !busy(picked.id)) return picked;
+        return members.stream().filter(m -> !made(m) && !m.silent && !busy(m.id)).min(Comparator.comparingInt(m -> m.rank.compareTo(Rank.PRIEST) > 0 ? m.rank.ordinal() : 100 - m.rank.ordinal())).orElse(null);
     }
 
     /** Koho boh poveril: keď je voľný, ďalší príkaz dostane on. Druhé poverenie toho istého ho zruší. */
     public Refusal favour(String id) {
         Member m = member(id);
-        if (m == null || m.rank == Rank.POPE || m.silent) return Refusal.NOBODY;
+        if (m == null || made(m) || m.silent) return Refusal.NOBODY;
         favoured = id.equals(favoured) ? "" : id;
         return Refusal.NONE;
     }
@@ -393,7 +464,7 @@ public final class Cult {
     private void assign() {
         for (Order o : orders) {
             Member m = member(o.doer);
-            if (m != null && !m.silent && m.rank != Rank.POPE) continue;
+            if (m != null && !m.silent && !made(m)) continue;
             o.doer = o.doerName = "";
             Member next = hand();
             if (next == null) continue;
@@ -409,7 +480,7 @@ public final class Cult {
         orders.removeIf(o -> o.target.equals(id));
         used.remove(id);
         Member m = member(id);
-        if (m == null || m.rank == Rank.POPE) return;
+        if (m == null || made(m)) return;
         members.remove(m);
         report(day, "lost", m.name);
         rise(day);
@@ -428,7 +499,7 @@ public final class Cult {
         if (pope() == null) return Refusal.NO_POPE;
         if (level >= LEVELS) return Refusal.MAX;
         if (site == null || site.built < level) return site == null ? Refusal.NO_CRYPT : Refusal.BUILDING;
-        if (members.size() < people(level)) return Refusal.FEW;
+        if (founders() ? vacancy() != null : members.size() < people(level)) return Refusal.FEW;
         return taken < deeds(level + 1) ? Refusal.NO_DEED : Refusal.NONE;
     }
 
@@ -446,14 +517,14 @@ public final class Cult {
     }
 
     /** Leží na oltári dar? Raz za týždeň ho prinesú ľudia pod pápežom; nevyzdvihnutý čaká a druhý k nemu nepribudne. */
-    public boolean gift(long day) { return born && day - gifted >= WEEK && members.stream().anyMatch(m -> m.rank != Rank.POPE && !m.silent); }
+    public boolean gift(long day) { return born && day - gifted >= WEEK && members.stream().anyMatch(m -> !made(m) && !m.silent); }
 
     /**
      * Výška daru: štyri týždenné dary zdravého kultu zaplatia práve jednu dotáciu na udržanie. Slabší vplyv a stíchnutí ľudia
      * ho zmenšia, postup na vyššiu úroveň ide vždy z vrecka boha.
      */
     public long giftSum(java.util.function.LongUnaryOperator scale) {
-        long all = members.stream().filter(m -> m.rank != Rank.POPE).count(), loud = members.stream().filter(m -> m.rank != Rank.POPE && !m.silent).count();
+        long all = members.stream().filter(m -> !made(m)).count(), loud = members.stream().filter(m -> !made(m) && !m.silent).count();
         return all == 0 ? 0 : Math.round((holds(Power.MONEY) ? 1.5 : 1) * upkeep(scale) * WEEK / (double) GRACE * influence / FULL * loud / all);
     }
 
@@ -461,7 +532,7 @@ public final class Cult {
     public Refusal mayGather(long day) {
         if (pope() == null) return Refusal.NO_POPE;
         if (site == null || site.built < 1) return site == null ? Refusal.NO_CRYPT : Refusal.BUILDING;
-        if (members.stream().noneMatch(m -> m.rank != Rank.POPE && !m.silent)) return Refusal.FEW;
+        if (members.stream().noneMatch(m -> !made(m) && !m.silent)) return Refusal.FEW;
         if (day - gathered < WEEK) return Refusal.GATHERED;
         return influence - FADE < FLOOR ? Refusal.WEAK : Refusal.NONE;
     }
@@ -642,6 +713,8 @@ public final class Cult {
         public List<Order> finished = new ArrayList<>();
         public List<Subject> ripe = new ArrayList<>();
         public boolean faded, week;
+        /** Čo sa stalo vo vnútornom poriadku kultu zakladateľa. */
+        public Inner.Night night = new Inner.Night();
     }
 
     public Dawn dawn(long day) {
@@ -671,13 +744,15 @@ public final class Cult {
         if (day - granted >= grace() && day - Math.max(faded, granted + grace() - WEEK) >= WEEK) {
             faded = day;
             influence = Math.max(FLOOR, influence - FADE);
-            for (int i = members.size() - 1; i > 0; i--) if (!members.get(i).silent) {
+            for (int i = members.size() - 1; i > 0; i--) if (!members.get(i).silent && !(founders() && Inner.sworn(members.get(i)))) {
                 members.get(i).silent = true;
                 break;
             }
             d.faded = true;
             report(day, "faded", Integer.toString(influence));
         }
+        Inner in = inner();
+        if (in != null && pope() != null) in.dawn(this, day, d.night);
         if (day - reported >= WEEK) {
             reported = day;
             d.week = true;
@@ -688,7 +763,10 @@ public final class Cult {
     }
 
     /** Obrad raz za sedem dní: všetci, čo sa pripravujú, sa posunú. */
-    public Refusal rite(long day) {
+    public Refusal rite(long day) { return rite(day, null); }
+
+    /** {@code mood} = pocit, ktorým obrad na týždeň naladí mesto; len u zakladateľa. */
+    public Refusal rite(long day, @Nullable Emotion mood) {
         if (pope() == null) return Refusal.NO_POPE;
         if (day - rite < WEEK) return Refusal.EARLY;
         rite = day;
@@ -696,6 +774,8 @@ public final class Cult {
             s.ready = Math.min(100, s.ready + 15);
             s.power = Math.min(100, s.power + 5);
         }
+        Inner in = inner();
+        if (in != null) in.rite(this, mood, day);
         report(day, "rite", Integer.toString(members.size()));
         return Refusal.NONE;
     }

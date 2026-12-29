@@ -12,7 +12,7 @@
 # Hlavné menu so všetkými modmi naraz: REVIEW_SCENE=menu tools/review/capture.sh religion sk_sk
 # Audit všetkých okien všetkých modov (preklikne každú dlaždicu, záložku a tlačidlo, hľadá mŕtve tlačidlá, chýbajúce preklady, texty cez seba): REVIEW_SCENE=audit REVIEW_TIMEOUT=5400 tools/review/capture.sh religion sk_sk; len časť: AUDIT_ONLY=money,cult, bez stláčania tlačidiel: AUDIT_PART=menu. Výsledok audit/audit.txt.
 # Elite, nové činy členov proti obyčajným tvorom s videami: REVIEW_SCENE=prerabka alebo prerabka_<1-6>.
-# Religion: REVIEW_SCENE=sudca, nekromant, dimenzionista, prizrak (celá krypta), postavy alebo postavy_<0-4> (všetky hodnosti jedného boha s videami pohybov).
+# Religion: REVIEW_SCENE=kukly (vnútorný poriadok kultu: kukly, vysviacka, súd, nové stránky okna), sudca, nekromant, dimenzionista, prizrak (celá krypta), postavy alebo postavy_<0-4> (všetky hodnosti jedného boha s videami pohybov).
 # Karta človeka (Civilization): REVIEW_SCENE=clovek.
 #   palac (palác do katalógu) a vecer (večer v paláci, videá tanca a obrazovky podsvetia, P2; video zloží tools/review/video.sh).
 # Okná účtu, bankomatu, banky a trhu bez blokov: REVIEW_SCENE=okna. Úzka obrazovka 16 : 10: REVIEW_SIZE=1152x720 (orezané texty: grep „skrátený text“ v logu).

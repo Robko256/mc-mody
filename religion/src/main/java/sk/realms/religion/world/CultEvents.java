@@ -57,6 +57,7 @@ public final class CultEvents {
                 })));
         EliteApi.addPage(server -> CultPage.lines(CultData.get(server).cults()));
         EliteApi.addPrinted(CultService::printed);
+        EliteApi.addCocoon(InnerService::hatch);
         EliteApi.addMarked(Oaths::marked);
         EliteApi.addCrossed(Roads::crossed);
         EliteApi.addTorn(Stage::torn);
