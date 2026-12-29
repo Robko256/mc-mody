@@ -35,8 +35,8 @@ public final class CultClient {
         HubPages.window("realms_religion.hub", "cult", HubPages.item("realms_religion", "crypt_seal"))
                 .tab(t + "cult", HubPages.item("realms_religion", "crypt_seal")).tab(t + "people", HubPages.icon("people")).tab(t + "ready", HubPages.icon("star"))
                 .tab(t + "orders", HubPages.icon("scroll")).tab(t + "archive", HubPages.icon("key"));
-        HubPages.section("church", "realms_religion.church.part", HubPages.item("realms_religion", "crypt_seal"), Skin.OATH, 41);
-        HubPages.window("realms_religion.church.hub", "church", HubPages.item("realms_religion", "crypt_seal"))
+        HubPages.section("church", "realms_religion.church.part", HubPages.icon("cross"), Skin.OATH, 41);
+        HubPages.window("realms_religion.church.hub", "church", HubPages.icon("cross"))
                 .tab("realms_religion.church.tab.church", HubPages.icon("people")).tab("realms_religion.church.tab.parish", HubPages.icon("star"))
                 .tab("realms_religion.church.tab.votes", HubPages.icon("scroll")).tab("realms_religion.church.tab.sins", HubPages.icon("key"));
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(VOICE));

@@ -794,7 +794,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             if (!RETIRED.contains(id)) parts.append(parts.isEmpty() ? "" : ", ").append(n > 1 ? n + "× " : "").append(Component.translatable("realms_economy.venue.part." + id).getString());
         });
         if (!parts.isEmpty()) Ui.wrap(g, font, tr("venue.inside", parts.toString()), R0, y + 11, R1 - R0, Ui.INK, 3);
-        if (s.detail().buildings() > 0) Ui.text(g, font, tr("venue.standing", s.detail().buildings()), X0, Ui.TOP + venueButtons.size() * VENUE_ROW + 1, X1 - X0, Ui.INK_SOFT);
+        if (s.detail().buildings() > 0 && venueButtons.size() < 10) Ui.text(g, font, tr("venue.standing", s.detail().buildings()), X0, Ui.TOP + venueButtons.size() * VENUE_ROW + 1, X1 - X0, Ui.INK_SOFT);
     }
 
     // ------------------------------------------------------------------ text
