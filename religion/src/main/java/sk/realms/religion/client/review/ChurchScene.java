@@ -180,6 +180,20 @@ final class ChurchScene {
         });
         c.waitTicks(80);
         open("okno_rehole", "Rehole a exorcista", ChurchScreen.TAB_ORDERS, -1);
+        // Posol Úsvitu: skutočný škandál, vymyslený a nedeľné číslo.
+        c.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            var church = ChurchData.get(srv).church;
+            var parish = ChurchService.parishes(srv).getFirst();
+            long day = EconomyService.day(srv);
+            CultService.cult(srv).level = ChurchService.PRESSURE;
+            ReviewCapture.checkChurch(ChurchService.invent(p, parish.town()));
+            church.record("exorcism", parish.name(), "", day);
+            church.suspicion = 70;
+            sk.realms.religion.core.Gazette.issue(church, (day / 7 + 1) * 7);
+        });
+        open("okno_posol", "Posol Úsvitu a škandály", ChurchScreen.TAB_POST, -1);
+        open("okno_pomocnici", "Pomocníci pápeža", ChurchScreen.TAB_CONCLAVE, -1);
         // Akuma pred kostolom: exorcista vyjde a modlí sa.
         c.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);

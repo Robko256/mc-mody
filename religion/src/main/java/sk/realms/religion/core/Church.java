@@ -40,7 +40,7 @@ public final class Church {
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    public enum Answer { NONE, NO_MONEY, NO_FAVOUR, WAIT, NOT_CULT, LEVEL, ALREADY, NO_STATE, NOT_HEAD, NO_MOTION, NO_CHURCH, NO_CONCLAVE }
+    public enum Answer { NONE, NO_MONEY, NO_FAVOUR, WAIT, NOT_CULT, LEVEL, ALREADY, NO_STATE, NOT_HEAD, NO_MOTION, NO_CHURCH, NO_CONCLAVE, NOTHING }
 
     /** Jeden duchovný. {@code see} je mesto (seminarista, farár, biskup) alebo štát (arcibiskup). */
     public static final class Clergy {
@@ -123,6 +123,26 @@ public final class Church {
     public List<Retreat> retreats = new ArrayList<>();
     public List<Exorcist> exorcists = new ArrayList<>();
     public long founded = Long.MIN_VALUE;
+    /** Povesť cirkvi 0 až 100; od nej závisí, koľko ľudí príde na omšu. */
+    public int reputation = 80;
+    public List<Gazette.Scandal> scandals = new ArrayList<>();
+    /** Posledné číslo Posla Úsvitu a odhalenia, ktoré čakajú na ďalšie. */
+    public List<Gazette.Line> issue = new ArrayList<>(), unmasked = new ArrayList<>();
+    public long issued;
+    /** Zakladateľ kúpil tlačiara, resp. mu podstrčil správu. */
+    public boolean bought, planted;
+
+    /** Štyria pomocníci pápeža: štyria najsmelší kardináli. */
+    public enum Office {
+        SECRETARY, PREFECT, ALMONER, CHAMBERLAIN;
+
+        public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    public Clergy officer(Office o) {
+        List<Clergy> brave = of(Rank.CARDINAL).stream().sorted(Comparator.<Clergy>comparingInt(c -> -c.courage).thenComparing(c -> c.id)).toList();
+        return o.ordinal() < brave.size() ? brave.get(o.ordinal()) : null;
+    }
 
     /** Záznam o obrade, najnovší posledný. */
     public static final class Rite {
@@ -163,6 +183,10 @@ public final class Church {
         if (retreats == null) retreats = new ArrayList<>();
         if (exorcists == null) exorcists = new ArrayList<>();
         houses.removeIf(x -> x.order == null);
+        if (scandals == null) scandals = new ArrayList<>();
+        if (issue == null) issue = new ArrayList<>();
+        if (unmasked == null) unmasked = new ArrayList<>();
+        scandals.removeIf(x -> x.kind == null || x.reply == null);
         for (Exorcist e : exorcists) if (e.seen == null) e.seen = new ArrayList<>();
         for (Diocese d : dioceses) {
             if (d.gifts == null) d.gifts = new ArrayList<>();
@@ -399,7 +423,7 @@ public final class Church {
     public boolean vision(int believers) {
         int g = gift(believers);
         if (g == 0) return false;
-        suspicion += Math.max(1, g / 10);
+        suspicion += Math.max(1, g / 10) + (officer(Office.PREFECT) == null ? 0 : 2);
         if (suspicion < 100) return false;
         suspicion = 60;
         return true;

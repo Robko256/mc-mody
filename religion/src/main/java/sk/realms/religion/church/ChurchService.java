@@ -26,6 +26,7 @@ import sk.realms.religion.core.Church;
 import sk.realms.religion.core.Church.Answer;
 import sk.realms.religion.core.ChurchData;
 import sk.realms.religion.core.Cult;
+import sk.realms.religion.core.Gazette;
 import sk.realms.religion.core.God;
 import sk.realms.religion.world.CultService;
 
@@ -226,6 +227,7 @@ public final class ChurchService {
                 for (Parish p : all) day(server, church, p, day);
                 for (Church.Clergy dead : church.mortality(day)) tell(server, dead.rank == Church.Rank.POPE ? "pope_dead" : "dead", dead.name);
                 if (day % Church.WEEK == 0) vision(server, church, all);
+                gazette(server, church, day);
             }
             church.day = today;
             staff(server);
@@ -233,6 +235,56 @@ public final class ChurchService {
             ChurchData.get(server).setDirty();
         }
         conclave(server);
+    }
+
+    /** Škandály a nedeľné číslo novín. */
+    private static void gazette(MinecraftServer server, Church church, long today) {
+        Gazette.brew(church, today);
+        for (var s : Gazette.day(church, today)) tell(server, "news.unmasked", s.name);
+        if (Gazette.issue(church, today))
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if (!CultService.commands(sp, God.FOUNDER)) continue;
+                sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_religion.church.news.warning").withStyle(net.minecraft.ChatFormatting.GOLD));
+                for (Parish p : parishes(server)) for (var person : CivilizationApi.people(server, p.town()))
+                    if (person.adult() && Folk.find(server, person.id()) != null) Minds.edit(server, person.id()).bond(sp.getUUID().toString(), sp.getGameProfile().name(), -5, -3, today);
+            }
+    }
+
+    /** Zakladateľove ťahy proti novinám: rozšíriť skrytý škandál, vymyslieť nový, kúpiť tlačiara, podstrčiť správu. */
+    public static Answer spread(ServerPlayer sp, UUID town) {
+        MinecraftServer server = sp.level().getServer();
+        Answer no = ears(sp, 1);
+        if (no != Answer.NONE) return no;
+        Church church = church(server);
+        var s = church.scandals.stream().filter(x -> !x.open).findFirst().orElse(null);
+        if (s == null) return Answer.NOTHING;
+        Gazette.publish(church, s, day(server));
+        return done(server);
+    }
+
+    public static Answer invent(ServerPlayer sp, UUID town) {
+        MinecraftServer server = sp.level().getServer();
+        Answer no = ears(sp, PRESSURE);
+        if (no != Answer.NONE) return no;
+        return Gazette.invent(church(server), town.toString(), day(server)) == null ? Answer.NOTHING : done(server);
+    }
+
+    public static Answer printer(ServerPlayer sp, UUID town, boolean plant) {
+        MinecraftServer server = sp.level().getServer();
+        Answer no = ears(sp, 1);
+        if (no != Answer.NONE) return no;
+        Church church = church(server);
+        if (plant ? church.planted : church.bought) return Answer.ALREADY;
+        open(server, town);
+        if (!move(server, EconomyService.account(sp).id(), account(town), PriceLevel.live(Gazette.PRINTER), "realms_religion.memo.printer")) return Answer.NO_MONEY;
+        if (plant) church.planted = true;
+        else church.bought = true;
+        return done(server);
+    }
+
+    private static Answer ears(ServerPlayer sp, int level) {
+        if (!CultService.commands(sp, God.FOUNDER)) return Answer.NOT_CULT;
+        return CultService.cult(sp.level().getServer()).level >= level ? Answer.NONE : Answer.LEVEL;
     }
 
     /** Deň po smrti pápeža idú tri kolá: ráno, na obed a večer. Kto ich prespí, dozvie sa výsledok. */

@@ -44,6 +44,15 @@ public class ChurchMenu extends AbstractContainerMenu {
 
     public static final int MAX_RITES = 6;
 
+    public static final class Scandal {
+        public String kind = "", name = "", reply = "";
+        public boolean open;
+    }
+
+    public static final class Line {
+        public String key = "", arg = "";
+    }
+
     public static final class House {
         public String order = "", town = "";
     }
@@ -54,6 +63,14 @@ public class ChurchMenu extends AbstractContainerMenu {
         public List<Rite> rites = new ArrayList<>();
         /** Štyri rehole v poradí; {@code town} prázdne = ešte neprišli. */
         public List<House> houses = new ArrayList<>();
+        /** Posol Úsvitu, povesť cirkvi a škandály (skryté vidí len zakladateľ s kultom). */
+        public List<Line> issue = new ArrayList<>();
+        public List<Scandal> scandals = new ArrayList<>();
+        public int reputation;
+        public boolean bought, planted;
+        public long printer;
+        /** Mená štyroch pomocníkov pápeža. */
+        public List<String> officers = new ArrayList<>();
         public int retreat;
         /** Exorcista mesta; prázdne meno = žiadny. */
         public String exorcist = "";
@@ -77,7 +94,7 @@ public class ChurchMenu extends AbstractContainerMenu {
         public boolean ok;
     }
 
-    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, PUSH }
+    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, PUSH, SPREAD, INVENT, BUY, PLANT }
 
     private @Nullable View view;
     private @Nullable UUID town;
@@ -120,6 +137,10 @@ public class ChurchMenu extends AbstractContainerMenu {
             case YES -> ChurchService.sway(sp, p.town(), number, true);
             case NO -> ChurchService.sway(sp, p.town(), number, false);
             case RECOGNISE -> ChurchService.recognise(sp, p.town());
+            case SPREAD -> ChurchService.spread(sp, p.town());
+            case INVENT -> ChurchService.invent(sp, p.town());
+            case BUY -> ChurchService.printer(sp, p.town(), false);
+            case PLANT -> ChurchService.printer(sp, p.town(), true);
             case PUSH -> {
                 View now = view(sp);
                 yield number >= 0 && number < now.candidates.size() ? ChurchService.push(sp, now.candidates.get(number).id) : Church.Answer.NO_CONCLAVE;
@@ -203,6 +224,27 @@ public class ChurchMenu extends AbstractContainerMenu {
             if (h != null) out.town = all.stream().filter(x -> x.town().toString().equals(h.town)).map(ChurchService.Parish::name).findFirst().orElse("");
             v.houses.add(out);
         }
+        v.reputation = church.reputation;
+        v.bought = church.bought;
+        v.planted = church.planted;
+        v.printer = PriceLevel.live(sk.realms.religion.core.Gazette.PRINTER);
+        for (var l : church.issue) {
+            Line out = new Line();
+            out.key = l.key;
+            out.arg = l.arg;
+            v.issue.add(out);
+        }
+        boolean ears = v.founder && CultService.cult(server).level >= 1;
+        for (var x : sk.realms.religion.core.Gazette.visible(church, ears)) {
+            if (v.scandals.size() >= 3) break;
+            Scandal out = new Scandal();
+            out.kind = x.kind.key();
+            out.name = x.name;
+            out.open = x.open;
+            out.reply = x.reply.key();
+            v.scandals.add(out);
+        }
+        for (Church.Office o : Church.Office.values()) v.officers.add(named(church.officer(o)));
         v.retreat = (int) church.retreats.stream().filter(x -> x.town.equals(town_)).count();
         Church.Exorcist e = church.exorcist(town_);
         if (e != null) {

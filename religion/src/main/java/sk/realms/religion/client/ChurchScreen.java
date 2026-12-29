@@ -23,7 +23,7 @@ import sk.realms.religion.net.CultNetwork;
 
 /** Okno katolíckej cirkvi: kto v nej stojí, farnosť (dary a kázne), hlasy v štáte a konkláve. */
 public class ChurchScreen extends FramedScreen<ChurchMenu> {
-    public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3, TAB_RITES = 4, TAB_ORDERS = 5;
+    public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3, TAB_RITES = 4, TAB_ORDERS = 5, TAB_POST = 6;
     private static final Skin S = Skin.OATH;
     private static final int PW = Ui.PAGE_W, ROW = 27, WHO = 23, CANDIDATE = 13;
     private static final String[] RANK = {"pope", "cardinal", "archbishop", "bishop", "priest", "seminarian"};
@@ -47,9 +47,11 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
 
     @Override protected Skin skin() { return S; }
 
+    @Override protected int maxTabs() { return TAB_POST + 1; }
+
     @Override protected boolean ready() { return menu.view() != null; }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave"), tr("tab.rites"), tr("tab.orders")); }
+    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave"), tr("tab.rites"), tr("tab.orders"), tr("tab.post")); }
 
     @Override
     protected void containerTick() {
@@ -91,6 +93,13 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                     button(Ui.RX1 - 104, y, 50, 13, tr("yes"), Kind.SECONDARY, () -> send(Action.YES, m.id)).active = !m.done && paid;
                     button(Ui.RX1 - 52, y, 50, 13, tr("no"), Kind.DANGER, () -> send(Action.NO, m.id)).active = !m.done && paid;
                 }
+            }
+            case TAB_POST -> {
+                if (!v.founder) return;
+                button(Ui.RX0, Ui.RTOP + 112, 88, 15, tr("post.spread"), Kind.SECONDARY, () -> send(Action.SPREAD, 0)).active = v.scandals.stream().anyMatch(x -> !x.open);
+                button(Ui.RX0 + 92, Ui.RTOP + 112, PW - 92, 15, tr("post.invent"), Kind.SECONDARY, () -> send(Action.INVENT, 0));
+                button(Ui.RX0, Ui.RTOP + 130, 88, 15, tr("post.buy"), Kind.SECONDARY, () -> send(Action.BUY, 0)).active = !v.bought && v.balance >= v.printer;
+                button(Ui.RX0 + 92, Ui.RTOP + 130, PW - 92, 15, tr("post.plant"), Kind.SECONDARY, () -> send(Action.PLANT, 0)).active = !v.planted && v.balance >= v.printer;
             }
             default -> { }
         }
@@ -237,10 +246,36 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                 Ui.wrap(g, font, tr("exorcist.text"), Ui.RX0, Ui.RTOP + 56, PW, S.ink(), 5);
                 Ui.wrap(g, font, tr("orders.cells", v.retreat, Church.CELLS), Ui.RX0, Ui.RTOP + 114, PW, S.accent(), 2);
             }
+            case TAB_POST -> {
+                Ui.bold(g, font, tr("post.title"), Ui.LX0, Ui.TOP, PW - 88, S.ink());
+                if (v.issue.isEmpty()) Ui.wrap(g, font, tr("post.none"), Ui.LX0, Ui.TOP + 14, PW, S.inkSoft(), 4);
+                for (int i = 0; i < v.issue.size(); i++) {
+                    ChurchMenu.Line l = v.issue.get(i);
+                    Ui.wrap(g, font, tr("post." + l.key, l.arg.isEmpty() ? "" : sk.realms.economy.mind.Folk.name(l.arg)), Ui.LX0, Ui.TOP + 14 + i * 32, PW, i == 0 ? S.ink() : S.inkSoft(), 3);
+                }
+                Ui.label(g, font, tr("post.reputation", v.reputation), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+                if (v.scandals.isEmpty()) Ui.wrap(g, font, tr("post.clean"), Ui.RX0, Ui.RTOP + 14, PW, S.ink(), 3);
+                for (int i = 0; i < v.scandals.size(); i++) {
+                    ChurchMenu.Scandal x = v.scandals.get(i);
+                    int y = Ui.RTOP + 14 + i * 30;
+                    Ui.bold(g, font, tr("scandal." + x.kind), Ui.RX0, y, PW - 60, x.open ? S.ink() : S.accent());
+                    Ui.text(g, font, x.open ? tr("reply." + x.reply) : tr("reply.hidden"), Ui.RX1 - 56, y, 56, S.inkSoft());
+                    Ui.text(g, font, sk.realms.economy.mind.Folk.name(x.name), Ui.RX0, y + 11, PW, S.inkSoft());
+                }
+                if (v.founder) Ui.wrap(g, font, tr("post.price", euro(v.printer)), Ui.RX0, Ui.RTOP + 148, PW, S.inkSoft(), 2);
+            }
             default -> {
                 if (!v.conclave) {
                     Ui.bold(g, font, v.pope.isEmpty() ? tr("sede") : tr("holy", v.pope), Ui.LX0, Ui.TOP, PW, S.ink());
                     Ui.wrap(g, font, tr("conclave.none", v.cardinals), Ui.LX0, Ui.TOP + 14, PW, S.ink(), 10);
+                    Ui.label(g, font, tr("officers"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+                    for (int i = 0; i < v.officers.size(); i++) {
+                        int y = Ui.RTOP + 14 + i * 34;
+                        String key = "office." + Church.Office.values()[i].key();
+                        Ui.bold(g, font, sk.realms.economy.mind.Folk.name(v.officers.get(i)), Ui.RX0, y, PW, S.ink());
+                        Ui.text(g, font, tr(key), Ui.RX0, y + 10, PW, S.accent());
+                        Ui.text(g, font, tr(key + ".text"), Ui.RX0, y + 20, PW, S.inkSoft());
+                    }
                     return;
                 }
                 Ui.bold(g, font, tr("conclave.round", v.round + 1, Church.ROUNDS), Ui.LX0, Ui.TOP, PW, S.ink());
