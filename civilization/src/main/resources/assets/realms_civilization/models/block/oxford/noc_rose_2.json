@@ -1,0 +1,12 @@
+{
+ "parent": "minecraft:block/cube",
+ "textures": {
+  "particle": "realms_civilization:block/oxford/noc_smooth",
+  "south": "realms_civilization:block/oxford/noc_rose_2",
+  "north": "realms_civilization:block/oxford/noc_rose_0",
+  "east": "realms_civilization:block/oxford/noc_smooth",
+  "west": "realms_civilization:block/oxford/noc_smooth",
+  "up": "realms_civilization:block/oxford/noc_smooth",
+  "down": "realms_civilization:block/oxford/noc_smooth"
+ }
+}

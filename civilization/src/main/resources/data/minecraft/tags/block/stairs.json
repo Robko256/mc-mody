@@ -1,6 +1,13 @@
 {
-  "values": [
-    "realms_civilization:town_marble_stairs",
-    "realms_civilization:town_paving_stairs"
-  ]
+ "values": [
+  "realms_civilization:town_marble_stairs",
+  "realms_civilization:town_paving_stairs",
+  "realms_civilization:oxford_stone_stairs",
+  "realms_civilization:oxford_smooth_stairs",
+  "realms_civilization:oxford_slate_stairs",
+  "realms_civilization:noc_stone_stairs",
+  "realms_civilization:noc_smooth_stairs",
+  "realms_civilization:noc_slate_stairs",
+  "realms_civilization:oxford_planks_stairs"
+ ]
 }

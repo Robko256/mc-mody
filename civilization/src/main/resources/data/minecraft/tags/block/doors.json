@@ -1,5 +1,7 @@
 {
-  "values": [
-    "realms_civilization:town_door"
-  ]
+ "values": [
+  "realms_civilization:town_door",
+  "realms_civilization:oxford_door",
+  "realms_civilization:noc_door"
+ ]
 }

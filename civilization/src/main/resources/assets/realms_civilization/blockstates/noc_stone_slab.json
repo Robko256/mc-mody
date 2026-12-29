@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "realms_civilization:block/oxford/noc_stone_slab"
+  },
+  "type=top": {
+   "model": "realms_civilization:block/oxford/noc_stone_slab_top"
+  },
+  "type=double": {
+   "model": "realms_civilization:block/oxford/noc_stone_0"
+  }
+ }
+}

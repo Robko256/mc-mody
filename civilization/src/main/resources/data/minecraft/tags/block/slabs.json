@@ -1,5 +1,12 @@
 {
-  "values": [
-    "realms_civilization:town_marble_slab"
-  ]
+ "values": [
+  "realms_civilization:town_marble_slab",
+  "realms_civilization:oxford_stone_slab",
+  "realms_civilization:oxford_smooth_slab",
+  "realms_civilization:oxford_slate_slab",
+  "realms_civilization:noc_stone_slab",
+  "realms_civilization:noc_smooth_slab",
+  "realms_civilization:noc_slate_slab",
+  "realms_civilization:oxford_planks_slab"
+ ]
 }

@@ -1,0 +1,12 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/oxford/oxford_street_0"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_street_1"
+   }
+  ]
+ }
+}
