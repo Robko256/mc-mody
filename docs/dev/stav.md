@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Religion: katolícka cirkev
+- **Stav**: `docs/religion/06-katolicka-cirkev.md`. Farár, biskup, kardinál a pápež v kostoloch Civilization, dary, kázne, hlasy v štáte, spoveď, ovládnutie kultom od 5. úrovne.
+- **Testy**: JUnit `ChurchTest`, GameTest `realms_religion:church` (s `-PvsetkyMody`), snímky `cirkev`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon.
+- **Ďalší krok**: dojmy zakladateľa; potom úrovne kultu 6 a 7.
+
 ## 2026-12-28 – Menšie mesto namiesto ulice
 - **Stav**: `docs/civilization/39-prve-mesto.md`. Prvé mesto má námestie, sieť ulíc, štvrte a hradby so štyrmi bránami: 29 stavieb osady, 6 podnikov, vyše 50 ľudí. Pôdorys kreslí `tools/art/civ/prve_mesto.py`.
 - **Testy**: `civ_first_town`, skúšky mocí na obyvateľoch mesta v Religion, snímky `prve_mesto` a `prve_mesto_flat`.

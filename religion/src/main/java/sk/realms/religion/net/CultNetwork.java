@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import sk.realms.religion.RealmsReligion;
+import sk.realms.religion.church.ChurchMenu;
 import sk.realms.religion.menu.CultMenu;
 import sk.realms.religion.world.CultService;
 
@@ -61,6 +62,25 @@ public final class CultNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    public record ChurchSnapshot(int containerId, String json) implements CustomPacketPayload {
+        public static final Type<ChurchSnapshot> TYPE = new Type<>(id("church_view"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChurchSnapshot> CODEC = StreamCodec.of(
+                (b, s) -> b.writeVarInt(s.containerId).writeUtf(s.json, MAX_VIEW), b -> new ChurchSnapshot(b.readVarInt(), b.readUtf(MAX_VIEW)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record ChurchRequest(int containerId, int action, int number) implements CustomPacketPayload {
+        public static final Type<ChurchRequest> TYPE = new Type<>(id("church_request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChurchRequest> CODEC = StreamCodec.of(
+                (b, r) -> b.writeVarInt(r.containerId).writeVarInt(r.action).writeVarInt(r.number),
+                b -> new ChurchRequest(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void send(ServerPlayer sp, CustomPacketPayload payload) {
         if (sp.connection != null && sp.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(sp, payload);
     }
@@ -69,6 +89,14 @@ public final class CultNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (p, c) -> {
             if (c.player().containerMenu instanceof CultMenu menu && menu.containerId == p.containerId()) menu.setView(GSON.fromJson(p.json(), CultMenu.View.class));
+        });
+        registrar.playToClient(ChurchSnapshot.TYPE, ChurchSnapshot.CODEC, (p, c) -> {
+            if (c.player().containerMenu instanceof ChurchMenu menu && menu.containerId == p.containerId()) menu.setView(GSON.fromJson(p.json(), ChurchMenu.View.class));
+        });
+        registrar.playToServer(ChurchRequest.TYPE, ChurchRequest.CODEC, (p, c) -> {
+            ChurchMenu.Action[] all = ChurchMenu.Action.values();
+            if (p.action() < 0 || p.action() >= all.length || !(c.player() instanceof ServerPlayer sp)) return;
+            if (sp.containerMenu instanceof ChurchMenu menu && menu.containerId == p.containerId()) menu.handle(sp, all[p.action()], p.number());
         });
         registrar.playToServer(Voice.TYPE, Voice.CODEC, (p, c) -> {
             if (c.player() instanceof ServerPlayer sp && CultService.god(sp) && CultService.cult(sp) != null) CultMenu.open(sp, CultMenu.PEOPLE);

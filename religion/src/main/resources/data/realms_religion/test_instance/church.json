@@ -1,0 +1,9 @@
+{
+ "type": "minecraft:function",
+ "function": "realms_religion:church",
+ "environment": "realms_religion:church",
+ "structure": "realms_religion:plot",
+ "max_ticks": 6000,
+ "setup_ticks": 0,
+ "required": true
+}
