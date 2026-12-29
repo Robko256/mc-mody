@@ -130,6 +130,7 @@ public final class ReviewCapture {
                 "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
         else if (scene().equals("menu")) new MenuScene(this).script();
         else if (scene().equals("audit")) new AuditScene(this, out).script();
+        else if (scene().equals("kukly")) inner();
         else if (scene().equals("cirkev")) new ChurchScene(this).script();
         else if (scene().equals("patraci")) new SeekerScene(this).script();
         else if (scene().startsWith("postavy")) people(scene().substring(7).replace("_", ""));
@@ -513,12 +514,12 @@ public final class ReviewCapture {
             c.level = 5;
             fill(srv, c);
             Crypt.finish(srv, CultService.cult(srv));
-            check(CultService.wield(player(srv), Cult.Power.MONEY));
+            high(srv, c);
         });
         waitTicks(40);
         view("sien5", "Piata úroveň: sieň", .5, -8, 15.5, .5, -7.6, 34);
         view("kabinet", "Kabinet kardinála so štyrmi mocami", -8.4, -8.2, 31.4, -14, -9, 32.8);
-        view("kardinal", "Kardinál a znak peňazí", -10.6, -8.6, 30.9, -10.2, -9, 34.2);
+        view("kardinal", "Kardináli, každý pri svojej moci", -10.6, -8.6, 30.9, -10.2, -9, 34.2);
         view("zasadnutie", "Sieň zasadnutí", -16.8, -7.6, 32.5, -24, -9.4, 32.5);
         view("arcikardinal", "Arcikardinál na čele stola", -21.6, -8.4, 30.2, -23.6, -8.9, 32.5);
         server(srv -> CultMenu.open(player(srv), CultMenu.PEOPLE));
@@ -728,6 +729,84 @@ public final class ReviewCapture {
 
     private Vec3 mark = Vec3.ZERO, moth = Vec3.ZERO;
 
+    /** Biskup a štyria kardináli zakladateľa z dozretých kukiel. */
+    private static void high(MinecraftServer srv, Cult c) {
+        sk.realms.religion.core.Inner in = java.util.Objects.requireNonNull(c.inner());
+        if (c.count(Cult.Rank.BISHOP) == 0) check(c.promote(priest(c)));
+        for (Cult.Power w : Cult.Power.values()) {
+            fill(srv, c);
+            in.bury(c, java.util.UUID.randomUUID().toString(), "Zosnulý", List.of(), c.day - 20);
+            check(in.ordain(c, priest(c), w, c.day - 10));
+        }
+        fill(srv, c);
+    }
+
+    private static String priest(Cult c) { return c.members.stream().filter(m -> m.rank == Cult.Rank.PRIEST).findFirst().orElseThrow().id; }
+
+    /** Vnútorný poriadok kultu (REVIEW_SCENE=kukly): kukly na reťaziach, vysviacka, kardináli, súd nad zradcom a nové stránky okna. */
+    private void inner() {
+        command("gamemode spectator @a", String.format(Locale.ROOT, "tp @a %d %d %d", X, TOP + 6, Z + 10));
+        waitTicks(60);
+        for (int y = TOP - 14; y <= TOP; y += 5) command("fill " + (X - 24) + " " + y + " " + (Z - 16) + " " + (X + 24) + " " + Math.min(TOP, y + 4) + " " + (Z + 42) + " minecraft:stone");
+        waitTicks(20);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            EconomyService.state(srv).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), 90_000)), "review", null, 0, 0);
+            check(CultService.found(p));
+            Cult c = CultService.cult(srv);
+            check(Crypt.found(p.level(), c, GROUND, Direction.SOUTH));
+            c.level = 5;
+            Crypt.finish(srv, c);
+            fill(srv, c);
+            high(srv, c);
+            sk.realms.religion.core.Inner in = java.util.Objects.requireNonNull(c.inner());
+            check(in.recall(c, c.members.stream().filter(m -> m.power == Cult.Power.LAW).findFirst().orElseThrow().id, c.day - 9));
+            for (int i = 0; i < 3; i++) {
+                var who = People.subjects(srv, c, 1 + i).get(i).person();
+                in.bury(c, who.id().toString(), who.name(), List.of(), c.day - 3 * i);
+            }
+        });
+        command(String.format(Locale.ROOT, "tp @a %d %d %d", X, TOP - 9, Z + 22));
+        waitTicks(80);
+        view("kukly", "Štyri kukly na reťaziach pri oltári", .5, -8, 20.5, .5, -8.2, 31);
+        view("kukla_zblizka", "Mŕtvy v kukle", .5, -7.7, 24.4, -3.5, -7.7, 27.5);
+        view("kardinali", "Kardináli, každý pri znaku svojej moci", -8, -7.8, 32.3, -13, -9.2, 32.6);
+        look(spot(2.6, -7.3, 23.4), spot(-1, -8.6, 28));
+        waitTicks(30);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            check(sk.realms.religion.world.InnerService.ordain(p, priest(CultService.cult(srv)), Cult.Power.LAW));
+        });
+        waitTicks(46);
+        shot("krypta/vysviacka", "Vysviacka: kukla sa otvorí a symbiont vojde do kardinála", "world", null, null);
+        waitTicks(60);
+        shot("krypta/vysviacka2", "Vysviacka o tri sekundy neskôr", "world", null, null);
+        waitTicks(200);
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            Cult.Member m = c.members.stream().filter(x -> x.rank == Cult.Rank.BELIEVER).findFirst().orElseThrow();
+            sk.realms.religion.core.Inner.Trial x = new sk.realms.religion.core.Inner.Trial();
+            x.id = m.id;
+            x.name = m.name;
+            x.since = c.day;
+            c.members.remove(m);
+            java.util.Objects.requireNonNull(c.inner()).trial = x;
+        });
+        waitTicks(60);
+        view("sud", "Zradca pred oltárom", 1.3, -8.3, 22.2, .4, -8.9, 26);
+        server(srv -> CultMenu.open(player(srv), CultMenu.PEOPLE));
+        window("ludia5", "Ľudia: stupne a kardináli", CultMenu.PEOPLE);
+        client("kardinál", mc -> ((CultScreen) mc.screen).pick(2));
+        waitTicks(8);
+        shot("okno/kardinal", "Kardinál a jeho moc", "gui", null, null);
+        client("kňaz", mc -> ((CultScreen) mc.screen).pick(7));
+        waitTicks(8);
+        shot("okno/vysvatit", "Kňaz: vymenovať alebo vysvätiť", "gui", null, null);
+        window("kukly", "Kukly", CultMenu.COCOONS);
+        window("obrad", "Obrad, proroctvo a boj s cirkvou", CultMenu.NIGHT);
+    }
+
     private static void fill(net.minecraft.server.MinecraftServer srv, Cult c) {
         while (c.vacancy() != null) {
             var who = People.subjects(srv, c, 1).getFirst().person();
@@ -790,7 +869,14 @@ public final class ReviewCapture {
     void server(Consumer<MinecraftServer> action) {
         client("server", mc -> {
             MinecraftServer server = mc.getSingleplayerServer();
-            server.execute(() -> action.accept(server));
+            server.execute(() -> {
+                try {
+                    action.accept(server);
+                } catch (RuntimeException e) {
+                    errors.add("server: " + e);
+                    throw e;
+                }
+            });
         });
         waitTicks(2);
     }

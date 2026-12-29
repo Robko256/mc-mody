@@ -18,6 +18,7 @@ import sk.realms.economy.client.ui.UiButton.Kind;
 import sk.realms.economy.mind.Folk;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.God;
+import sk.realms.religion.core.Inner;
 import sk.realms.religion.core.Words;
 import sk.realms.religion.menu.CultMenu;
 import sk.realms.religion.menu.CultMenu.Row;
@@ -26,7 +27,7 @@ import sk.realms.religion.net.CultNetwork.Action;
 
 /** Okno kultu: stav a peniaze, ľudia, pripravení a príkazy. Kým nie je pápež, len jeho výber. */
 public class CultScreen extends FramedScreen<CultMenu> {
-    public static final int TAB_CULT = 0, TAB_PEOPLE = 1, TAB_READY = 2, TAB_ORDERS = 3, TAB_ARCHIVE = CultMenu.ARCHIVE;
+    public static final int TAB_CULT = 0, TAB_PEOPLE = 1, TAB_READY = 2, TAB_ORDERS = 3, TAB_ARCHIVE = CultMenu.ARCHIVE, TAB_COCOONS = CultMenu.COCOONS, TAB_NIGHT = CultMenu.NIGHT;
     private static final Skin[] SKINS = {Skin.ELITE, Skin.GRAVE_RED, Skin.OATH, Skin.RIFT, Skin.MASK};
     /** Kult ktorého boha okno ukazuje; pred prvou správou zo servera zakladateľa. */
     private God god = God.FOUNDER;
@@ -37,7 +38,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
     private static final String[] RANK = java.util.Arrays.stream(Cult.Rank.values()).map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
     private static final int BAD = 0xFFFF6B7D;
     private CultMenu.View shown;
-    private int member, target, secret, page, crowd, files, cells;
+    private int member, target, secret, page, crowd, files, cells, mood;
+    private static final int HOOK = 36;
 
     public CultScreen(CultMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, false); }
 
@@ -64,9 +66,13 @@ public class CultScreen extends FramedScreen<CultMenu> {
     protected List<Component> tabs() {
         if (choosing()) return List.of(tr("tab.choose"));
         List<Component> l = new ArrayList<>(List.of(tr("tab.cult"), tr("tab.people"), tr("tab.ready"), tr("tab.orders")));
-        if (menu.view() != null && menu.view().level > 2) l.add(tr("tab.archive"));
+        boolean inner = menu.view() != null && menu.view().rule != null && menu.view().level > 1;
+        if (menu.view() != null && menu.view().level > 2 || inner) l.add(tr("tab.archive"));
+        if (inner) l.addAll(List.of(tr("tab.cocoons"), tr("tab.night")));
         return l;
     }
+
+    @Override protected int maxTabs() { return 7; }
 
     @Override
     protected void containerTick() {
@@ -83,7 +89,10 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private static Component name(Row r) { return Folk.name(r.name); }
 
-    private MutableComponent role(Row r) { return r.rank == 0 && r.id.equals(Cult.popeId(god.seat)) ? tr("role.pope") : r.role.isEmpty() ? tr("role.none") : r.place.isEmpty() ? Component.translatable(r.role) : tr("role.at", Component.translatable(r.role), r.place); }
+    private MutableComponent role(Row r) { return made(r) ? tr("role.pope") : r.role.isEmpty() ? tr("role.none") : r.place.isEmpty() ? Component.translatable(r.role) : tr("role.at", Component.translatable(r.role), r.place); }
+
+    /** Pápež a u zakladateľa aj arcikardinál nie sú ľudia. */
+    private boolean made(Row r) { return r.rank == 0 && r.id.equals(Cult.popeId(god.seat)) || god == God.FOUNDER && r.rank == Cult.Rank.ARCHCARDINAL.ordinal(); }
 
     private static String euro(long v) { return String.format(java.util.Locale.ROOT, "%,d €", v).replace(',', ' '); }
 
@@ -113,13 +122,26 @@ public class CultScreen extends FramedScreen<CultMenu> {
                     member = crowd * PAGE;
                 });
                 Row r = v.members.get(Math.min(member, v.members.size() - 1));
-                button(Ui.RX0, 198, r.rank > 0 ? PW / 2 - 2 : PW, 14, tr("people.call"), Kind.SECONDARY, () -> send(Action.CALL, 0, r.id));
-                if (r.rank > 0) {
+                boolean cardinal = r.rank == Cult.Rank.CARDINAL.ordinal();
+                button(Ui.RX0, 198, !made(r) ? PW / 2 - 2 : PW, 14, tr("people.call"), Kind.SECONDARY, () -> send(Action.CALL, 0, r.id));
+                if (!made(r)) {
                     button(Ui.RX0 + PW / 2 + 2, 198, PW / 2 - 2, 14, tr("people.pick"), Kind.SECONDARY, () -> send(Action.PICK, 0, r.id)).selected(r.picked).active = !r.silent;
+                    if (v.rule != null && cardinal) {
+                        // Symbionta mu môže vziať len boh; telo to neprežije.
+                        UiButton back = button(Ui.RX0, 180, PW, 16, tr("people.recall"), Kind.DANGER, () -> send(Action.RECALL, 0, r.id));
+                        back.active = v.here;
+                        back.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tr("people.recall.text")));
+                        return;
+                    }
                     button(Ui.RX0, 180, PW / 2 - 2, 16, tr("people.expel"), Kind.DANGER, () -> send(Action.EXPEL, 0, r.id));
-                    button(Ui.RX0 + PW / 2 + 2, 180, PW / 2 - 2, 16, tr("people.promote"), Kind.SECONDARY, () -> send(Action.PROMOTE, 0, r.id)).active = r.rank > Math.max(1, 6 - v.level);
+                    if (v.rule != null && ordains(v, r)) for (Cult.Power p : Cult.Power.values()) {
+                        UiButton b = button(Ui.RX0 + p.ordinal() * 44, 163, 43, 14, tr("power." + p.key()), Kind.SECONDARY, () -> send(Action.ORDAIN, p.ordinal(), r.id));
+                        b.active = v.here && v.rule.ripe && v.rule.held.size() < v.rule.seats && !v.rule.held.contains(p.ordinal());
+                        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tr("power." + p.key() + ".text")));
+                    }
+                    button(Ui.RX0 + PW / 2 + 2, 180, PW / 2 - 2, 16, tr("people.promote"), Kind.SECONDARY, () -> send(Action.PROMOTE, 0, r.id)).active = r.rank > Math.max(v.rule == null ? 1 : Cult.Rank.BISHOP.ordinal(), 6 - v.level);
                     // Kardinál drží jednu zo štyroch mocí; vyberá sa priamo pri ňom.
-                    if (r.rank == Cult.Rank.CARDINAL.ordinal()) for (Cult.Power p : Cult.Power.values()) {
+                    if (cardinal) for (Cult.Power p : Cult.Power.values()) {
                         UiButton b = button(Ui.RX0 + p.ordinal() * 44, 163, 43, 14, tr("power." + p.key()), Kind.SECONDARY, () -> send(Action.POWER, p.ordinal(), "")).selected(v.power == p.ordinal());
                         b.active = !r.silent && (v.power == p.ordinal() || v.powerWait == 0);
                         b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tr("power." + p.key() + ".text")));
@@ -128,6 +150,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
             }
             case TAB_READY -> readyButtons(v);
             case TAB_ARCHIVE -> archiveButtons(v);
+            case TAB_COCOONS -> cocoonButtons(v, v.rule);
+            case TAB_NIGHT -> nightButtons(v, v.rule);
             default -> orderButtons(v);
         }
     }
@@ -168,7 +192,9 @@ public class CultScreen extends FramedScreen<CultMenu> {
             primary(PW, tr("cult.seal"), () -> send(Action.SEAL, 0, ""));
             return;
         }
-        button(Ui.RX0, 180, 42, 16, tr("cult.rite"), Kind.SECONDARY, () -> send(Action.RITE, 0, "")).active = v.rite == 0 && v.here && v.dark;
+        // Zakladateľ si pri obrade vyberá náladu mesta, preto ho vedie na jeho stránku.
+        if (v.rule != null && v.level > 1) button(Ui.RX0, 180, 42, 16, tr("cult.rite"), Kind.SECONDARY, () -> selectTab(TAB_NIGHT));
+        else button(Ui.RX0, 180, 42, 16, tr("cult.rite"), Kind.SECONDARY, () -> send(Action.RITE, 0, "")).active = v.rite == 0 && v.here && v.dark;
         UiButton gather = button(Ui.RX0 + 112, 180, 64, 16, tr("cult.gather"), Kind.SECONDARY, () -> send(Action.GATHER, 0, ""));
         gather.active = v.gather;
         gather.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tr("cult.gather.text")));
@@ -178,6 +204,37 @@ public class CultScreen extends FramedScreen<CultMenu> {
             return;
         }
         primary(PW, v.level >= Cult.LEVELS ? tr("cult.max") : tr("cult.up", euro(v.price)), () -> send(Action.LEVEL, 0, "")).active = v.up.isEmpty() && v.balance >= v.price;
+    }
+
+    private static boolean ordains(CultMenu.View v, Row r) { return v.level > 3 && (r.rank == Cult.Rank.BISHOP.ordinal() || r.rank == Cult.Rank.PRIEST.ordinal()); }
+
+    private void cocoonButtons(CultMenu.View v, CultMenu.@Nullable Rule u) {
+        if (u == null) return;
+        for (int i = 0; i < u.cocoons.size(); i++) {
+            Row r = u.cocoons.get(i);
+            button(Ui.LX1 - 54, Ui.TOP + 12 + i * HOOK + 18, 50, 12, tr("cocoons.burn"), Kind.SECONDARY, () -> send(Action.BURN, 0, r.id)).active = r.ripe && v.here;
+        }
+        for (int i = 0; i < Math.min(2, v.chosen.size()); i++) {
+            Row r = v.chosen.get(i);
+            button(Ui.RX1 - 60, 81 + i * 17, 57, 13, tr("cocoons.wrap"), Kind.DANGER, () -> send(Action.WRAP, 0, r.id)).active = v.here && u.cocoons.size() < Inner.COCOONS;
+        }
+        if (u.trial != null) button(Ui.RX1 - 60, 183, 57, 14, tr("trial.mercy"), Kind.SECONDARY, () -> send(Action.MERCY, 0, ""));
+    }
+
+    private void nightButtons(CultMenu.View v, CultMenu.@Nullable Rule u) {
+        if (u == null) return;
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            button(Ui.LX0 + i * 44, Ui.TOP + 12, 43, 14, Component.translatable(Inner.MOODS.get(i).key()), Kind.SECONDARY, () -> {
+                mood = n;
+                rebuildWidgets();
+            }).selected(mood == i);
+        }
+        button(Ui.LX0, Ui.TOP + 54, PW, 16, tr("night.start"), Kind.PRIMARY, () -> send(Action.MOOD, mood, "")).active = v.rite == 0 && v.here && v.dark;
+        for (Inner.Omen o : Inner.Omen.values()) {
+            UiButton b = button(Ui.LX0, 152 + o.ordinal() * 16, PW, 14, tr("omen." + o.key()), Kind.SECONDARY, () -> send(Action.OMEN, o.ordinal(), "")).selected(u.omen == o.ordinal());
+            b.active = u.omen == o.ordinal() || v.level > 2 && u.omen < 0 && u.omenWait == 0 && (o == Inner.Omen.DEATH || u.parson);
+        }
     }
 
     private void readyButtons(CultMenu.View v) {
@@ -230,7 +287,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
     public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         CultMenu.View v = menu.view();
         double x = event.x() - gx(0), y = event.y() - gy(0);
-        if (v != null && !choosing() && x >= Ui.LX0 && x < Ui.LX1 && tab() != TAB_CULT && tab() != TAB_READY) {
+        if (v != null && !choosing() && x >= Ui.LX0 && x < Ui.LX1 && tab() != TAB_CULT && tab() != TAB_READY && tab() < TAB_COCOONS) {
             int i = (int) Math.floor((y - Ui.TOP - 12) / ROW), n = Math.min(PAGE, rows(v, tab()) - top());
             if (i >= 0 && i < n) {
                 pick(top() + i);
@@ -266,6 +323,11 @@ public class CultScreen extends FramedScreen<CultMenu> {
                 for (int i = 0; i < Math.min(2, v.chosen.size()); i++) S.card(g, Ui.LX0, 161 + i * 27, Ui.LX1, 161 + i * 27 + 26, true);
                 for (int i = 0; i < v.found.size(); i++) S.card(g, Ui.RX0, Ui.RTOP + 12 + i * FOUND, Ui.RX1, Ui.RTOP + 12 + i * FOUND + FOUND - 2, false);
             }
+            case TAB_COCOONS -> {
+                if (v.rule == null) return;
+                for (int i = 0; i < Inner.COCOONS; i++) S.card(g, Ui.LX0, Ui.TOP + 12 + i * HOOK, Ui.LX1, Ui.TOP + 12 + i * HOOK + HOOK - 2, i < v.rule.cocoons.size() && v.rule.cocoons.get(i).ripe);
+                if (v.rule.trial != null) S.card(g, Ui.RX0, 137, Ui.RX1, 200, true);
+            }
             case TAB_ORDERS -> {
                 if (!v.targets.isEmpty()) chosen(g, target - top());
             }
@@ -285,6 +347,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
             case TAB_PEOPLE -> people(g, v);
             case TAB_READY -> ready(g, v);
             case TAB_ARCHIVE -> archive(g, v);
+            case TAB_COCOONS -> cocoons(g, v, v.rule);
+            case TAB_NIGHT -> night(g, v, v.rule);
             default -> orders(g, v);
         }
     }
@@ -369,7 +433,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
             Row r = v.members.get(top() + i);
             int y = Ui.TOP + 12 + i * ROW;
             Ui.text(g, font, name(r), Ui.LX0 + 6, y + 4, 100, r.silent ? S.inkOff() : S.ink());
-            Ui.labelRight(g, font, tr(r.silent ? "people.silent" : r.busy ? "people.busy" : "rank." + RANK[r.rank]).getString(), Ui.LX1 - 5, y + 5, r.silent ? BAD : S.accent());
+            Ui.labelRight(g, font, tr(r.silent ? "people.silent" : r.healed ? "people.healed" : r.busy ? "people.busy" : "rank." + RANK[r.rank]).getString(), Ui.LX1 - 5, y + 5, r.silent || r.healed ? BAD : S.accent());
         }
         boolean pages = v.members.size() > PAGE;
         int end = Ui.TOP + 16 + Math.min(PAGE, v.members.size()) * ROW;
@@ -381,9 +445,80 @@ public class CultScreen extends FramedScreen<CultMenu> {
         portrait(g, rank, Ui.RX0 + (PW - 85) / 2, Ui.RTOP - 4, 96);
         Ui.bold(g, font, name(r), Ui.RX0, 120, PW, S.ink());
         Ui.textRight(g, font, tr("rank." + rank).getString(), Ui.RX1, 120, S.accent());
-        Ui.text(g, font, role(r), Ui.RX0, 131, PW, S.inkSoft());
+        if (v.rule != null && !made(r)) {
+            Component stage = tr("depth." + Math.clamp(r.depth, 1, 5));
+            Ui.textRight(g, font, stage.getString(), Ui.RX1, 131, r.healed ? BAD : S.inkSoft());
+            Ui.text(g, font, role(r), Ui.RX0, 131, PW - font.width(stage) - 6, S.inkSoft());
+        } else Ui.text(g, font, role(r), Ui.RX0, 131, PW, S.inkSoft());
+        if (v.rule != null && (r.held >= 0 || ordains(v, r))) {
+            Component say = r.held >= 0 ? r.fuse > 0 ? tr("people.fuse", r.fuse) : tr("power." + Cult.Power.values()[r.held].key() + ".text")
+                    : tr(v.rule.held.size() >= v.rule.seats ? "people.seats" : !v.rule.ripe ? "people.nococoon" : !v.here ? "people.come" : "people.ordain");
+            Ui.wrap(g, font, say, Ui.RX0, 142, PW, S.ink(), r.held >= 0 ? 3 : 2);
+            return;
+        }
         boolean cardinal = r.rank == Cult.Rank.CARDINAL.ordinal();
         Ui.wrap(g, font, !cardinal ? tr("rank." + rank + ".text") : v.power < 0 ? tr("power.none") : tr("power." + Cult.Power.values()[v.power].key() + ".text"), Ui.RX0, 142, PW, S.ink(), cardinal ? 2 : 3);
+    }
+
+    private void cocoons(GuiGraphicsExtractor g, CultMenu.View v, CultMenu.@Nullable Rule u) {
+        if (u == null) return;
+        Ui.label(g, font, tr("cocoons.count", u.cocoons.size(), Inner.COCOONS), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        for (int i = 0; i < Inner.COCOONS; i++) {
+            int y = Ui.TOP + 12 + i * HOOK;
+            if (i >= u.cocoons.size()) {
+                Ui.text(g, font, tr("cocoons.empty"), Ui.LX0 + 6, y + 13, PW - 12, S.inkOff());
+                continue;
+            }
+            Row r = u.cocoons.get(i);
+            Ui.bold(g, font, name(r), Ui.LX0 + 6, y + 5, PW - 70, S.ink());
+            Ui.textRight(g, font, (r.ripe ? tr("cocoons.ripe") : tr("cocoons.nights", r.days)).getString(), Ui.LX1 - 5, y + 5, r.ripe ? S.accent() : S.inkSoft());
+            if (r.power > 0 || r.percent > 0) Ui.text(g, font, r.power > 0 ? tr("cocoons.lives", r.power) : tr("cocoons.kin", r.percent), Ui.LX0 + 6, y + 20, PW - 66, S.inkSoft());
+        }
+        Ui.label(g, font, tr("cocoons.what"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+        Ui.wrap(g, font, tr("cocoons.text"), Ui.RX0, Ui.RTOP + 12, PW, S.ink(), 3);
+        Ui.label(g, font, tr("cocoons.chosen"), Ui.RX0, 73, PW, S.inkSoft());
+        if (v.chosen.isEmpty()) Ui.wrap(g, font, tr("cocoons.nochosen"), Ui.RX0, 85, PW, S.inkSoft(), 3);
+        for (int i = 0; i < Math.min(2, v.chosen.size()); i++) Ui.text(g, font, name(v.chosen.get(i)), Ui.RX0, 84 + i * 17, PW - 66, S.ink());
+        Ui.label(g, font, tr("trial"), Ui.RX0, 124, PW, S.inkSoft());
+        if (u.trial == null) {
+            Ui.wrap(g, font, tr("trial.none"), Ui.RX0, 136, PW, S.inkSoft(), 5);
+            return;
+        }
+        Ui.bold(g, font, name(u.trial), Ui.RX0 + 6, 142, PW - 70, S.ink());
+        Ui.textRight(g, font, tr("trial.night", u.trial.days).getString(), Ui.RX1 - 5, 142, S.accent());
+        Ui.wrap(g, font, tr(u.trial.ripe ? "trial.exorcist" : "trial.text"), Ui.RX0 + 6, 154, PW - 12, u.trial.ripe ? BAD : S.ink(), 2);
+    }
+
+    private void night(GuiGraphicsExtractor g, CultMenu.View v, CultMenu.@Nullable Rule u) {
+        if (u == null) return;
+        Ui.label(g, font, tr("night.mood"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        Ui.wrap(g, font, tr("night.reach", u.reach, u.strength), Ui.LX0, Ui.TOP + 30, PW, S.ink(), 2);
+        Component when = !u.mood.isEmpty() ? tr("night.now", Component.translatable(u.mood), u.moodDays) : v.rite > 0 ? tr("cult.rite.wait", v.rite) : !v.here ? tr("cult.rite.come") : !v.dark ? tr("cult.rite.night") : tr("cult.rite.now");
+        Ui.text(g, font, when, Ui.LX0, Ui.TOP + 74, PW, S.inkSoft());
+        Ui.label(g, font, tr("omen"), Ui.LX0, 141, PW, S.inkSoft());
+        String state = v.level < 3 ? tr("omen.young").getString() : u.omen >= 0 ? tr("omen.left", u.omenDays).getString() : u.omenWait > 0 ? tr("omen.wait", u.omenWait).getString() : "";
+        Ui.labelRight(g, font, state, Ui.LX1, 141, S.accent());
+
+        Ui.label(g, font, tr("war"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+        int most = Math.max(1, Math.max(u.weight, u.church)), y = Ui.RTOP + 13;
+        weight(g, tr("war.cult"), u.weight, most, y, S.accent());
+        weight(g, tr("war.church"), u.church, most, y + 13, S.inkSoft());
+        Component state2 = !u.parson ? tr("war.none") : u.patient.isEmpty() ? tr(u.weight >= u.church ? "war.win" : "war.lose") : tr("war.patient", Folk.name(u.patient), u.patientDays);
+        Ui.wrap(g, font, state2, Ui.RX0, y + 29, PW, u.patient.isEmpty() ? S.ink() : BAD, 4);
+        Ui.label(g, font, tr("depth"), Ui.RX0, 106, PW, S.inkSoft());
+        for (int i = 1; i <= 5; i++) {
+            int at = 104 + i * 15;
+            Ui.text(g, font, tr("depth." + i), Ui.RX0, at, 62, S.ink());
+            Ui.text(g, font, tr("depth." + i + ".text"), Ui.RX0 + 64, at, PW - 84, S.inkSoft());
+            Ui.textRight(g, font, Integer.toString(u.depth[i]), Ui.RX1, at, S.accent());
+        }
+    }
+
+    private void weight(GuiGraphicsExtractor g, Component who, int value, int most, int y, int color) {
+        Ui.text(g, font, who, Ui.RX0, y, 40, S.ink());
+        g.fill(Ui.RX0 + 42, y + 2, Ui.RX1 - 24, y + 8, S.ruleColor());
+        g.fill(Ui.RX0 + 42, y + 2, Ui.RX0 + 42 + (PW - 66) * value / most, y + 8, color);
+        Ui.textRight(g, font, Integer.toString(value), Ui.RX1, y, S.ink());
     }
 
     private void ready(GuiGraphicsExtractor g, CultMenu.View v) {

@@ -20,9 +20,11 @@ import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.CultData;
+import sk.realms.religion.core.Inner;
 import sk.realms.religion.core.Words;
 import sk.realms.religion.net.CultNetwork;
 import sk.realms.religion.world.CultService;
+import sk.realms.religion.world.InnerService;
 import sk.realms.religion.world.People;
 
 /** Okno kultu bez slotov. Údaje dostane len boh, ktorému kult patrí. */
@@ -31,12 +33,15 @@ public class CultMenu extends AbstractContainerMenu {
     public static final List<Emotion> INKS = List.of(Emotion.FEAR, Emotion.ANGER, Emotion.CONTENT, Emotion.AMBITION);
 
     /** Poradie záložky s archívom a koľko najnovších tajomstiev ukáže. */
-    public static final int PEOPLE = 1, ARCHIVE = 4, SECRETS = 48;
+    public static final int PEOPLE = 1, ARCHIVE = 4, COCOONS = 5, NIGHT = 6, SECRETS = 48;
 
     /** Človek v ktoromkoľvek zozname; {@code percent} a {@code days} znamenajú podľa zoznamu pripravenosť, vplyv alebo dni. */
     public static final class Row {
         public String id = "", name = "", role = "", place = "", emotion = "", cause = "", who = "";
         public int rank, percent, days, power;
+        /** Stupeň 1 až 5, moc kardinála (−1 = žiadna), koľko dní ešte zrastá so symbiontom a či ho lieči cirkev. */
+        public int depth, held = -1, fuse;
+        public boolean healed;
         public boolean silent, reader, ripe, busy, known, picked;
     }
 
@@ -46,7 +51,25 @@ public class CultMenu extends AbstractContainerMenu {
         public List<String> args = new ArrayList<>();
     }
 
+    /** Vnútorný poriadok kultu zakladateľa: kukly, súd, obrad a váha oproti cirkvi. */
+    public static final class Rule {
+        /** {@code days} = noci do dozretia, {@code percent} = koľko ľudí smúti, {@code power} = v koľkých ľuďoch symbiont žil. */
+        public List<Row> cocoons = new ArrayList<>();
+        /** Zradca; {@code days} = koľká noc súdu, {@code ripe} = tretiu noc príde exorcista. */
+        public @Nullable Row trial;
+        /** Koho lieči cirkev a koľko nocí ostáva. */
+        public String patient = "", mood = "";
+        public int patientDays, moodDays, omen = -1, omenDays, omenWait, weight, church, strength, reach, seats;
+        public boolean parson, ripe;
+        /** Ktoré moci už niekto drží. */
+        public List<Integer> held = new ArrayList<>();
+        /** Koľko ľudí je na ktorom stupni. */
+        public int[] depth = new int[6];
+    }
+
     public static final class View {
+        /** Len kult zakladateľa. */
+        public @Nullable Rule rule;
         /** Pozícia boha, ktorému kult patrí, a koľko duší mu priniesol a koľko ľudí mu dušu zasvätilo. */
         public int seat, souls, pledged;
         /** Pocit, ktorým práve píšu EliNews (poradie v {@link #INKS}), −1 = žiadny. */
@@ -96,7 +119,7 @@ public class CultMenu extends AbstractContainerMenu {
             return;
         }
         boolean needs = switch (a) {
-            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK, GATHER, POWER -> false;
+            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK, GATHER, POWER, MERCY, MOOD, OMEN -> false;
             default -> true;
         };
         if (needs && id == null) return;
@@ -131,6 +154,13 @@ public class CultMenu extends AbstractContainerMenu {
             case SEND -> CultService.send(sp, id, true);
             case FREE -> CultService.send(sp, id, false);
             case ORDER -> CultService.order(sp, Cult.Task.of(number), id);
+            case ORDAIN -> InnerService.ordain(sp, person, Cult.Power.values()[Math.floorMod(number, Cult.Power.values().length)]);
+            case RECALL -> InnerService.recall(sp, id);
+            case WRAP -> InnerService.wrap(sp, id);
+            case BURN -> InnerService.burn(sp, person);
+            case MERCY -> InnerService.mercy(sp);
+            case MOOD -> c.inner() == null ? Refusal.NOT_YOURS : CultService.rite(sp, Inner.MOODS.get(Math.floorMod(number, Inner.MOODS.size())));
+            case OMEN -> InnerService.prophesy(sp, Inner.Omen.of(number));
             case INK -> CultService.ink(sp, number >= 0 && number < INKS.size() ? INKS.get(number) : null);
         };
         CultData.get(server).setDirty();
@@ -160,6 +190,49 @@ public class CultMenu extends AbstractContainerMenu {
 
     private static Row row(MinecraftServer server, Folk.Person p) { return row(server, p.id().toString(), p.name()); }
 
+    private static @Nullable Rule rule(MinecraftServer server, Cult c, long day) {
+        Inner in = c.inner();
+        if (in == null) return null;
+        Rule u = new Rule();
+        for (Inner.Cocoon x : in.cocoons) {
+            Row r = row(server, x.id, x.name);
+            r.days = x.nights(day);
+            r.ripe = x.ripe(day);
+            r.percent = x.kin.size();
+            r.power = x.lives;
+            u.cocoons.add(r);
+        }
+        u.ripe = in.next(day) != null;
+        if (in.trial != null) {
+            u.trial = row(server, in.trial.id, in.trial.name);
+            u.trial.days = Math.min(Inner.TRIAL, in.trial.nights + 1);
+            u.trial.ripe = in.rescue(c);
+        }
+        Cult.Member p = in.patient(c);
+        if (p != null) {
+            u.patient = p.name;
+            u.patientDays = (int) Math.max(1, p.healed + in.patience(c) - day);
+        }
+        if (in.mood != null && day - in.moodDay < Cult.WEEK) {
+            u.mood = in.mood.key();
+            u.moodDays = (int) (in.moodDay + Cult.WEEK - day);
+        }
+        if (in.omen != null) u.omen = in.omen.ordinal();
+        u.omenDays = (int) Math.max(0, in.omenDay + Inner.PROPHECY - day);
+        u.omenWait = in.omenWait(day);
+        u.weight = in.weight(c);
+        u.church = in.church;
+        u.strength = in.strength(c);
+        u.reach = Math.min(in.reach(c), Folk.all(server).size());
+        u.seats = Inner.seats(c.level);
+        u.parson = in.parson;
+        for (Cult.Member m : c.members) {
+            if (m.rank == Cult.Rank.CARDINAL && m.power != null) u.held.add(m.power.ordinal());
+            if (!c.made(m)) u.depth[Math.clamp(m.depth, 0, 5)]++;
+        }
+        return u;
+    }
+
     public static View view(ServerPlayer sp) {
         View v = new View();
         Cult c = CultService.cult(sp);
@@ -178,7 +251,8 @@ public class CultMenu extends AbstractContainerMenu {
         v.power = c.power == null ? -1 : c.power.ordinal();
         v.powerWait = (int) Math.max(0, c.powered + Cult.WEEK - day);
         v.deeds = Cult.deeds(c.level + 1);
-        v.people = Cult.people(c.level);
+        v.people = c.most();
+        v.rule = rule(server, c, day);
         v.slots = c.slots();
         v.hands = c.hands();
         v.freedom = c.freedom.ordinal();
@@ -208,6 +282,12 @@ public class CultMenu extends AbstractContainerMenu {
             r.silent = m.silent;
             r.busy = c.busy(m.id);
             r.picked = m.id.equals(c.favoured);
+            r.depth = m.depth;
+            r.healed = m.healed >= 0;
+            if (c.inner() != null && m.power != null && m.rank == Cult.Rank.CARDINAL) {
+                r.held = m.power.ordinal();
+                r.fuse = (int) Math.max(0, m.fused - day);
+            }
             v.members.add(r);
         }
         for (Cult.Subject s : c.subjects) {

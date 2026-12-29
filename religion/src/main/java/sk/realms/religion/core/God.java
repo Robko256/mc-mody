@@ -48,5 +48,8 @@ public enum God {
     public String art(String name) { return own.isEmpty() ? name : own + "_" + name; }
 
     /** Kľúč vlastného znenia textu, ak ho boh má; {@code has} povie, či taký preklad je. */
-    public String text(String key, java.util.function.Predicate<String> has) { return this != FOUNDER && has.test(key + "." + own) ? key + "." + own : key; }
+    public String text(String key, java.util.function.Predicate<String> has) {
+        String mine = key + "." + (this == FOUNDER ? "founder" : own);
+        return has.test(mine) ? mine : key;
+    }
 }

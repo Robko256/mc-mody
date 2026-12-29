@@ -78,6 +78,9 @@ public final class CultContent {
             ITEMS.registerItem(g.art("crypt_seal"), p -> new CryptSealItem(p, g), p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant())).toList();
     public static final DeferredHolder<EntityType<?>, EntityType<Cultist>> CULTIST = ENTITIES.registerEntityType("cultist", Cultist::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).noSummon());
+    /** Kukla s mŕtvym v sieni zakladateľa. */
+    public static final DeferredHolder<EntityType<?>, EntityType<CocoonEntity>> COCOON = ENTITIES.registerEntityType("cocoon", CocoonEntity::new, MobCategory.MISC,
+            b -> b.sized(.8F, 2.6F).clientTrackingRange(6).updateInterval(20).noSave().noSummon());
     /** Veriaci a fanatici cez deň v meste. */
     public static final DeferredHolder<EntityType<?>, EntityType<Townsman>> TOWNSMAN = ENTITIES.registerEntityType("townsman", Townsman::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(2).noSave().noSummon());
@@ -113,6 +116,7 @@ public final class CultContent {
         SOUNDS.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
             e.put(CULTIST.get(), Mob.createMobAttributes().build());
+            e.put(COCOON.get(), Mob.createMobAttributes().build());
             e.put(TOWNSMAN.get(), net.minecraft.world.entity.npc.villager.Villager.createAttributes().build());
             e.put(CLERIC.get(), net.minecraft.world.entity.npc.villager.Villager.createAttributes().build());
         });
