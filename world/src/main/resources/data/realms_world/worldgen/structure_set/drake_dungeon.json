@@ -1,0 +1,1 @@
+{"placement":{"type":"minecraft:random_spread","spacing":18,"separation":8,"salt":8232452,"exclusion_zone":{"other_set":"realms_world:drake_city","chunk_count":8}},"structures":[{"structure":"realms_world:drake_dungeon","weight":1}]}

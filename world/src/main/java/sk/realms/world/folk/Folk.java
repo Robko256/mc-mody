@@ -26,6 +26,8 @@ import org.jspecify.annotations.Nullable;
 
 /** Človek, strážca alebo vládca národa. Druh sa pozná podľa typu bytosti; nezmizne, keď hráč odíde. */
 public class Folk extends PathfinderMob implements GeoEntity {
+    /** Značka strážcov v dungeonoch: útočia na každého, kto vojde. Strážcovia miest sa len bránia. */
+    public static final String HOSTILE = "realms_dungeon";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("stoj"), WALK = RawAnimation.begin().thenLoop("chod"), HIT = RawAnimation.begin().thenPlay("utok");
     private final AnimatableInstanceCache moves = GeckoLibUtil.createInstanceCache(this);
     private final @Nullable ServerBossEvent bar;
@@ -48,7 +50,7 @@ public class Folk extends PathfinderMob implements GeoEntity {
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        if (boss) targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (e, l) -> boss || entityTags().contains(HOSTILE)));
     }
 
     @Override

@@ -8,7 +8,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -18,10 +21,15 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.world.RealmsWorld;
@@ -68,6 +76,7 @@ public final class Blocks {
             case "glass" -> new TransparentBlock(p);
             case "leaves" -> new Leaves(p);
             case "plant" -> new Plant(p);
+            case "chest" -> new Chest(p.noOcclusion());
             default -> new Block(p);
         };
     }
@@ -80,6 +89,7 @@ public final class Blocks {
         TABS.register("world", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup." + RealmsWorld.MODID)).icon(() -> get("dwarf_lamp").asItem().getDefaultInstance())
                 .displayItems((params, out) -> ALL.values().forEach(b -> out.accept(b.get()))).build());
         TABS.register(modBus);
+        modBus.addListener(BlockEntityTypeAddBlocksEvent.class, e -> ALL.values().forEach(b -> { if (b.get() instanceof Chest) e.modify(BlockEntityType.BARREL, b.get()); }));
     }
 
     /** Lístie bez padajúcich častíc. */
@@ -93,6 +103,19 @@ public final class Blocks {
 
         @Override
         protected void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random) { }
+    }
+
+    /** Truhla národa: úložisko ako sud hry, len s vlastným tvarom; predok sa otáča k tomu, kto ju položil. */
+    static final class Chest extends BarrelBlock {
+        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 14, 15);
+
+        Chest(Properties p) { super(p); }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
     }
 
     static final class Plant extends VegetationBlock {

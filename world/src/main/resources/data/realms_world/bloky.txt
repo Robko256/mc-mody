@@ -41,6 +41,7 @@ slab dwarf_planks_slab wood
 leaves dwarf_leaves leaves
 plant dwarf_sprout plant light=0
 plant dwarf_bloom plant light=0
+chest dwarf_chest wood
 cube elf_wall stone
 stairs elf_wall_stairs stone of=elf_wall
 slab elf_wall_slab stone
@@ -84,6 +85,7 @@ slab elf_planks_slab wood
 leaves elf_leaves leaves
 plant elf_sprout plant light=0
 plant elf_bloom plant light=0
+chest elf_chest wood
 cube dusk_wall stone
 stairs dusk_wall_stairs stone of=dusk_wall
 slab dusk_wall_slab stone
@@ -127,6 +129,7 @@ slab dusk_planks_slab wood
 leaves dusk_leaves leaves
 plant dusk_sprout plant light=0
 plant dusk_bloom plant light=7
+chest dusk_chest wood
 cube hill_wall stone
 stairs hill_wall_stairs stone of=hill_wall
 slab hill_wall_slab stone
@@ -170,6 +173,7 @@ slab hill_planks_slab wood
 leaves hill_leaves leaves
 plant hill_sprout plant light=0
 plant hill_bloom plant light=0
+chest hill_chest wood
 cube drake_wall stone
 stairs drake_wall_stairs stone of=drake_wall
 slab drake_wall_slab stone
@@ -213,6 +217,7 @@ slab drake_planks_slab wood
 leaves drake_leaves leaves
 plant drake_sprout plant light=0
 plant drake_bloom plant light=7
+chest drake_chest wood
 cube orc_wall stone
 stairs orc_wall_stairs stone of=orc_wall
 slab orc_wall_slab stone
@@ -256,6 +261,7 @@ slab orc_planks_slab wood
 leaves orc_leaves leaves
 plant orc_sprout plant light=0
 plant orc_bloom plant light=0
+chest orc_chest wood
 cube goblin_wall stone
 stairs goblin_wall_stairs stone of=goblin_wall
 slab goblin_wall_slab stone
@@ -299,6 +305,7 @@ slab goblin_planks_slab wood
 leaves goblin_leaves leaves
 plant goblin_sprout plant light=0
 plant goblin_bloom plant light=0
+chest goblin_chest wood
 cube sea_wall stone
 stairs sea_wall_stairs stone of=sea_wall
 slab sea_wall_slab stone
@@ -342,6 +349,7 @@ slab sea_planks_slab wood
 leaves sea_leaves leaves
 plant sea_sprout plant light=0
 plant sea_bloom plant light=0
+chest sea_chest wood
 cube giant_wall stone
 stairs giant_wall_stairs stone of=giant_wall
 slab giant_wall_slab stone
@@ -385,6 +393,7 @@ slab giant_planks_slab wood
 leaves giant_leaves leaves
 plant giant_sprout plant light=0
 plant giant_bloom plant light=0
+chest giant_chest wood
 cube bird_wall stone
 stairs bird_wall_stairs stone of=bird_wall
 slab bird_wall_slab stone
@@ -428,6 +437,7 @@ slab bird_planks_slab wood
 leaves bird_leaves leaves
 plant bird_sprout plant light=0
 plant bird_bloom plant light=0
+chest bird_chest wood
 cube fox_wall stone
 stairs fox_wall_stairs stone of=fox_wall
 slab fox_wall_slab stone
@@ -471,6 +481,7 @@ slab fox_planks_slab wood
 leaves fox_leaves leaves
 plant fox_sprout plant light=0
 plant fox_bloom plant light=0
+chest fox_chest wood
 cube dune_wall stone
 stairs dune_wall_stairs stone of=dune_wall
 slab dune_wall_slab stone
@@ -514,3 +525,4 @@ slab dune_planks_slab wood
 leaves dune_leaves leaves
 plant dune_sprout plant light=0
 plant dune_bloom plant light=0
+chest dune_chest wood

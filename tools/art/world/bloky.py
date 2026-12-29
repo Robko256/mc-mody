@@ -481,6 +481,7 @@ def main():
         model(f"{n}_leaves", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout", "textures": {"all": tx(f"{n}_leaves")}}); dump(A / f"blockstates/{n}_leaves.json", {"variants": {"": [{"model": tx(f"{n}_leaves"), "x": a, "y": b} for a in (0, 90, 180, 270) for b in (0, 90, 180, 270)]}}); reg(f"{n}_leaves", "leaves", "leaves", f"{S} list", f"{E} Leaves")
         for q, a, b in (("sprout", "tráva", "Grass"), ("bloom", "kvet", "Bloom")):
             model(f"{n}_{q}", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout", "textures": {"cross": tx(f"{n}_{q}")}}); dump(A / f"blockstates/{n}_{q}.json", {"variants": {"": {"model": tx(f"{n}_{q}")}}}); reg(f"{n}_{q}", "plant", "plant light=" + ("7" if n in ("dusk", "drake") and q == "bloom" else "0"), f"{S} {a}", f"{E} {b}", flat=True)
+        truhla(n, P, S, E)
     LANG["sk_sk"][f"itemGroup.{NS}"] = "REALMS World"; LANG["en_us"][f"itemGroup.{NS}"] = "REALMS World"
     for l, o in LANG.items(): dump(A / f"lang/{l}.json", o)
     (D / "bloky.txt").write_text("\n".join(OUT) + "\n")
@@ -491,6 +492,25 @@ def main():
     tag("dirt", ids(lambda o: o[2] == "dirt")); tag("base_stone_overworld", ids(lambda o: o[1].endswith("_rock"))); tag("planks", ids(lambda o: o[1].endswith("_planks")))
     tag("overworld_carver_replaceables", ids(lambda o: o[2] == "dirt" or o[1].endswith("_rock")))
     sheet = sheet.resize((sheet.width * 3, sheet.height * 3), 0); sheet.save("/tmp/w/bloky.png"); print(len(OUT), "blokov")
+
+
+def truhla(n, P, S, E):
+    """Truhla národa: kovaná debna s klenutým vekom a zámkom v farbe svetla."""
+    s = f"{n}_chest"; im = Image.new("RGBA", (32, 32)); px = lambda x, y, p, k: im.putpixel((x, y), P[p][k])
+    for y in range(32):
+        for x in range(32):
+            if x < 16 and y < 16: q = y % 5; px(x, y, "d", 1 if q == 4 else 4 if q == 0 else 3); (px(x, y, "a", 5 if y in (0, 11) else 3) if x in (0, 1, 13, 14, 15) or y in (0, 1, 10, 11) else None)   # bok
+            elif y < 16: px(x, y, "a", 5 if (x + y) % 7 == 0 else 3 + (y % 4 == 0))        # kov
+            elif x < 16: q = (y - 16) % 5; px(x, y, "d", 2 if q == 4 else 5 if q == 0 else 4); (px(x, y, "a", 4) if x in (2, 3, 12, 13) else None)   # veko zhora
+            else: px(x, y, "g", 5 if 20 < x < 27 and 20 < y < 27 else 3)
+    save(im, s); f = lambda a, b, c, d: {"uv": [a / 2, b / 2, c / 2, d / 2], "texture": "#t"}; M = lambda k: f(17, 1, 17 + min(14, k), 3)
+    def el(x0, y0, z0, x1, y1, z1, side, top): return {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {**{q: side for q in ("north", "south", "east", "west")}, "up": top, "down": f(0, 16, 14, 30)}}
+    el0 = [el(1, 0, 2, 15, 9, 14, f(0, 1, 14, 10), f(0, 16, 14, 28)), el(1, 9, 2, 15, 12, 14, f(0, 2, 14, 5), f(0, 16, 14, 28)), el(2, 12, 4, 14, 14, 12, f(2, 2, 14, 4), f(0, 16, 12, 24))]
+    metal = lambda *b: el(*b, f(17, 1, 21, 5), f(17, 1, 21, 5))
+    el1 = [metal(.5, 8.4, 1.5, 15.5, 9.6, 14.5), metal(3, -.0, 1.4, 5, 12.4, 14.6), metal(11, 0, 1.4, 13, 12.4, 14.6), metal(3, 12, 3.6, 5, 14.5, 12.4), metal(11, 12, 3.6, 13, 14.5, 12.4), metal(6.5, 6.5, .9, 9.5, 11, 2.2), el(7.2, 7.6, .4, 8.8, 9.6, 1.2, f(21, 21, 25, 25), f(21, 21, 25, 25))]
+    model(s, {"parent": "minecraft:block/block", "textures": {"t": tx(s), "particle": tx(f"{n}_dark")}, "elements": el0 + el1})
+    dump(A / f"blockstates/{s}.json", {"variants": {f"facing={d}": {"model": tx(s), **({"y": y} if y else {})} for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270), ("up", 0), ("down", 0))}})
+    reg(s, "chest", "wood", f"{S} truhla", f"{E} Chest")
 
 
 def planky(pal, seed):

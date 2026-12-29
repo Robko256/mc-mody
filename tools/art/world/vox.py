@@ -155,7 +155,7 @@ class V:
             else: out[p] = st
         return out
 
-    def save(s, path, air=None):
+    def save(s, path, air=None, be=None, tags=()):
         """Zapíše štruktúru hry (.nbt). air = maska/True: kde sa má vyrezať vzduch (miestnosti v zemi)."""
         B = s.solve(); pal, order, rows = {}, [], []
         full = lambda t: t if ":" in t.split("[")[0] else NS + s.n + "_" + t
@@ -168,9 +168,9 @@ class V:
             for p in np.argwhere(air): 
                 p = tuple(int(v) for v in p)
                 if p not in B: rows.append((p, pal["minecraft:air"]))
-        ents = [{"pos": [float(x), float(y), float(z)], "blockPos": [int(x), int(y), int(z)], "nbt": {"id": NS + k, "Rotation": F([yaw, 0.0])}} for x, y, z, k, yaw in s.ents]
+        ents = [{"pos": [float(x), float(y), float(z)], "blockPos": [int(x), int(y), int(z)], "nbt": {"id": NS + k, "Rotation": F([yaw, 0.0]), **({"Tags": list(tags)} if tags else {})}} for x, y, z, k, yaw in s.ents]
         path.parent.mkdir(parents=True, exist_ok=True)
-        root = {"DataVersion": 4786, "size": [s.w, s.h, s.d], "palette": [state(o) for o in order], "blocks": [{"pos": list(p), "state": i} for p, i in rows], "entities": ents}
+        root = {"DataVersion": 4786, "size": [s.w, s.h, s.d], "palette": [state(o) for o in order], "blocks": [{"pos": list(p), "state": i, **({"nbt": be[p]} if be and p in be else {})} for p, i in rows], "entities": ents}
         with open(path, "wb") as f: f.write(gzip.compress(b"\x0a\x00\x00" + nbt(root), 6, mtime=0))
         return B
 
