@@ -14,10 +14,12 @@ import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Job;
+import sk.realms.civilization.core.LifeEvent;
 import sk.realms.civilization.core.Mood;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Species;
+import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.Hooks;
 import sk.realms.civilization.world.InstitutionService;
@@ -197,6 +199,74 @@ public final class CivilizationApi {
     public static void setFaith(@Nullable Faith f) { faith = f; }
 
     public static @Nullable Faith faith() { return faith; }
+
+    /** Cirkev (Religion): obrady v kostole. */
+    public interface Chapel {
+        /** Kde sa v osade slúži; {@code null} = nemá kostol. */
+        @Nullable BlockPos altar(MinecraftServer server, UUID settlement);
+
+        /**
+         * Začína sa obrad {@code rite} ({@code wedding}, {@code birth}, {@code death}). {@code main} sú tí, koho sa týka,
+         * do {@code people} môže cirkev pridať farára a krstných rodičov.
+         */
+        void held(MinecraftServer server, UUID settlement, String rite, List<UUID> main, List<UUID> people);
+    }
+
+    private static @Nullable Chapel chapel;
+
+    public static void setChapel(@Nullable Chapel c) { chapel = c; }
+
+    public static @Nullable Chapel chapel() { return chapel; }
+
+    /** Zvolá ľudí na {@code seconds} sekúnd svetla; {@code front} prví stoja na mieste, ostatní sadnú do lavíc. {@code kind}: {@code mass}, {@code confession}. */
+    public static void assemble(MinecraftServer server, UUID settlement, String kind, List<UUID> people, BlockPos at, int front, int seconds) {
+        Settlement s = state(server).settlement(settlement);
+        if (s == null || people.isEmpty()) return;
+        LifeEvent.Kind k = LifeEvent.Kind.valueOf(kind.toUpperCase(java.util.Locale.ROOT));
+        s.gatherings.removeIf(g -> g.kind == k && k == LifeEvent.Kind.MASS);
+        Settlement.Gathering g = new Settlement.Gathering(k, new java.util.ArrayList<>(people), at, seconds);
+        g.front = front;
+        // Omša má prednosť pred rozbehnutými drobnosťami.
+        if (k == LifeEvent.Kind.MASS) s.gatherings.addFirst(g);
+        else s.gatherings.add(g);
+        while (s.gatherings.size() > 5) s.gatherings.removeFirst();
+    }
+
+    /** Koho práve zvolali (prvé zhromaždenie v poradí), pre testy a okná. */
+    public static List<UUID> assembled(MinecraftServer server, UUID settlement, String kind) {
+        Settlement s = state(server).settlement(settlement);
+        if (s == null) return List.of();
+        return s.gatherings.stream().filter(g -> g.kind.name().equalsIgnoreCase(kind)).flatMap(g -> g.people.stream()).toList();
+    }
+
+    public static void setGodparents(MinecraftServer server, UUID child, List<UUID> who) {
+        var c = state(server).citizen(child);
+        if (c == null) return;
+        c.godparents.clear();
+        c.godparents.addAll(who);
+        CivSavedData.get(server).setDirty();
+    }
+
+    /** Útecha pri pohrebe: smútok sa skráti na polovicu. */
+    public static void comfort(MinecraftServer server, UUID person) {
+        var c = state(server).citizen(person);
+        if (c != null) c.grief /= 2;
+    }
+
+    public static void cheer(MinecraftServer server, UUID person, int mood) {
+        var c = state(server).citizen(person);
+        if (c != null) c.mood = Math.clamp(c.mood + mood, 0, 100);
+    }
+
+    /** Zbierka: z vreciek ľudí na účet {@code to}; vráti sumu. */
+    public static long alms(MinecraftServer server, UUID settlement, List<UUID> givers, long each, String to, String memo) {
+        Settlement s = state(server).settlement(settlement);
+        if (s == null || !s.budget().open) return 0;
+        var who = givers.stream().map(state(server)::citizen).filter(x -> x != null).toList();
+        long sum = sk.realms.civilization.core.Purses.alms(sk.realms.civilization.world.MoneyService.bank(server), s, who, each, to, memo);
+        if (sum > 0) CivSavedData.get(server).setDirty();
+        return sum;
+    }
 
     /** Tajný kruh mocných (Elite). Bez neho v osadách nikto po ničom nepátra. */
     public interface Circle {

@@ -14,10 +14,19 @@
 - **Povahy pápeža**: milosrdný (všetky dary chudobným, spokojnejšie mestá), spravodlivý (dvakrát viac spovedí), bojovný (ostrejší dar).
 - Z prvej verzie ostáva: priazeň biskupa za dar, kázne, hlasy v štáte, uznanie hlavy štátu.
 
+## V hre (2. časť: obrady)
+- **Omša**: každú siedmu dopoludňu zvonia zvony, až 24 ľudí si sadne do lavíc, farár stojí pri oltári. Nálada +4, zlé pocity −20 %, zbierka 2 € z vreciek na účet farnosti (z neho ide milodar).
+- **Viera chráni**: kto bol na omši za posledných 7 dní, tomu sa zlá emócia vnúti len napoly (`Minds.addWard`). Platí pre všetko, čo ide cez `Minds.impose`.
+- **Sobáš**: v kostole (bez kostola na námestí ako doteraz), potom hostina v krčme. Platby podnikom prídu v 4. časti.
+- **Krst**: po narodení dieťa dostane krstných rodičov (muž a žena); tí ho ako sirotu prijmú prednostne.
+- **Pohreb**: s farárom sa smútok skráti na polovicu.
+- **Spoveď**: vyspovedaný príde do kostola a zlé pocity mu klesnú o 40 %.
+- Záložka **Obrady**: ďalšia nedeľa, koľko ľudí chodí, posledné obrady.
+
 ## Môj predpoklad (zakladateľ neurčil)
 Meno „Úsvit“, všetky čísla a sumy, 3. úroveň pre nátlak, mená a povahy pápežov, rúcha.
 
 ## Čo chýba
-Časti 2 až 5. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
+Časti 3 až 5. Kázeň nemá vlastné gesto ani slová. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
 
 Kód: `religion/.../core/Church`, `church/`, `client/ChurchScreen`. Testy `ChurchTest`, `realms_religion:church` (`-PvsetkyMody`). Snímky `REVIEW_SCENE=cirkev`.

@@ -378,4 +378,16 @@ public final class Purses {
             spent -= part;
         }
     }
+    /** Milodar z vreciek ľudí na cudzí účet (zbierka na omši): každý dá najviac {@code each}. Vráti vyzbieranú sumu. */
+    public static long alms(Bank b, Settlement s, Collection<Citizen> givers, long each, String to, String memo) {
+        long sum = 0;
+        for (Citizen c : givers) {
+            long part = Math.min(each, c.purse);
+            if (part <= 0 || !b.ledger.transfer(TxType.TRANSFER, people(s), to, part, memo, null, b.day, b.time).ok()) continue;
+            c.purse -= part;
+            sum += part;
+        }
+        return sum;
+    }
+
 }

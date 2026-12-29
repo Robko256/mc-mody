@@ -669,5 +669,20 @@
  "realms_religion.church.news.black": "Conclave: black smoke.",
  "realms_religion.church.news.white": "White smoke! %s is the new pope and takes the name %s.",
  "realms_religion.church.news.vision": "Pope %s had a vision. He is %s %% of the way to your name.",
- "realms_religion.church.news.named": "Pope %s has spoken your name. The faithful turn away from you. (%s)"
+ "realms_religion.church.news.named": "Pope %s has spoken your name. The faithful turn away from you. (%s)",
+ "realms_religion.church.tab.rites": "Rites",
+ "realms_religion.church.mass.today": "It is Sunday: mass is in the morning.",
+ "realms_religion.church.mass.in": "Next Sunday mass in %s days.",
+ "realms_religion.church.mass.faithful": "%s townsfolk attend mass.",
+ "realms_religion.church.rites.text": "Churchgoers are happier and a bad feeling can only be forced on them by half. Confession eases a grievance. A wedding ends with a feast at the tavern, a child gets godparents and a funeral with a priest shortens grief.",
+ "realms_religion.church.rites.log": "Recent rites",
+ "realms_religion.church.rites.none": "No rites yet.",
+ "realms_religion.church.rite.mass": "Mass",
+ "realms_religion.church.rite.wedding": "Wedding",
+ "realms_religion.church.rite.birth": "Christening",
+ "realms_religion.church.rite.death": "Funeral",
+ "realms_religion.church.rite.today": "today",
+ "realms_religion.church.rite.ago": "%s d ago",
+ "realms_religion.church.rite.people": "%s attended",
+ "realms_religion.memo.collection": "Mass collection"
 }

@@ -34,7 +34,7 @@ public final class Citizen {
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
             Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
             Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills), c.tool, c.away, c.species))),
-            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom, c.purse))),
+            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom, c.purse, List.copyOf(c.godparents)))),
             Habits.Habit.CODEC.optionalFieldOf("habit").forGetter(c -> c.habit.empty() ? Optional.empty() : Optional.of(c.habit))
     ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin, habit) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
@@ -64,12 +64,13 @@ public final class Citizen {
             c.grief = k.grief;
             c.gloom = k.gloom;
             c.purse = k.purse;
+            c.godparents.addAll(k.godparents);
         });
         return c;
     }));
 
     /** Údaje od míľnika C4 (rodina, zdravie, spokojnosť, škola). */
-    private record Kin(Optional<UUID> partner, List<UUID> parents, long lastBirth, int mood, int health, int sick, int schooling, int grief, int gloom, long purse) {
+    private record Kin(Optional<UUID> partner, List<UUID> parents, long lastBirth, int mood, int health, int sick, int schooling, int grief, int gloom, long purse, List<UUID> godparents) {
         static final Codec<Kin> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.optionalFieldOf("partner").forGetter(Kin::partner),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("parents", List.of()).forGetter(Kin::parents),
@@ -80,7 +81,8 @@ public final class Citizen {
                 Codec.INT.optionalFieldOf("schooling", 0).forGetter(Kin::schooling),
                 Codec.INT.optionalFieldOf("grief", 0).forGetter(Kin::grief),
                 Codec.INT.optionalFieldOf("gloom", 0).forGetter(Kin::gloom),
-                Codec.LONG.optionalFieldOf("purse", 0L).forGetter(Kin::purse)).apply(i, Kin::new));
+                Codec.LONG.optionalFieldOf("purse", 0L).forGetter(Kin::purse),
+                UUIDUtil.CODEC.listOf().optionalFieldOf("godparents", List.of()).forGetter(Kin::godparents)).apply(i, Kin::new));
     }
 
     /** Údaje od míľnika C3 (práca, hlad, zručnosti). */
@@ -154,6 +156,8 @@ public final class Citizen {
     public int grief, gloom;
     /** Podiel obyvateľa na spoločnom účte ľudí osady v knihe Economy (€); mení ho len {@link Purses}. */
     long purse;
+    /** Krstní rodičia: ujmú sa dieťaťa prví. */
+    public final List<UUID> godparents = new java.util.ArrayList<>();
     public long purse() { return purse; }
     /** Koľko percent dnešnej mzdy dostal; −1 = mzda sa ho netýka (neukladá sa). */
     public transient int paid = -1;
