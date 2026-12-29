@@ -1,0 +1,341 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "realms_civilization:block/oxford/oxford_m_deal",
+  "m_dark": "realms_civilization:block/oxford/oxford_m_dark",
+  "m_wax": "realms_civilization:block/oxford/oxford_m_wax",
+  "m_flame": "realms_civilization:block/oxford/oxford_m_flame"
+ },
+ "elements": [
+  {
+   "from": [
+    7,
+    3,
+    11
+   ],
+   "to": [
+    9,
+    4,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7,
+      12,
+      9,
+      13
+     ],
+     "texture": "#m_dark"
+    },
+    "south": {
+     "uv": [
+      7,
+      12,
+      9,
+      13
+     ],
+     "texture": "#m_dark"
+    },
+    "west": {
+     "uv": [
+      11,
+      12,
+      16,
+      13
+     ],
+     "texture": "#m_dark"
+    },
+    "east": {
+     "uv": [
+      0,
+      12,
+      5,
+      13
+     ],
+     "texture": "#m_dark"
+    },
+    "up": {
+     "uv": [
+      7,
+      11,
+      9,
+      16
+     ],
+     "texture": "#m_dark"
+    },
+    "down": {
+     "uv": [
+      7,
+      0,
+      9,
+      5
+     ],
+     "texture": "#m_dark"
+    }
+   }
+  },
+  {
+   "from": [
+    6.4,
+    4,
+    10.4
+   ],
+   "to": [
+    9.6,
+    5,
+    13.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6.4,
+      11,
+      9.6,
+      12
+     ],
+     "texture": "#m_dark"
+    },
+    "south": {
+     "uv": [
+      6.4,
+      11,
+      9.6,
+      12
+     ],
+     "texture": "#m_dark"
+    },
+    "west": {
+     "uv": [
+      10.4,
+      11,
+      13.6,
+      12
+     ],
+     "texture": "#m_dark"
+    },
+    "east": {
+     "uv": [
+      2.4,
+      11,
+      5.6,
+      12
+     ],
+     "texture": "#m_dark"
+    },
+    "up": {
+     "uv": [
+      6.4,
+      10.4,
+      9.6,
+      13.6
+     ],
+     "texture": "#m_dark"
+    },
+    "down": {
+     "uv": [
+      6.4,
+      2.4,
+      9.6,
+      5.6
+     ],
+     "texture": "#m_dark"
+    }
+   }
+  },
+  {
+   "from": [
+    7.2,
+    5,
+    11.2
+   ],
+   "to": [
+    8.8,
+    10,
+    12.8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.2,
+      6,
+      8.8,
+      11
+     ],
+     "texture": "#m_wax"
+    },
+    "south": {
+     "uv": [
+      7.2,
+      6,
+      8.8,
+      11
+     ],
+     "texture": "#m_wax"
+    },
+    "west": {
+     "uv": [
+      11.2,
+      6,
+      12.8,
+      11
+     ],
+     "texture": "#m_wax"
+    },
+    "east": {
+     "uv": [
+      3.2,
+      6,
+      4.8,
+      11
+     ],
+     "texture": "#m_wax"
+    },
+    "up": {
+     "uv": [
+      7.2,
+      11.2,
+      8.8,
+      12.8
+     ],
+     "texture": "#m_wax"
+    },
+    "down": {
+     "uv": [
+      7.2,
+      3.2,
+      8.8,
+      4.8
+     ],
+     "texture": "#m_wax"
+    }
+   }
+  },
+  {
+   "from": [
+    7.6,
+    10,
+    11.6
+   ],
+   "to": [
+    8.4,
+    12,
+    12.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.6,
+      4,
+      8.4,
+      6
+     ],
+     "texture": "#m_flame"
+    },
+    "south": {
+     "uv": [
+      7.6,
+      4,
+      8.4,
+      6
+     ],
+     "texture": "#m_flame"
+    },
+    "west": {
+     "uv": [
+      11.6,
+      4,
+      12.4,
+      6
+     ],
+     "texture": "#m_flame"
+    },
+    "east": {
+     "uv": [
+      3.6,
+      4,
+      4.4,
+      6
+     ],
+     "texture": "#m_flame"
+    },
+    "up": {
+     "uv": [
+      7.6,
+      11.6,
+      8.4,
+      12.4
+     ],
+     "texture": "#m_flame"
+    },
+    "down": {
+     "uv": [
+      7.6,
+      3.6,
+      8.4,
+      4.4
+     ],
+     "texture": "#m_flame"
+    }
+   },
+   "light_emission": 15
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    25,
+    215,
+    0
+   ],
+   "translation": [
+    0,
+    -2,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "ground": {
+   "scale": [
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "fixed": {
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  }
+ }
+}

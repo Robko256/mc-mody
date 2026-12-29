@@ -1,0 +1,474 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "realms_civilization:block/oxford/oxford_m_deal",
+  "m_deal": "realms_civilization:block/oxford/oxford_m_deal"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    7.6,
+    2
+   ],
+   "to": [
+    16,
+    9,
+    12
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      7,
+      16,
+      8.4
+     ],
+     "texture": "#m_deal"
+    },
+    "south": {
+     "uv": [
+      0,
+      7,
+      16,
+      8.4
+     ],
+     "texture": "#m_deal"
+    },
+    "west": {
+     "uv": [
+      2,
+      7,
+      12,
+      8.4
+     ],
+     "texture": "#m_deal"
+    },
+    "east": {
+     "uv": [
+      4,
+      7,
+      14,
+      8.4
+     ],
+     "texture": "#m_deal"
+    },
+    "up": {
+     "uv": [
+      0,
+      2,
+      16,
+      12
+     ],
+     "texture": "#m_deal"
+    },
+    "down": {
+     "uv": [
+      0,
+      4,
+      16,
+      14
+     ],
+     "texture": "#m_deal"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    0,
+    3
+   ],
+   "to": [
+    4,
+    7.6,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12,
+      8.4,
+      14,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "south": {
+     "uv": [
+      2,
+      8.4,
+      4,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "west": {
+     "uv": [
+      3,
+      8.4,
+      13,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "east": {
+     "uv": [
+      3,
+      8.4,
+      13,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "up": {
+     "uv": [
+      2,
+      3,
+      4,
+      13
+     ],
+     "texture": "#m_deal"
+    },
+    "down": {
+     "uv": [
+      2,
+      3,
+      4,
+      13
+     ],
+     "texture": "#m_deal"
+    }
+   }
+  },
+  {
+   "from": [
+    12,
+    0,
+    3
+   ],
+   "to": [
+    14,
+    7.6,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      8.4,
+      4,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "south": {
+     "uv": [
+      12,
+      8.4,
+      14,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "west": {
+     "uv": [
+      3,
+      8.4,
+      13,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "east": {
+     "uv": [
+      3,
+      8.4,
+      13,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "up": {
+     "uv": [
+      12,
+      3,
+      14,
+      13
+     ],
+     "texture": "#m_deal"
+    },
+    "down": {
+     "uv": [
+      12,
+      3,
+      14,
+      13
+     ],
+     "texture": "#m_deal"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    15,
+    12.4
+   ],
+   "to": [
+    16,
+    19,
+    13.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ],
+     "texture": "#m_deal"
+    },
+    "south": {
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ],
+     "texture": "#m_deal"
+    },
+    "west": {
+     "uv": [
+      12.4,
+      12,
+      13.4,
+      16
+     ],
+     "texture": "#m_deal"
+    },
+    "east": {
+     "uv": [
+      2.6,
+      12,
+      3.6,
+      16
+     ],
+     "texture": "#m_deal"
+    },
+    "up": {
+     "uv": [
+      0,
+      12.4,
+      16,
+      13.4
+     ],
+     "texture": "#m_deal"
+    },
+    "down": {
+     "uv": [
+      0,
+      2.6,
+      16,
+      3.6
+     ],
+     "texture": "#m_deal"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    7.6,
+    12.6
+   ],
+   "to": [
+    3.6,
+    19,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.4,
+      4.6,
+      14.0,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "south": {
+     "uv": [
+      2,
+      4.6,
+      3.6,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "west": {
+     "uv": [
+      12.6,
+      4.6,
+      14.0,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "east": {
+     "uv": [
+      2,
+      4.6,
+      3.4,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "up": {
+     "uv": [
+      2,
+      12.6,
+      3.6,
+      14.0
+     ],
+     "texture": "#m_deal"
+    },
+    "down": {
+     "uv": [
+      2,
+      2,
+      3.6,
+      3.4
+     ],
+     "texture": "#m_deal"
+    }
+   }
+  },
+  {
+   "from": [
+    12.4,
+    7.6,
+    12.6
+   ],
+   "to": [
+    14,
+    19,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      4.6,
+      3.6,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "south": {
+     "uv": [
+      12.4,
+      4.6,
+      14.0,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "west": {
+     "uv": [
+      12.6,
+      4.6,
+      14.0,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "east": {
+     "uv": [
+      2,
+      4.6,
+      3.4,
+      16.0
+     ],
+     "texture": "#m_deal"
+    },
+    "up": {
+     "uv": [
+      12.4,
+      12.6,
+      14.0,
+      14.0
+     ],
+     "texture": "#m_deal"
+    },
+    "down": {
+     "uv": [
+      12.4,
+      2,
+      14.0,
+      3.4
+     ],
+     "texture": "#m_deal"
+    }
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    25,
+    215,
+    0
+   ],
+   "translation": [
+    0,
+    -2,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "ground": {
+   "scale": [
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "fixed": {
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  }
+ }
+}

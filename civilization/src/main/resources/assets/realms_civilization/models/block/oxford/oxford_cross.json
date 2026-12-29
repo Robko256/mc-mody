@@ -1,0 +1,202 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "realms_civilization:block/oxford/oxford_m_wood",
+  "m_wood": "realms_civilization:block/oxford/oxford_m_wood"
+ },
+ "elements": [
+  {
+   "from": [
+    7,
+    0,
+    14.4
+   ],
+   "to": [
+    9,
+    16,
+    15.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7,
+      0,
+      9,
+      16
+     ],
+     "texture": "#m_wood"
+    },
+    "south": {
+     "uv": [
+      7,
+      0,
+      9,
+      16
+     ],
+     "texture": "#m_wood"
+    },
+    "west": {
+     "uv": [
+      14.4,
+      0,
+      15.6,
+      16
+     ],
+     "texture": "#m_wood"
+    },
+    "east": {
+     "uv": [
+      0.4,
+      0,
+      1.6,
+      16
+     ],
+     "texture": "#m_wood"
+    },
+    "up": {
+     "uv": [
+      7,
+      14.4,
+      9,
+      15.6
+     ],
+     "texture": "#m_wood"
+    },
+    "down": {
+     "uv": [
+      7,
+      0.4,
+      9,
+      1.6
+     ],
+     "texture": "#m_wood"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    9.4,
+    14.2
+   ],
+   "to": [
+    13,
+    11.4,
+    15.8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      4.6,
+      13,
+      6.6
+     ],
+     "texture": "#m_wood"
+    },
+    "south": {
+     "uv": [
+      3,
+      4.6,
+      13,
+      6.6
+     ],
+     "texture": "#m_wood"
+    },
+    "west": {
+     "uv": [
+      14.2,
+      4.6,
+      15.8,
+      6.6
+     ],
+     "texture": "#m_wood"
+    },
+    "east": {
+     "uv": [
+      0.2,
+      4.6,
+      1.8,
+      6.6
+     ],
+     "texture": "#m_wood"
+    },
+    "up": {
+     "uv": [
+      3,
+      14.2,
+      13,
+      15.8
+     ],
+     "texture": "#m_wood"
+    },
+    "down": {
+     "uv": [
+      3,
+      0.2,
+      13,
+      1.8
+     ],
+     "texture": "#m_wood"
+    }
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    25,
+    215,
+    0
+   ],
+   "translation": [
+    0,
+    -2,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "ground": {
+   "scale": [
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "fixed": {
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  }
+ }
+}
