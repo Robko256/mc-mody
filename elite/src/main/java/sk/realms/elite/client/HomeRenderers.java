@@ -164,6 +164,8 @@ public final class HomeRenderers {
             for (int i = 0; i < 8; i++) {
                 float a0 = i * Mth.PI / 4 + Mth.PI / 8, a = a0 + Mth.PI / 8, hx = Mth.cos(a) * R, hy = Mth.sin(a) * R;
                 boolean fixed = Mth.sin(a) < -0.5F;
+                // Mora v okne ukazuje, čo zo schopností bdie: ľavé krídlo Autorita, pravé Esencia, telo premena.
+                int glass = sk.realms.elite.supreme.client.SupremeClient.glass(Mth.cos(a));
                 float open = fixed ? 0 : Mth.clamp(s.open * 1.35F - (i % 4) * 0.115F, 0, 1);
                 pose.pushPose();
                 pose.translate(hx, hy, 0);
@@ -175,10 +177,10 @@ public final class HomeRenderers {
                         for (int k = 0; k < steps; k++) {
                             float b0 = a0 + (n > 0 ? k : k + 1) / (float) steps * Mth.PI / 4, b1 = a0 + (n > 0 ? k + 1 : k) / (float) steps * Mth.PI / 4;
                             float x0 = Mth.cos(b0), y0 = Mth.sin(b0), x1 = Mth.cos(b1), y1 = Mth.sin(b1);
-                            vertex(at, b, 0, 0, z, 0.5F, 0.5F, -1, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
-                            vertex(at, b, x0 * R, y0 * R, z, 0.5F + x0 / 2, 0.5F - y0 / 2, -1, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
-                            vertex(at, b, x1 * R, y1 * R, z, 0.5F + x1 / 2, 0.5F - y1 / 2, -1, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
-                            vertex(at, b, 0, 0, z, 0.5F, 0.5F, -1, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
+                            vertex(at, b, 0, 0, z, 0.5F, 0.5F, glass, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
+                            vertex(at, b, x0 * R, y0 * R, z, 0.5F + x0 / 2, 0.5F - y0 / 2, glass, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
+                            vertex(at, b, x1 * R, y1 * R, z, 0.5F + x1 / 2, 0.5F - y1 / 2, glass, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
+                            vertex(at, b, 0, 0, z, 0.5F, 0.5F, glass, LightCoordsUtil.FULL_BRIGHT, 0, 0, n);
                         }
                     });
                 }

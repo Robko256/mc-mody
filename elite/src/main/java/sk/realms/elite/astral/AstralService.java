@@ -167,6 +167,7 @@ public final class AstralService {
         sp.invulnerableTime = 60;
         sp.fallDistance = 0;
         FALLEN.add(sp.getUUID());
+        sk.realms.elite.supreme.SupremeService.spared(sp);
         return true;
     }
 

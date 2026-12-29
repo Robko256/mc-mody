@@ -101,6 +101,7 @@ public final class Mights {
         // Čo ešte len vyberá na kolese, tomu čakanie začne až výberom.
         if (!(m == Might.GENESIS && !deep) && !(m == Might.NOCTURNE && deep)) f.spend(m, deep);
         f.used = true;
+        sk.realms.elite.supreme.SupremeService.act(sp, sk.realms.elite.core.Term.NO_MIGHT);
         if (deep) f.deeper = true;
         ReignService.dirty(server);
         return r;

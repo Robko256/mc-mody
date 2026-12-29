@@ -244,6 +244,9 @@ public final class EliteService {
         if (sk.realms.elite.reign.Possession.key(sp) || sk.realms.elite.astral.Meeting.key(sp)) return Order.Refusal.NONE;
         if (changing(sp)) return Order.Refusal.BUSY;
         MinecraftServer server = sp.level().getServer();
+        // Spiaca premena ho nepustí do podoby, späť do civilu vždy.
+        if (!magic(sp) && sk.realms.elite.supreme.SupremeService.blocked(sp, sk.realms.elite.core.Supreme.CHANGE)) return Order.Refusal.BUSY;
+        sk.realms.elite.supreme.SupremeService.changed(sp);
         CHANGING.put(sp.getUUID(), server.getTickCount());
         EliteNetwork.around(sp, new EliteNetwork.Swarm(sp.getId()));
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, 0.8F, 1.5F);

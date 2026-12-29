@@ -144,6 +144,7 @@ public final class PlumeNetwork {
                 if (p.action() == SNAP && !EliteService.founder(sp)) Sentis.snap(sp, p.number());
                 return;
             }
+            if (sk.realms.elite.supreme.SupremeService.blocks(sp, p.action(), p.number())) return;
             switch (p.action()) {
                 case USE -> Mights.press(sp, p.number() != 0);
                 case SELECT -> Plumes.select(sp, p.number());

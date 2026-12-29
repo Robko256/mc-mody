@@ -227,6 +227,7 @@ public final class Plumes {
         if (lying == null && !sp.level().noCollision(new AABB(at.x - k.width / 2, at.y + 0.1, at.z - k.width / 2, at.x + k.width / 2, at.y + Math.min(3, k.height), at.z + k.width / 2))) at = sp.position();
         if (s == null) {
             s = Sentis.create(sp, k, at);
+            sk.realms.elite.supreme.SupremeService.act(sp, sk.realms.elite.core.Term.NO_AMOK);
             f.spend(m, false);
         } else {
             Sentis.rebind(server, s);

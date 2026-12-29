@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_elite:supreme_call",
+  "function": "realms_elite:supreme_call",
+  "max_ticks": 600,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_elite:plot"
+}

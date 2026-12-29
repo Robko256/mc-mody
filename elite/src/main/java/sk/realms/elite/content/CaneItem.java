@@ -20,6 +20,11 @@ public class CaneItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         // Hneď po odvete štítu drží zakrádanie aj pravé tlačidlo; vtedy nemá meniť podobu.
         if (FanItem.shut(player)) return InteractionResult.PASS;
+        // Na hviezde Dvora pravý klik vypustí moru k Supreme (docs/elite/18).
+        if (!player.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND && sk.realms.elite.supreme.SupremeService.onStar(player, sk.realms.elite.supreme.SupremeService.CENTRE)) {
+            if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+            return sk.realms.elite.supreme.SupremeService.call(sp) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+        }
         if (player instanceof ServerPlayer sp) {
             // V spojení to isté gesto, ktorým sa začalo, ho aj ukončí.
             if (sp.isShiftKeyDown() && sk.realms.elite.astral.Meeting.host(sp)) sk.realms.elite.astral.Meeting.end(sp.level().getServer());
