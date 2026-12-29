@@ -65,9 +65,9 @@ public final class EliteGameTests {
 
     public static void register(IEventBus modBus) { TESTS.register(modBus); }
 
-    static MinecraftServer server(GameTestHelper helper) { return helper.getLevel().getServer(); }
+    public static MinecraftServer server(GameTestHelper helper) { return helper.getLevel().getServer(); }
 
-    static ServerPlayer player(GameTestHelper helper) {
+    public static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         p.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -75,7 +75,7 @@ public final class EliteGameTests {
         return p;
     }
 
-    static ServerPlayer appointed(GameTestHelper helper) {
+    public static ServerPlayer appointed(GameTestHelper helper) {
         EliteService.dismiss(server(helper));
         ServerPlayer p = player(helper);
         helper.assertTrue(EliteService.appoint(p) == Order.Refusal.NONE, "zakladateľ sa nedal určiť");
@@ -91,7 +91,7 @@ public final class EliteGameTests {
     }
 
     /** Testovací server nenačítava dimenzie z balíka dát, preto Astrál založí test, s rovnakým generátorom a typom ako v hre. */
-    static void openAstral(GameTestHelper helper) { open(helper, AstralService.ASTRAL, AstralGenerator::new); }
+    public static void openAstral(GameTestHelper helper) { open(helper, AstralService.ASTRAL, AstralGenerator::new); }
 
     static void open(GameTestHelper helper, ResourceKey<net.minecraft.world.level.Level> world, java.util.function.Function<FixedBiomeSource, net.minecraft.world.level.chunk.ChunkGenerator> generator) {
         MinecraftServer server = server(helper);
@@ -112,7 +112,7 @@ public final class EliteGameTests {
         }
     }
 
-    static void done(GameTestHelper helper) {
+    public static void done(GameTestHelper helper) {
         EliteService.dismiss(server(helper));
         EliteService.reset();
         helper.succeed();

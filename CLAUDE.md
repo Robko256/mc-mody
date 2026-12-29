@@ -33,6 +33,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Elite – šesť členov** (26. 12., docs/elite/15): činy R, G, C a 2× medzerník v `elite/arts`, staršie moci Alt + 1 až 8; každá moc musí účinkovať na obyčajné tvory a **bez častíc** (`Scenes`, `Solids`, `Boxes`, `Arts.emblem/wave/leave`), rana späť vždy cez `Arts.back`. Snímky a videá `REVIEW_SCENE=prerabka`.
 - **Elite – ovládanie mocí** (28. 12., docs/elite/17): jedno hladké koleso `economy/client/ui/Wheel` (`MemberWheel`, `PlumeWheel`), obrázky `tools/art/elite/koleso`; na obrazovke nikdy tabuľka klávesov, len `ArtsHud.hint` keď má kláves čo robiť. Ľudí smie zraniť len to, čo prejde cez `economy/mind/Harm`. Snímky `REVIEW_SCENE=kolesa`, `argos_okna`.
 - **Religion – katolícka cirkev** (29. 12., docs/religion/06): farnosť = mesto s kostolom, pravidlá `core/Church`, svet `church/*`, duchovní `content/Cleric`, snímky `REVIEW_SCENE=cirkev`.
+- **Elite – Supreme a úvodná scéna** (29. 12., docs/elite/18): balík `elite/supreme`, pravidlá `core/{Supreme,Deed,Term,Twist}`. Nový svet začne scénou `Prologue` (pokračovanie cez `Prologue.after`), moc je celá od prvého dňa, Supreme si hráča do 10 000 000 € nevšíma. Majetok len cez `Worth` (`WealthApi`); každá nová moc zakladateľa musí ísť cez `SupremeService.blocks` alebo `blocked`. Dáta len zakladateľovi. Zábery `REVIEW_SCENE=supreme`, `uvod`.
 - **Skúšanie členov Elity** (25. 12., docs/elite/05): kláves N, `elite/trial/Trial` (`Seat`, `Member`); nový člen sa pripojí tam, nie vlastným prepínačom.
 - Governance: mod `governance/` (`realms_governance`, závisí od Economy); pravidlá a míľniky G1–G7 `docs/governance/03`, G1 štát a ústava `docs/governance/04`, G2 politika `docs/governance/05`, G3 dane, rozpočet a súd `docs/governance/06`, G4 korupcia `docs/governance/07`, G5 svet a majetok štátu `docs/governance/08`, G6 krízy a moc `docs/governance/09`, G7 mapa a vojna `docs/governance/10`.
 - **Štátny dom** (25. 12., docs/governance/12): stavba štátu cez systém budov Economy; iný mod sa ako stavebník pripojí cez `economy/world/VenueSponsor`. Plán `tools/art/podniky/stat.py`, snímky `REVIEW_SCENE=dom`.
@@ -75,7 +76,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Magic / Elita – koncepčný zápis (25. 12.)**: `docs/magic/elite/necromancer.md` – Nekromant, vlastné Podsvetie, regulovaná armáda vanilla typov nemŕtvych bez oživovania Civilization NPC, Kosa smrti. Ostatné mechanické detaily sú návrh; nezačínať implementáciu len z tohto záznamu.
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
-- Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `realms-pohyb`, `realms-kniznice`, `realms-stavby`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
+- Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-playtesting`, `realms-game-feel`, `realms-game-design`, `realms-animation-direction`, `realms-bezpecnost-vykon`, `realms-ux`, `realms-pohyb`, `realms-kniznice`, `realms-stavby`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
 - Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`), `civilization/` (mod `realms_civilization`, balík `sk.realms.civilization`), `governance/` (mod `realms_governance`), `elite/` (mod `realms_elite`, balík `sk.realms.elite`), `religion/` (mod `realms_religion`, balík `sk.realms.religion`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
 
 ## Technika
@@ -84,6 +85,14 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - API Minecraftu/NeoForge over v zdrojoch (`economy/build/moddev/artifacts/*-sources.jar`, NeoForge `~/.gradle/caches/modules-2/**/neoforge-*-sources.jar` cez unzip/grep) a na docs.neoforged.net (WebFetch), nie z pamäti. Context7 sa nepoužíva (vyžaduje kľúč).
 - Výkon: prepočty raz za herný deň v dávke, 7-dňové raz za 7 dní, nič pri vypnutej hre, server autoritatívny, žiadne vynútene načítané chunky. Cieľový stroj MacBook Air M4.
 - Peniaze a zmluvy sú dátové záznamy (jedna účtovná kniha), predmety sú len kópie – ochrana proti duplikácii.
+
+## Kedy je mechanika hotová
+Funkčný kód ani zelené testy neznamenajú dokončenú mechaniku. Hotová je, keď platí všetko, čo sa zmeny týka:
+- **Zahraná ako hráč** (`realms-playtesting`, `tools/review/play.sh`): je jasné, čo robiť, každý vstup má odozvu, neúspech povie dôvod, je dôvod urobiť to znova. Čo sa zahrať nedalo, označ „neoverené“.
+- **Zábava a ovládanie**: nová mechanika má kartu z `realms-game-design`, moc a boj časovanie z `realms-game-feel`, okno kontrolu z `realms-ux`.
+- **Modely**: premyslená geometria z kvádrov a kvalitná textúra, nie skladanie z množstva miniatúrnych voxelov. Alex's Mobs, Mowzie's Mobs a Ice and Fire sú štandard kvality, nie zdroj aktív.
+- **Animácie**: nestačí, že existujú. Pozri priebeh snímku po snímke (`realms-animation-direction`): príprava, vrchol, dopad, návrat, prelínanie.
+- **Kontroly spúšťaj selektívne**: jeden dotknutý GameTest (`-PgameTests=`), jedna scéna, jeden jazyk; celé sady nechaj na CI. Pred commitom spusti `.claude/hooks/quality-gate.sh --check` (vlákna projektu hooky nenačítajú); len pripomenie chýbajúcu snímku, nič nespúšťa.
 
 ## Pravidlá práce
 - **Povinná kvalita 3D modelov vo VŠETKÝCH moduloch**: pred každou tvorbou alebo úpravou vizuálneho aktíva načítaj a dodrž `.claude/skills/realms-vizualny-styl/SKILL.md`. Funkčný kód s povrchným modelom nie je dokončená mechanika. Žiadny univerzálny limit 12 kociek ani generické pretextúrované hranoly pre komplexné aktíva; členenie Basic/Functional/Signature, pôvodná detailná 3D geometria a pixel-art textúry, vizuálna iterácia, editovateľné zdroje, náhľady z reálnej hry a overenie výkonu podľa potreby. Platí pre súčasné aj budúce moduly a pri redizajnoch existujúcich modelov. Dočasný placeholder označ a neschvaľuj ako hotové aktívum. Pri Signature vyžaduj vizuálne schválenie zakladateľa.

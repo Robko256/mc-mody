@@ -12,32 +12,32 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Jednofarebné kvádre, z ktorých sú poskladané všetky veci mocí (reťaz, kladivo, ruky, múr). Nazbierajú sa a pošlú naraz. */
-final class Boxes {
+public final class Boxes {
     private record Box(Matrix4f m, float[] at, int color, int light) {
     }
 
     private static final int[][] SIDES = {{0, 4, 6, 2}, {1, 3, 7, 5}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1}, {4, 5, 7, 6}};
     private final List<Box> solid = new ArrayList<>(), glow = new ArrayList<>();
     /** Svetlo, ktorým sa kreslia ďalšie obyčajné kvádre. */
-    int light = LightCoordsUtil.FULL_BRIGHT;
+    public int light = LightCoordsUtil.FULL_BRIGHT;
 
     /** Pevný kváder v osiach {@code m}. */
-    Boxes box(Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int color) {
+    public Boxes box(Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int color) {
         solid.add(new Box(new Matrix4f(m), new float[]{x0, y0, z0, x1, y1, z1}, 0xFF000000 | color, light));
         return this;
     }
 
     /** Kváder daný stredom a rozmermi. */
-    Boxes mid(Matrix4f m, float x, float y, float z, float w, float h, float d, int color) { return box(m, x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, color); }
+    public Boxes mid(Matrix4f m, float x, float y, float z, float w, float h, float d, int color) { return box(m, x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, color); }
 
     /** Svietiaci kváder; farba aj s priehľadnosťou. */
-    Boxes shine(Matrix4f m, float x, float y, float z, float w, float h, float d, int color) {
+    public Boxes shine(Matrix4f m, float x, float y, float z, float w, float h, float d, int color) {
         glow.add(new Box(new Matrix4f(m), new float[]{x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2}, color, LightCoordsUtil.FULL_BRIGHT));
         return this;
     }
 
     /** Hranol z bodu do bodu. */
-    Boxes beam(Matrix4f m, Vector3f a, Vector3f b, float thick, int color, boolean shines) {
+    public Boxes beam(Matrix4f m, Vector3f a, Vector3f b, float thick, int color, boolean shines) {
         Vector3f d = new Vector3f(b).sub(a);
         float l = d.length();
         if (l < 1e-3F) return this;
@@ -45,7 +45,7 @@ final class Boxes {
         return shines ? shine(t, 0, 0, l / 2, thick, thick, l, color) : mid(t, 0, 0, l / 2, thick, thick, l, color);
     }
 
-    void draw(PoseStack pose, SubmitNodeCollector out) {
+    public void draw(PoseStack pose, SubmitNodeCollector out) {
         if (!solid.isEmpty()) out.submitCustomGeometry(pose, RenderTypes.entityCutout(Solids.WHITE), (at, b) -> solid.forEach(x -> emit(x, at, b)));
         if (!glow.isEmpty()) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(Solids.WHITE), (at, b) -> glow.forEach(x -> emit(x, at, b)));
     }

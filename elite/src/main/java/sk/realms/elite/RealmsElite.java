@@ -39,6 +39,7 @@ public final class RealmsElite {
         sk.realms.elite.judge.JudgeGameTests.register(modBus);
         sk.realms.elite.architect.ArchitectGameTests.register(modBus);
         sk.realms.elite.beast.BeastGameTests.register(modBus);
+        sk.realms.elite.supreme.SupremeGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
         sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
@@ -80,6 +81,11 @@ public final class RealmsElite {
         modBus.addListener(sk.realms.elite.arts.ArtsNetwork::register);
         sk.realms.elite.arts.ArtsEvents.register();
         sk.realms.elite.arts.ArtsGameTests.register(modBus);
+        // Supreme (docs/elite/18): úvodná scéna, pokoj do hranice majetku, ciele a dôvera. Vidí ho len zakladateľ.
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, sk.realms.elite.supreme.SupremeConfig.SPEC, MODID + "-supreme.toml");
+        sk.realms.elite.supreme.SupremeMenu.register(modBus);
+        modBus.addListener(sk.realms.elite.supreme.SupremeNetwork::register);
+        sk.realms.elite.supreme.SupremeService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addGuise(sk.realms.elite.reign.Shape::guise);

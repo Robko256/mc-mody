@@ -11,7 +11,10 @@ public final class GovernanceLink implements Influence.Chamber {
     private GovernanceLink() {
     }
 
-    public static void init() { Influence.chamber = new GovernanceLink(); }
+    public static void init() {
+        Influence.chamber = new GovernanceLink();
+        sk.realms.elite.supreme.Realms.set(new StateOmens());
+    }
 
     @Override
     public List<Influence.Motion> open(MinecraftServer server, String state) {
