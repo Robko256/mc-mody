@@ -226,6 +226,15 @@ def outfits():
     add('arcibiskup', [], [violet, opening(white, 3, 5), gem(GOLD, 3), belt(GOLD)], (violet, 10), GOLD, white, (GOLD, 2),
         skirt=(11, [violet, front(lambda u, v: u in (3, 4), white), hem(GOLD, 2)], .7), more=[cape(white, 10, GOLD), collar(white, 2, .45), slab(-1, 0, -3.1, 2, 10, .6, lambda f, u, v, w, h: black if v in (2, 6, 9) else white, 'body')],
         hat=both(ring(-8, 2, GOLD, .8), slab(-3.5, -13, -2.5, 7, 5, 5, lambda f, u, v, w, h: GOLD if f in 'fb' and (u in (3, 4) or v == h - 1) else violet), slab(-2, -15, -2, 4, 2, 4, violet)), covers=True)
+    # Rehole a exorcista: rúcho rehole a jeden výrazný prvok.
+    add('exorcista', [], [black, opening(white2, 3, 5, 3), belt(SHOE), gem(GOLD, 2)], (black, 10), violet, black, skirt=(11, [black, hem(violet)], .6),
+        more=[cape(violet, 8, GOLD), slab(-1, 1, -3.2, 2, 7, .6, lambda f, u, v, w, h: GOLD, 'body'), slab(-2.5, 2.5, -3.3, 5, 1.6, .6, lambda f, u, v, w, h: GOLD, 'body')], hat=both(ring(-8, 1.5, black, .7)), covers=True)
+    add('benediktin', [], [black, belt('#100e14')], (black, 10), None, black, skirt=(11, [black], .6), more=[collar(black, 3, .6)], hat=scarf(black), covers=True, hides=True)
+    brown, rope = '#6d4a2e', '#e8dcc4'
+    add('frantiskan', [], [brown, belt(rope)], (brown, 10), None, brown, (LEATHER, 2), skirt=(11, [brown, front(lambda u, v: u == 5 and v < 8, rope)], .6), more=[collar(brown, 3, .7)], covers=True)
+    add('dominikan', [], [white2, belt(SHOE)], (white2, 10), None, white2, skirt=(11, [white2], .6), more=[cape(black, 11), collar(black, 2, .6)], hat=scarf(black), covers=True, hides=True)
+    add('jezuita', [], [black, opening(white2, 1, 3, 4), belt(scarlet)], (black, 10), None, black, skirt=(11, [black], .5),
+        hat=both(slab(-4.5, -9.6, -4.5, 9, 2, 9, black), slab(-.6, -11.6, -4.5, 1.2, 2, 9, black)), covers=True)
     # Ulica
     add('doskarka', ['#f2c12e', '#8fa6c8', '#e0483a'], ['A', laces(LEATHER), hem('C')], cuff='C', shoe=(LEATHER, 2), hat=kerchief('C'), covers=True)
     add('versovnik', ['#7a1424', '#17171c', '#f7f4ec'], ['C', gem(GOLD, 3)], cuff=GOLD, shoe=('#ece8e0', 3), coat=(['A', opening(None, 2, 6), hem(GOLD)], 0), hat=both(brim(INK, GOLD, 12, 3), feather(CREAM)), covers=True)

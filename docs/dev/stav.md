@@ -1,5 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Religion: cirkev, 3. časť (rehole a exorcista)
+- Štyri rehole a exorcista, záložka Rehole, útočisko pred Autoritou v Elite. Popis docs/religion/06.
+- Testy: build, GameTesty religion, church (-PvsetkyMody) a elite reign_*, snímky cirkev. Neoverené: hranie rukou. Ďalej: škandály, noviny, majetok, politika.
+
 ## 2026-12-29 – Religion: cirkev, 2. časť (obrady)
 - Omša s lavicami a zbierkou, sobáš s hostinou, krst s krstnými rodičmi, pohreb s farárom, spoveď; viera tlmí vnútené emócie. Popis docs/religion/06.
 - Testy: build, GameTesty religion a church (-PvsetkyMody), snímky cirkev. Ďalej: rehole a exorcista.

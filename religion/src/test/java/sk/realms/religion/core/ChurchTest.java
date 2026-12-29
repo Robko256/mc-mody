@@ -2,6 +2,7 @@ package sk.realms.religion.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -111,5 +112,36 @@ class ChurchTest {
     void clergyHaveStableMaleIds() {
         assertEquals(Church.body("cardinal"), Church.body("cardinal"));
         assertFalse(sk.realms.economy.people.Look.female(sk.realms.economy.people.Person.lookOf(Church.body("pope:3"))));
+    }
+
+    @Test
+    void ordersComeOneByOneAndTheMonasteryHasThreeCells() {
+        Church c = new Church();
+        java.util.List<String> towns = java.util.List.of("a", "b");
+        for (long day = 0; day <= 8; day++) c.establish(towns, day);
+        assertEquals(4, c.houses.size());
+        assertEquals(2, c.houses.stream().filter(x -> x.town.equals("a")).count());
+        assertTrue(c.has(Church.Order.BENEDICTINE, "a"));
+        assertFalse(c.take("b", "x", 10));
+        for (String who : java.util.List.of("x", "y", "z")) assertTrue(c.take("a", who, 10));
+        assertFalse(c.take("a", "w", 10));
+        assertTrue(c.release(16).isEmpty());
+        assertEquals(3, c.release(17).size());
+    }
+
+    @Test
+    void exorcistLearnsAndCanBeBroken() {
+        Church c = new Church();
+        c.staff(java.util.List.of("a"), java.util.List.of(), 0, id -> "N", town -> null);
+        Church.Exorcist e = c.appoint("a", 0, id -> "E");
+        assertSame(e, c.appoint("a", 1, id -> "F"));
+        for (int i = 1; i < Church.PRAYER; i++) assertFalse(c.pray(e, 1, "hyde"));
+        assertTrue(c.pray(e, 1, "hyde"));
+        assertEquals(Church.KNOWN, Church.prayer(e, "hyde"));
+        assertFalse(c.turn(e, 1));
+        for (int i = 0; i < 3; i++) c.interrupt(e);
+        assertTrue(c.turn(e, 1));
+        assertTrue(c.appoint("a", 2, id -> "F").fallen);
+        assertFalse(c.appoint("a", 1 + Church.REPLACE, id -> "F").fallen);
     }
 }

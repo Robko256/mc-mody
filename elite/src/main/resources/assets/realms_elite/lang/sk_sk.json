@@ -2743,5 +2743,7 @@
   "realms_elite.guide.supreme_goal": "Prijmi jeho cieľ",
   "realms_elite.guide.supreme_goal.text": "Raz za polrok niečo chce. Pozve ťa ústami cudzieho človeka s bielymi očami. Splnený cieľ musí vydržať pár dní. Keď ho sklameš, časť tvojich schopností zaspí, kým to nenapravíš.",
   "realms_elite.guide.supreme_goal.where": "Priebeh vidíš v menu pod Supreme.",
-  "container.realms_elite.supreme": "Supreme"
+  "container.realms_elite.supreme": "Supreme",
+  "realms_elite.reign.refusal.sheltered": "Je v kláštore. Kým tam je, nedostaneš sa k nemu.",
+  "realms_elite.reign.refusal.schooled": "Učili ho jezuiti. Vôľu mu nezlomíš, musí chcieť sám."
 }

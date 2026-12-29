@@ -229,6 +229,7 @@ public final class ChurchService {
             }
             church.day = today;
             staff(server);
+            Orders.daily(server);
             ChurchData.get(server).setDirty();
         }
         conclave(server);

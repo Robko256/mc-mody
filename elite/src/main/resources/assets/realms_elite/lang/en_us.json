@@ -2743,5 +2743,7 @@
   "realms_elite.guide.supreme_goal": "Accept his goal",
   "realms_elite.guide.supreme_goal.text": "Once per half-year he wants something. A stranger with white eyes will invite you. The result must hold for a few days. If you disappoint him, part of your powers sleeps until you make up for it.",
   "realms_elite.guide.supreme_goal.where": "The menu under Supreme shows your progress.",
-  "container.realms_elite.supreme": "Supreme"
+  "container.realms_elite.supreme": "Supreme",
+  "realms_elite.reign.refusal.sheltered": "They are in the monastery. You cannot reach them there.",
+  "realms_elite.reign.refusal.schooled": "The Jesuits taught them. You cannot break their will; they have to want it."
 }

@@ -23,7 +23,7 @@ import sk.realms.religion.net.CultNetwork;
 
 /** Okno katolíckej cirkvi: kto v nej stojí, farnosť (dary a kázne), hlasy v štáte a konkláve. */
 public class ChurchScreen extends FramedScreen<ChurchMenu> {
-    public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3, TAB_RITES = 4;
+    public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3, TAB_RITES = 4, TAB_ORDERS = 5;
     private static final Skin S = Skin.OATH;
     private static final int PW = Ui.PAGE_W, ROW = 27, WHO = 23, CANDIDATE = 13;
     private static final String[] RANK = {"pope", "cardinal", "archbishop", "bishop", "priest", "seminarian"};
@@ -49,7 +49,7 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
 
     @Override protected boolean ready() { return menu.view() != null; }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave"), tr("tab.rites")); }
+    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave"), tr("tab.rites"), tr("tab.orders")); }
 
     @Override
     protected void containerTick() {
@@ -216,8 +216,26 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                     int y = Ui.RTOP + 14 + i * ROW;
                     Ui.bold(g, font, tr("rite." + r.kind), Ui.RX0, y, PW - 60, S.ink());
                     Ui.text(g, font, r.ago == 0 ? tr("rite.today") : tr("rite.ago", r.ago), Ui.RX1 - 56, y, 56, S.inkSoft());
-                    Ui.text(g, font, r.kind.equals("mass") ? tr("rite.people", r.who) : Component.literal(r.who), Ui.RX0, y + 11, PW, S.inkSoft());
+                    Ui.text(g, font, r.kind.equals("mass") ? tr("rite.people", r.who) : r.kind.equals("house") ? tr("order." + r.who) : Component.literal(r.who), Ui.RX0, y + 11, PW, S.inkSoft());
                 }
+            }
+            case TAB_ORDERS -> {
+                for (int i = 0; i < v.houses.size(); i++) {
+                    ChurchMenu.House h = v.houses.get(i);
+                    int y = Ui.TOP + i * 48;
+                    Ui.bold(g, font, tr("order." + h.order), Ui.LX0, y, PW, S.ink());
+                    Ui.text(g, font, h.town.isEmpty() ? tr("order.none") : tr("order.at", h.town), Ui.LX0, y + 10, PW, S.accent());
+                    Ui.wrap(g, font, tr("order." + h.order + ".text"), Ui.LX0, y + 20, PW, S.inkSoft(), 3);
+                }
+                Ui.label(g, font, tr("exorcist"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+                if (v.exorcist.isEmpty()) Ui.wrap(g, font, tr("exorcist.none"), Ui.RX0, Ui.RTOP + 14, PW, S.ink(), 4);
+                else {
+                    Ui.bold(g, font, sk.realms.economy.mind.Folk.name(v.exorcist), Ui.RX0, Ui.RTOP + 14, PW, S.ink());
+                    Ui.text(g, font, v.fallen ? tr("exorcist.fallen") : tr("exorcist.line", v.doubt, Church.BROKEN), Ui.RX0, Ui.RTOP + 26, PW, S.accent());
+                    Ui.text(g, font, tr("exorcist.seen", v.seen), Ui.RX0, Ui.RTOP + 37, PW, S.inkSoft());
+                }
+                Ui.wrap(g, font, tr("exorcist.text"), Ui.RX0, Ui.RTOP + 56, PW, S.ink(), 5);
+                Ui.wrap(g, font, tr("orders.cells", v.retreat, Church.CELLS), Ui.RX0, Ui.RTOP + 114, PW, S.accent(), 2);
             }
             default -> {
                 if (!v.conclave) {

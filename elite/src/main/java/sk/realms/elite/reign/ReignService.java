@@ -167,6 +167,8 @@ public final class ReignService {
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
         if (Folk.find(server, who) == null) return Refusal.NO_PERSON;
+        if (sk.realms.elite.api.EliteApi.sheltered(server, who)) return Refusal.SHELTERED;
+        if (sk.realms.elite.api.EliteApi.schooled(server, who)) return Refusal.SCHOOLED;
         Minds.impose(server, who, Emotion.LOYALTY, 90, sp.getUUID().toString(), voice(), 7);
         return Refusal.NONE;
     }
@@ -181,6 +183,8 @@ public final class ReignService {
         if (person == null) return Refusal.NO_PERSON;
         if (!person.adult()) return Refusal.CHILD;
         if (!k.human()) return Refusal.NO_BEAST;
+        if (sk.realms.elite.api.EliteApi.sheltered(server, who)) return Refusal.SHELTERED;
+        if (ultra && sk.realms.elite.api.EliteApi.schooled(server, who)) return Refusal.SCHOOLED;
         if (r.of(who) != null || Minds.of(server, who).grip != null) return Refusal.TAKEN;
         Refusal full = room(r, k);
         if (full != Refusal.NONE) return full;

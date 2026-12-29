@@ -25,6 +25,7 @@ import sk.realms.religion.core.ChurchData;
 public final class ChurchLife {
     private static final Map<String, Cleric> BODIES = new HashMap<>();
     private static final int SEEN = 64;
+    private static final String EXORCIST = "exorcist:";
 
     private ChurchLife() {
     }
@@ -55,11 +56,44 @@ public final class ChurchLife {
             var cardinals = church.of(Church.Rank.CARDINAL);
             for (int i = 0; i < (church.conclave == null ? Math.min(1, cardinals.size()) : cardinals.size()); i++) stand(level, desk, p.town(), Cleric.CARDINAL, cardinals.get(i), day, now);
         }
+        // Exorcista stojí, kým má nad kým sa modliť.
+        for (ChurchService.Parish p : all) {
+            Church.Exorcist e = church.exorcist(p.town().toString());
+            if (e != null && !e.fallen && e.target != 0) now.add(EXORCIST + p.town());
+        }
+        // Rehoľníci: po jednom v meste svojho domu.
+        for (ChurchService.Parish p : all) {
+            BlockPos desk = p.desk();
+            if (desk == null || level.isDarkOutside() || !level.isLoaded(desk) || level.players().stream().noneMatch(x -> x.blockPosition().closerThan(desk, SEEN))) continue;
+            for (Church.House h : church.houses) if (h.town.equals(p.town().toString()))
+                stand(level, desk, p.town(), Cleric.BENEDICTINE + h.order.ordinal(), Church.body(h.order.key() + ":" + h.town), 37, now);
+        }
         BODIES.entrySet().removeIf(e -> {
             if (now.contains(e.getKey()) && !e.getValue().isRemoved()) return false;
             e.getValue().discard();
             return true;
         });
+    }
+
+    /** Telo exorcistu pri akumovi: vyjde z kostola, a keď je to ďaleko, príde po druhej strane ulice. */
+    static @Nullable Cleric exorcist(ServerLevel level, ChurchService.Parish p, Church.Exorcist e, BlockPos foe) {
+        String key = EXORCIST + p.town();
+        Cleric body = BODIES.get(key);
+        if (body != null && !body.isRemoved() && body.blockPosition().closerThan(foe, 32)) return body;
+        if (body != null) body.discard();
+        Set<BlockPos> taken = new HashSet<>();
+        BlockPos from = p.desk() != null && p.desk().closerThan(foe, 24) ? p.desk() : foe.offset(6, 0, 0);
+        BlockPos at = spot(level, from, taken);
+        body = at == null || !level.isLoaded(at) ? null : CultContent.CLERIC.get().create(level, EntitySpawnReason.EVENT);
+        if (body == null) return null;
+        body.setUUID(UUID.fromString(e.id));
+        body.town = p.town();
+        body.rank(Cleric.EXORCIST);
+        body.years(48);
+        body.snapTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+        if (!level.addFreshEntity(body)) return null;
+        BODIES.put(key, body);
+        return body;
     }
 
     private static void stand(ServerLevel level, BlockPos desk, UUID town, int rank, Church.@Nullable Clergy c, long day, Set<String> now) {
