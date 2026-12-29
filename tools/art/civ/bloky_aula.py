@@ -181,3 +181,4 @@ def build(ox, save, common):
                 if d < 3 + 4 * w: t(x, y, 5 if a + b < 0 else 3, "a")
                 if d < 2: t(x, y, 2 if d > 1 else 6, "a")
     tex("rosette", rosette, pal="nv"); cube("oxford_rosette", "Stropná rozeta", "Ceiling Rosette", "wood")
+    return P

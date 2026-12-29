@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "realms_civilization:block/oxford/oxford_pew"
+  },
+  "facing=east": {
+   "model": "realms_civilization:block/oxford/oxford_pew",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "realms_civilization:block/oxford/oxford_pew",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "realms_civilization:block/oxford/oxford_pew",
+   "y": 270
+  }
+ }
+}

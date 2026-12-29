@@ -400,7 +400,7 @@ def main():
             for x in range(t.w):
                 for y in range(t.h):
                     if t.g[y][x] and t.g[y][x][0] in clear: im.putpixel((x, y), im.getpixel((x, y))[:3] + (205,))
-        if t.w == 48:
+        if t.w == t.h == 48:
             for a in range(3):
                 for b in range(3): im.crop((a * 16, b * 16, a * 16 + 16, b * 16 + 16)).save(A / f"textures/block/oxford/{name}_{b * 3 + a}.png")
         else: im.save(A / f"textures/block/oxford/{name}.png")
@@ -450,7 +450,7 @@ def main():
     cube("oxford_street", "Mestská dlažba", "College Street", variants=2)
     for i, (sk, en) in enumerate((("Strihaný trávnik, tmavý pás", "Mown Lawn, Dark"), ("Strihaný trávnik, svetlý pás", "Mown Lawn, Light"))): cube(f"oxford_lawn_{i}", sk, en, "dirt")
     for i, (sk, en) in enumerate((("Jesenné lístie, medené", "Autumn Leaves, Copper"), ("Jesenné lístie, zlaté", "Autumn Leaves, Gold")), 1): save(f"oxford_leaves_{i}", leaves(f"l{i}", i), P); cube(f"oxford_leaves_{i}", sk, en, "leaves", kind="leaves")
-    import bloky_aula; bloky_aula.build(sys.modules[__name__], save, common)
+    import bloky_aula, bloky_skola; me = sys.modules[__name__]; bloky_skola.build(me, save, common, bloky_aula.build(me, save, common))
     (D / "bloky").mkdir(exist_ok=True); (D / "bloky/oxford.txt").write_text("\n".join(OUT) + "\n")
     own = lambda v: isinstance(v, str) and v.startswith((f"{NS}:oxford_", f"{NS}:noc_"))
     R = [o.split() for o in OUT]

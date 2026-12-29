@@ -1,0 +1,724 @@
+{
+ "variants": {
+  "facing=north,lesson=0,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_0"
+  },
+  "facing=east,lesson=0,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_0",
+   "y": 90
+  },
+  "facing=south,lesson=0,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_0",
+   "y": 180
+  },
+  "facing=west,lesson=0,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_0",
+   "y": 270
+  },
+  "facing=north,lesson=0,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_1"
+  },
+  "facing=east,lesson=0,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_1",
+   "y": 90
+  },
+  "facing=south,lesson=0,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_1",
+   "y": 180
+  },
+  "facing=west,lesson=0,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_1",
+   "y": 270
+  },
+  "facing=north,lesson=0,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_2"
+  },
+  "facing=east,lesson=0,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_2",
+   "y": 90
+  },
+  "facing=south,lesson=0,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_2",
+   "y": 180
+  },
+  "facing=west,lesson=0,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_2",
+   "y": 270
+  },
+  "facing=north,lesson=0,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_3"
+  },
+  "facing=east,lesson=0,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_3",
+   "y": 90
+  },
+  "facing=south,lesson=0,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_3",
+   "y": 180
+  },
+  "facing=west,lesson=0,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_3",
+   "y": 270
+  },
+  "facing=north,lesson=0,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_4"
+  },
+  "facing=east,lesson=0,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_4",
+   "y": 90
+  },
+  "facing=south,lesson=0,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_4",
+   "y": 180
+  },
+  "facing=west,lesson=0,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_4",
+   "y": 270
+  },
+  "facing=north,lesson=0,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_5"
+  },
+  "facing=east,lesson=0,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_5",
+   "y": 90
+  },
+  "facing=south,lesson=0,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_5",
+   "y": 180
+  },
+  "facing=west,lesson=0,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_0_5",
+   "y": 270
+  },
+  "facing=north,lesson=1,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_0"
+  },
+  "facing=east,lesson=1,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_0",
+   "y": 90
+  },
+  "facing=south,lesson=1,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_0",
+   "y": 180
+  },
+  "facing=west,lesson=1,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_0",
+   "y": 270
+  },
+  "facing=north,lesson=1,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_1"
+  },
+  "facing=east,lesson=1,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_1",
+   "y": 90
+  },
+  "facing=south,lesson=1,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_1",
+   "y": 180
+  },
+  "facing=west,lesson=1,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_1",
+   "y": 270
+  },
+  "facing=north,lesson=1,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_2"
+  },
+  "facing=east,lesson=1,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_2",
+   "y": 90
+  },
+  "facing=south,lesson=1,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_2",
+   "y": 180
+  },
+  "facing=west,lesson=1,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_2",
+   "y": 270
+  },
+  "facing=north,lesson=1,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_3"
+  },
+  "facing=east,lesson=1,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_3",
+   "y": 90
+  },
+  "facing=south,lesson=1,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_3",
+   "y": 180
+  },
+  "facing=west,lesson=1,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_3",
+   "y": 270
+  },
+  "facing=north,lesson=1,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_4"
+  },
+  "facing=east,lesson=1,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_4",
+   "y": 90
+  },
+  "facing=south,lesson=1,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_4",
+   "y": 180
+  },
+  "facing=west,lesson=1,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_4",
+   "y": 270
+  },
+  "facing=north,lesson=1,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_5"
+  },
+  "facing=east,lesson=1,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_5",
+   "y": 90
+  },
+  "facing=south,lesson=1,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_5",
+   "y": 180
+  },
+  "facing=west,lesson=1,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_1_5",
+   "y": 270
+  },
+  "facing=north,lesson=2,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_0"
+  },
+  "facing=east,lesson=2,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_0",
+   "y": 90
+  },
+  "facing=south,lesson=2,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_0",
+   "y": 180
+  },
+  "facing=west,lesson=2,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_0",
+   "y": 270
+  },
+  "facing=north,lesson=2,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_1"
+  },
+  "facing=east,lesson=2,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_1",
+   "y": 90
+  },
+  "facing=south,lesson=2,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_1",
+   "y": 180
+  },
+  "facing=west,lesson=2,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_1",
+   "y": 270
+  },
+  "facing=north,lesson=2,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_2"
+  },
+  "facing=east,lesson=2,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_2",
+   "y": 90
+  },
+  "facing=south,lesson=2,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_2",
+   "y": 180
+  },
+  "facing=west,lesson=2,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_2",
+   "y": 270
+  },
+  "facing=north,lesson=2,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_3"
+  },
+  "facing=east,lesson=2,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_3",
+   "y": 90
+  },
+  "facing=south,lesson=2,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_3",
+   "y": 180
+  },
+  "facing=west,lesson=2,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_3",
+   "y": 270
+  },
+  "facing=north,lesson=2,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_4"
+  },
+  "facing=east,lesson=2,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_4",
+   "y": 90
+  },
+  "facing=south,lesson=2,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_4",
+   "y": 180
+  },
+  "facing=west,lesson=2,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_4",
+   "y": 270
+  },
+  "facing=north,lesson=2,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_5"
+  },
+  "facing=east,lesson=2,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_5",
+   "y": 90
+  },
+  "facing=south,lesson=2,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_5",
+   "y": 180
+  },
+  "facing=west,lesson=2,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_2_5",
+   "y": 270
+  },
+  "facing=north,lesson=3,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_0"
+  },
+  "facing=east,lesson=3,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_0",
+   "y": 90
+  },
+  "facing=south,lesson=3,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_0",
+   "y": 180
+  },
+  "facing=west,lesson=3,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_0",
+   "y": 270
+  },
+  "facing=north,lesson=3,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_1"
+  },
+  "facing=east,lesson=3,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_1",
+   "y": 90
+  },
+  "facing=south,lesson=3,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_1",
+   "y": 180
+  },
+  "facing=west,lesson=3,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_1",
+   "y": 270
+  },
+  "facing=north,lesson=3,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_2"
+  },
+  "facing=east,lesson=3,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_2",
+   "y": 90
+  },
+  "facing=south,lesson=3,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_2",
+   "y": 180
+  },
+  "facing=west,lesson=3,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_2",
+   "y": 270
+  },
+  "facing=north,lesson=3,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_3"
+  },
+  "facing=east,lesson=3,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_3",
+   "y": 90
+  },
+  "facing=south,lesson=3,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_3",
+   "y": 180
+  },
+  "facing=west,lesson=3,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_3",
+   "y": 270
+  },
+  "facing=north,lesson=3,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_4"
+  },
+  "facing=east,lesson=3,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_4",
+   "y": 90
+  },
+  "facing=south,lesson=3,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_4",
+   "y": 180
+  },
+  "facing=west,lesson=3,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_4",
+   "y": 270
+  },
+  "facing=north,lesson=3,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_5"
+  },
+  "facing=east,lesson=3,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_5",
+   "y": 90
+  },
+  "facing=south,lesson=3,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_5",
+   "y": 180
+  },
+  "facing=west,lesson=3,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_3_5",
+   "y": 270
+  },
+  "facing=north,lesson=4,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_0"
+  },
+  "facing=east,lesson=4,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_0",
+   "y": 90
+  },
+  "facing=south,lesson=4,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_0",
+   "y": 180
+  },
+  "facing=west,lesson=4,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_0",
+   "y": 270
+  },
+  "facing=north,lesson=4,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_1"
+  },
+  "facing=east,lesson=4,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_1",
+   "y": 90
+  },
+  "facing=south,lesson=4,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_1",
+   "y": 180
+  },
+  "facing=west,lesson=4,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_1",
+   "y": 270
+  },
+  "facing=north,lesson=4,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_2"
+  },
+  "facing=east,lesson=4,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_2",
+   "y": 90
+  },
+  "facing=south,lesson=4,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_2",
+   "y": 180
+  },
+  "facing=west,lesson=4,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_2",
+   "y": 270
+  },
+  "facing=north,lesson=4,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_3"
+  },
+  "facing=east,lesson=4,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_3",
+   "y": 90
+  },
+  "facing=south,lesson=4,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_3",
+   "y": 180
+  },
+  "facing=west,lesson=4,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_3",
+   "y": 270
+  },
+  "facing=north,lesson=4,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_4"
+  },
+  "facing=east,lesson=4,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_4",
+   "y": 90
+  },
+  "facing=south,lesson=4,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_4",
+   "y": 180
+  },
+  "facing=west,lesson=4,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_4",
+   "y": 270
+  },
+  "facing=north,lesson=4,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_5"
+  },
+  "facing=east,lesson=4,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_5",
+   "y": 90
+  },
+  "facing=south,lesson=4,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_5",
+   "y": 180
+  },
+  "facing=west,lesson=4,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_4_5",
+   "y": 270
+  },
+  "facing=north,lesson=5,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_0"
+  },
+  "facing=east,lesson=5,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_0",
+   "y": 90
+  },
+  "facing=south,lesson=5,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_0",
+   "y": 180
+  },
+  "facing=west,lesson=5,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_0",
+   "y": 270
+  },
+  "facing=north,lesson=5,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_1"
+  },
+  "facing=east,lesson=5,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_1",
+   "y": 90
+  },
+  "facing=south,lesson=5,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_1",
+   "y": 180
+  },
+  "facing=west,lesson=5,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_1",
+   "y": 270
+  },
+  "facing=north,lesson=5,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_2"
+  },
+  "facing=east,lesson=5,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_2",
+   "y": 90
+  },
+  "facing=south,lesson=5,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_2",
+   "y": 180
+  },
+  "facing=west,lesson=5,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_2",
+   "y": 270
+  },
+  "facing=north,lesson=5,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_3"
+  },
+  "facing=east,lesson=5,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_3",
+   "y": 90
+  },
+  "facing=south,lesson=5,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_3",
+   "y": 180
+  },
+  "facing=west,lesson=5,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_3",
+   "y": 270
+  },
+  "facing=north,lesson=5,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_4"
+  },
+  "facing=east,lesson=5,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_4",
+   "y": 90
+  },
+  "facing=south,lesson=5,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_4",
+   "y": 180
+  },
+  "facing=west,lesson=5,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_4",
+   "y": 270
+  },
+  "facing=north,lesson=5,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_5"
+  },
+  "facing=east,lesson=5,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_5",
+   "y": 90
+  },
+  "facing=south,lesson=5,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_5",
+   "y": 180
+  },
+  "facing=west,lesson=5,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_5_5",
+   "y": 270
+  },
+  "facing=north,lesson=6,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_0"
+  },
+  "facing=east,lesson=6,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_0",
+   "y": 90
+  },
+  "facing=south,lesson=6,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_0",
+   "y": 180
+  },
+  "facing=west,lesson=6,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_0",
+   "y": 270
+  },
+  "facing=north,lesson=6,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_1"
+  },
+  "facing=east,lesson=6,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_1",
+   "y": 90
+  },
+  "facing=south,lesson=6,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_1",
+   "y": 180
+  },
+  "facing=west,lesson=6,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_1",
+   "y": 270
+  },
+  "facing=north,lesson=6,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_2"
+  },
+  "facing=east,lesson=6,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_2",
+   "y": 90
+  },
+  "facing=south,lesson=6,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_2",
+   "y": 180
+  },
+  "facing=west,lesson=6,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_2",
+   "y": 270
+  },
+  "facing=north,lesson=6,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_3"
+  },
+  "facing=east,lesson=6,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_3",
+   "y": 90
+  },
+  "facing=south,lesson=6,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_3",
+   "y": 180
+  },
+  "facing=west,lesson=6,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_3",
+   "y": 270
+  },
+  "facing=north,lesson=6,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_4"
+  },
+  "facing=east,lesson=6,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_4",
+   "y": 90
+  },
+  "facing=south,lesson=6,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_4",
+   "y": 180
+  },
+  "facing=west,lesson=6,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_4",
+   "y": 270
+  },
+  "facing=north,lesson=6,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_5"
+  },
+  "facing=east,lesson=6,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_5",
+   "y": 90
+  },
+  "facing=south,lesson=6,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_5",
+   "y": 180
+  },
+  "facing=west,lesson=6,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_6_5",
+   "y": 270
+  },
+  "facing=north,lesson=7,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_0"
+  },
+  "facing=east,lesson=7,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_0",
+   "y": 90
+  },
+  "facing=south,lesson=7,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_0",
+   "y": 180
+  },
+  "facing=west,lesson=7,part=0": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_0",
+   "y": 270
+  },
+  "facing=north,lesson=7,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_1"
+  },
+  "facing=east,lesson=7,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_1",
+   "y": 90
+  },
+  "facing=south,lesson=7,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_1",
+   "y": 180
+  },
+  "facing=west,lesson=7,part=1": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_1",
+   "y": 270
+  },
+  "facing=north,lesson=7,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_2"
+  },
+  "facing=east,lesson=7,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_2",
+   "y": 90
+  },
+  "facing=south,lesson=7,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_2",
+   "y": 180
+  },
+  "facing=west,lesson=7,part=2": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_2",
+   "y": 270
+  },
+  "facing=north,lesson=7,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_3"
+  },
+  "facing=east,lesson=7,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_3",
+   "y": 90
+  },
+  "facing=south,lesson=7,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_3",
+   "y": 180
+  },
+  "facing=west,lesson=7,part=3": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_3",
+   "y": 270
+  },
+  "facing=north,lesson=7,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_4"
+  },
+  "facing=east,lesson=7,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_4",
+   "y": 90
+  },
+  "facing=south,lesson=7,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_4",
+   "y": 180
+  },
+  "facing=west,lesson=7,part=4": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_4",
+   "y": 270
+  },
+  "facing=north,lesson=7,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_5"
+  },
+  "facing=east,lesson=7,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_5",
+   "y": 90
+  },
+  "facing=south,lesson=7,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_5",
+   "y": 180
+  },
+  "facing=west,lesson=7,part=5": {
+   "model": "realms_civilization:block/oxford/oxford_board_plain_7_5",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "realms_civilization:oxford_board",
+     "conditions": [
+      {
+       "condition": "minecraft:block_state_property",
+       "block": "realms_civilization:oxford_board",
+       "properties": {
+        "part": "1"
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

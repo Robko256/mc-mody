@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "realms_civilization:block/oxford/oxford_globe"
+  },
+  "facing=east": {
+   "model": "realms_civilization:block/oxford/oxford_globe",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "realms_civilization:block/oxford/oxford_globe",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "realms_civilization:block/oxford/oxford_globe",
+   "y": 270
+  }
+ }
+}

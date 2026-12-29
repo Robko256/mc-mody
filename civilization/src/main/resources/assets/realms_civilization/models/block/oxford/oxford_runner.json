@@ -1,8 +1,0 @@
-{
- "parent": "minecraft:block/cube_bottom_top",
- "textures": {
-  "top": "realms_civilization:block/oxford/oxford_runner",
-  "side": "realms_civilization:block/oxford/oxford_planks",
-  "bottom": "realms_civilization:block/oxford/oxford_planks"
- }
-}

@@ -120,6 +120,16 @@
   "realms_civilization:oxford_runner",
   "realms_civilization:oxford_runner_edge",
   "realms_civilization:oxford_ceiling",
-  "realms_civilization:oxford_rosette"
+  "realms_civilization:oxford_rosette",
+  "realms_civilization:oxford_deal",
+  "realms_civilization:oxford_board",
+  "realms_civilization:oxford_board_plain",
+  "realms_civilization:oxford_desk",
+  "realms_civilization:oxford_desk_plain",
+  "realms_civilization:oxford_form",
+  "realms_civilization:oxford_pew",
+  "realms_civilization:oxford_cross",
+  "realms_civilization:oxford_taper",
+  "realms_civilization:oxford_globe"
  ]
 }

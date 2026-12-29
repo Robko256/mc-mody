@@ -76,7 +76,7 @@ public final class Masonry {
             case "leaves" -> p.strength(0.2F).sound(SoundType.AZALEA_LEAVES).noOcclusion().randomTicks().mapColor(MapColor.COLOR_ORANGE).pushReaction(PushReaction.DESTROY).isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false);
             default -> throw new IllegalStateException("Neznáma látka " + stuff);
         };
-        if (kind.equals("seat") || kind.equals("piece")) return p.noOcclusion();
+        if (List.of("seat", "bench", "piece", "board").contains(kind)) return p.noOcclusion();
         return kind.equals("door") ? p.noOcclusion().pushReaction(PushReaction.DESTROY) : p;
     }
 
@@ -90,6 +90,8 @@ public final class Masonry {
             case "glass" -> new TransparentBlock(p);
             case "facing" -> new Faced(p);
             case "seat" -> new Furniture.Seat(p, true);
+            case "bench" -> new Furniture.Seat(p, false);
+            case "board" -> new Blackboard(p);
             case "piece" -> new Piece(p, java.util.Arrays.stream(more.get("box").split(",")).mapToDouble(Double::parseDouble).toArray());
             case "door" -> new DoorBlock(BlockSetType.OAK, p);
             case "leaves" -> new Leaves(p);

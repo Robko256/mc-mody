@@ -71,6 +71,7 @@ public final class CivGameTests {
         TESTS.register("civ_town_hall_relink", () -> WorkGameTests.loud(CivGameTests::townHallRelink));
         TESTS.register("civ_save_reload", () -> WorkGameTests.loud(CivGameTests::saveReload));
         TESTS.register("civ_sleep_in_bed", () -> WorkGameTests.loud(CivGameTests::sleepInBed));
+        TESTS.register("civ_blackboard", () -> WorkGameTests.loud(CivGameTests::blackboard));
         TESTS.register("civ_birds", () -> WorkGameTests.loud(CivGameTests::birds));
         TESTS.register("civ_player_bed", () -> WorkGameTests.loud(CivGameTests::playerBed));
         TESTS.register("civ_stock_ledger", () -> WorkGameTests.loud(CivGameTests::stockLedger));
@@ -389,6 +390,31 @@ public final class CivGameTests {
 
     /** Kŕdeľ sa doplní len do počtu a len pri hráčovi, človek ho vyplaší, semienka upokoja, úder nezraní a v noci odletí. */
     @SuppressWarnings("removal")
+    /** Tabuľa: položí sa celá, klik píše ďalšiu lekciu na všetkých šesť dielov, podrep ju zotrie a rozbitie ktoréhokoľvek dielu dá jeden predmet. */
+    static void blackboard(GameTestHelper helper) {
+        var board = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("realms_civilization", "oxford_board"));
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos main = new BlockPos(4, 2, 4), corner = main.east().above();
+        var s = board.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        helper.setBlock(main, s);
+        board.setPlacedBy(helper.getLevel(), helper.absolutePos(main), s, player, net.minecraft.world.item.ItemStack.EMPTY);
+        for (int lesson = 1; lesson <= sk.realms.civilization.content.Blackboard.LESSONS; lesson++) {
+            helper.useBlock(main, player);
+            for (int x = -1; x <= 1; x++) for (int y = 0; y < 2; y++) helper.assertBlockProperty(main.offset(x, y, 0), sk.realms.civilization.content.Blackboard.LESSON, lesson % sk.realms.civilization.content.Blackboard.LESSONS);
+        }
+        helper.useBlock(corner, player);
+        helper.useBlock(corner, player);
+        player.setShiftKeyDown(true);
+        helper.useBlock(corner, player);
+        helper.assertBlockProperty(main, sk.realms.civilization.content.Blackboard.LESSON, 0);
+        helper.getLevel().destroyBlock(helper.absolutePos(corner), true);
+        helper.runAfterDelay(5, () -> {
+            for (int x = -1; x <= 1; x++) for (int y = 0; y < 2; y++) helper.assertBlockNotPresent(board, main.offset(x, y, 0));
+            helper.assertItemEntityCountIs(board.asItem(), main, 4, 1);
+            helper.succeed();
+        });
+    }
+
     static void birds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().overworld();
         BlockPos chunk = new BlockPos(-9_000, 0, -9_000);

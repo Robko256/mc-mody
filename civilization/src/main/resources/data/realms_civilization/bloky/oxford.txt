@@ -125,3 +125,14 @@ cube oxford_runner wood
 facing oxford_runner_edge wood
 cube oxford_ceiling wood
 cube oxford_rosette wood
+cube oxford_deal wood
+cube oxford_plaster stone
+board oxford_board wood
+board oxford_board_plain wood
+piece oxford_desk wood box=0,0,1,16,14,16
+piece oxford_desk_plain wood box=0,0,3,16,13,13
+bench oxford_form wood
+seat oxford_pew wood
+piece oxford_cross wood box=3,0,14,13,16,16 open=1
+piece oxford_taper wood light=11 box=6,3,10,10,12,16 open=1
+piece oxford_globe wood box=2,0,2,14,17,14
