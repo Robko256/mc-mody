@@ -295,12 +295,96 @@ class PowerTest {
         assertTrue(s.standing.share(p.company) > 500);
         assertTrue(s.standing.change(p.company) > 0);
         assertTrue(s.standing.place(alice) >= 1);
-        var parts = StandingBook.parts(ctx(), finance, alice);
-        assertEquals(state.ledger().balance(alice) + state.ledger().balance(Company.accountId(p.company)), parts.total());
+        var parts = StandingBook.parts(ctx(), s, alice);
+        long account = state.ledger().balance(Company.accountId(p.company)), week = state.companies().profits(p.company).stream().mapToLong(Long::longValue).sum() / 4;
+        assertEquals(state.ledger().balance(alice) + Math.max(account, Math.max(0, week) * InvestRules.DEFAULTS.playerFirmWeeks()), parts.total(), "Hotovosť majiteľa a cena vydavateľstva");
         assertFalse(s.standing.why(ctx(), alice).isEmpty());
     }
 
     // ---------------------------------------------------------------- pečať
+
+    // ---------------------------------------------------------------- ocenenie majetku
+
+    private void outside(long building) {
+        s.setOutside(new Valuation.Outside() {
+            @Override public long buildings(String company) { return building; }
+        });
+    }
+
+    private void week(String company, long profit) { state.companies().book(company).profits.add(profit); }
+
+    @Test
+    void firmIsWorthWhatItOwnsOrWhatItEarns() {
+        String id = found("Kováč", CompanyType.WORKSHOP, LegalForm.LLC, 40_000);
+        Company co = state.companies().company(id).orElseThrow();
+        long cash = Math.max(0, state.companies().ownCash(co));
+        outside(5_000);
+        wire();
+        Valuation.Firm f = Valuation.firm(ctx(), s, co);
+        assertEquals(cash + 5_000, f.value(), "Bez zisku platí majetok");
+        assertFalse(f.byProfit());
+        week(id, 40_000);
+        f = Valuation.firm(ctx(), s, co);
+        assertEquals(10_000, f.profit(), "Jeden týždeň zo štyroch");
+        assertEquals(Math.max(cash + 5_000, 10_000L * InvestRules.DEFAULTS.playerFirmWeeks()), f.value());
+        assertTrue(f.byProfit());
+        for (int i = 0; i < 3; i++) week(id, -40_000);
+        f = Valuation.firm(ctx(), s, co);
+        assertEquals(cash + 5_000, f.value(), "Stratová firma má cenu aspoň toho, čo vlastní");
+    }
+
+    @Test
+    void debtsAreCountedOnce() {
+        String id = found("Kováč", CompanyType.WORKSHOP, LegalForm.LLC, 40_000);
+        outside(30_000);
+        wire();
+        long before = StandingBook.parts(ctx(), s, alice).total();
+        for (String who : new String[] {Company.accountId(id), alice}) {
+            var l = new sk.realms.economy.finance.Loan();
+            l.borrower = who;
+            l.left = 1_000;
+            finance.credit.loans.add(l);
+        }
+        StandingBook.Parts p = StandingBook.parts(ctx(), s, alice);
+        assertEquals(before - 2_000, p.total());
+        assertEquals(1_000, p.debt, "Dlh firmy je v jej cene, nie medzi osobnými");
+    }
+
+    @Test
+    void warehouseAndOrdersAreGoods() {
+        wire();
+        long before = StandingBook.parts(ctx(), s, alice).total(), mid = state.market().mid(IRON, marketRules());
+        state.market().addToWarehouse(aliceId, IRON, 200);
+        StandingBook.Parts p = StandingBook.parts(ctx(), s, alice);
+        assertEquals(200 * mid / 100, p.goods);
+        assertEquals(before + p.goods, p.total());
+        assertEquals(p.total() - p.firms, p.liquid());
+    }
+
+    @Test
+    void listedFirmCountsSharesOnlyOnce() {
+        Listing l = listed(400);
+        wire();
+        Valuation.Sheet sheet = Valuation.of(ctx(), s, alice);
+        assertEquals(1, sheet.firms.stream().filter(f -> f.id().equals(l.id)).count());
+        assertEquals(600, sheet.firms.getFirst().share());
+        assertEquals(600 * l.price / 100, sheet.firms.getFirst().value());
+        assertTrue(sheet.items.stream().noneMatch(i -> i.part() == StandingBook.SHARES), "Vlastná firma nie je ešte raz medzi akciami");
+    }
+
+    @Test
+    void oldHistoryIsDroppedAndNotesAreCounted() {
+        run(3);
+        s.standing.model = 0;
+        assertTrue(s.standing.wealth.get(alice).size() >= 2);
+        run(1);
+        assertEquals(1, s.standing.wealth.get(alice).size(), "Staré ocenenie sa do grafu nemieša");
+        long before = StandingBook.parts(ctx(), s, alice).total();
+        s.standing.pocket.put(alice, 700L);
+        PowerState loaded = new Gson().fromJson(new Gson().toJson(s), PowerState.class);
+        assertEquals(700L, loaded.standing.pocket.get(alice));
+        assertEquals(before + 700, StandingBook.parts(ctx(), s, alice).total());
+    }
 
     private long price() { return state.market().mid(IRON, marketRules()) / 100; }
 

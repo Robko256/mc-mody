@@ -12,9 +12,7 @@ import sk.realms.economy.core.company.CompanyRegistry;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.Finance;
-import sk.realms.economy.finance.FinanceState;
 import sk.realms.economy.finance.Loan;
-import sk.realms.economy.invest.Fund;
 import sk.realms.economy.invest.InvestMarket;
 import sk.realms.economy.invest.Listing;
 import sk.realms.economy.npc.NpcBank;
@@ -26,20 +24,33 @@ public final class StandingBook {
     public static final int HISTORY = 28;
     static final int TREND_DAYS = 7;
 
-    /** Z čoho sa majetok skladá; dlhy sú kladné číslo. */
+    /** Zložky majetku v poradí, v akom ich ukazujú obrazovky. */
+    public static final int CASH = 0, FIRMS = 1, SHARES = 2, FUNDS = 3, GOODS = 4, DEBT = 5;
+
+    /** Z čoho sa majetok skladá ({@link Valuation}); dlhy sú kladné číslo. Firmy sú už po odpočítaní vlastných dlhov. */
     public static final class Parts {
         public long cash;
         public long firms;
         public long shares;
         public long funds;
+        public long goods;
         public long debt;
 
-        public long total() { return cash + firms + shares + funds - debt; }
+        public long total() { return cash + firms + shares + funds + goods - debt; }
 
-        long part(int i) { return switch (i) { case 0 -> cash; case 1 -> firms; case 2 -> shares; case 3 -> funds; default -> -debt; }; }
+        /** Majetok bez firiem: čo sa dá rýchlo premeniť na peniaze. */
+        public long liquid() { return total() - firms; }
+
+        public long part(int i) { return switch (i) { case CASH -> cash; case FIRMS -> firms; case SHARES -> shares; case FUNDS -> funds; case GOODS -> goods; default -> -debt; }; }
     }
 
-    static final String[] PART = {"cash", "firms", "shares", "funds", "debt"};
+    static final String[] PART = {"cash", "firms", "shares", "funds", "goods", "debt"};
+
+    /** Verzia oceňovania; história spočítaná staršou by ukázala rast, ktorý nebol. */
+    static final int MODEL = 1;
+    public int model;
+    /** Bankovky, ktoré mal hráč pri sebe, keď bol naposledy v hre. */
+    public Map<String, Long> pocket = new LinkedHashMap<>();
 
     /** Majetok účtu po dňoch, najnovší na konci. */
     public Map<String, List<Parts>> wealth = new LinkedHashMap<>();
@@ -73,23 +84,7 @@ public final class StandingBook {
 
     // ---------------------------------------------------------------- výpočet
 
-    public static Parts parts(Finance.Ctx c, FinanceState f, String account) {
-        return parts(c, f, account, null, null);
-    }
-
-    /** Ako {@link #parts(Finance.Ctx, FinanceState, String)}, ale s vopred spočítanými firmami a dlhmi (denná dávka pre všetkých naraz). */
-    private static Parts parts(Finance.Ctx c, FinanceState f, String account, Map<String, List<Company>> firms, Map<String, Long> debts) {
-        Parts p = new Parts();
-        p.cash = Math.max(0, c.ledger().balance(account));
-        p.shares = MagnateBook.shareValue(c, f, account);
-        p.debt = debts == null ? f.credit.debt(account) : debts.getOrDefault(account, 0L);
-        for (Fund x : c.invest().funds.values()) p.funds += x.value(account);
-        for (Company co : firms == null ? companies(c, account) : firms.getOrDefault(account, List.of())) {
-            p.debt += debts == null ? f.credit.debt(co.accountId()) : debts.getOrDefault(co.accountId(), 0L);
-            p.firms += Math.max(0, c.companies().ownCash(co)) + MagnateBook.shareValue(c, f, co.accountId());
-        }
-        return p;
-    }
+    public static Parts parts(Finance.Ctx c, PowerState all, String account) { return Valuation.of(c, all, account).parts; }
 
     /** Firmy účtu, ktoré nie sú na burze (tie na burze sú v akciách). */
     private static List<Company> companies(Finance.Ctx c, String account) {
@@ -105,18 +100,16 @@ public final class StandingBook {
         List<String> who = accounts(c, all);
         wealth.keySet().retainAll(who);
         place.keySet().retainAll(who);
-        // Firmy a dlhy sa spočítajú raz pre všetkých; inak by dávka rástla s druhou mocninou počtu firiem.
-        Map<String, List<Company>> firms = new java.util.HashMap<>();
+        if (model != MODEL) {
+            wealth.clear();
+            model = MODEL;
+        }
         Map<Sector, Long> sectors = new java.util.EnumMap<>(Sector.class);
         for (Company co : c.companies().all()) {
-            if (!co.active()) continue;
-            if (co.ownerKind() == OwnerKind.PLAYER && co.type() != CompanyType.BANK) sectors.merge(InvestMarket.sectorOf(co.type()), revenue(c, co), Long::sum);
-            if (c.companies().listed(co.id())) continue;
-            firms.computeIfAbsent(co.ownerKind() == OwnerKind.PLAYER ? "player:" + co.owner() : co.owner(), k -> new ArrayList<>()).add(co);
+            if (co.active() && co.ownerKind() == OwnerKind.PLAYER && co.type() != CompanyType.BANK) sectors.merge(InvestMarket.sectorOf(co.type()), revenue(c, co), Long::sum);
         }
-        Map<String, Long> debts = new java.util.HashMap<>();
-        for (sk.realms.economy.finance.Loan l : all.finance().credit.loans) if (l.open()) debts.merge(l.borrower, l.left + l.owedInterest, Long::sum);
-        for (String a : who) push(wealth.computeIfAbsent(a, k -> new ArrayList<>()), parts(c, all.finance(), a, firms, debts));
+        Valuation.Index index = new Valuation.Index(c, all);
+        for (String a : who) push(wealth.computeIfAbsent(a, k -> new ArrayList<>()), Valuation.of(c, all, a, index).parts);
         who.sort(Comparator.comparingLong((String a) -> last(wealth.get(a)).total()).reversed());
         for (int i = 0; i < who.size(); i++) push(place.computeIfAbsent(who.get(i), k -> new ArrayList<>()), i + 1);
         List<String> alive = new ArrayList<>();
@@ -227,10 +220,11 @@ public final class StandingBook {
     /** Poradie, ako ho vytlačia noviny. */
     public List<Rank> ranking(Finance.Ctx c, PowerState all) {
         List<Rank> out = new ArrayList<>();
+        Valuation.Index index = new Valuation.Index(c, all);
         for (String a : accounts(c, all)) {
             Rank r = new Rank();
             r.account = a;
-            Parts p = parts(c, all.finance(), a);
+            Parts p = Valuation.of(c, all, a, index).parts;
             r.wealth = p.total();
             r.debt = p.debt;
             List<Parts> h = wealth.getOrDefault(a, List.of());

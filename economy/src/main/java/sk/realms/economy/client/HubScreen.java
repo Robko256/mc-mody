@@ -325,7 +325,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         TABS.put(Target.TRADE, new String[][] {{"tradeui.tab.prices", "tag"}, {"tradeui.tab.send", "cart"}, {"tradeui.tab.road", "road"}});
     }
 
-    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown", Target.FUNDS, "stats");
+    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown", Target.FUNDS, "stats", Target.WEALTH, "crown");
 
     /** Dlaždice jedného okna Economy; {@code who} = id firmy alebo prázdne. */
     private void window(List<Tile> out, Target t, String who, String from) {
@@ -563,6 +563,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     private void purse(GuiGraphicsExtractor g, View v) {
         String all = money(v.balance);
         int w = Ui.width(font, all, Ui.BOLD);
+        // Klik na peniaze otvorí celý majetok.
+        if (zone(x1 - w - 20, top - 28, w + 22, 16, loud(() -> go(Target.WEALTH, "", 0, s -> { })))) g.fill(x1 - w - 20, top - 28, x1 + 2, top - 12, 0x3CFFFFFF);
         pic(g, HubPages.item(RealmsEconomy.MODID, "banknote_100"), x1 - w - 17, top - 26, 14, 14);
         Ui.boldRight(g, font, all, x1, top - 23, Ui.INK);
         if (v.today != 0 && message() == null) Ui.textRight(g, font, tr("today", signed(v.today)).getString(), x1, top - 11, Ui.STAMP);

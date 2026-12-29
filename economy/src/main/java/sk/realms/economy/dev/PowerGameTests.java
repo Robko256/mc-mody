@@ -16,6 +16,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.api.WealthApi;
 import sk.realms.economy.content.PanelBlock;
 import sk.realms.economy.content.PowerContent;
 import sk.realms.economy.content.PowerItems;
@@ -29,6 +30,7 @@ import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.FoundingRequest;
 import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.menu.CommerceMenu;
 import sk.realms.economy.menu.PowerMenu;
 import sk.realms.economy.net.PowerRequest;
 import sk.realms.economy.power.MagnateBook;
@@ -38,7 +40,9 @@ import sk.realms.economy.power.Might;
 import sk.realms.economy.power.MightBook;
 import sk.realms.economy.power.SealBook;
 import sk.realms.economy.world.CommerceService;
+import sk.realms.economy.world.CompanyService;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.HubService;
 import sk.realms.economy.world.MagnateVisits;
 import sk.realms.economy.world.PowerSavedData;
 import sk.realms.economy.world.PowerService;
@@ -54,6 +58,8 @@ public final class PowerGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SEAL = TESTS.register("power_seal", () -> PowerGameTests::seal);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> VISIT = TESTS.register("power_visit", () -> PowerGameTests::visit);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SAVE = TESTS.register("power_save_reload", () -> PowerGameTests::saveReload);
+
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> WEALTH = TESTS.register("power_wealth", () -> PowerGameTests::wealth);
 
     private static final BlockPos AT = new BlockPos(1, 1, 1);
 
@@ -76,6 +82,27 @@ public final class PowerGameTests {
     private static EconomyState eco(GameTestHelper helper) { return EconomyService.state(server(helper)); }
     private static PowerState state(GameTestHelper helper) { return PowerService.state(server(helper)); }
     private static void ledger(GameTestHelper helper) { helper.assertTrue(eco(helper).ledger().checksum() == 0, "Kniha musí sedieť"); }
+
+    /** Majetok: okno z menu, rovnaké číslo pre iný mod, firma s cenou a bankovky pri sebe. */
+    private static void wealth(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 90_000);
+        long start = WealthApi.worth(server(helper), p.getUUID());
+        helper.assertTrue(start >= 90_000, "Peniaze na účte sú majetok: " + start);
+        helper.assertTrue(WealthApi.worth(server(helper), java.util.UUID.randomUUID()) == 0, "Neznámy hráč nemá nič");
+        var r = CompanyService.open(p, "Oceňovaná", CompanyType.WORKSHOP, false, "wealth");
+        helper.assertTrue(r != null && r.ok(), "Firma sa má otvoriť");
+        eco(helper).companies().book(r.company().id()).profits.add(40_000L);
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(sk.realms.economy.content.EconomyContent.BANKNOTE_100.get(), 3));
+        HubService.open(p, HubService.Target.WEALTH.ordinal(), "");
+        if (!(p.containerMenu instanceof CommerceMenu m) || m.kind() != CommerceMenu.Kind.WEALTH) throw helper.assertionException("Okno Majetok sa neotvorilo");
+        var w = CommerceService.view(p, m, null).wealth;
+        helper.assertTrue(w.sheet.firms.size() == 1 && w.sheet.firms.getFirst().value() >= 10_000L * w.weeks, "Firma má cenu podľa zisku");
+        helper.assertTrue(w.sheet.items.stream().anyMatch(i -> i.word().endsWith("item.notes") && i.value() == 300), "Bankovky pri sebe sa rátajú");
+        helper.assertTrue(w.sheet.parts.total() == WealthApi.worth(server(helper), p.getUUID()), "Iný mod vidí to isté číslo");
+        helper.assertTrue(WealthApi.company(server(helper), r.company().id()) == w.sheet.firms.getFirst().value(), "Aj cenu firmy");
+        ledger(helper);
+        helper.succeed();
+    }
 
     private static void build(GameTestHelper helper, PanelBlock block) {
         BlockPos pos = helper.absolutePos(AT);
