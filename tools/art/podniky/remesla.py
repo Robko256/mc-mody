@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Budovy pre nefinančné podniky (docs/economy/61): prevedie mestské stavby Civilization (`osada.py`, `mesto.py`, `verejne.py`) na plány podnikov.
+"""Budovy pre nefinančné podniky (docs/economy/61): prevedie mestské stavby Civilization (`korunov.py`) na plány podnikov.
 
 Domy sú z celých blokov, nič sa v nich nekrája na kúsky. Mení sa len toto: pracovné bloky osady sa vymenia za bloky, ktoré v Economy
-fungujú, dnu príde pult alebo stôl firmy so zamestnancom a von jedna tabuľa s menom. Bloky `town_*` a nábytok sú z Civilization;
-čo ich zastúpi bez nej, hovorí `podniky/nahrady.txt`. Plány postavené pred 28. 12. ostávajú v `podniky/stare/`.
+fungujú, dnu príde pult alebo stôl firmy so zamestnancom a von jedna tabuľa s menom. Bloky `korun_*` a nábytok sú z Civilization;
+čo ich zastúpi bez nej, hovorí `podniky/nahrady.txt`. Plány postavené pred 28. 12. ostávajú v `podniky/stare/`, tie z 28. 12. v `podniky/stare/mesto/`.
 Použitie: python3 tools/art/podniky/remesla.py (prepíše plány, zoznam stavieb a texty; po zmene treba nové obrázky, obrazky.py)."""
 import json, re
 from collections import deque
@@ -12,7 +12,7 @@ from dvere import DATA, RES, read, write
 SRC = RES.parents[3] / "civilization/src/main/resources/data/realms_civilization/stavby"
 SHOP, DEAL, DESK = "shop_counter", "contract_table", "office_desk"
 # stavba → (plán osady, typy firiem, cena, funkčný blok, povolanie zamestnanca, meno sk, en, veta sk, en)
-PLANS = {"house": "house_a", "large_house": "large_house_c"}         # ostatné majú plán `trade_<druh>_m`
+PLANS = {"house": "house_ka", "large_house": "large_house_kc"}       # ostatné majú plán `trade_<druh>_k`
 
 VENUES = {
     "statok1": ("farm", "farm", 5000, SHOP, "farmer", "Statok so sýpkou", "Farmstead with granary", "Dom gazdu, sýpka a pult, z ktorého sa predáva úroda.", "The farmer's house, a granary and a counter to sell the harvest."),
@@ -44,14 +44,17 @@ SWAP = {"home_book": "loom[facing={f}]", "drafting_table": "cartography_table", 
         "forge": "blast_furnace[facing={f},lit=true]", "bread_oven": "smoker[facing={f},lit=true]", "ore_board": "chiseled_bookshelf[facing={f},slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false,slot_3_occupied=false,slot_4_occupied=false,slot_5_occupied=false]",
         "market_stall": "barrel[facing=up,open=false]", "city_treasury": "chest[facing={f},type=single,waterlogged=false]", "cadastre_book": "lectern[facing={f},has_book=false,powered=false]",
         "guard_post": "smithing_table", "harbor_desk": "lectern[facing={f},has_book=false,powered=false]", "rune_lectern": "lectern[facing={f},has_book=false,powered=false]", "office_desk": "lectern[facing={f},has_book=false,powered=false]"}
-SOFT = ("light[", "_carpet", "air", "short_grass", "tulip", "dandelion")
+SOFT = ("light[", "korun_vine", "_carpet", "air", "short_grass", "tulip", "dandelion")
 # bloky, ktorých ozdoba presahuje do susednej bunky: tabuľa s menom sa pred ne nesmie dať
-RELIEF = ("arch", "arcade", "column", "cornice", "casement", "window", "mosaic", "awning", "banner", "clock", "medallion", "lantern")
+RELIEF = ("arch", "arcade", "column", "cornice", "casement", "window", "mosaic", "awning", "banner", "clock", "medallion", "lantern", "shopfront", "carved", "crest", "pillar", "sign_", "shutter", "vine", "chimney", "flowerbox")
 
-CLUTTER = ("garland", "chain", "lantern", "banner", "awning", "flower_box", "clock", "casement")      # čo by z ulice tabuľu zakrývalo alebo sa s ňou krížilo
+CLUTTER = ("garland", "chain", "lantern", "banner", "awning", "flower_box", "clock", "casement", "crest", "flowerbox", "sign_", "shutter")      # čo by z ulice tabuľu zakrývalo alebo sa s ňou krížilo
 
 TRAP = "minecraft:dark_oak_trapdoor[facing=south,half=bottom,open=true,powered=false,waterlogged=false]"
 STAND = {"trznica1": (0, 6, 0)}       # celá fasáda je oblúk a rímsa: tabuľa stojí na rímse na troch doskách
+
+
+def own(s, part): return ("town_" in s or "korun_" in s) and part in s
 
 
 def soft(s): return not s or any(t in s for t in SOFT)
@@ -118,7 +121,7 @@ def board(cells, vid, door):
         x0, h, q = STAND[vid]
         for x in (x0 - 1, x0, x0 + 1): cells[x, h, q] = "minecraft:dark_oak_planks"; cells[x, h, q + 1] = TRAP
         return f"S {x0 - 1:.4f} {h + .1:.4f} {q + 1:.4f} {x0 + 2:.4f} {h + .9:.4f} {q + 1.1875:.4f} s"
-    plain = lambda s: not soft(s) and not any("town_" + t in s for t in RELIEF) and not any(t in s for t in CLUTTER) and not any(t in s for t in ("fence", "lantern", "stairs", "slab", "trapdoor", "door"))
+    plain = lambda s: not soft(s) and not any(own(s, t) for t in RELIEF) and not any(t in s for t in CLUTTER) and not any(t in s for t in ("fence", "lantern", "stairs", "slab", "trapdoor", "door"))
     for far in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5):
         for h in range(y + 3, y + 9):
             x0 = dx + far
@@ -127,20 +130,38 @@ def board(cells, vid, door):
                 if all(soft(s) for s in row): continue
                 if not all(plain(s) for s in row): break
                 if any(not soft(cells.get((x, h, q + k))) for x in (x0 - 1, x0, x0 + 1) for k in (1, 2)): break
-                if any("town_" in (cells.get((x, h + k, q)) or "") and any(t in cells[x, h + k, q] for t in RELIEF) for x in (x0 - 1, x0, x0 + 1) for k in (-1, 1)) and far == 0 and h < y + 5: break
+                if any(any(own(cells.get((x, h + k, q)) or "", t) for t in RELIEF) for x in (x0 - 1, x0, x0 + 1) for k in (-1, 1)) and far == 0 and h < y + 5: break
                 if any(t in (cells.get((x, h + k, q + d)) or "") for x in range(x0 - 2, x0 + 3) for k in (-1, 0, 1) for d in range(1, 9) for t in CLUTTER): break
                 for x in (x0 - 1, x0, x0 + 1): cells[x, h, q + 1] = TRAP
                 return f"S {x0 - 1:.4f} {h + .1:.4f} {q + 1:.4f} {x0 + 2:.4f} {h + .9:.4f} {q + 1.1875:.4f} s"
     raise SystemExit(f"{vid}: tabuľa nemá miesto")
 
 
+def nahrada(name):
+    """Blok hry, ktorý zastúpi blok `korun_*`, keď Civilization chýba; ozdoby na stene sa vynechajú."""
+    n = name.split("korun_")[1]
+    if n.startswith(("awning", "shutter", "flowerbox", "sign", "vine")): return None
+    if n.startswith(("window", "shopfront")): return "glass"
+    if n.startswith("door"): return "dark_oak_door"
+    if n in ("beam", "joists"): return "stripped_dark_oak_log"
+    if n.startswith("frame") or n == "boards": return "dark_oak_planks"
+    if n == "pillar": return "quartz_pillar"
+    if n.startswith("plaster"): return {"cream": "white", "white": "white", "ochre": "yellow", "rose": "pink", "blue": "light_blue"}[n.split("_")[1]] + "_terracotta"
+    if n.startswith(("clock", "crest")): return "chiseled_sandstone"
+    base = "dark_oak" if n.startswith("boards") else "brick" if n.startswith(("tile", "brick", "chimney")) else "cobblestone" if n.startswith("rubble") else "smooth_sandstone" if n.startswith(("smooth", "flags", "quoin", "cornice", "carved")) else "sandstone"
+    kind = "_stairs" if n.endswith(("stairs", "slope", "steep_low", "steep_high")) else "_slab" if n.endswith("slab") else "_wall" if n.endswith("wall") else ""
+    if kind == "_wall": return {"smooth_sandstone": "sandstone"}.get(base, base) + kind
+    return base + kind if kind else {"brick": "bricks"}.get(base, base)
+
+
 def main():
+    used = set()
     rows, langs = [], {"sk_sk": {}, "en_us": {}}
     index = DATA / "stavby.txt"
     old = [l for l in index.read_text().splitlines() if l.split()[0] not in VENUES]
     plans = {l.split()[0]: l.split() for l in (SRC / "stavby.txt").read_text().splitlines()}
     for vid, (plan, kinds, price, block, job, sk, en, nsk, nen) in VENUES.items():
-        name = "trade_" + PLANS.get(plan, plan + "_m")
+        name = "trade_" + PLANS.get(plan, plan + "_k")
         door = tuple(map(int, plans[name][10:13]))
         cells, _ = read(SRC / f"{name}.txt")
         swap(cells)
@@ -149,12 +170,15 @@ def main():
         if at is None: raise SystemExit(f"{vid}: pult nemá miesto")
         sign = board(cells, vid, door)
         write(DATA / f"{vid}.txt", cells, [f"E {at[0] + .5} {door[1]} {at[1] - .5} 0 {job} 3", sign])
+        used |= {re.match(r"[\w:]+", b)[0] for b in cells.values() if "korun_" in b}
         xs, ys, zs = zip(*cells)
         rows.append(f"{vid} {kinds} {price} {min(xs)} {min(zs)} {max(xs)} {max(zs)} {min(ys)} {max(ys)} {block}:1")
         langs["sk_sk"].update({f"realms_economy.venue.{vid}": sk, f"realms_economy.venue.{vid}.note": nsk})
         langs["en_us"].update({f"realms_economy.venue.{vid}": en, f"realms_economy.venue.{vid}.note": nen})
         print(vid, name, len(cells), "dvere", door, cells.get(door), "pult", at, sign)
     index.write_text("\n".join(old + rows) + "\n")
+    sub = DATA / "nahrady.txt"
+    sub.write_text("\n".join([l for l in sub.read_text().splitlines() if "korun_" not in l] + [f"{b} minecraft:{nahrada(b)}" for b in sorted(used) if nahrada(b)]) + "\n")
     for l, add in langs.items():
         p = RES / f"assets/realms_economy/lang/{l}.json"
         s = p.read_text()

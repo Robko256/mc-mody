@@ -50,11 +50,11 @@ stairs korun_smooth_stairs stone of=korun_smooth
 slab korun_smooth_slab stone
 wall korun_smooth_wall stone
 pillar korun_beam wood
-stairs korun_boards_slope wood of=korun_boards
 pillar korun_pillar stone
 cube korun_boards wood
 stairs korun_boards_stairs wood of=korun_boards
 slab korun_boards_slab wood
+stairs korun_boards_slope wood of=korun_boards
 cube korun_tile stone
 stairs korun_tile_stairs stone of=korun_tile
 slab korun_tile_slab stone

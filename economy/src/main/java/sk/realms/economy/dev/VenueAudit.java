@@ -109,7 +109,7 @@ public final class VenueAudit {
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-1, 0, -1), c.offset(1, 2, 1))) {
             BlockState b = level.getBlockState(q);
             String name = BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath();
-            if (Fittings.of(b) != null || b.getLightEmission(level, q) > 0 || List.of("glass", "door", "casement", "town_window", "glazing", "chair", "table", "bed", "barrel", "chest").stream().anyMatch(name::contains) && !name.contains("trapdoor")) return true;
+            if (Fittings.of(b) != null || b.getLightEmission(level, q) > 0 || List.of("glass", "door", "casement", "town_window", "korun_window", "korun_shopfront", "glazing", "chair", "table", "bed", "barrel", "chest").stream().anyMatch(name::contains) && !name.contains("trapdoor")) return true;
         }
         return false;
     }

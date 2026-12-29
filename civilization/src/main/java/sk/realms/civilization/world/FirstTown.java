@@ -519,7 +519,7 @@ public final class FirstTown {
         if (no.isEmpty()) WallService.devRush(level, s);
         if (!WallService.standing(s)) RealmsCivilization.LOGGER.error("Prvé mesto: hradby ({})", no);
         // Ulice a námestie sú celé z dlažby, od dverí po dvere, dvory z udupanej hliny.
-        for (int[] p : TOWN.pave) pave(level, d.at, p[0], p[1], p[2], p[3], RoadService.paving(Focus.TRADE)[0]);
+        for (int[] p : TOWN.pave) pave(level, d.at, p[0], p[1], p[2], p[3], RoadService.flags());
         pave(level, d.at, w[0] + 3, YARDS, w[2] - 3, w[3] - 3, Blocks.PACKED_MUD);
         dress(level, s, d.at);
     }

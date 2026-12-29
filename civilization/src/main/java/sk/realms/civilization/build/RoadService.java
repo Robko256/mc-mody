@@ -70,12 +70,14 @@ public final class RoadService {
     /** Dlažba ulíc: veľké svetlé platne (docs/civilization/34), Hlavné mesto má svoj kameň. */
     public static Block[] paving(Focus f) {
         if (f == Focus.CAPITAL) return stone(f);
+        if (f == Focus.TRADE) return new Block[]{block("realms_civilization:korun_setts"), block("realms_civilization:korun_setts"), block("realms_civilization:korun_setts_stairs")};
         return new Block[]{block("realms_civilization:town_paving"), block("realms_civilization:town_paving"), block("realms_civilization:town_paving_stairs")};
     }
 
     /** Kameň mesta (hradby, fontána a staršia dlažba): dva bloky plochy a schody. */
     static Block[] stone(Focus f) {
         return STONE.computeIfAbsent(f, k -> k == Focus.CAPITAL ? new Block[]{Blocks.STONE_BRICKS, Blocks.SMOOTH_STONE, Blocks.STONE_BRICK_STAIRS}
+                : k == Focus.TRADE ? new Block[]{block("realms_civilization:korun_stone"), block("realms_civilization:korun_rubble"), block("realms_civilization:korun_stone_stairs")}
                 : new Block[]{block("realms_economy:city_" + k.key() + "_ashlar"), Blocks.STONE_BRICKS, block("realms_economy:city_" + k.key() + "_ashlar_stairs")});
     }
 
@@ -85,7 +87,12 @@ public final class RoadService {
         return paved(s);
     }
 
+    /** Veľké platne chodníkov a námestia v Korunove; cesta medzi nimi je z mačacích hláv. */
+    public static Block flags() { return block("realms_civilization:korun_flags"); }
+
     private static boolean paved(BlockState s) {
+        String n = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        if (n.equals("korun_flags") || n.startsWith("city_trade_ashlar")) return true;
         for (Focus f : Focus.values()) {
             for (Block b : paving(f)) if (s.is(b)) return true;
             for (Block b : stone(f)) if (s.is(b)) return true;

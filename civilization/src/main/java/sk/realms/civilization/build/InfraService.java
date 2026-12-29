@@ -69,7 +69,7 @@ public final class InfraService {
     }
 
     static Block wall(Focus f) {
-        return f == Focus.CAPITAL ? Blocks.STONE_BRICK_WALL
+        return f == Focus.CAPITAL ? Blocks.STONE_BRICK_WALL : f == Focus.TRADE ? sk.realms.civilization.content.Masonry.get("korun_stone_wall")
                 : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("realms_economy:city_" + f.key() + "_ashlar_wall"));
     }
 

@@ -21,19 +21,19 @@ N, S, E, W = "NORTH", "SOUTH", "EAST", "WEST"
 # --------------------------------------------------------------------------------------------- stavby osady
 LOTS = [
     # Námestie: radnica, pokladnica a tržnica na severe
-    ("trade_town_hall_m", 0, -1, S), ("trade_warehouse_m", 52, -28, S), ("trade_treasury_m", -21, -1, S), ("trade_market_m", 23, -1, S),
+    ("trade_town_hall_k", 0, -1, S), ("trade_warehouse_k", 52, -28, S), ("trade_treasury_k", -21, -1, S), ("trade_market_k", 23, -1, S),
     # Severný rad pod hradbami, za ním mestské záhrady
-    ("trade_farm_m", -51, -28, S), ("trade_house_a", -35, -28, S), ("trade_large_house_a", -21, -28, S), ("trade_house_c", -8, -28, S),
-    ("trade_house_b", 9, -28, S), ("trade_large_house_c", 22, -28, S), ("trade_house_d", 36, -28, S),
+    ("trade_farm_k", -51, -28, S), ("trade_house_ka", -35, -28, S), ("trade_large_house_ka", -21, -28, S), ("trade_house_kc", -8, -28, S),
+    ("trade_house_kb", 9, -28, S), ("trade_large_house_kc", 22, -28, S), ("trade_house_kd", 36, -28, S),
     # Západná štvrť remesiel
-    ("trade_smithy_m", -46, -11, E), ("trade_builder_m", -46, 14, E), ("trade_large_house_b", -46, 40, E), ("trade_house_c", -46, 54, E),
+    ("trade_smithy_k", -46, -11, E), ("trade_builder_k", -46, 14, E), ("trade_large_house_kb", -46, 40, E), ("trade_house_kc", -46, 54, E),
     # Východná štvrť
-    ("trade_office_m", 46, -11, W), ("trade_guardhouse_m", 46, 14, W), ("trade_large_house_d", 46, 40, W), ("trade_house_a", 46, 54, W),
+    ("trade_office_k", 46, -11, W), ("trade_guardhouse_k", 46, 14, W), ("trade_large_house_kd", 46, 40, W), ("trade_house_ka", 46, 54, W),
     # Domy chrbtom k obchodnej ulici
-    ("trade_large_house_c", -38, 40, W), ("trade_house_d", -38, 54, W), ("trade_large_house_a", 38, 40, E), ("trade_house_b", 38, 54, E),
+    ("trade_large_house_kc", -38, 40, W), ("trade_house_kd", -38, 54, W), ("trade_large_house_ka", 38, 40, E), ("trade_house_kb", 38, 54, E),
     # Kostolná štvrť na juhu
-    ("trade_church_m", -18, 70, N), ("trade_kitchen_m", -38, 70, N), ("trade_bakery_m", -55, 70, N),
-    ("trade_school_m", 19, 70, N), ("trade_baths", 44, 70, N), ("trade_house_d", 6, 96, W),
+    ("trade_church_k", -18, 70, N), ("trade_kitchen_k", -38, 70, N), ("trade_bakery_k", -55, 70, N),
+    ("trade_school_k", 19, 70, N), ("trade_baths_k", 44, 70, N), ("trade_house_kd", 6, 96, W),
 ]
 
 # Podniky: na obchodnej ulici voľná budova presne oproti pekárni konkurenta, na námestí krčma a reštaurácia
@@ -44,8 +44,8 @@ ROADS = [(0, 28, 0, 111), (0, 1, 0, 28), (0, -24, 0, -61), (0, 28, -73, 28), (0,
          (-42, 2, -42, -24), (42, 2, 42, -24), (-42, -24, 42, -24), (-42, 2, -42, 66), (42, 2, 42, 66), (0, 66, -56, 66), (0, 66, 54, 66)]
 
 # Dlažba: pevná plocha od domu k domu
-PAVE = [(-17, 0, 17, 30), (-4, 30, 4, 103), (-2, -54, 2, -21), (-65, 26, 65, 30), (-44, 0, 44, 4), (-44, -26, -40, 68), (40, -26, 44, 68),
-        (-58, -27, 58, -21), (-61, 64, 58, 69), (-4, 95, 20, 101)]
+PAVE = [(-19, 0, 19, 31), (-5, 30, 5, 103), (-2, -54, 2, -21), (-65, 25, 65, 32), (-45, 0, 45, 5), (-45, -28, -39, 69), (39, -28, 45, 69),
+        (-58, -27, 58, -20), (-61, 64, 58, 69), (-5, 95, 20, 101)]
 STREETS = [(-4, 31, 4, 101), (-2, -52, 2, -28), (-65, 26, -18, 30), (18, 26, 65, 30), (-44, 5, -40, 25), (40, 5, 44, 25), (-44, -20, -40, -1), (40, -20, 44, -1),
            (-44, 31, -40, 63), (40, 31, 44, 63), (-58, -27, 58, -21), (-61, 64, 58, 69)]
 FIELDS = [("WHEAT", -41, -51, -23, -44), ("CARROT", -21, -51, -4, -44), ("POTATO", 4, -51, 30, -44)]
@@ -91,14 +91,16 @@ class Scene:
     def set(self, x, y, z, s): self.b[x, y, z] = s
 
     def stall(self, x, z, f, colour, goods):
-        """Stánok 5 × 3: štyri stĺpy, pruhovaná strecha, pult s tovarom, vzadu sudy. Predáva sa smerom `f`."""
+        """Stánok 5 × 3: štyri stĺpy, škridlová sedlová strecha, pult s tovarom, vzadu sudy. Predáva sa smerom `f`."""
+        K = "realms_civilization:korun_"; back = {N: S, S: N, E: W, W: E}[f]
         def at(a, y, c, s, **k):
             dx, dz = turn(a, c, f); self.set(x + dx, y, z + dz, s)
         for a in (-2, 2):
             for c in (-1, 1):
                 for y in (0, 1): at(a, y, c, "minecraft:dark_oak_fence")
         for a in range(-2, 3):
-            for c in (-1, 0, 1): at(a, 2, c, "minecraft:white_wool" if a % 2 else f"minecraft:{colour}_wool")
+            at(a, 2, 1, f"{K}{colour}_slope[facing={back.lower()}]"); at(a, 2, -1, f"{K}{colour}_slope[facing={f.lower()}]")
+            at(a, 2, 0, K + "boards"); at(a, 3, 0, f"{K}{colour}_slab[type=bottom]")
         for a in (-1, 0, 1): at(a, 0, 1, goods[a + 1])
         at(-1, 0, -1, "minecraft:barrel[facing=up]"); at(1, 0, -1, "minecraft:barrel[facing=up]")
 
@@ -162,8 +164,8 @@ def scene(boxes, doors):
     food = ["minecraft:pumpkin", "minecraft:hay_block", "minecraft:melon"]
     ware = ["minecraft:barrel[facing=up]", "minecraft:spruce_planks", "minecraft:barrel[facing=up]"]
     # Trh na južnej polovici námestia, stred ostáva voľný pre ulicu od radnice
-    s.stall(-12, 21, S, "red", food); s.stall(12, 21, S, "red", ware)
-    s.stall(-6, 21, S, "yellow", ware); s.stall(6, 21, S, "yellow", food)
+    s.stall(-12, 21, S, "tile", food); s.stall(12, 21, S, "tile", ware)
+    s.stall(-6, 21, S, "tile_plum", ware); s.stall(6, 21, S, "tile_plum", food)
     for x in (-12, 12): s.tree(x, 9)
     for x in (-9, 9): s.bench(x - 1, 13, S)
     for x in (-15, 15):
@@ -232,7 +234,7 @@ def preview(out, tops, sc, boxes):
         n0 = st.split("[")[0]; g = min(1, .55 + y / 40)
         base = (178, 84, 60) if "tile" in n0 or "roof" in n0 or "copper" in n0 else (196, 184, 160) if y < 1 else (170, 120, 90)
         R(x, z, x, z, tuple(int(v * g) for v in base))
-    for (x, y, z), st in sorted(sc.items(), key=lambda i: i[0][1]): R(x, z, x, z, (230, 150, 170) if "cherry" in st else (190, 60, 50) if "red_wool" in st else (235, 235, 230) if "white" in st else (220, 180, 60) if "yellow" in st else (90, 70, 50))
+    for (x, y, z), st in sorted(sc.items(), key=lambda i: i[0][1]): R(x, z, x, z, (230, 150, 170) if "cherry" in st else (190, 60, 50) if "korun_tile" in st else (90, 70, 50))
     for name, r in boxes: d.text(((r[0] + h) * k + 4, (r[1] - n) * k + 4), name.replace("trade_", ""), fill=(255, 255, 255))
     im.save(out)
 

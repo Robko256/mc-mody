@@ -125,7 +125,7 @@ public final class VenueGameTests {
             for (int i = 0; i < plan.pos.length; i++) {
                 BlockPos p = plan.pos[i];
                 var key = BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock());
-                h.assertTrue(!key.getNamespace().equals("realms_civilization") || key.getPath().startsWith("town_") || key.getPath().startsWith("oak_"), info.id() + ": pracovný blok osady " + key);
+                h.assertTrue(!key.getNamespace().equals("realms_civilization") || key.getPath().startsWith("town_") || key.getPath().startsWith("korun_") || key.getPath().startsWith("oak_"), info.id() + ": pracovný blok osady " + key);
                 h.assertTrue(!key.getPath().startsWith("biz_own_") && !key.getPath().equals("biz_window"), info.id() + ": úlomok namiesto celého bloku " + p);
                 h.assertTrue(p.getX() >= info.x0() && p.getX() <= info.x1() && p.getZ() >= info.z0() && p.getZ() <= info.z1() && p.getY() >= info.low() && p.getY() <= info.top(), info.id() + ": blok mimo pozemku " + p);
                 have.merge(BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getPath(), 1, Integer::sum);

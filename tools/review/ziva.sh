@@ -10,7 +10,7 @@ mkdir -p "$SVET_DIR"
 case "${1:-}" in
   start) : > "$SVET_DIR/cmd.txt"; : > "$SVET_DIR/out.txt"
     REVIEW_TIMEOUT=20000 REVIEW_SIZE="${REVIEW_SIZE:-1920x1080}" REVIEW_SCREEN="${REVIEW_SIZE:-1920x1080}" REVIEW_SCENE=ziva setsid tools/review/capture.sh civilization sk_sk > "$SVET_DIR/log" 2>&1 &
-    for _ in $(seq 110); do sleep 5; grep -q "svet hotový" "$SVET_DIR/out.txt" && { echo beží; exit 0; }; done; tail -5 "$SVET_DIR/log"; exit 1 ;;
+    for _ in $(seq 110); do sleep 5; grep -q "svet hotový" "$SVET_DIR/out.txt" && { echo beží; exit 0; }; grep -q "Game crashed" "$SVET_DIR/log" && break; done; grep -m3 -E "Caused by|Exception" "$SVET_DIR/log" || true; tail -5 "$SVET_DIR/log"; exit 1 ;;
   do) n=$(wc -l < "$SVET_DIR/out.txt"); id=k$RANDOM; printf '%s\nshot %s\n' "$2" "$id" >> "$SVET_DIR/cmd.txt"
     for _ in $(seq "${3:-100}"); do sleep 1; grep -q "shot $id" "$SVET_DIR/out.txt" && break; done
     rm -f "$SVET_DIR/foto/$id.png"; tail -n +$((n + 1)) "$SVET_DIR/out.txt" | grep -v "$id" | cut -c1-300 || true ;;

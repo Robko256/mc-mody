@@ -25,10 +25,12 @@ public final class Wall {
             Codec.INT.listOf().fieldOf("ground").forGetter(w -> w.ground),
             Codec.INT.listOf().fieldOf("gates").forGetter(w -> w.gates),
             Codec.INT.fieldOf("done").forGetter(w -> w.done),
-            Codec.BOOL.fieldOf("razing").forGetter(w -> w.razing)).apply(i, (x0, z0, x1, z1, ground, gates, done, razing) -> {
+            Codec.BOOL.fieldOf("razing").forGetter(w -> w.razing),
+            Codec.BOOL.optionalFieldOf("roofs", false).forGetter(w -> w.roofs)).apply(i, (x0, z0, x1, z1, ground, gates, done, razing, roofs) -> {
         Wall w = new Wall(x0, z0, x1, z1, ground, gates);
         w.done = done;
         w.razing = razing;
+        w.roofs = roofs;
         return w;
     }));
 
@@ -38,6 +40,8 @@ public final class Wall {
     /** Koľko blokov je už spravených. */
     public int done;
     public boolean razing;
+    /** Veže majú strechu (hradby zadané po 29. 12. 2026; staršie by inak zostali nedostavané). */
+    public boolean roofs;
     /** Chýba materiál; bloky hradby v poradí práce (neukladá sa). */
     public transient boolean waiting;
     public transient List<Map.Entry<BlockPos, BlockState>> parts;

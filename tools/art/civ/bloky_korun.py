@@ -467,8 +467,8 @@ def slopes(n, base, sk, en, stuff, face, side, under, forms=("slope", "steep")):
         E = el([16, 0, 0], [16, 16, 16], east=back("east")); Zs = el([0, 0, 16], [16, 16, 16], south=S(cull="south")); Zn = el([0, 0, 0], [16, 16, 0], north=S(True, "north"))
         tex = {"particle": tx(face_name(n)), "s": tx(m + "_side"), "u": tx(under), "t": tx(face_name(n)), "a": tx(m + "_a"), "b": tx(m + "_b")}
         out = {"": [plane("t"), floor, E, Zs, Zn] + cap,
-               "_outer": [plane("a"), plane2("b"), floor, el([16, 0, 0], [16, 16, 16], east=S(True, "east")), Zs] + ([el([8, 16, 8], [16, 16, 16], up=f("u", (8, 8, 16, 16), cull="up"))] if cap else []),
-               "_inner": [plane("t"), plane2("t"), floor, E, el([0, 0, 16], [16, 16, 16], south=back("south")), el([0, 0, 0], [0, 16, 16], west=S(cull="west")), Zn] + cap + ([el([0, 16, 8], [8, 16, 16], up=f("u", (0, 8, 8, 16), cull="up"))] if cap else [])}
+               "_outer": [plane("a"), plane2("b"), el([lo, 0, lo], [16, 0, 16], down=f("u", (lo, 0, 16, 16 - lo), cull="down")), el([16, 0, 0], [16, 16, 16], east=S(True, "east")), Zs] + ([el([8, 16, 8], [16, 16, 16], up=f("u", (8, 8, 16, 16), cull="up"))] if cap else []),
+               "_inner": [plane("t"), plane2("t"), floor, *([el([0, 0, 8], [8, 0, 16], down=f("u", (0, 0, 8, 8), cull="down"))] if lo else []), E, el([0, 0, 16], [16, 16, 16], south=back("south")), el([0, 0, 0], [0, 16, 16], west=S(cull="west")), Zn] + cap + ([el([0, 16, 8], [8, 16, 16], up=f("u", (0, 8, 8, 16), cull="up"))] if cap else [])}
         for suf, els in out.items(): model(m + suf, {"parent": "minecraft:block/block", "textures": tex, "elements": els})
         V = {}
         for fc, y in dict(east=0, south=90, west=180, north=270).items():
@@ -517,9 +517,9 @@ def main():
         cube(f"korun_{n}", sk, en, st, **(top if n in ("joists", "cornice", "carved") else {}))
         if n == "smooth": shapes("korun_smooth", "korun_smooth", sk, en, wall=True)
     save("korun_beam", beam()); save("korun_beam_top", rings()); axis("korun_beam", "Tmavý trám", "Dark Beam", "wood", "korun_beam_top")
-    save("korun_boards_0", ox.planks(9)); slopes("korun_boards", "korun_boards", "Dubové dosky", "Oak Boards", "wood", lambda i: ox.planks(9), lambda f: cutstone(f, lambda i: ox.planks(9)), "korun_boards", ("slope",))
     save("korun_pillar", pillar()); axis("korun_pillar", "Vápencový stĺp", "Limestone Pillar", "stone", "korun_smooth")
     save("korun_boards", ox.planks(9)); cube("korun_boards", "Dubové dosky", "Oak Boards", "wood"); shapes("korun_boards", "korun_boards", "Dubové dosky", "Oak Boards", "wood")
+    save("korun_boards_0", ox.planks(9)); slopes("korun_boards", "korun_boards", "Dubové dosky", "Oak Boards", "wood", lambda i: ox.planks(9), lambda f: cutstone(f, lambda i: ox.planks(9)), "korun_boards", ("slope",))
     for pal, n, sk, en in (("r", "korun_tile", "Pálená škridla", "Clay Tile"), ("k", "korun_tile_plum", "Slivková škridla", "Plum Tile")):
         walls(n, sk, en, lambda i: tiles(pal, i), count=2, wall=False); slopes(n, n, sk, en, "stone", lambda i: tiles(pal, i), lambda f: verge(f, pal), "korun_boards")
     slopes("korun_stone", "korun_stone", "Vápencový múr", "Limestone Masonry", "stone", ashlar, lambda f: cutstone(f, ashlar), "korun_smooth", ("slope",))
