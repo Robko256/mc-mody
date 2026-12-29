@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 RES = Path(__file__).resolve().parents[3] / "civilization/src/main/resources"
 NS = "realms_civilization"; A = RES / "assets" / NS; D = RES / "data" / NS; TAGS = RES / "data/minecraft/tags/block"
-FAM = {"oxford": dict(sk="Oxfordsk", en="Oxford", s="c3b18e", t="ddd0b1", r="566074", g="a9c3dc", q="e6c886", a="c9983c", d="433f49", v=("8a3b9c", "2f58a8", "b8323a", "e2b13c")),
+FAM = {"oxford": dict(sk="Oxfordsk", en="Oxford", s="c3b18e", t="ddd0b1", r="5b5f69", g="a9c3dc", q="e6c886", a="c9983c", d="433f49", v=("5a3f94", "2f58a8", "b8323a", "e2b13c")),
        "noc": dict(sk="Nočn", en="Night", s="45424f", t="6a6577", r="2b2934", g="8d46d2", q="c07cf0", a="a99ad0", d="17151c", v=("6d2cb4", "a03fd8", "4a3aa8", "d79af6"))}
 
 
@@ -122,6 +122,10 @@ def tracery():
 def pane(x, y, col=None):
     """Olovené sklo: kosoštvorce, sem-tam teplejšia tabuľka."""
     a, b = (x + y) % 8, (x - y) % 8
+    if col:       # vitráž: pokojné veľké kosoštvorce v dvoch blízkych farbách
+        d = abs(x % 16 - 7.5) + abs(y % 16 - 7.5)
+        if 7 < d <= 8: return 1, "d"
+        return (4 if x % 16 + y % 16 < 15 else 3), col[1 % len(col)] if d < 8 else col[0]
     if a == 0 or b == 0: return 2, "d"
     c = ((x + y) // 8 * 3 + (x - y) // 8) % 5
     return 4 + (a in (1, 2)) - (a > 5), (col[c % len(col)] if col else "q" if c == 2 else "g")
@@ -135,6 +139,18 @@ def glass(col=None, mull=True):
         if mull: pass
     for y in range(16): t(0, y, 5, "t"); t(1, y, 3, "t"); t(15, y, 2, "t"); t(14, y, 3, "t")
     for x in range(2, 14): t(x, 15, 1, "d")
+    return t
+
+
+def medal(col):
+    """Pole vitráže so zlatým medailónom; dáva sa riedko medzi pokojné polia."""
+    t = glass(col)
+    for x in range(2, 14):
+        for y in range(16):
+            d = math.hypot(x - 7.5, y - 7.5); up = x + y < 15
+            if d < 6.2: t(x, y, 1, "d")
+            if d < 5.4: t(x, y, 3 + up, col[2])
+            if d < 3.2: t(x, y, 4 + up, col[3])
     return t
 
 
@@ -212,8 +228,8 @@ def panel():
     t = T("w", 3); slab(t, 0, 0, 15, 15, 3, "w")
     for x in range(16):
         for y in range(16):
-            if lancet(x, y, 10, 12, 3, 2): t(x, y, 1 if not lancet(x - 1, y, 10, 12, 3, 2) or not lancet(x, y - 1, 10, 12, 3, 2) else (3, 2, 2, 4)[x % 4])
-            elif lancet(x + 1, y + 1, 10, 12, 3, 2) or lancet(x - 1, y - 1, 10, 12, 3, 2): t(x, y, 5)
+            if lancet(x, y, 10, 12, 3, 2): t(x, y, 1 if not lancet(x - 1, y, 10, 12, 3, 2) or not lancet(x, y - 1, 10, 12, 3, 2) else 2)
+            elif any(lancet(x + a, y + b, 10, 12, 3, 2) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): t(x, y, 5 if x < 9 else 4)
     return t
 
 
@@ -247,8 +263,10 @@ def books(seed):
 
 def leaves(p, seed):
     t = T(p, 2); r = random.Random(seed)
-    for i in range(34): x, y, k = r.randrange(16), r.randrange(16), r.choice((3, 3, 4, 2)); t(x, y, k + 1); t(x + 1, y, k); t(x + r.choice((0, 1)), y + 1, k - 1)
-    for i in range(20): x, y = r.randrange(16), r.randrange(16); t(x, y, None); t(x + 1, y, None)
+    for i in range(6): x, y = r.randrange(16), r.randrange(16); t(x, y, None); t(x + 1, y, None); t(x, y + 1, None)
+    for i in range(20):
+        x, y, d = r.randrange(16), r.randrange(16), r.choice((0, 0, 1))
+        for a, b, k in ((0, 0, 4), (1, 0, 3), (0, 1, 3), (1, 1, 3), (2, 1, 2), (1, 2, 1)): t(x + a, y + b, k + d)
     return t
 
 
@@ -289,7 +307,7 @@ def rose(col):
             if r < 23.4: t(x, y, 5 if r > 21.8 else 3 if r > 20.6 else 1, "t")
             if r < 19.6:
                 off = abs(math.sin(math.radians(w if abs(w) < 22.5 else 0))) * r; edge = r * math.sin(math.radians(22.5)) - r * abs(math.sin(math.radians(w)))
-                k, p = pane(x, y, [col[(seg + (r > 13)) % 4]]); t(x, y, k, p)
+                k, p = 3 + (a + b < 0) + (r > 13), col[(seg + (r > 13)) % 4]; t(x, y, k, p)
                 if edge < 1.1 and r > 6 or 12.2 < r < 13.4: t(x, y, 4 if a + b < 0 else 2, "t")
                 if r < 6.4: t(x, y, 4 if r > 5 else (5 if r < 2.6 else 3), "t" if r > 5 else "a" if r < 2.6 else col[3])
     return t
@@ -402,6 +420,7 @@ def main():
         save(f"{f}_lamp", lamp(), P | ({"l": ramp("c98af8")} if f == "noc" else {})); cube(f"{f}_lamp", S + y + " lampáš", E + " Lamp", more=" light=15")
         for kind, col, sk, en in (("glass", None, "okno", "Window"), ("vitraz", V, "vitráž", "Stained Window")):
             save(f"{f}_{kind}", glass(col), P, G); save(f"{f}_{kind}_peak", peak(col), P, G); save(f"{f}_{kind}_arch", arch(col), P, G); save(f"{f}_{kind}_arch_back", arch(col, True), P, G)
+            if col: save(f"{f}_{kind}_medal", medal(col), P, G); cube(f"{f}_{kind}_medal", f"{S}{a} vitráž s medailónom", f"{E} Stained Medallion", "glass", more=LIT, kind="glass")
             sx = {"glass": e, "vitraz": a}[kind]
             cube(f"{f}_{kind}", f"{S}{sx} {sk}", f"{E} {en}", "glass", more=LIT, kind="glass"); cube(f"{f}_{kind}_peak", f"{S}{sx} {sk} – vrchol oblúka", f"{E} {en} Peak", "glass", more=LIT, kind="glass")
             sided(f"{f}_{kind}_arch", f"{S}{sx} {sk} – roh oblúka", f"{E} {en} Arch", "glass", f"{f}_{kind}_arch", f"{f}_{kind}_arch_back", f"{f}_smooth", LIT)
