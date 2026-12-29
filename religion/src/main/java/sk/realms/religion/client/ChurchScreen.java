@@ -19,18 +19,27 @@ import sk.realms.religion.church.ChurchMenu.Action;
 import sk.realms.religion.content.Cleric;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Church;
+import sk.realms.religion.core.Grain;
 import sk.realms.religion.net.CultNetwork;
 
 /** Okno katolíckej cirkvi: kto v nej stojí, farnosť (dary a kázne), hlasy v štáte a konkláve. */
 public class ChurchScreen extends FramedScreen<ChurchMenu> {
     public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3, TAB_RITES = 4, TAB_ORDERS = 5, TAB_POST = 6;
     private static final Skin S = Skin.OATH;
-    private static final int PW = Ui.PAGE_W, ROW = 27, WHO = 23, CANDIDATE = 13;
+    private static final int PW = Ui.PAGE_W, ROW = 27, WHO = 23, CANDIDATE = 13, GRAIN = 19;
     private static final String[] RANK = {"pope", "cardinal", "archbishop", "bishop", "priest", "seminarian"};
     private static final int[] BODY = {Cleric.POPE, Cleric.CARDINAL, Cleric.ARCHBISHOP, Cleric.BISHOP, Cleric.PRIEST, Cleric.SEMINARIAN};
     private final Cleric[] portraits = new Cleric[BODY.length];
     private ChurchMenu.View shown;
-    private int rank = 3, candidate;
+    private int rank = 3, candidate, grain;
+    private boolean grains;
+
+    /** Ukáže sedem zrniek (aj pre snímky). */
+    public void grains(int row) {
+        grains = true;
+        grain = row;
+        rebuildWidgets();
+    }
 
     public ChurchScreen(ChurchMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, false); }
 
@@ -51,7 +60,7 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
 
     @Override protected boolean ready() { return menu.view() != null; }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave"), tr("tab.rites"), tr("tab.orders"), tr("tab.post")); }
+    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr(menu.view() != null && menu.view().conclave ? "tab.conclave" : "tab.estate"), tr("tab.rites"), tr("tab.orders"), tr("tab.post")); }
 
     @Override
     protected void containerTick() {
@@ -71,6 +80,16 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
         // Mesto sa prepína jedným tlačidlom; pri jedinom meste netreba.
         if (tab != TAB_CHURCH && v.towns.size() > 1) button(Ui.LX1 - 84, Ui.TOP - 4, 84, 13, tr("town.next"), Kind.SECONDARY, () -> send(Action.TOWN, v.town + 1));
         switch (tab) {
+            case TAB_CHURCH -> {
+                if (!v.founder) return;
+                int have = 0;
+                for (boolean b : v.grains) if (b) have++;
+                button(Ui.RX0, Ui.ACTION_Y, PW, Ui.ACTION_H, grains ? tr("grains.back") : tr("grains.open", have), Kind.SECONDARY, () -> {
+                    grains = !grains;
+                    rebuildWidgets();
+                });
+                if (grains) button(Ui.RX0, Ui.ACTION_Y - Ui.ACTION_H - 4, PW, Ui.ACTION_H, tr(v.grains[grain] ? "grains.mine" : "grains.take"), Kind.PRIMARY, () -> send(Action.GRAIN, grain)).active = v.ready[grain];
+            }
             case TAB_CONCLAVE -> {
                 if (v.conclave && v.founder && !v.candidates.isEmpty())
                     button(Ui.LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr("push"), Kind.PRIMARY, () -> send(Action.PUSH, Math.min(candidate, v.candidates.size() - 1))).active = v.canPush;
@@ -83,10 +102,17 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                 boolean paid = v.favour >= v.sermon;
                 button(Ui.RX0, Ui.RTOP + 40, PW, 16, tr("praise"), Kind.SECONDARY, () -> send(Action.PRAISE, 0)).active = v.sermonWait == 0 && paid;
                 button(Ui.RX0, Ui.RTOP + 60, PW, 16, tr("peace"), Kind.SECONDARY, () -> send(Action.PEACE, 0)).active = v.sermonWait == 0 && paid;
-                if (v.head && !v.recognised) button(Ui.RX0, Ui.RTOP + 96, PW, 16, tr("recognise", euro(v.recognition)), Kind.SECONDARY, () -> send(Action.RECOGNISE, 0)).active = v.favour >= v.recognition;
+                if (v.cursed) button(Ui.RX0, Ui.RTOP + 96, PW, 16, tr("penance", euro(v.recognition)), Kind.PRIMARY, () -> send(Action.PENANCE, 0)).active = v.balance >= v.recognition;
+                else if (v.head && !v.recognised) button(Ui.RX0, Ui.RTOP + 96, PW, 16, tr("recognise", euro(v.recognition)), Kind.SECONDARY, () -> send(Action.RECOGNISE, 0)).active = v.favour >= v.recognition;
             }
+            case TAB_RITES -> button(Ui.LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr("supply"), Kind.PRIMARY, () -> send(Action.SUPPLY, 0)).active = v.supplyIn == 0 && !v.cursed;
             case TAB_VOTES -> {
                 boolean paid = v.favour >= v.vote;
+                if (v.head && v.recognised && !v.concordat) button(Ui.LX0, 112, PW, 15, tr("concordat"), Kind.SECONDARY, () -> send(Action.CONCORDAT, 0));
+                for (int i = 0; i < v.runners.size(); i++) {
+                    ChurchMenu.Runner r = v.runners.get(i);
+                    button(Ui.LX0, 144 + i * 17, PW, 15, tr("endorse", sk.realms.economy.mind.Folk.name(r.name)), Kind.SECONDARY, () -> send(Action.ENDORSE, r.party)).active = !v.endorsed && paid;
+                }
                 for (int i = 0; i < v.motions.size(); i++) {
                     ChurchMenu.Motion m = v.motions.get(i);
                     int y = Ui.TOP + 12 + i * ROW + 10;
@@ -120,7 +146,13 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
             // Zoznam hodností je vľavo, kandidáti vpravo.
             int n = tab() == TAB_CHURCH ? RANK.length : 0, h = WHO;
             int i = (int) Math.floor((y - Ui.TOP - 12) / h);
-            if (i >= 0 && i < n) {
+            if (tab() == TAB_CHURCH && grains) {
+                int at = (int) Math.floor((y - Ui.TOP - 12) / GRAIN);
+                if (at >= 0 && at < v.grains.length) {
+                    grains(at);
+                    return true;
+                }
+            } else if (i >= 0 && i < n) {
                 pick(i);
                 return true;
             }
@@ -148,7 +180,9 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
     protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
         ChurchMenu.View v = menu.view();
         if (v == null || v.towns.isEmpty()) return;
-        if (tab == TAB_CHURCH) {
+        if (tab == TAB_CHURCH && grains) {
+            for (int i = 0; i < v.grains.length; i++) S.card(g, Ui.LX0, Ui.TOP + 12 + i * GRAIN, Ui.LX1, Ui.TOP + 12 + i * GRAIN + GRAIN - 1, i == grain);
+        } else if (tab == TAB_CHURCH) {
             for (int i = 0; i < RANK.length; i++) S.card(g, Ui.LX0, Ui.TOP + 12 + i * WHO, Ui.LX1, Ui.TOP + 12 + i * WHO + WHO - 1, i == rank);
             figure(g, rank, Ui.RX0, Ui.RTOP - 4, Ui.RX1, 128);
         } else if (tab == TAB_VOTES) {
@@ -157,6 +191,19 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
             int at = Math.min(candidate, v.candidates.size() - 1);
             S.card(g, Ui.RX0, Ui.TOP + 12 + at * CANDIDATE, Ui.RX1, Ui.TOP + 12 + at * CANDIDATE + CANDIDATE - 1, true);
         }
+    }
+
+    private void drawGrains(GuiGraphicsExtractor g, ChurchMenu.View v) {
+        Ui.label(g, font, tr("grains.title"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        for (int i = 0; i < v.grains.length; i++) {
+            int y = Ui.TOP + 12 + i * GRAIN + 5;
+            Ui.text(g, font, tr("grain." + Grain.values()[i].key()), Ui.LX0 + 6, y, PW - 50, S.ink());
+            if (v.grains[i] || v.ready[i]) Ui.text(g, font, tr(v.grains[i] ? "grains.have" : "grains.now"), Ui.LX1 - 42, y, 40, S.accent());
+        }
+        String key = "grain." + Grain.values()[grain].key();
+        Ui.bold(g, font, tr(key), Ui.RX0, Ui.RTOP, PW, S.ink());
+        Ui.wrap(g, font, tr(key + ".where"), Ui.RX0, Ui.RTOP + 14, PW, S.accent(), 3);
+        Ui.wrap(g, font, tr(key + ".how"), Ui.RX0, Ui.RTOP + 48, PW, S.ink(), 5);
     }
 
     /** Duchovný v 3D, otáča sa za myšou. */
@@ -182,6 +229,10 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
         String town = v.towns.get(Math.min(v.town, v.towns.size() - 1)).name;
         switch (tab) {
             case TAB_CHURCH -> {
+                if (grains) {
+                    drawGrains(g, v);
+                    return;
+                }
                 Ui.label(g, font, tr("who"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
                 for (int i = 0; i < RANK.length; i++) {
                     int y = Ui.TOP + 12 + i * WHO;
@@ -200,11 +251,14 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                 Ui.wrap(g, font, tr("charity." + (v.program.equals("mercy") ? "all" : "half")), Ui.LX0, 138, PW, S.inkSoft(), 4);
                 Ui.label(g, font, tr("sermon"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
                 Ui.wrap(g, font, v.sermonWait > 0 ? tr("sermon.wait", v.sermonWait) : tr("sermon.price", euro(v.sermon)), Ui.RX0, Ui.RTOP + 12, PW, S.ink(), 2);
+                if (v.cursed) Ui.wrap(g, font, tr("cursed"), Ui.RX0, Ui.RTOP + 116, PW, S.accent(), 4);
                 if (v.recognised) Ui.wrap(g, font, tr("recognised"), Ui.RX0, Ui.RTOP + 96, PW, S.accent(), 3);
             }
             case TAB_VOTES -> {
                 Ui.bold(g, font, v.state.isEmpty() ? Component.literal(town) : Component.literal(v.state), Ui.LX0, Ui.TOP, PW - 88, S.ink());
-                Ui.wrap(g, font, v.state.isEmpty() ? tr("votes.nostate") : tr("votes.text", euro(v.vote)), Ui.LX0, Ui.TOP + 14, PW, S.ink(), 8);
+                Ui.wrap(g, font, v.state.isEmpty() ? tr("votes.nostate") : tr("votes.text", euro(v.vote)), Ui.LX0, Ui.TOP + 14, PW, S.ink(), 4);
+                if (v.concordat) Ui.wrap(g, font, tr("concordat.on"), Ui.LX0, 112, PW, S.accent(), 2);
+                if (!v.runners.isEmpty()) Ui.label(g, font, tr(v.endorsed ? "endorsed" : "elections"), Ui.LX0, 133, PW, S.inkSoft());
                 if (!v.state.isEmpty() && v.motions.isEmpty()) Ui.wrap(g, font, tr("votes.none"), Ui.RX0, Ui.RTOP + 12, PW, S.inkSoft(), 4);
                 for (int i = 0; i < v.motions.size(); i++) {
                     ChurchMenu.Motion m = v.motions.get(i);
@@ -217,7 +271,10 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                 Ui.bold(g, font, Component.literal(town), Ui.LX0, Ui.TOP, PW - 88, S.ink());
                 Ui.wrap(g, font, v.sunday == 0 ? tr("mass.today") : tr("mass.in", v.sunday), Ui.LX0, Ui.TOP + 14, PW, S.accent(), 2);
                 Ui.wrap(g, font, tr("mass.faithful", v.faithful), Ui.LX0, Ui.TOP + 40, PW, S.ink(), 2);
-                Ui.wrap(g, font, tr("rites.text"), Ui.LX0, Ui.TOP + 66, PW, S.inkSoft(), 9);
+                Ui.wrap(g, font, tr("feast." + v.feast, v.feastIn), Ui.LX0, Ui.TOP + 62, PW, S.accent(), 2);
+                Ui.wrap(g, font, v.supplyIn == 0 ? tr("supply.now", euro(v.prices[0]), euro(v.prices[1]), euro(v.prices[2])) : tr("supply.later", v.supplyIn), Ui.LX0, Ui.TOP + 88, PW, S.ink(), 4);
+                if (v.supplyIn == 0) Ui.text(g, font, tr("supply.stock", v.stock[0], v.stock[1], v.stock[2], 64), Ui.LX0, Ui.TOP + 130, PW, S.inkSoft());
+                else Ui.wrap(g, font, tr("synod.state." + (v.weddings ? "yes" : "no") + "." + (v.marriage ? "yes" : "no")), Ui.LX0, Ui.TOP + 112, PW, S.inkSoft(), 3);
                 Ui.label(g, font, tr("rites.log"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
                 if (v.rites.isEmpty()) Ui.wrap(g, font, tr("rites.none"), Ui.RX0, Ui.RTOP + 14, PW, S.ink(), 3);
                 for (int i = 0; i < v.rites.size(); i++) {
@@ -225,7 +282,7 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                     int y = Ui.RTOP + 14 + i * ROW;
                     Ui.bold(g, font, tr("rite." + r.kind), Ui.RX0, y, PW - 60, S.ink());
                     Ui.text(g, font, r.ago == 0 ? tr("rite.today") : tr("rite.ago", r.ago), Ui.RX1 - 56, y, 56, S.inkSoft());
-                    Ui.text(g, font, r.kind.equals("mass") ? tr("rite.people", r.who) : r.kind.equals("house") ? tr("order." + r.who) : Component.literal(r.who), Ui.RX0, y + 11, PW, S.inkSoft());
+                    Ui.text(g, font, r.kind.equals("mass") ? tr("rite.people", r.who) : r.kind.equals("house") || r.kind.equals("closed") ? tr("order." + r.who) : r.kind.equals("synod") ? tr("synod." + r.who) : Component.literal(r.who.isEmpty() ? r.town : r.who), Ui.RX0, y + 11, PW, S.inkSoft());
                 }
             }
             case TAB_ORDERS -> {
@@ -266,8 +323,14 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
             }
             default -> {
                 if (!v.conclave) {
-                    Ui.bold(g, font, v.pope.isEmpty() ? tr("sede") : tr("holy", v.pope), Ui.LX0, Ui.TOP, PW, S.ink());
-                    Ui.wrap(g, font, tr("conclave.none", v.cardinals), Ui.LX0, Ui.TOP + 14, PW, S.ink(), 10);
+                    Ui.bold(g, font, tr("estate.title"), Ui.LX0, Ui.TOP, PW, S.ink());
+                    Ui.text(g, font, tr("estate.treasury"), Ui.LX0, Ui.TOP + 14, PW, S.inkSoft());
+                    Ui.bold(g, font, Component.literal(euro(v.treasury)), Ui.LX0, Ui.TOP + 25, PW, S.accent());
+                    Ui.text(g, font, tr("estate.income", euro(v.income)), Ui.LX0, Ui.TOP + 42, PW, S.ink());
+                    Ui.text(g, font, tr("estate.spent", euro(v.spent)), Ui.LX0, Ui.TOP + 53, PW, S.ink());
+                    Ui.text(g, font, tr("estate.houses", v.churches, v.cloisters), Ui.LX0, Ui.TOP + 70, PW, S.ink());
+                    Ui.wrap(g, font, tr("estate.text"), Ui.LX0, Ui.TOP + 86, PW, S.inkSoft(), 6);
+                    if (v.shunned) Ui.wrap(g, font, tr("estate.casino"), Ui.LX0, Ui.TOP + 148, PW, S.accent(), 2);
                     Ui.label(g, font, tr("officers"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
                     for (int i = 0; i < v.officers.size(); i++) {
                         int y = Ui.RTOP + 14 + i * 34;

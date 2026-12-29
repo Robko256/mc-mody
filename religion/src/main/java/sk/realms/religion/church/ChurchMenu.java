@@ -17,6 +17,9 @@ import sk.realms.religion.compat.StateLink;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Church;
 import sk.realms.religion.core.ChurchData;
+import sk.realms.religion.core.Estate;
+import sk.realms.religion.core.God;
+import sk.realms.religion.core.Grain;
 import sk.realms.religion.net.CultNetwork;
 import sk.realms.religion.world.CultService;
 
@@ -30,6 +33,11 @@ public class ChurchMenu extends AbstractContainerMenu {
         public int id, yes, needed;
         public String kind = "", law = "";
         public boolean done;
+    }
+
+    public static final class Runner {
+        public int party;
+        public String name = "";
     }
 
     public static final class Candidate {
@@ -71,6 +79,19 @@ public class ChurchMenu extends AbstractContainerMenu {
         public long printer;
         /** Mená štyroch pomocníkov pápeža. */
         public List<String> officers = new ArrayList<>();
+        /** Pokladnica, posledný týždeň, kostoly a kláštory. */
+        public long treasury, income, spent;
+        public int churches, cloisters;
+        /** O koľko dní je sviatok a aký; o koľko dní začína výkup (0 = vykupujú teraz). */
+        public int feastIn, supplyIn;
+        public String feast = "";
+        public long[] prices = new long[3];
+        public int[] stock = new int[3];
+        public boolean weddings, marriage, cursed, concordat, shunned;
+        public List<Runner> runners = new ArrayList<>();
+        public boolean endorsed;
+        /** Zrnká vidí len zakladateľ: ktoré má a ktoré sa dá práve vziať. */
+        public boolean[] grains = new boolean[7], ready = new boolean[7];
         public int retreat;
         /** Exorcista mesta; prázdne meno = žiadny. */
         public String exorcist = "";
@@ -94,7 +115,7 @@ public class ChurchMenu extends AbstractContainerMenu {
         public boolean ok;
     }
 
-    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, PUSH, SPREAD, INVENT, BUY, PLANT }
+    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, PUSH, SPREAD, INVENT, BUY, PLANT, SUPPLY, PENANCE, CONCORDAT, ENDORSE, GRAIN }
 
     private @Nullable View view;
     private @Nullable UUID town;
@@ -141,6 +162,11 @@ public class ChurchMenu extends AbstractContainerMenu {
             case INVENT -> ChurchService.invent(sp, p.town());
             case BUY -> ChurchService.printer(sp, p.town(), false);
             case PLANT -> ChurchService.printer(sp, p.town(), true);
+            case SUPPLY -> Treasury.supply(sp);
+            case GRAIN -> ChurchService.grain(sp, p.town(), number);
+            case PENANCE -> Treasury.penance(sp);
+            case CONCORDAT -> Treasury.concordat(sp, p.town());
+            case ENDORSE -> ChurchService.endorse(sp, p.town(), number);
             case PUSH -> {
                 View now = view(sp);
                 yield number >= 0 && number < now.candidates.size() ? ChurchService.push(sp, now.candidates.get(number).id) : Church.Answer.NO_CONCLAVE;
@@ -178,6 +204,45 @@ public class ChurchMenu extends AbstractContainerMenu {
         Church.Diocese d = church.diocese(p.town().toString());
         long day = EconomyService.day(server);
         String who = sp.getUUID().toString(), town_ = p.town().toString();
+        v.treasury = Treasury.balance(server);
+        v.income = church.income;
+        v.spent = church.spent;
+        v.churches = all.size();
+        v.cloisters = church.houses.size();
+        long feast = Estate.next(day);
+        v.feastIn = (int) (feast - day);
+        v.feast = Estate.of(feast).key();
+        long supply = Estate.supplyFor(day);
+        long start = day;
+        while (Estate.supplyFor(start) < 0) start++;
+        v.supplyIn = (int) (start - day);
+        long[] base = {Estate.BREAD, Estate.CANDLE, Estate.BERRIES};
+        for (int i = 0; i < 3; i++) {
+            v.prices[i] = PriceLevel.live(base[i]);
+            v.stock[i] = supply >= 0 && church.stocked == supply ? church.stock[i] : 0;
+        }
+        v.weddings = church.weddings;
+        v.marriage = church.marriage;
+        v.cursed = church.excommunicated.contains(who);
+        if (CultService.commands(sp, God.FOUNDER)) {
+            var now = ChurchService.now(sp, p);
+            for (Grain g : Grain.values()) {
+                v.grains[g.ordinal()] = g.has(church);
+                v.ready[g.ordinal()] = !g.has(church) && g.ready(church, now);
+            }
+        }
+        v.shunned = Treasury.shunned(server) > 0;
+        StateLink.State state = ChurchService.state(server, p);
+        if (state != null) {
+            v.concordat = church.concordats.contains(state.id().toString());
+            v.endorsed = church.endorsed.contains(state.id() + ":" + state.election());
+            for (var r : state.runners().stream().limit(3).toList()) {
+                Runner x = new Runner();
+                x.party = r.party();
+                x.name = r.name();
+                v.runners.add(x);
+            }
+        }
         v.priest = p.priest() == null ? ChurchService.name(Church.body("priest:" + town_)) : p.priestName();
         v.bishop = named(church.find(Church.Rank.BISHOP, town_));
         v.seminarian = named(church.find(Church.Rank.SEMINARIAN, town_));

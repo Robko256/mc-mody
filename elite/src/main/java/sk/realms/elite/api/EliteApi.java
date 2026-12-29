@@ -67,6 +67,14 @@ public final class EliteApi {
 
     public static boolean schooled(MinecraftServer server, UUID who) { return SCHOOLS.stream().anyMatch(x -> x.test(server, who)); }
 
+    /** Sedem zrniek z cirkvi roztrhne reťaze: moc zakladateľa sa už nedá uspať. */
+    public static void unchain(MinecraftServer server) {
+        var s = sk.realms.elite.supreme.SupremeService.supreme(server);
+        s.unchained = true;
+        s.asleep = 0;
+        sk.realms.elite.supreme.SupremeService.dirty(server);
+    }
+
     // ------------------------------------------------------------------ noviny EliNews (docs/elite/06)
 
     /** Riadky na tajnú stranu novín; spolu sa zmestia štyri krátke. Server ich pošle len členom Elity. */

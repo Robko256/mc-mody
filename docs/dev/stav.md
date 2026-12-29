@@ -1,5 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Religion: cirkev, 5. a 6. časť (majetok, politika, sviatky, sedem zrniek)
+- Pokladnica, sviatky a synoda, voľby, zmluva so štátom, kasíno, vylúčenie, sedem zrniek (Supreme už neuspí). Popis a čo chýba: docs/religion/06.
+- Testy: build, GameTesty religion, church (-PvsetkyMody), snímky cirkev. Hranie rukou neoverené.
+
 ## 2026-12-29 – Religion: cirkev, 4. časť (škandály, noviny, pomocníci)
 - Škandály biskupov, povesť cirkvi, Posol Úsvitu s ťahmi zakladateľa, štyria pomocníci pápeža. Popis docs/religion/06.
 - Testy: build, GameTesty religion a church (-PvsetkyMody), snímky cirkev. `cult_mark` raz padol v celej sade, sám aj pri opakovaní prešiel. Ďalej: majetok, politika, sviatky.

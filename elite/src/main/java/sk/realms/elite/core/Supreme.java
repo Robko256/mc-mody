@@ -105,6 +105,8 @@ public final class Supreme {
     public int trust = START;
     /** Čo zo schopností spí. */
     public int asleep;
+    /** Po siedmom zrnku útechy (docs/religion/06) sú reťaze roztrhnuté: nič už nezaspí. */
+    public boolean unchained;
     public @Nullable Goal goal;
     /** Čo ponúka a čaká na odpoveď na Dvore; pri vysokej dôvere dve možnosti. */
     public List<Goal> offers = new ArrayList<>();
@@ -140,7 +142,7 @@ public final class Supreme {
         return this;
     }
 
-    public boolean sleeps(int what) { return (asleep & what) != 0; }
+    public boolean sleeps(int what) { return !unchained && (asleep & what) != 0; }
 
     /** Zakladateľ niečo urobil; počíta sa len vtedy, keď beží cieľ. */
     public void act(Term t) { if (goal != null) acts[t.ordinal()]++; }

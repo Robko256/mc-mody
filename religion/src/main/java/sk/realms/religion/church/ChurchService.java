@@ -28,6 +28,8 @@ import sk.realms.religion.core.ChurchData;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Gazette;
 import sk.realms.religion.core.God;
+import sk.realms.religion.core.Grain;
+import sk.realms.elite.api.EliteApi;
 import sk.realms.religion.world.CultService;
 
 /** Čo cirkev robí vo svete. Rozhoduje server; trieda potrebuje Civilization. */
@@ -89,9 +91,18 @@ public final class ChurchService {
         if (!ledger.hasAccount(account(town))) ledger.openAccount(account(town), AccountKind.HOUSEHOLD, "", "realms_religion.church.account", day(server));
     }
 
+    private static boolean cursed(ServerPlayer sp) { return church(sp.level().getServer()).excommunicated.contains(sp.getUUID().toString()); }
+
+    /** Ľudia mesta zmenia názor na hráča. */
+    static void turn(MinecraftServer server, UUID town, ServerPlayer sp, int affection, int trust) {
+        for (var person : CivilizationApi.people(server, town))
+            if (person.adult() && Folk.find(server, person.id()) != null) Minds.edit(server, person.id()).bond(sp.getUUID().toString(), sp.getGameProfile().name(), affection, trust, day(server));
+    }
+
     public static Answer donate(ServerPlayer sp, UUID town, int size) {
         MinecraftServer server = sp.level().getServer();
         if (parish(server, town) == null) return Answer.NO_CHURCH;
+        if (cursed(sp)) return Answer.CURSED;
         long sum = PriceLevel.live(Church.GIFTS[Math.clamp(size, 0, Church.GIFTS.length - 1)]);
         open(server, town);
         if (!move(server, EconomyService.account(sp).id(), account(town), sum, "realms_religion.memo.church")) return Answer.NO_MONEY;
@@ -104,6 +115,7 @@ public final class ChurchService {
         MinecraftServer server = sp.level().getServer();
         Parish p = parish(server, town);
         if (p == null) return Answer.NO_CHURCH;
+        if (cursed(sp)) return Answer.CURSED;
         Church church = church(server);
         Church.Diocese d = church.diocese(town.toString());
         long day = day(server);
@@ -152,11 +164,61 @@ public final class ChurchService {
         if (!s.head().equals(sp.getUUID())) return Answer.NOT_HEAD;
         Church church = church(server);
         String who = sp.getUUID().toString();
+        if (cursed(sp)) return Answer.CURSED;
         if (church.recognised.contains(who)) return Answer.ALREADY;
         if (!church.spend(church.diocese(town.toString()), who, PriceLevel.live(Church.RECOGNITION), day(server))) return Answer.NO_FAVOUR;
         church.recognised.add(who);
         for (var person : CivilizationApi.people(server, town)) if (person.adult() && Folk.find(server, person.id()) != null)
             Minds.edit(server, person.id()).bond(who, sp.getGameProfile().name(), 12, 15, day(server));
+        return done(server);
+    }
+
+    /** Biskup odporučí veriacim kandidáta; v jedných voľbách raz. */
+    public static Answer endorse(ServerPlayer sp, UUID town, int party) {
+        MinecraftServer server = sp.level().getServer();
+        Parish p = parish(server, town);
+        StateLink.State s = p == null ? null : state(server, p);
+        if (s == null) return Answer.NO_STATE;
+        if (cursed(sp)) return Answer.CURSED;
+        Church church = church(server);
+        Church.Diocese d = church.diocese(town.toString());
+        String key = s.id() + ":" + s.election(), who = sp.getUUID().toString();
+        if (church.endorsed.contains(key)) return Answer.ALREADY;
+        long cost = PriceLevel.live(Church.VOTE);
+        if (church.favour(d, who, day(server)) < cost) return Answer.NO_FAVOUR;
+        if (!StateLink.endorse(server, s.id(), party)) return Answer.NO_MOTION;
+        church.spend(d, who, cost, day(server));
+        church.endorsed.add(key);
+        while (church.endorsed.size() > 12) church.endorsed.removeFirst();
+        return done(server);
+    }
+
+    // ------------------------------------------------------------------ sedem zrniek
+
+    /** Čo o zakladateľovi a meste práve platí. */
+    public static Grain.Now now(ServerPlayer sp, Parish p) {
+        MinecraftServer server = sp.level().getServer();
+        Church church = church(server);
+        String who = sp.getUUID().toString();
+        long hour = server.overworld().getOverworldClockTime() % 24_000;
+        boolean at = p.desk() != null && sp.level() == server.overworld() && sp.blockPosition().closerThan(p.desk(), 8);
+        return new Grain.Now(p.town().toString(), hour >= 13_000, at, church.favour(church.diocese(p.town().toString()), who, day(server)) >= PriceLevel.live(Grain.ALMS),
+                CultService.cult(server).level, church.recognised.contains(who));
+    }
+
+    public static Answer grain(ServerPlayer sp, UUID town, int number) {
+        MinecraftServer server = sp.level().getServer();
+        Parish p = parish(server, town);
+        if (p == null || number < 0 || number >= Grain.values().length) return Answer.NO_CHURCH;
+        if (!CultService.commands(sp, God.FOUNDER)) return Answer.NOT_CULT;
+        Grain g = Grain.values()[number];
+        Church church = church(server);
+        if (g.has(church)) return Answer.ALREADY;
+        if (!g.ready(church, now(sp, p))) return Answer.NOT_READY;
+        if (g.take(church)) {
+            EliteApi.unchain(server);
+            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_religion.church.news.unchained").withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
         return done(server);
     }
 
@@ -220,13 +282,17 @@ public final class ChurchService {
         int before = church.clergy.size();
         staff(server);
         if (church.clergy.size() != before) ChurchData.get(server).setDirty();
+        Treasury.endow(server);
         if (church.day < today) {
             if (church.day == Long.MIN_VALUE) church.day = today;
             List<Parish> all = parishes(server);
             for (long day = Math.max(church.day + 1, today - 28); day <= today; day++) {
                 for (Parish p : all) day(server, church, p, day);
                 for (Church.Clergy dead : church.mortality(day)) tell(server, dead.rank == Church.Rank.POPE ? "pope_dead" : "dead", dead.name);
-                if (day % Church.WEEK == 0) vision(server, church, all);
+                if (day % Church.WEEK == 0) {
+                    vision(server, church, all);
+                    Treasury.week(server, all);
+                }
                 gazette(server, church, day);
             }
             church.day = today;
@@ -240,7 +306,11 @@ public final class ChurchService {
     /** Škandály a nedeľné číslo novín. */
     private static void gazette(MinecraftServer server, Church church, long today) {
         Gazette.brew(church, today);
-        for (var s : Gazette.day(church, today)) tell(server, "news.unmasked", s.name);
+        for (var s : Gazette.day(church, today)) {
+            tell(server, "news.unmasked", s.name);
+            // Kto si škandál vymyslel, pôjde z cirkvi.
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) if (CultService.commands(sp, God.FOUNDER)) Treasury.excommunicate(server, sp);
+        }
         if (Gazette.issue(church, today))
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
                 if (!CultService.commands(sp, God.FOUNDER)) continue;
@@ -312,8 +382,8 @@ public final class ChurchService {
             if (!CultService.commands(sp, God.FOUNDER)) continue;
             sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_religion.church.news." + (named ? "named" : "vision"), church.popeName, church.suspicion));
             if (!named) continue;
-            for (Parish p : all) for (var person : CivilizationApi.people(server, p.town()))
-                if (person.adult() && Folk.find(server, person.id()) != null) Minds.edit(server, person.id()).bond(sp.getUUID().toString(), sp.getGameProfile().name(), -25, -15, day(server));
+            Treasury.excommunicate(server, sp);
+            for (Parish p : all) turn(server, p.town(), sp, -10, -5);
         }
     }
 
@@ -340,6 +410,10 @@ public final class ChurchService {
     /** Spokojnosť z viery v meste s kostolom. */
     public static int mood(MinecraftServer server, UUID town) {
         Parish p = parish(server, town);
-        return p == null ? 0 : church(server).program() == Church.Program.MERCY ? 4 : 2;
+        if (p == null) return 0;
+        Church church = church(server);
+        StateLink.State state = state(server, p);
+        return (church.program() == Church.Program.MERCY ? 4 : 2) + (church.officer(Church.Office.ALMONER) == null ? 0 : 1)
+                + (state != null && church.concordats.contains(state.id().toString()) ? 2 : 0);
     }
 }
