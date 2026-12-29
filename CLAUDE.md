@@ -92,6 +92,7 @@ Funkčný kód ani zelené testy neznamenajú dokončenú mechaniku. Hotová je,
 - **Zábava a ovládanie**: nová mechanika má kartu z `realms-game-design`, moc a boj časovanie z `realms-game-feel`, okno kontrolu z `realms-ux`.
 - **Modely**: premyslená geometria z kvádrov a kvalitná textúra, nie skladanie z množstva miniatúrnych voxelov. Alex's Mobs, Mowzie's Mobs a Ice and Fire sú štandard kvality, nie zdroj aktív.
 - **Animácie**: nestačí, že existujú. Pozri priebeh snímku po snímke (`realms-animation-direction`): príprava, vrchol, dopad, návrat, prelínanie.
+- **Okná a modely**: zmenené okno prejde `REVIEW_SCENE=audit` (`AUDIT_ONLY=<časť>`), nový alebo vygenerovaný model `tools/art/prekrytie.py --oprav` a `prekrytie_tvory.py --oprav` (plochy, ktoré by preblikávali).
 - **Kontroly spúšťaj selektívne**: jeden dotknutý GameTest (`-PgameTests=`), jedna scéna, jeden jazyk; celé sady nechaj na CI. Pred commitom spusti `.claude/hooks/quality-gate.sh --check` (vlákna projektu hooky nenačítajú); len pripomenie chýbajúcu snímku, nič nespúšťa.
 
 ## Pravidlá práce

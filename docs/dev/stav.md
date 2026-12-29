@@ -4,6 +4,13 @@
 - Štyri rehole a exorcista, záložka Rehole, útočisko pred Autoritou v Elite. Popis docs/religion/06.
 - Testy: build, GameTesty religion, church (-PvsetkyMody) a elite reign_*, snímky cirkev. Neoverené: hranie rukou. Ďalej: škandály, noviny, majetok, politika.
 
+## 2026-12-29 – Audit všetkých okien a modelov
+- **Stav**: `REVIEW_SCENE=audit` (religion, `AuditScene`) sám preklikne každú dlaždicu, záložku a tlačidlo hlavného menu so všetkými piatimi modmi a hlási mŕtve tlačidlá, chýbajúce preklady, skrátené texty, text cez text a prázdne strany. `tools/art/prekrytie.py`, `prekrytie_tvory.py` a `ludia/prekrytie.py` nájdu (a `--oprav` opraví) plochy, ktoré by v hre preblikávali; spusti ich po každom generátore modelov.
+- **Opravené**: dlhé texty sa najprv zmenšia (`Ui.text`), strany osady otvorené z dlaždice majú svoje meno, okná kultu, večer, firmy, obchod, krízy, vyradená poisťovňa z textov Elity, zlomky „1/9“ na „1 z 9“, šikmé šípky sprievodcu, klobúky a vlasy ľudí, asi 1 200 modelov blokov a 53 tvorov bez preblikávania. `play.sh start religion` spúšťa naozaj všetkých päť modov.
+- **Overené**: hranie v novom svete s mestom (úvodná scéna, stánok, predaj, otvorenie pekárne, prvý predaj, mapa mesta).
+- **Neoverené**: zvuk, plynulosť na cieľovom stroji, viac hráčov.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-29 – Religion: cirkev, 2. časť (obrady)
 - Omša s lavicami a zbierkou, sobáš s hostinou, krst s krstnými rodičmi, pohreb s farárom, spoveď; viera tlmí vnútené emócie. Popis docs/religion/06.
 - Testy: build, GameTesty religion a church (-PvsetkyMody), snímky cirkev. Ďalej: rehole a exorcista.

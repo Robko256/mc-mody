@@ -687,7 +687,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         }
         for (Path q : v.paths) {
             if (q == p || q.locked() || q.step().isEmpty()) continue;
-            all.add(new Tile("", name(q.key() + "." + q.step()), goal(q).getString() + ", " + q.done() + " / " + q.all(), icon(q), Ui.INK_SOFT, 100 * q.done() / Math.max(1, q.all()), loud(() -> {
+            all.add(new Tile("", name(q.key() + "." + q.step()), goal(q).getString() + ", " + net.minecraft.client.resources.language.I18n.get("realms_economy.ui.page", q.done(), q.all()), icon(q), Ui.INK_SOFT, 100 * q.done() / Math.max(1, q.all()), loud(() -> {
                 send(Target.PATH_TRACK, q.key());
                 path = q.key();
                 step = "";

@@ -204,6 +204,7 @@ public final class Ui {
             g.text(font, in(f, s), x, y, tone(color), false);
             return;
         }
+        if (maxWidth <= 0) return;
         String label = fit(font, s, (int) Math.ceil(maxWidth / k), f);
         g.pose().pushMatrix();
         g.pose().translate(x, y + 4.5F * (1 - k));
@@ -212,18 +213,12 @@ public final class Ui {
         g.pose().popMatrix();
     }
 
-    /** Bežný text. */
-    public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, tone(color), false);
-    }
+    /** Bežný text; dlhý sa najprv zmenší, skráti sa až ten, ktorý by už nebol čitateľný. */
+    public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) { tight(g, font, c.getString(), x, y, maxWidth, color, BODY); }
 
-    public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color) {
-        g.text(font, in(BODY, fit(font, s, maxWidth, BODY)), x, y, tone(color), false);
-    }
+    public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color) { tight(g, font, s, x, y, maxWidth, color, BODY); }
 
-    public static void bold(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(BOLD, fit(font, c.getString(), maxWidth, BOLD)), x, y, tone(color), false);
-    }
+    public static void bold(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) { tight(g, font, c.getString(), x, y, maxWidth, color, BOLD); }
 
     public static void textRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
         g.text(font, in(BODY, s), right - width(font, s), y, tone(color), false);
@@ -235,7 +230,7 @@ public final class Ui {
 
     /** Drobný štítok (hlavičky stĺpcov, popisy). */
     public static void label(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(LABEL, fit(font, c.getString(), maxWidth, LABEL)), x, y - 1, tone(color), false);
+        tight(g, font, c.getString(), x, y - 1, maxWidth, color, LABEL);
     }
 
     public static void labelRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
@@ -244,7 +239,7 @@ public final class Ui {
 
     /** Nadpis. */
     public static void title(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(TITLE, fit(font, c.getString(), maxWidth, TITLE)), x, y, tone(color), false);
+        tight(g, font, c.getString(), x, y, maxWidth, color, TITLE);
     }
 
     /** Veľké číslo. Vráti šírku v bodoch GUI. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hranie skutočného klienta rukou: klávesy, myš, snímky a video na vlastnom virtuálnom displeji (Xvfb + xdotool).
 # Pravidlá hrania a hodnotenia: .claude/skills/realms-playtesting/SKILL.md
-#   play.sh start [modul]        spustí klienta (economy, civilization, governance, elite, religion); vráti sa, keď beží okno
+#   play.sh start [modul]        spustí klienta (economy, civilization, governance, elite; religion = všetkých päť naraz); vráti sa, keď beží okno
 #                                v menu tlačidlo „Create Test World“ (536 408) založí rýchly plochý svet
 #   play.sh key <kláves…>        stlačí a pustí (e, Escape, b, r, F3, space…)
 #   play.sh hold <s> <kláves…>   podrží naraz: hold 2 w, hold 1.5 w space, hold 1 Control_L w
@@ -36,7 +36,8 @@ case "$cmd" in
     if [ ! -S "/tmp/.X11-unix/X${DISPLAY#:}" ]; then
       setsid Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp >/dev/null 2>&1 & echo $! > "$OUT/xvfb.pid"; sleep 1
     fi
-    cd "$ROOT"; setsid ./gradlew ":$MOD:runClient" --no-parallel --max-workers=2 --console=plain > "$LOG" 2>&1 & echo $! > "$OUT/klient.pid"
+    EXTRA=(); [ "$MOD" != religion ] || EXTRA=(-PvsetkyMody=true)   # Religion = všetkých päť modov naraz, ako u hráča
+    cd "$ROOT"; setsid ./gradlew ":$MOD:runClient" "${EXTRA[@]}" --no-parallel --max-workers=2 --console=plain > "$LOG" 2>&1 & echo $! > "$OUT/klient.pid"
     for _ in $(seq 100); do sleep 5; [ -n "$(win)" ] && { sleep 30; xdotool windowsize "$(win)" 1280 720 windowmove "$(win)" 0 0; echo "Klient beží. Log: $LOG"; exit 0; }
       kill -0 "$(cat "$OUT/klient.pid")" 2>/dev/null || { tail -20 "$LOG"; exit 1; }; done
     echo "Klient nenabehol do 500 s, pozri $LOG" >&2; exit 1 ;;

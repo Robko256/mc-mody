@@ -604,7 +604,10 @@ public class GovScreen extends StateScreen {
             label(g, Component.literal(text("law." + key(m.law))), RX0, y);
             Ui.bold(g, font, tr("law." + key(m.law) + "." + m.option), RX0, y + 10, PW, Ui.INK);
             y -= 5;
-        } else if (m.tax != null) line(g, text("tax.today"), state().tax(m.tax) + " %", y += 12);
+        } else if (m.tax != null) {
+            line(g, text("tax.today"), state().tax(m.tax) + " %", y + 24);
+            y += 12;
+        }
         if (open && Realm.decidingPlayer(state(), m.holder) != null) {
             para(g, tr("waits_for", holder(c, m.holder)), y + 28, 3);
             return;

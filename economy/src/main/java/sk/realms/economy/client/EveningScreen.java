@@ -36,7 +36,11 @@ public class EveningScreen extends WideScreen {
     private int mid() { return x0 + (x1 - x0) * 49 / 100; }
 
     @Override
-    protected void wide(View v) { main = button(x1 - 90, bottom - 17, 90, 16, tr(picked >= 0 ? "done" : "later"), picked >= 0 ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, this::onClose); }
+    protected void wide(View v) {
+        // „Nič“ je odpoveď na otázku, čo skúsiť zajtra; bez karty sa hra na nič nepýta.
+        boolean over = picked >= 0 || v.evening == null || v.evening.ideas().isEmpty();
+        main = button(x1 - 90, bottom - 17, 90, 16, tr(over ? "done" : "later"), over ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, this::onClose);
+    }
 
     @Override
     protected void draw(GuiGraphicsExtractor g, int tab, View v) {

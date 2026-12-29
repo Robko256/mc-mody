@@ -660,7 +660,7 @@ public final class CasinoService {
             CasinoState s = state(p.level().getServer());
             if (!founder(p)) return;
             if (!s.founded) out.put(HUB + "#realms_economy.casino.tab.overview", "realms_economy.casino.note.build|");
-            else if (!s.evenings.isEmpty()) out.put(HUB + "#realms_economy.casino.tab.overview", "realms_economy.casino.note.profit|" + s.evenings.getLast().profit);
+            else if (!s.evenings.isEmpty()) out.put(HUB + "#realms_economy.casino.tab.overview", "realms_economy.casino.note.profit|" + String.format(java.util.Locale.ROOT, "%,d", s.evenings.getLast().profit).replace(',', ' ').replace('-', '−') + " €");
         });
         sk.realms.economy.guide.Guide.secret("realms_economy.guide.casino");
         sk.realms.economy.guide.Guide.add(new sk.realms.economy.guide.Guide.Chapter("realms_economy.guide.casino", List.of(

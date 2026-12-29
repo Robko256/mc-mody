@@ -259,7 +259,10 @@ public final class ReignGameTests {
         }
         helper.assertTrue(f.getHealth() >= health, "moc zranila zakladateľa");
         helper.succeedWhen(() -> {
-            helper.assertTrue(r.patches.isEmpty(), "zmenené bloky sa nevrátili: " + r.patches.size());
+            // Miesta v nenačítanej časti sveta podľa pravidla čakajú, kým tam niekto príde.
+            long left = r.patches.stream().filter(p -> helper.getLevel().isLoaded(BlockPos.of(p.at))).count();
+            helper.assertTrue(left == 0, "zmenené bloky sa nevrátili: " + left + " z " + r.patches.size());
+            r.patches.clear();
             EliteService.dismiss(server);
             EliteService.reset();
         });
@@ -530,15 +533,16 @@ public final class ReignGameTests {
         sk.realms.elite.reign.Prowess.blades(f);
         helper.assertTrue(front.getHealth() == front.getMaxHealth(), "perá letia aj zo zavretého vejára");
         f.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
-        // Otvorený už dávno, aby sa rany nevracali jednotlivo.
-        helper.runAfterDelay(12, () -> visible(helper, f, List.of(front, back, side, cow), () -> {
+        int from = server.getTickCount();
+        // Otvorený už dávno, aby sa rany nevracali jednotlivo; hra to počíta v tikoch servera, tie sa s časom testu nemusia zhodovať.
+        helper.runAfterDelay(12, () -> settled(helper, from + 12, () -> visible(helper, f, List.of(front, back, side, cow), () -> {
             sk.realms.elite.reign.Prowess.blades(f);
             helper.assertTrue(front.getHealth() < front.getMaxHealth() && back.getHealth() == back.getMaxHealth(), "perá nezasiahli toho pred ním: " + front.getHealth() + ", " + back.getHealth());
             float full = f.getHealth();
             hit(helper, f, front);
             helper.assertTrue(f.isUsingItem() && back.getHealth() == back.getMaxHealth(), "odveta prišla hneď po prvej rane");
             hit(helper, f, front);
-            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth() + ", kupola " + f.isUsingItem() + ", zdravie " + f.getHealth() + " z " + full + ", predný " + front.getHealth() + ", vzdialení " + front.distanceTo(f) + " " + back.distanceTo(f) + " " + side.distanceTo(f));
+            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth() + ", kupola " + f.isUsingItem() + ", zdravie " + f.getHealth() + " z " + full + ", predný " + front.getHealth() + ", vzdialení " + front.distanceTo(f) + " " + back.distanceTo(f) + " " + side.distanceTo(f) + ", tikov od otvorenia " + (server.getTickCount() - from) + ", obtiažnosť " + helper.getLevel().getDifficulty());
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu: " + cow.getLastDamageSource() + " " + cow.position().subtract(f.position()));
             f.setShiftKeyDown(true);
             EliteContent.CANE.get().use(helper.getLevel(), f, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -552,7 +556,12 @@ public final class ReignGameTests {
             server.setDifficulty(was, true);
             for (Mob m : List.of(front, back, side, cow)) m.discard();
             EliteGameTests.done(helper);
-        }));
+        })));
+    }
+
+    private static void settled(GameTestHelper helper, int tick, Runnable then) {
+        if (server(helper).getTickCount() >= tick) then.run();
+        else helper.runAfterDelay(1, () -> settled(helper, tick, then));
     }
 
     /** Lusknutie, zánik, mesiac a moci samotného Argosa bez jediného človeka. */
@@ -867,12 +876,14 @@ public final class ReignGameTests {
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         f.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
         Plumes.opened(f);
+        int from = server.getTickCount();
         front.setHealth(front.getMaxHealth());
         front.invulnerableTime = 0;
         float full = f.getHealth();
         hit(helper, f, front);
         helper.assertTrue(f.getHealth() == full && front.getHealth() < front.getMaxHealth(), "vejár otvorený včas ranu nevrátil: " + f.getHealth() + "/" + full + ", " + front.getHealth() + ", drží " + f.isUsingItem());
-        helper.runAfterDelay(12, () -> {
+        // Tiky servera, nie testu: pri zaťaženom stroji sa nezhodujú a vejár by rany ešte vracal.
+        helper.runAfterDelay(12, () -> settled(helper, from + 12, () -> {
             for (int i = 0; i < 5; i++) hit(helper, f, front);
             helper.assertTrue(f.getHealth() == full, "vejár spredu prepustil ranu");
             helper.assertTrue(!f.isUsingItem() && f.getCooldowns().isOnCooldown(f.getOffhandItem()), "vejár sa po piatich ranách nezavrel");
@@ -886,7 +897,7 @@ public final class ReignGameTests {
             front.discard();
             back.discard();
             EliteGameTests.done(helper);
-        });
+        }));
     }
 
     /** Osem mocí v oboch podobách: cit z človeka do veci a do iného človeka, spiace mory, našepkaný cit, zhasnutie moci a pomsta amokov. */
@@ -900,6 +911,9 @@ public final class ReignGameTests {
         Mob body = (Mob) Folk.where(server, who).body();
         long day = Minds.day(server);
         var anger = sk.realms.economy.mind.Emotion.ANGER;
+        // Mešťan si mohol z inej skúšky priniesť silnejší cit a moc by vytiahla ten.
+        Minds.release(server, who, null);
+        for (var x : sk.realms.economy.mind.Emotion.values()) Minds.impose(server, who, x, 0, "", "", 7);
         Minds.impose(server, who, anger, 95, "", "", 7);
         // Cit voči konkrétnemu človeku musí zmiznúť tiež.
         Minds.impose(server, who, anger, 75, UUID.randomUUID().toString(), "niekto", 7);
