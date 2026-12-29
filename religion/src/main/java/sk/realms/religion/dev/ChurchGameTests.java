@@ -79,6 +79,31 @@ final class ChurchGameTests {
             h.assertTrue(church.of(Church.Rank.CARDINAL).size() == Church.CARDINALS, "kardinálov nie je dvanásť: " + church.of(Church.Rank.CARDINAL).size());
             h.assertTrue(church.find(Church.Rank.BISHOP, s.id().toString()) != null, "mesto nemá biskupa");
             h.assertTrue(church.find(Church.Rank.SEMINARIAN, s.id().toString()) != null, "nikto z mesta nedostal povolanie");
+            // Rehole: kláštor chráni, exorcista vyženie akumu a úder ho preruší.
+            var town = s.id().toString();
+            for (int i = 0; i < 4; i++) {
+                church.founded = Long.MIN_VALUE;
+                church.establish(java.util.List.of(town), EconomyService.day(server));
+            }
+            h.assertTrue(church.houses.size() == 4, "rehole neprišli: " + church.houses.size());
+            var hurt = folk.stream().filter(x -> x.adult() && church.retreat(x.id().toString()) == null).findFirst().orElseThrow();
+            sk.realms.economy.mind.Minds.impose(server, hurt.id(), sk.realms.economy.mind.Emotion.SADNESS, 100, "", "", 5);
+            h.assertTrue(church.take(town, hurt.id().toString(), EconomyService.day(server)) && sk.realms.elite.api.EliteApi.sheltered(server, hurt.id()), "kláštor nechráni");
+            EliteService.order(server).flip(p.getUUID());
+            EliteService.restore(p);
+            var sway = sk.realms.elite.reign.ReignService.sway(p, hurt.id());
+            h.assertTrue(sway == sk.realms.elite.core.Reign.Refusal.SHELTERED, "do kláštora sa dá siahnuť: " + sway);
+            var other = folk.stream().filter(x -> x.adult() && church.retreat(x.id().toString()) == null).findFirst().orElseThrow();
+            h.assertTrue(sk.realms.elite.reign.ReignService.sway(p, other.id()) == sk.realms.elite.core.Reign.Refusal.SCHOOLED, "žiakovi jezuitov sa dá zlomiť vôľa");
+            var exorcist = church.appoint(town, EconomyService.day(server), ChurchService::name);
+            h.assertTrue(exorcist != null, "biskup nevymenoval exorcistu");
+            ServerPlayer hitter = p;
+            sk.realms.religion.church.Orders.struck(server, s.id(), hitter);
+            h.assertTrue(exorcist.doubt == 20 && !sk.realms.religion.church.Orders.claim(server, s.id(), p), "úder nezneistil alebo padol príliš skoro");
+            for (int i = 0; i < 2; i++) sk.realms.religion.church.Orders.struck(server, s.id(), hitter);
+            h.assertTrue(sk.realms.religion.church.Orders.claim(server, s.id(), p) && exorcist.fallen, "pochybujúceho exorcistu Argos neovládol");
+            var view4 = new ChurchMenu(4).at(s.id()).view(p);
+            h.assertTrue(view4.houses.size() == 4 && view4.fallen && view4.retreat >= 1, "okno neukazuje rehole");
             church.die(church.pope(), EconomyService.day(server));
             ChurchService.daily(server);
             h.assertTrue(church.conclave != null && church.conclave.round == 0, "konkláve má počkať do rána");
@@ -102,6 +127,26 @@ final class ChurchGameTests {
             var around = AABB.ofSize(Vec3.atCenterOf(s.hall()), 300, 200, 300);
             h.assertTrue(level.getEntitiesOfClass(Cleric.class, around).size() >= 3 || level.isDarkOutside(), "duchovní v kostole nestoja: " + level.getEntitiesOfClass(Cleric.class, around).size());
         }).thenExecute(() -> {
+            // Akuma v meste: exorcista k nemu dôjde a vyženie ho.
+            Church church = ChurchData.get(server).church;
+            church.exorcists.clear();
+            var exorcist = church.appoint(s.id().toString(), EconomyService.day(server), ChurchService::name);
+            church.learn(exorcist, "hyde");
+            EliteService.order(server).store(p.getUUID(), sk.realms.elite.core.Order.piece(sk.realms.elite.core.Order.MOTH, 0));
+            var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var at = ChurchService.parish(server, s.id()).desk();
+            zombie.snapTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+            level.addFreshEntity(zombie);
+            var made = sk.realms.elite.reign.ReignService.offer(p, zombie, sk.realms.elite.core.Akuma.HYDE, false);
+            h.assertTrue(made == sk.realms.elite.core.Reign.Refusal.NONE, "akuma nevznikol: " + made);
+            sk.realms.elite.reign.ReignService.body(sk.realms.elite.reign.ReignService.reign(server).servants.getFirst()).setNoAi(true);
+        }).thenWaitUntil(() -> {
+            sk.realms.religion.church.Orders.second(server);
+            sk.realms.religion.church.ChurchLife.second(server);
+            h.assertTrue(sk.realms.elite.reign.ReignService.reign(server).servants.isEmpty(), "exorcista akumu nevyhnal: " + ChurchData.get(server).church.exorcist(s.id().toString()).seconds);
+        }).thenExecute(() -> {
+            h.assertTrue(ChurchData.get(server).church.rites.stream().anyMatch(r -> r.kind.equals("exorcism")), "exorcizmus sa nezapísal");
+            level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, AABB.ofSize(Vec3.atCenterOf(s.hall()), 300, 200, 300)).forEach(net.minecraft.world.entity.Entity::discard);
             sk.realms.religion.church.ChurchLife.reset();
             level.getEntitiesOfClass(Cleric.class, AABB.ofSize(Vec3.atCenterOf(s.hall()), 300, 200, 300)).forEach(Cleric::discard);
             CultData.get(server).reset();

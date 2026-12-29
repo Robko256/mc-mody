@@ -44,10 +44,21 @@ public class ChurchMenu extends AbstractContainerMenu {
 
     public static final int MAX_RITES = 6;
 
+    public static final class House {
+        public String order = "", town = "";
+    }
+
     public static final class View {
         /** O koľko dní je ďalšia nedeľa a koľko ľudí v meste chodí na omše. */
         public int sunday, faithful;
         public List<Rite> rites = new ArrayList<>();
+        /** Štyri rehole v poradí; {@code town} prázdne = ešte neprišli. */
+        public List<House> houses = new ArrayList<>();
+        public int retreat;
+        /** Exorcista mesta; prázdne meno = žiadny. */
+        public String exorcist = "";
+        public int doubt, seen;
+        public boolean fallen;
         public List<Town> towns = new ArrayList<>();
         public int town;
         public String priest = "", bishop = "", archbishop = "", cardinal = "", seminarian = "", pope = "", program = "", state = "";
@@ -185,6 +196,21 @@ public class ChurchMenu extends AbstractContainerMenu {
         }
         v.sunday = (int) Math.floorMod(Church.WEEK - day % Church.WEEK, (long) Church.WEEK);
         v.faithful = (int) sk.realms.civilization.api.CivilizationApi.people(server, p.town()).stream().filter(x -> church.faithful(x.id().toString(), day)).count();
+        for (Church.Order o : Church.Order.values()) {
+            House out = new House();
+            out.order = o.key();
+            Church.House h = church.house(o);
+            if (h != null) out.town = all.stream().filter(x -> x.town().toString().equals(h.town)).map(ChurchService.Parish::name).findFirst().orElse("");
+            v.houses.add(out);
+        }
+        v.retreat = (int) church.retreats.stream().filter(x -> x.town.equals(town_)).count();
+        Church.Exorcist e = church.exorcist(town_);
+        if (e != null) {
+            v.exorcist = e.name;
+            v.doubt = e.doubt;
+            v.seen = e.seen.size();
+            v.fallen = e.fallen;
+        }
         for (int i = church.rites.size() - 1; i >= 0 && v.rites.size() < MAX_RITES; i--) {
             Church.Rite r = church.rites.get(i);
             if (!r.town.equals(p.name())) continue;

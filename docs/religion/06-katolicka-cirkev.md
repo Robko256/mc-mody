@@ -23,10 +23,19 @@
 - **Spoveď**: vyspovedaný príde do kostola a zlé pocity mu klesnú o 40 %.
 - Záložka **Obrady**: ďalšia nedeľa, koľko ľudí chodí, posledné obrady.
 
+## V hre (3. časť: rehole a exorcista)
+- **Rehole** prichádzajú po jednej (prvá hneď, ďalšia o 2 dni), každá má dom v jednom meste s kostolom. Rehoľník v rúchu svojej rehole stojí v kostole.
+  - **Benediktíni**: kostol je ich kláštor. Človeka so zlým pocitom od 40 % prijmú na 7 dní (3 cely), pocit mu denne klesá a Argos sa k nemu nedostane (`EliteApi.addSanctuary`, odmietnutie `SHELTERED`).
+  - **Františkáni**: denne pomôžu piatim najubolenejším v meste.
+  - **Dominikáni**: keď je v ich meste niekto z Argosových služobníkov, blíži sa dar k menu (+10), zakladateľ dostane správu a druh akumy sa zapíše exorcistom.
+  - **Jezuiti**: obyvateľom ich mesta sa nedá zlomiť vôľa (`SCHOOLED`, aj ultrakuma).
+- **Exorcista**: najviac jeden na mesto, biskup ho vymenuje, keď sa v meste objaví akuma. Príde k nemu a modlí sa 60 s (druh, ktorý už pozná, 30 s), potom je akuma vyhnaný a hostiteľ voľný. Úder Argosa modlitbu preruší a pridá 20 pochybnosti (denne −5). Od 60 ho Argos po premene ovládne klikom; nový príde po 28 dňoch.
+- Záložka **Rehole**.
+
 ## Môj predpoklad (zakladateľ neurčil)
 Meno „Úsvit“, všetky čísla a sumy, 3. úroveň pre nátlak, mená a povahy pápežov, rúcha.
 
 ## Čo chýba
-Časti 3 až 5. Kázeň nemá vlastné gesto ani slová. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
+Časti 4 a 5, štyria pomocníci pápeža (prídu s 4. časťou). Kláštor nemá vlastnú budovu, jezuiti školu ani úradníkov (politika v 4. časti). „Vystrašenie“ exorcistu je zatiaľ len úder. Kázeň nemá vlastné gesto ani slová. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
 
 Kód: `religion/.../core/Church`, `church/`, `client/ChurchScreen`. Testy `ChurchTest`, `realms_religion:church` (`-PvsetkyMody`). Snímky `REVIEW_SCENE=cirkev`.

@@ -25,7 +25,7 @@ public final class Outfits {
         for (String job : new String[]{"baker", "brewer", "builder", "carpenter", "clerk", "courier", "forester", "guard", "healer", "herbalist", "keeper", "miner", "priest", "scholar", "shipwright", "smith", "steward", "teacher", "trader", "fisher", "bather", "gladiator"}) ALL.put(job, Outfit.of(job, Outfit.CAP));
         // Životné cesty (docs/civilization/40): kto prišiel o všetko a kto zbohatol.
         // Vyššie duchovenstvo katolíckej cirkvi (Religion).
-        for (String rank : new String[]{"seminarian", "archbishop", "bishop", "cardinal", "pope"}) ALL.put(rank, Outfit.of(rank, Outfit.CAP).withRobe());
+        for (String rank : new String[]{"seminarian", "archbishop", "bishop", "cardinal", "pope", "exorcist", "benedictine", "franciscan", "dominican", "jesuit"}) ALL.put(rank, Outfit.of(rank, Outfit.CAP).withRobe());
         ALL.put("beggar", Outfit.of("beggar", Outfit.BY_PERSON));
         ALL.put("magnate", Outfit.of("magnate", Outfit.BY_PERSON));
         ALL.put("farmer", Outfit.of("farmer", Outfit.BRIMMED));

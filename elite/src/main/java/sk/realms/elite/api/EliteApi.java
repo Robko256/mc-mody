@@ -53,6 +53,20 @@ public final class EliteApi {
     private EliteApi() {
     }
 
+    // ------------------------------------------------------------------ útočisko (docs/religion/06)
+
+    private static final List<java.util.function.BiPredicate<MinecraftServer, UUID>> SHELTERS = new CopyOnWriteArrayList<>(), SCHOOLS = new CopyOnWriteArrayList<>();
+
+    /** {@code sheltered}: k človeku sa Autorita nedostane vôbec; {@code schooled}: nedá sa mu zlomiť vôľa. */
+    public static void addSanctuary(java.util.function.BiPredicate<MinecraftServer, UUID> sheltered, java.util.function.BiPredicate<MinecraftServer, UUID> schooled) {
+        SHELTERS.add(sheltered);
+        SCHOOLS.add(schooled);
+    }
+
+    public static boolean sheltered(MinecraftServer server, UUID who) { return SHELTERS.stream().anyMatch(x -> x.test(server, who)); }
+
+    public static boolean schooled(MinecraftServer server, UUID who) { return SCHOOLS.stream().anyMatch(x -> x.test(server, who)); }
+
     // ------------------------------------------------------------------ noviny EliNews (docs/elite/06)
 
     /** Riadky na tajnú stranu novín; spolu sa zmestia štyri krátke. Server ich pošle len členom Elity. */

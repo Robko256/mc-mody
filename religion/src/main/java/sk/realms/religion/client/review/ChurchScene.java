@@ -167,5 +167,125 @@ final class ChurchScene {
         act("režim", p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE));
         c.waitTicks(10);
         open("okno_obrady", "Obrady", ChurchScreen.TAB_RITES, -1);
+        c.command("time set 2000");
+        c.server(srv -> {
+            var church = ChurchData.get(srv).church;
+            var town = ChurchService.parishes(srv).getFirst().town().toString();
+            for (int i = 0; i < 4; i++) {
+                church.founded = Long.MIN_VALUE;
+                church.establish(List.of(town), EconomyService.day(srv));
+            }
+            church.appoint(town, EconomyService.day(srv), ChurchService::name);
+            ReviewCapture.player(srv).teleportTo(desk.getX() + .5, desk.getY(), desk.getZ() + .5);
+        });
+        c.waitTicks(80);
+        open("okno_rehole", "Rehole a exorcista", ChurchScreen.TAB_ORDERS, -1);
+        // Akuma pred kostolom: exorcista vyjde a modlí sa.
+        c.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            var level = srv.overworld();
+            var facing = sk.realms.civilization.api.CivilizationApi.buildings(srv, ChurchService.parishes(srv).getFirst().town(), "church").getFirst().facing();
+            var front = Vec3.atLowerCornerOf(facing.getUnitVec3i());
+            var side = Vec3.atLowerCornerOf(facing.getClockWise().getUnitVec3i());
+            var seated = sk.realms.civilization.world.CivilizationService.state(srv).settlement(ChurchService.parishes(srv).getFirst().town());
+            seated.gatherings.clear();
+            EliteService.order(srv).flip(p.getUUID());
+            EliteService.restore(p);
+            EliteService.order(srv).store(p.getUUID(), sk.realms.elite.core.Order.piece(sk.realms.elite.core.Order.MOTH, 0));
+            var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            // Na námestí, nech je exorcistu aj akumu dobre vidieť.
+            Vec3 out = Vec3.atBottomCenterOf(sk.realms.civilization.api.CivilizationApi.settlement(srv, ChurchService.parishes(srv).getFirst().town()).orElseThrow().center()).add(front.scale(5));
+            Vec3 at = new Vec3(out.x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(out.x), (int) Math.floor(out.z)), out.z);
+            zombie.snapTo(at.x, at.y, at.z, 0, 0);
+            level.addFreshEntity(zombie);
+            var r = sk.realms.elite.reign.ReignService.offer(p, zombie, sk.realms.elite.core.Akuma.HYDE, false);
+            if (r != sk.realms.elite.core.Reign.Refusal.NONE) throw new IllegalStateException("akuma nevznikol: " + r);
+            var demon = sk.realms.elite.reign.ReignService.body(sk.realms.elite.reign.ReignService.reign(srv).servants.getFirst());
+            demon.setNoAi(true);
+            demon.snapTo(at.x, at.y, at.z, facing.toYRot(), 0);
+            demon.setYBodyRot(facing.toYRot());
+            demon.setYHeadRot(facing.toYRot());
+            clergy = at;
+            Vec3 eye = at.add(front.scale(5.5)).add(side.scale(2)).add(0, 2.8, 0);
+            p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            p.teleportTo(eye.x, eye.y - 1.62, eye.z);
+        });
+        c.waitTicks(150);
+        // Do záberu: exorcista si stane vedľa akumu.
+        c.server(srv -> {
+            var body = sk.realms.elite.reign.ReignService.body(sk.realms.elite.reign.ReignService.reign(srv).servants.getFirst());
+            var facing = sk.realms.civilization.api.CivilizationApi.buildings(srv, ChurchService.parishes(srv).getFirst().town(), "church").getFirst().facing();
+            var side = Vec3.atLowerCornerOf(facing.getClockWise().getUnitVec3i());
+            var front = Vec3.atLowerCornerOf(facing.getUnitVec3i());
+            clergy = body.position();
+            for (Cleric x : srv.overworld().getEntitiesOfClass(Cleric.class, AABB.ofSize(clergy, 40, 16, 40))) {
+                if (x.rank() != Cleric.EXORCIST) continue;
+                Vec3 to = clergy.add(side.scale(-2.2)).add(front.scale(0.6));
+                float yaw = (float) Math.toDegrees(Math.atan2(to.x - clergy.x, clergy.z - to.z));
+                x.getNavigation().stop();
+                x.snapTo(to.x, to.y, to.z, yaw, 0);
+                x.setYBodyRot(yaw);
+                x.setYHeadRot(yaw);
+            }
+        });
+        c.waitTicks(20);
+        c.server(srv -> sk.realms.elite.reign.Arcana.ring(srv.overworld(), clergy.add(0, 0.1, 0), sk.realms.elite.reign.Act.SVATOZIARA, 2.2));
+        c.waitTicks(4);
+        c.client("pohľad", mc -> {
+            Vec3 v = clergy.add(0, 1.2, 0).subtract(mc.player.getEyePosition());
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())));
+            mc.options.hideGui = true;
+        });
+        c.waitTicks(4);
+        c.shot("cirkev/exorcizmus", "Exorcista sa modlí nad akumom", "world", null, null);
+        // Rehoľníci a exorcista vedľa seba.
+        c.server(srv -> {
+            var level = srv.overworld();
+            sk.realms.elite.reign.ReignService.reign(srv).servants.stream().toList().forEach(x -> sk.realms.elite.reign.ReignService.end(srv, x, java.util.Map.of()));
+            level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, AABB.ofSize(Vec3.atCenterOf(desk), 40, 20, 40)).forEach(net.minecraft.world.entity.Entity::discard);
+            ReviewCapture.player(srv).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            ReviewCapture.player(srv).teleportTo(desk.getX() + .5, desk.getY(), desk.getZ() + .5);
+        });
+        c.waitTicks(80);
+        c.server(srv -> {
+            var level = srv.overworld();
+            var church = ChurchData.get(srv).church;
+            var parish = ChurchService.parishes(srv).getFirst();
+            var facing = sk.realms.civilization.api.CivilizationApi.buildings(srv, parish.town(), "church").getFirst().facing();
+            var front = Vec3.atLowerCornerOf(facing.getUnitVec3i());
+            var side = Vec3.atLowerCornerOf(facing.getClockWise().getUnitVec3i());
+            List<Cleric> list = new java.util.ArrayList<>(level.getEntitiesOfClass(Cleric.class, AABB.ofSize(Vec3.atCenterOf(desk), 40, 16, 40)));
+            list.removeIf(x -> x.rank() < Cleric.BENEDICTINE);
+            var e = church.exorcist(parish.town().toString());
+            var exorcist = sk.realms.religion.content.CultContent.CLERIC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+            exorcist.setUUID(java.util.UUID.fromString(e.id));
+            exorcist.rank(Cleric.EXORCIST);
+            exorcist.snapTo(desk.getX() + .5, desk.getY(), desk.getZ() + .5, 0, 0);
+            level.addFreshEntity(exorcist);
+            list.sort(java.util.Comparator.comparingInt(Cleric::rank));
+            list.addFirst(exorcist);
+            if (list.size() < 5) throw new IllegalStateException("rehoľníkov v kostole: " + (list.size() - 1));
+            for (Cleric x : level.getEntitiesOfClass(Cleric.class, AABB.ofSize(Vec3.atCenterOf(desk), 40, 16, 40))) if (!list.contains(x)) x.snapTo(x.getX(), x.getY() - 20, x.getZ(), 0, 0);
+            for (int i = 0; i < list.size(); i++) {
+                Vec3 to = Vec3.atBottomCenterOf(desk).add(front.scale(1.6)).add(side.scale((i - (list.size() - 1) / 2.0) * 0.95));
+                list.get(i).snapTo(to.x, to.y, to.z, facing.toYRot(), 0);
+                list.get(i).setYBodyRot(facing.toYRot());
+                list.get(i).setYHeadRot(facing.toYRot());
+            }
+            clergy = Vec3.atBottomCenterOf(desk).add(front.scale(1.6));
+            Vec3 eye = clergy.add(front.scale(4.2)).add(0, 1.7, 0);
+            ReviewCapture.player(srv).teleportTo(eye.x, eye.y - 1.62, eye.z);
+            ReviewCapture.player(srv).setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        });
+        c.waitTicks(10);
+        c.client("pohľad", mc -> {
+            Vec3 v = clergy.add(0, 1.1, 0).subtract(mc.player.getEyePosition());
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())));
+            mc.options.hideGui = true;
+        });
+        c.waitTicks(10);
+        c.shot("cirkev/rehole", "Exorcista, benediktín, františkán, dominikán, jezuita", "world", null, null);
     }
 }

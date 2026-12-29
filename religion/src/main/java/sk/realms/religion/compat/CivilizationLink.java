@@ -25,6 +25,7 @@ public final class CivilizationLink {
             @Override
             public boolean open(ServerPlayer player, CivilizationApi.Building building) { return ChurchMenu.open(player, building.settlement()); }
         });
+        sk.realms.elite.api.EliteApi.addSanctuary(sk.realms.religion.church.Orders::sheltered, sk.realms.religion.church.Orders::schooled);
         CivilizationApi.setChapel(new sk.realms.religion.church.Rites());
         sk.realms.economy.mind.Minds.addWard((server, id) -> ChurchService.church(server).faithful(id.toString(), ChurchService.day(server)));
         CivilizationApi.setMood(CivilizationApi.MoodFrom.FAITH, (server, person) -> ChurchService.mood(server, person.settlement()));
@@ -32,6 +33,7 @@ public final class CivilizationLink {
             if (e.getServer().getTickCount() % 20 != 3) return;
             ChurchService.daily(e.getServer());
             sk.realms.religion.church.Rites.second(e.getServer());
+            sk.realms.religion.church.Orders.second(e.getServer());
             ChurchLife.second(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> ChurchLife.reset());

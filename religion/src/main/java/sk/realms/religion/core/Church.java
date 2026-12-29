@@ -82,6 +82,48 @@ public final class Church {
         public int pushed = -1;
     }
 
+    /** Štyri rehole; každá má v jednom meste svoj dom. */
+    public enum Order {
+        BENEDICTINE, FRANCISCAN, DOMINICAN, JESUIT;
+
+        public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    public static final class House {
+        public Order order = Order.BENEDICTINE;
+        public String town = "";
+        public long since;
+    }
+
+    /** Človek schovaný v kláštore do dňa {@code until}. */
+    public static final class Retreat {
+        public String who = "", town = "";
+        public long until;
+    }
+
+    /** Exorcista: najviac jeden na mesto, menuje ho biskup. */
+    public static final class Exorcist {
+        public String town = "", id = "", name = "";
+        /** Pochybnosť 0 až 100; od {@link #BROKEN} ho ovládne Argos. */
+        public int doubt;
+        /** Druhy akumov, ktoré už videl. */
+        public List<String> seen = new ArrayList<>();
+        public boolean fallen;
+        public long fallenDay;
+        /** Nad kým sa práve modlí (0 = nad nikým) a koľko sekúnd. */
+        public int target, seconds;
+    }
+
+    /** Dni medzi založením rehoľných domov, miesta v kláštore a dni v ňom. */
+    public static final int FOUNDING = 2, CELLS = 3, STAY = 7;
+    /** Sekundy modlitby, známy druh ide dvakrát rýchlejšie; od akej pochybnosti sa dá zlomiť a koľko trvá, kým pošlú nového. */
+    public static final int PRAYER = 60, KNOWN = 30, BROKEN = 60, REPLACE = 28;
+
+    public List<House> houses = new ArrayList<>();
+    public List<Retreat> retreats = new ArrayList<>();
+    public List<Exorcist> exorcists = new ArrayList<>();
+    public long founded = Long.MIN_VALUE;
+
     /** Záznam o obrade, najnovší posledný. */
     public static final class Rite {
         public String kind = "", town = "", who = "";
@@ -117,6 +159,11 @@ public final class Church {
         if (used == null) used = new HashMap<>();
         if (popeName == null) popeName = "";
         clergy.removeIf(c -> c.rank == null || c.program == null);
+        if (houses == null) houses = new ArrayList<>();
+        if (retreats == null) retreats = new ArrayList<>();
+        if (exorcists == null) exorcists = new ArrayList<>();
+        houses.removeIf(x -> x.order == null);
+        for (Exorcist e : exorcists) if (e.seen == null) e.seen = new ArrayList<>();
         for (Diocese d : dioceses) {
             if (d.gifts == null) d.gifts = new ArrayList<>();
             if (d.sins == null) d.sins = new ArrayList<>();
@@ -420,4 +467,105 @@ public final class Church {
         while (d.sins.size() > SINS) d.sins.removeFirst();
         return heard;
     }
+
+    // ------------------------------------------------------------------ rehole
+
+    /** Ďalší rehoľný dom v meste, kde ich je najmenej; {@code null} = ešte nie je čas alebo už stoja všetky štyri. */
+    public House establish(List<String> towns, long day) {
+        houses.removeIf(x -> !towns.contains(x.town));
+        if (towns.isEmpty() || houses.size() >= Order.values().length || founded != Long.MIN_VALUE && day - founded < FOUNDING) return null;
+        House out = new House();
+        for (Order o : Order.values()) if (house(o) == null) {
+            out.order = o;
+            break;
+        }
+        out.town = towns.stream().min(Comparator.<String>comparingLong(t -> houses.stream().filter(x -> x.town.equals(t)).count()).thenComparingInt(towns::indexOf)).orElseThrow();
+        out.since = day;
+        founded = day;
+        houses.add(out);
+        return out;
+    }
+
+    public House house(Order o) { return houses.stream().filter(x -> x.order == o).findFirst().orElse(null); }
+
+    public boolean has(Order o, String town) {
+        House h = house(o);
+        return h != null && h.town.equals(town);
+    }
+
+    public Retreat retreat(String who) { return retreats.stream().filter(r -> r.who.equals(who)).findFirst().orElse(null); }
+
+    /** Prijme človeka do kláštora, ak je v meste benediktínsky dom a voľná cela. */
+    public boolean take(String town, String who, long day) {
+        if (!has(Order.BENEDICTINE, town) || retreat(who) != null || retreats.stream().filter(r -> r.town.equals(town)).count() >= CELLS) return false;
+        Retreat r = new Retreat();
+        r.who = who;
+        r.town = town;
+        r.until = day + STAY;
+        retreats.add(r);
+        return true;
+    }
+
+    /** Prepustí tých, komu vypršal pobyt. */
+    public List<Retreat> release(long day) {
+        List<Retreat> out = retreats.stream().filter(r -> day >= r.until || !has(Order.BENEDICTINE, r.town)).toList();
+        retreats.removeAll(out);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ exorcista
+
+    public Exorcist exorcist(String town) { return exorcists.stream().filter(e -> e.town.equals(town)).findFirst().orElse(null); }
+
+    /** Exorcista mesta; keď žiadneho nemá a biskup áno, vymenuje ho. Po padlom sa na nového čaká. */
+    public Exorcist appoint(String town, long day, Names names) {
+        Exorcist e = exorcist(town);
+        if (e != null && e.fallen && day - e.fallenDay >= REPLACE) {
+            exorcists.remove(e);
+            e = null;
+        }
+        if (e != null || find(Rank.BISHOP, town) == null) return e;
+        UUID id = body("exorcist:" + town + ":" + day);
+        e = new Exorcist();
+        e.town = town;
+        e.id = id.toString();
+        e.name = names.of(id);
+        exorcists.add(e);
+        return e;
+    }
+
+    public static int prayer(Exorcist e, String kind) { return e.seen.contains(kind) ? KNOWN : PRAYER; }
+
+    /** Sekunda modlitby; {@code true} = akuma je zlomený a jeho druh si exorcista pamätá. */
+    public boolean pray(Exorcist e, int target, String kind) {
+        if (e.target != target) {
+            e.target = target;
+            e.seconds = 0;
+        }
+        if (++e.seconds < prayer(e, kind)) return false;
+        e.target = 0;
+        e.seconds = 0;
+        learn(e, kind);
+        return true;
+    }
+
+    public void learn(Exorcist e, String kind) { if (!e.seen.contains(kind)) e.seen.add(kind); }
+
+    /** Udrel ho alebo vystrašil: modlitba ide od začiatku a pochybnosť rastie. */
+    public void interrupt(Exorcist e) {
+        e.seconds = 0;
+        e.doubt = Math.min(100, e.doubt + 20);
+    }
+
+    public boolean turn(Exorcist e, long day) {
+        if (e.fallen || e.doubt < BROKEN) return false;
+        e.fallen = true;
+        e.fallenDay = day;
+        e.target = 0;
+        e.seconds = 0;
+        return true;
+    }
+
+    /** Raz za deň sa pochybnosť trochu vytratí. */
+    public void rest() { for (Exorcist e : exorcists) if (!e.fallen) e.doubt = Math.max(0, e.doubt - 5); }
 }

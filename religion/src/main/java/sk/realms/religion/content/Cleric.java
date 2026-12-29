@@ -20,8 +20,8 @@ import sk.realms.economy.content.VenueVisitor;
  * Neukladá sa a nedá sa zraniť; riadi ho {@link sk.realms.religion.church.ChurchLife}.
  */
 public class Cleric extends VenueVisitor {
-    public static final int BISHOP = 0, CARDINAL = 1, POPE = 2, PRIEST = 3, ARCHBISHOP = 4, SEMINARIAN = 5;
-    private static final String[] GARB = {"bishop", "cardinal", "pope", "priest", "archbishop", "seminarian"};
+    public static final int BISHOP = 0, CARDINAL = 1, POPE = 2, PRIEST = 3, ARCHBISHOP = 4, SEMINARIAN = 5, EXORCIST = 6, BENEDICTINE = 7, FRANCISCAN = 8, DOMINICAN = 9, JESUIT = 10;
+    private static final String[] GARB = {"bishop", "cardinal", "pope", "priest", "archbishop", "seminarian", "exorcist", "benedictine", "franciscan", "dominican", "jesuit"};
     private int years = 45;
     private static final EntityDataAccessor<Integer> RANK = SynchedEntityData.defineId(Cleric.class, EntityDataSerializers.INT);
     /** Mesto, ktorého kostol to je. */
@@ -29,8 +29,14 @@ public class Cleric extends VenueVisitor {
 
     public Cleric(EntityType<? extends Villager> type, Level level) {
         super(type, level);
-        setInvulnerable(true);
         setSilent(true);
+    }
+
+    /** Duchovnému sa nedá ublížiť; úder len preruší exorcistu v modlitbe. */
+    @Override
+    public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float damage) {
+        if (rank() == EXORCIST && town != null && source.getEntity() instanceof ServerPlayer sp) sk.realms.religion.church.Orders.struck(level.getServer(), town, sp);
+        return false;
     }
 
     @Override
@@ -39,7 +45,7 @@ public class Cleric extends VenueVisitor {
         b.define(RANK, BISHOP);
     }
 
-    public void rank(int rank) { entityData.set(RANK, Math.clamp(rank, BISHOP, SEMINARIAN)); }
+    public void rank(int rank) { entityData.set(RANK, Math.clamp(rank, BISHOP, JESUIT)); }
 
     public int rank() { return entityData.get(RANK); }
 
@@ -67,7 +73,8 @@ public class Cleric extends VenueVisitor {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp && town != null) sk.realms.religion.church.ChurchMenu.open(sp, town);
+        if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp && town != null
+                && !(rank() == EXORCIST && sk.realms.religion.church.Orders.claim(sp.level().getServer(), town, sp))) sk.realms.religion.church.ChurchMenu.open(sp, town);
         return InteractionResult.SUCCESS;
     }
 
