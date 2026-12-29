@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/oxford/oxford_books_0"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_books_1"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_books_2"
+   }
+  ]
+ }
+}
