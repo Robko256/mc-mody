@@ -330,7 +330,7 @@ final class TownPages {
         }
     }
 
-    private void need(GuiGraphicsExtractor g, int y, String label, int have, int need) { ui.row(g, label, CivScreen.compact(have) + " / " + need, Ui.RX0, Ui.RX1, y, have >= need ? Ui.GREEN : Ui.RED); }
+    private void need(GuiGraphicsExtractor g, int y, String label, int have, int need) { ui.row(g, label, net.minecraft.client.resources.language.I18n.get("realms_economy.ui.page", CivScreen.compact(have), need), Ui.RX0, Ui.RX1, y, have >= need ? Ui.GREEN : Ui.RED); }
 
     private void draft(GuiGraphicsExtractor g, CivSnapshot s, TownSnapshot.DraftLine d) {
         TownSnapshot.LotLine l = lot(s);
@@ -346,7 +346,7 @@ final class TownPages {
         for (var e : sum.entrySet()) {
             int x = Ui.RX0 + i % 2 * 90, have = s.materials().get(e.getKey().ordinal()), need = Material.pieces(e.getValue());
             g.item(new ItemStack(e.getKey().item()), x, 128 + i / 2 * 15);
-            Ui.text(g, font(), CivScreen.compact(have) + " / " + CivScreen.compact(need), x + 19, 132 + i / 2 * 15, 68, have >= need ? Ui.GREEN : Ui.INK);
+            Ui.text(g, font(), net.minecraft.client.resources.language.I18n.get("realms_economy.ui.page", CivScreen.compact(have), CivScreen.compact(need)), x + 19, 132 + i / 2 * 15, 68, have >= need ? Ui.GREEN : Ui.INK);
             i++;
         }
         Ui.text(g, font(), l == null ? tr("district.click") : tr("building." + Blueprint.get(l.plan()).kind().key()), Ui.RX0, 189, 176, l == null ? SOFT : Ui.INK);

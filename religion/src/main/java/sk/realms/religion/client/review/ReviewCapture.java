@@ -64,7 +64,7 @@ public final class ReviewCapture {
     private final JsonArray shots = new JsonArray();
     private final List<String> errors = new ArrayList<>();
     private int pendingWrites;
-    private int ticks;
+    private volatile int ticks;
     private boolean started;
     private int stepTicks;
 
@@ -129,6 +129,7 @@ public final class ReviewCapture {
                 "V meste: maskéreň", "Predajňa", "Za závesom sedí biskup", "Keď príde Prízrak", "Prízrak na zrkadlovom tróne", "Režisér", "List prinesie straka",
                 "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
         else if (scene().equals("menu")) new MenuScene(this).script();
+        else if (scene().equals("audit")) new AuditScene(this, out).script();
         else if (scene().equals("patraci")) new SeekerScene(this).script();
         else if (scene().startsWith("postavy")) people(scene().substring(7).replace("_", ""));
         else crypt();
@@ -767,6 +768,12 @@ public final class ReviewCapture {
             return false;
         });
     }
+
+    /** Krok bez časového limitu (dlhá prehliadka na vlastnom vlákne). */
+    void forever(Predicate<Minecraft> done) { steps.add(done::test); }
+
+    /** Tiky klienta od začiatku. */
+    int now() { return ticks; }
 
     void client(String name, Consumer<Minecraft> action) {
         steps.add(mc -> {

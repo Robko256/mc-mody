@@ -135,7 +135,7 @@ public class TradeScreen extends FinanceScreen {
         right(g, tr("freight"), percent(v.freightBps), 92 + step, Ui.INK);
         right(g, tr("loss"), percent(storm(v, city) ? v.lossBps * 5 / 2 : v.lossBps), 92 + 2 * step, Ui.RED);
         if (duty) right(g, tr("duties"), percent(v.dutyOut.get(city)) + " / " + percent(v.dutyIn.get(city)), 92 + 3 * step, Ui.RED);
-        Ui.rule(g, RX0, RX1, 131);
+        Ui.rule(g, RX0, RX1, duty ? 133 : 131);
         label(g, tr("news"), RX0, 136);
         if (v.news.isEmpty()) Ui.text(g, font, tr("calm"), RX0, 148, PW, Ui.INK_SOFT);
         int y = 148;

@@ -292,7 +292,7 @@
  "realms_religion.report.shop": "Obchod v meste stojí, biskup sedí za závesom.",
  "realms_religion.report.stranger.shop": "Za záves v obchode vošiel cudzí: %s. Biskup sa ukryl.",
  "realms_religion.voice.bishop": "„Mesto počúva. Čo si praješ?“",
- "realms_religion.ready.more": "Cely %s/%s",
+ "realms_religion.ready.more": "Cely %s z %s",
  "realms_religion.orders.page": "%s z %s",
  "realms_religion.orders.known": "%s, %s %%, tajomstvo máme",
  "realms_religion.archive.count": "Tajomstvá: %s",

@@ -292,7 +292,7 @@
  "realms_religion.report.shop": "The shop in town stands, the bishop sits behind the curtain.",
  "realms_religion.report.stranger.shop": "A stranger went behind the shop curtain: %s. The bishop hid.",
  "realms_religion.voice.bishop": "\"The town is listening. What do you wish?\"",
- "realms_religion.ready.more": "Cells %s/%s",
+ "realms_religion.ready.more": "Cells %s of %s",
  "realms_religion.orders.page": "%s of %s",
  "realms_religion.orders.known": "%s, %s%%, secret held",
  "realms_religion.archive.count": "Secrets: %s",

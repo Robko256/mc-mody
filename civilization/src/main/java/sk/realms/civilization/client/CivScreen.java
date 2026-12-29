@@ -197,7 +197,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     @Override
     protected Component heading() {
         Tab t = current();
-        return t == Tab.RAID || t == Tab.LAW ? Component.translatable("realms_civilization.tab." + t.name().toLowerCase(java.util.Locale.ROOT)) : super.heading();
+        // Strana otvorená z dlaždice (Sídla, Správcovia, Mzdy…) nesie svoje meno, nie meno záložky, pod ktorú patrí.
+        return t != null ? Component.translatable("realms_civilization.tab." + t.name().toLowerCase(java.util.Locale.ROOT)) : super.heading();
     }
 
     @Override
@@ -1252,7 +1253,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             int y = Ui.TOP - 1 + i * GOOD_H, goal = w.craft().goods().get(i * 3), have = w.craft().goods().get(i * 3 + 1);
             boolean none = mine && Recipe.quality(r, seed) == 0;
             g.item(new ItemStack(r.out), Ui.LX0, y);
-            String v = none ? tr("realms_civilization.mine.none") : goal == 0 ? tr("realms_civilization.goods.stopped") : compact(have) + " / " + compact(goal);
+            String v = none ? tr("realms_civilization.mine.none") : goal == 0 ? tr("realms_civilization.goods.stopped") : net.minecraft.client.resources.language.I18n.get("realms_economy.ui.page", compact(have), compact(goal));
             Ui.textRight(g, font, v, Ui.LX1, y + 4, none || goal == 0 ? SOFT : have >= goal ? Ui.GREEN : Ui.INK);
             Ui.text(g, font, new ItemStack(r.out).getHoverName().getString(), Ui.LX0 + 20, y + 4, Ui.PAGE_W - 26 - Ui.width(font, v), none ? SOFT : Ui.INK);
         }

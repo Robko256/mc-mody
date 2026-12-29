@@ -37,7 +37,11 @@ def pixel(tok, x, y, s):
 class Part:
     def __init__(self, name, colors=(), covers=False, hides=False, hang=False, both=False, pitch=0):
         self.name, self.colors, self.covers, self.hides, self.hang, self.both, self.pitch = name, colors, covers, hides, hang, both, pitch
-        self.bones = {}
+        self.bones, self.heads = {}, 0
+
+    def count_head(self):
+        self.heads += 1
+        return self.heads
 
     def box(self, bone, x, y, z, w, h, d, paint, grow=0.0, faces='fblrtu', tex=None):
         """Kváder s rohom x, y, z. paint(strana, u, v, šírka, výška) dá farbu bodu alebo nič; strany: f predok, b chrbát, l/r boky, t vrch, u spodok."""
@@ -52,8 +56,11 @@ class Part:
             'l': (td, th, (1, 0, 0), [(x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (x1, y0, z0)]),
             't': (tw, td, (0, -1, 0), [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]),
             'u': (tw, td, (0, 1, 0), [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)])}
+        # Na hlave sa stretnú vlasy, fúzy a klobúk v tej istej rovine a preblikávali by: každý ďalší kváder je o chlp vyššie, pokrývka hlavy vždy navrchu.
+        lift = (.07 if self.name.startswith('odev_') else 0) + .05 * (self.count_head() - 1) if bone in ('head', 'top') and not self.name.startswith('hlava_lebka') else 0
         for f in faces:
             uw, vh, n, corners = sides[f]
+            corners = [tuple(c + a * lift for c, a in zip(q, n)) for q in corners]
             layers = {}
             for v in range(vh):
                 for u in range(uw):
@@ -184,8 +191,8 @@ def flat(tok, band=None): return both(slab(-5, -9.6, -5, 10, 2.6, 10, banded(tok
 def helmet(tok, crest=None): return both(ring(-8, 5, tok, .9, lambda f, u, v: f != 'f' or v < 3 or u in (0, 7)), *([slab(-1, -13, -5, 2, 4, 10, crest)] if crest else []))
 def turban(tok, jewel=GOLD): return both(slab(-5, -10.6, -5, 10, 5, 10, lambda f, u, v, w, h: jewel if f == 'f' and u in (4, 5) and v in (2, 3) else k(tok, .88 if (u + v) % 4 == 0 else 1)))
 def scarf(tok, band=None): return both(ring(-8, 8, lambda f, u, v, w, h: band if band and v == 0 and f in 'fblr' else fold(tok, v, 9, u, 8), .8, lambda f, u, v: f != 'f' or v < 2 or u in (0, 7)), slab(-4.6, -.4, -2.6, 9.2, 2.4, 7, tok))
-def kerchief(tok): return both(ring(-8, 4, tok, .75, lambda f, u, v: f != 'f' or v < 2), slab(-1.5, -5, 4.6, 3, 4, 1, tok))
-def circlet(tok, jewel=None): return ring(-7, 1, lambda f, u, v, w, h: jewel if jewel and f == 'f' and u in (3, 4) else tok, .8, lambda f, u, v: f not in 'tu')
+def kerchief(tok): return both(ring(-8, 4, tok, .88, lambda f, u, v: f != 'f' or v < 2), slab(-1.7, -5.2, 4.7, 3.4, 4, 1.4, tok))
+def circlet(tok, jewel=None): return ring(-7, 1, lambda f, u, v, w, h: jewel if jewel and f == 'f' and u in (3, 4) else tok, .9, lambda f, u, v: f not in 'tu')
 
 
 # ------------------------------------------------------------------ zoznam odevov
@@ -201,7 +208,7 @@ def outfits():
     add('dedicka', ['#f0e4d0', '#1f1b26', '#1b1b20'], ['B', gem(GOLD), belt(GOLD)], ('A', 9), 'A', 'B', skirt=(11, ['B', hem(GOLD)], .5), more=[collar('A', 4, 1.1)], hat=circlet(GOLD, RED))
     add('kupec', ['#2a5a86', '#f7f5f0', '#fbfbfb'], ['B', belt(GOLD)], cuff=GOLD, legs='B', skirt=(10, ['B']), coat=(['A', opening(None, 2, 6)], 9), hat=both(scarf('C'), circlet(INK)), covers=True, hides=True)
     add('strazkyna', [], ['#7a2028', gem(GOLD, 3), belt(LEATHER)], ('#7a2028', 5), legs='S', shoe=(LEATHER, 5), skirt=(5, [LEATHER, pleats(k(LEATHER, .8))]), more=[pads(STEEL), slab(-4, 0, -2.8, 8, 9, .8, lambda f, u, v, w, h: k(STEEL, 1.05 if v < 4 else .92), 'body')], hat=helmet(STEEL, RED), covers=True)
-    add('hasic', [], ['#c2481f', stripes(GOLD, 5), belt(INK)], ('#c2481f', 10), GOLD, INK, (INK, 5), (3, ['#c2481f', hem(GOLD)]), hat=both(helmet('#8a2418'), slab(-5.5, -5, -7, 11, 1, 14, '#8a2418')), covers=True)
+    add('hasic', [], ['#c2481f', stripes(GOLD, 5), belt(INK)], ('#c2481f', 10), GOLD, INK, (INK, 5), (3, ['#c2481f', hem(GOLD)]), hat=both(helmet('#8a2418'), slab(-5.5, -5.3, -7, 11, 1, 14, '#8a2418')), covers=True)
     add('lekarka', [], [CREAM, belt('#5a8ab0'), gem(RED, 3)], (CREAM, 10), '#5a8ab0', '#5a8ab0', skirt=(8, [CREAM, hem('#5a8ab0', 2)]), hat=scarf(CREAM, '#5a8ab0'), covers=True, hides=True)
     add('kapitan', [], ['#22335c', opening(CREAM, 2, 6, 8), belt(LEATHER)], ('#22335c', 10), GOLD, CREAM, (INK, 6), coat=(['#22335c', opening(None, 2, 6)], 6), more=[pads(GOLD, 1)], hat=both(slab(-6.5, -9, -5.5, 13, 3, 11, banded('#22335c', GOLD)), slab(-4, -11, -4, 8, 2, 8, '#22335c')), covers=True)
     add('stavitel', ['#efe4cc', '#4a5a78', '#d8741c'], ['C', opening('A', 3, 5), belt(LEATHER)], ('A', 6), hat=both(helmet('C'), slab(-5, -5, -7, 10, 1, 4, 'C')), covers=True)
@@ -223,7 +230,7 @@ def outfits():
     # Celý svet, rodiny a chudobní
     add('lagos', ['#1f5fc0', '#1b52a6', '#f2c12e'], ['A', opening('C', 3, 5, 9)], cuff='C', legs='B', skirt=(10, ['A', hem('C')], .6), hat=slab(-4.6, -10.5, -4.6, 9.2, 4, 9.2, banded('A', 'C')), covers=True)
     add('sari', ['#d01f6a', '#f0a020', '#e8478a'], ['B', sash('A')], ('B', 4), GOLD, 'A', skirt=(11, ['A', hem(GOLD, 2)]), more=[cape('A', 0, GOLD)], hat=circlet(GOLD, 'A'))
-    add('kimono', ['#3a4a9a', '#d8506a', '#2c3878'], ['A', vneck(CREAM), rows(7, 11, 'B')], cuff='B', legs='C', skirt=(10, ['A', front(lambda u, v: u == 4, 'B')]), more=[slab(-3, 5, 2.2, 6, 5, 2, 'B', 'body')], hat=slab(-3, -9, 2, 6, 1, 1, GOLD))
+    add('kimono', ['#3a4a9a', '#d8506a', '#2c3878'], ['A', vneck(CREAM), rows(7, 11, 'B')], cuff='B', legs='C', skirt=(10, ['A', front(lambda u, v: u == 4, 'B')]), more=[slab(-3, 5, 2.2, 6, 5, 2, 'B', 'body')], hat=slab(-3.2, -9.3, 2.2, 6.4, 1, 1, GOLD))
     add('korenar', ['#2a5a78', '#c2ad86', '#e0701f'], ['A', opening(CREAM, 2, 6), belt('C')], ('A', 10), 'C', skirt=(5, ['A', hem('C')]), hat=turban('C', '#5ab0e0'), covers=True)
     add('par1', ['#2f3a57', '#22242a', '#e8e2d2'], ['C', opening('C'), belt(INK)], cuff='C', coat=(['A', opening(None, 2, 6)], 3), more=[slab(1.5, 2, -3, 2, 2, .8, RED, 'body')])
     add('par2', ['#b85a3a', '#8a7a5a', '#f0d890'], ['C', buttons(LEATHER), belt(LEATHER)], ('C', 10), 'A', coat=(['A', opening(None, 2, 6)], 0))
@@ -233,7 +240,7 @@ def outfits():
     add('patricij', ['#f4ecd8', '#8a2f3a', '#6a3a20'], ['A', sash('B')], ('A', 4), 'B', 'S', ('C', 2), (10, ['A', hem('B', 2)]), more=[cape('B', 6)])
     add('filozof', ['#e8e0cc', '#3a6a9a', '#7a4a26'], ['A', sash('B'), belt('C', 'C')], ('S', 0), legs='S', shoe=('C', 2), skirt=(10, ['A', hem('B')]))
     add('tanecnica', ['#e8a0b8', '#fbe6ee', '#d8587a'], ['A', vneck('S'), belt('C', GOLD)], ('S', 2), legs='B', shoe=('C', 3), skirt=(5, ['B', hem('C')], 1.3))
-    add('ucenec', ['#2f3a6a', '#e8e2d2', '#c98a3a'], ['A', opening('B', 3, 5), rows(0, 1, 'C')], cuff='C', skirt=(11, ['A', hem('C')], .5), hat=both(ring(-8, 3, 'A', .7), slab(-6, -9.8, -6, 12, 1, 12, 'A'), slab(5, -9, -6.3, 1, 5, 1, GOLD)), covers=True)
+    add('ucenec', ['#2f3a6a', '#e8e2d2', '#c98a3a'], ['A', opening('B', 3, 5), rows(0, 1, 'C')], cuff='C', skirt=(11, ['A', hem('C')], .5), hat=both(ring(-8, 3, 'A', .88), slab(-6, -9.8, -6, 12, 1, 12, 'A'), slab(5, -9, -6.3, 1, 5, 1, GOLD)), covers=True)
     add('vdova', ['#26222e', '#4a3a5a', '#17131a'], ['A', gem(STEEL, 1)], cuff='B', legs='C', skirt=(11, ['A', hem('B', 2)], .5), hat=scarf('C', 'B'), covers=True, hides=True)
     add('starena', ['#c86a7a', '#7a5a8a', '#e8d0b8'], ['A', belt('B')], cuff='C', skirt=(10, ['B', pleats(k('B', .88))]), more=[collar('A', 4, .8)])
     add('babka', ['#d8ccb8', '#5a5a86', '#e8e0d0'], ['A', buttons('B')], cuff='C', skirt=(10, ['B', hem('C')]), more=[collar(RED, 4, .8), bib('C', 7)])
@@ -254,13 +261,13 @@ def outfits():
     add('slecna', ['#f7f2e6', '#8a4a7a', '#f0d0dc'], ['A', rows(4, 12, 'B'), laces('C')], ('A', 8), 'C', 'S', (SHOE, 2), (10, ['B', hem('C')], .6), puff=True)
     # Práca
     smock = lambda a, b, **kw: ([a, belt(LEATHER)], (a, 7), None, b)
-    add('kovac', ['#6a4a3a', '#3a3a42', '#2a1f1a'], ['A'], ('S', 3), more=[bib('C', 6, STEEL)], hat=ring(-6, 1, RED, .7, lambda f, u, v: f not in 'tu'))
+    add('kovac', ['#6a4a3a', '#3a3a42', '#2a1f1a'], ['A'], ('S', 3), more=[bib('C', 6, STEEL)], hat=ring(-6, 1, RED, .88, lambda f, u, v: f not in 'tu'))
     add('kamenar', ['#d8d2c4', '#7f7a70', '#b8a88a'], *smock('A', 'B'), more=[bib('C', 4), pads('C', 2)], hat=ring(-8, 3, 'C', .8), covers=True)
     add('banik', ['#5a5348', '#4a4236', '#8a4a2a'], *smock('A', 'B'), more=[pads('C', 3)], hat=both(helmet('C'), slab(-1.5, -7.6, -6.4, 3, 3, 1.6, '#ffd766')), covers=True)
     add('tesar', ['#4f7fa8', '#7a6a4a', '#8a5a30'], ['A', rows(5, 12, 'C'), front(lambda u, v: u in (1, 6) and v < 5, 'C')], ('A', 6), hat=flat('C'), covers=True)
     add('remeselnicka', ['#e8c878', '#4a4a5a', '#3a5a7a'], ['A', belt(LEATHER)], ('A', 6), 'C', more=[bib('C', 4, GOLD)], hat=kerchief(RED), covers=True)
     add('rolnik', ['#d8a03c', '#6d7f9c', '#b3502f'], ['C', stripes(k('C', .8)), rows(5, 12, 'B'), front(lambda u, v: u in (1, 6) and v < 5, 'B')], ('C', 7), hat=brim('A', 'C', 15, 3), covers=True)
-    add('rybar', ['#d8a02a', '#2a5a8a', '#f2ede0'], ['A', buttons(INK, 4)], legs='B', shoe=(INK, 6), skirt=(5, ['A']), hat=both(slab(-6, -6, -5.5, 12, 1, 13, 'A'), slab(-4.6, -9.6, -4.6, 9.2, 3.6, 9.2, 'A')), covers=True)
+    add('rybar', ['#d8a02a', '#2a5a8a', '#f2ede0'], ['A', buttons(INK, 4)], legs='B', shoe=(INK, 6), skirt=(5, ['A']), hat=both(slab(-6, -6.2, -5.5, 12, 1, 13, 'A'), slab(-4.8, -9.6, -4.8, 9.6, 3.6, 9.6, 'A')), covers=True)
     add('lesnik', ['#a8562a', '#5a3a2a', '#5a4632'], ['A', belt(LEATHER)], ('C', 10), skirt=(4, ['A']), more=[collar('#8a7258', 3), strap()], hat=both(flat('A'), feather('#c9502a')), covers=True)
     add('lodiar', ['#f0e8d4', '#c8202a', '#2a5a8a'], ['A', stripes('C'), belt('B', 'B')], ('A', 8), legs='C', hat=kerchief('B'), covers=True)
     add('skladnik', ['#a8622a', '#5a6474', '#e8dcc0'], ['C', rows(4, 12, 'A'), belt(INK)], ('C', 6), hat=flat('B'), covers=True)

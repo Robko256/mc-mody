@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Audit všetkých okien a modelov
+- **Stav**: `REVIEW_SCENE=audit` (religion, `AuditScene`) sám preklikne každú dlaždicu, záložku a tlačidlo hlavného menu so všetkými piatimi modmi a hlási mŕtve tlačidlá, chýbajúce preklady, skrátené texty, text cez text a prázdne strany. `tools/art/prekrytie.py`, `prekrytie_tvory.py` a `ludia/prekrytie.py` nájdu (a `--oprav` opraví) plochy, ktoré by v hre preblikávali; spusti ich po každom generátore modelov.
+- **Opravené**: dlhé texty sa najprv zmenšia (`Ui.text`), strany osady otvorené z dlaždice majú svoje meno, okná kultu, večer, firmy, obchod, krízy, vyradená poisťovňa z textov Elity, zlomky „1/9“ na „1 z 9“, šikmé šípky sprievodcu, klobúky a vlasy ľudí, asi 1 200 modelov blokov a 53 tvorov bez preblikávania. `play.sh start religion` spúšťa naozaj všetkých päť modov.
+- **Overené**: hranie v novom svete s mestom (úvodná scéna, stánok, predaj, otvorenie pekárne, prvý predaj, mapa mesta).
+- **Neoverené**: zvuk, plynulosť na cieľovom stroji, viac hráčov.
+- **Ďalší krok**: dojmy zakladateľa.
+
 ## 2026-12-29 – Vývojové prostredie: hranie v cloude, skilly, pravidlo hotovosti
 - **Stav**: Blockbench MCP 1.11.0 (export animácií overený na skúšobnom modeli). `tools/review/play.sh` ovláda skutočného klienta v cloude: klávesy, myš, príkazy, snímky, video s prehľadom snímok. Skilly `realms-playtesting`, `realms-game-feel`, `realms-game-design`, `realms-animation-direction`; `realms-rozhrania` sa zmenil na `realms-ux`. V `CLAUDE.md` časť „Kedy je mechanika hotová“, hook `quality-gate.sh` pri commite pripomenie chýbajúcu snímku. Zákaz čítania už nezahŕňa `build/review-captures`.
 - **desktop-mcp** (pocharlies-org, commit e2915b4, MIT): vyskúšaný proti bežiacemu klientovi, nepridaný. Snímka ide, ale nevie podržať kláves ani tlačidlo (chôdza, ťaženie), okno bez správcu okien nenájde a jeho `app open` spustí ľubovoľný príkaz. Hranie preto robí priamo xdotool, ktorý používa aj on.

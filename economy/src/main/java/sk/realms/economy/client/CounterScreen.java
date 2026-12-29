@@ -163,7 +163,7 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
             if (i > 0 && (digits.length() - i) % 3 == 0) sb.append(' ');
             sb.append(digits.charAt(i));
         }
-        return I18n.get("realms_economy.currency", (amount < 0 ? "-" : "") + sb);
+        return I18n.get("realms_economy.currency", (amount < 0 ? "−" : "") + sb);
     }
 
     /** Týždenný úrok banky prepočítaný na herný rok (týždne v roku z nastavenia burzy). */

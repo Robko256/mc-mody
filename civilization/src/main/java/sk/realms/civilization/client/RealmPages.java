@@ -348,13 +348,13 @@ final class RealmPages {
                 y += 13;
             }
         } else {
-            y += Ui.wrap(g, font(), text("nether.about", here.kind() == SettlementKind.OUTPOST.ordinal() ? 2 : 3), Ui.LX0, y, W, Ui.INK, 6) + 8;
+            y += Ui.wrap(g, font(), text("nether.about", here.kind() == SettlementKind.OUTPOST.ordinal() ? 2 : 3), Ui.LX0, y, W, Ui.INK, 6) + 5;
             Ui.label(g, font(), text("nether.needs"), Ui.LX0, y, W, SOFT);
             ui.row(g, "realms_civilization.nether.portal", tr(here.portal() ? "nether.portal.yes" : "nether.portal.no"), Ui.LX0, Ui.LX1, y += 13, here.portal() ? Ui.GREEN : Ui.RED);
             ui.row(g, "realms_civilization.nether.party", Integer.toString(RealmService.PARTY), Ui.LX0, Ui.LX1, y += 13, n.problem().equals("realms_civilization.nether.people") ? Ui.RED : Ui.INK);
             need(g, "charter.food", n.food(), n.foodNeed(), Ui.LX0, Ui.LX1, y += 13);
             need(g, Material.IRON.translationKey().substring("realms_civilization.".length()), s.materials().get(Material.IRON.ordinal()), RealmService.PARTY_IRON, Ui.LX0, Ui.LX1, y += 13);
-            if (!n.problem().isEmpty()) Ui.wrap(g, font(), Component.translatable(n.problem()), Ui.LX0, y + 16, W, Ui.RED, 3);
+            if (!n.problem().isEmpty()) Ui.wrap(g, font(), Component.translatable(n.problem()), Ui.LX0, y + 13, W, Ui.RED, 3);
         }
         row(g, "nether.trips", Integer.toString(n.trips()), 42, Ui.INK);
         Ui.label(g, font(), text("nether.last"), Ui.RX0, 60, W, SOFT);
