@@ -53,6 +53,9 @@ for b in java javac; do $SUDO ln -sf /opt/jdk-25/bin/$b /usr/local/bin/$b; done
 # 5) jq (hook trim-build.sh)
 command -v jq >/dev/null || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq jq; }
 
+# Hranie klienta v cloude (tools/review/play.sh); bez neho ide všetko ostatné, preto zlyhanie nezastaví setup
+command -v xdotool >/dev/null || { $SUDO apt-get install -y -qq xdotool || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq xdotool; }; } || echo "Upozornenie: xdotool sa nenainštaloval." >&2
+
 # 6) Zahriatie cache Gradle/NeoForge (ak je repozitár už naklonovaný), aby prvý build v session bol rýchly
 REPO="${REALMS_REPO:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}"
 if [ -x "$REPO/gradlew" ]; then

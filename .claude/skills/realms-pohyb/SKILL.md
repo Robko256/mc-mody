@@ -7,6 +7,8 @@ description: Animácie, premeny, efekty a zvuky v REALMS (gestá a postoje posta
 
 Moc bez pohybu, zvuku a viditeľného dopadu nie je hotová. Poradie: príprava tela → vrchol (efekt a zvuk v tom istom tiku) → doznenie.
 
+Tu je technika a zapojenie. Pózy, časy a kontrola priebehu: `realms-animation-direction`. Odozva a sila úderu: `realms-game-feel`.
+
 ## Postava hráča
 - Spoločné gesto: `Motion.play(hráč, Gesture.X)` na serveri, až keď sa moc naozaj podarila. Nové gesto = riadok v `tools/art/motion/gesta.py` a v `Gesture` (stráži `MotionTest`).
 - Vlastná animácia modulu: `Motion.play(hráč, id)`, súbor `assets/<mod>/player_animations/*.json` z `tools/art/motion` (`kit.py` má uhly v stupňoch: ruka −90 = dopredu, −180 = hore, telo + = predklon).
