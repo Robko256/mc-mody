@@ -259,7 +259,10 @@ public final class ReignGameTests {
         }
         helper.assertTrue(f.getHealth() >= health, "moc zranila zakladateľa");
         helper.succeedWhen(() -> {
-            helper.assertTrue(r.patches.isEmpty(), "zmenené bloky sa nevrátili: " + r.patches.size());
+            // Miesta v nenačítanej časti sveta podľa pravidla čakajú, kým tam niekto príde.
+            long left = r.patches.stream().filter(p -> helper.getLevel().isLoaded(BlockPos.of(p.at))).count();
+            helper.assertTrue(left == 0, "zmenené bloky sa nevrátili: " + left + " z " + r.patches.size());
+            r.patches.clear();
             EliteService.dismiss(server);
             EliteService.reset();
         });
@@ -873,12 +876,14 @@ public final class ReignGameTests {
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         f.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
         Plumes.opened(f);
+        int from = server.getTickCount();
         front.setHealth(front.getMaxHealth());
         front.invulnerableTime = 0;
         float full = f.getHealth();
         hit(helper, f, front);
         helper.assertTrue(f.getHealth() == full && front.getHealth() < front.getMaxHealth(), "vejár otvorený včas ranu nevrátil: " + f.getHealth() + "/" + full + ", " + front.getHealth() + ", drží " + f.isUsingItem());
-        helper.runAfterDelay(12, () -> {
+        // Tiky servera, nie testu: pri zaťaženom stroji sa nezhodujú a vejár by rany ešte vracal.
+        helper.runAfterDelay(12, () -> settled(helper, from + 12, () -> {
             for (int i = 0; i < 5; i++) hit(helper, f, front);
             helper.assertTrue(f.getHealth() == full, "vejár spredu prepustil ranu");
             helper.assertTrue(!f.isUsingItem() && f.getCooldowns().isOnCooldown(f.getOffhandItem()), "vejár sa po piatich ranách nezavrel");
@@ -892,7 +897,7 @@ public final class ReignGameTests {
             front.discard();
             back.discard();
             EliteGameTests.done(helper);
-        });
+        }));
     }
 
     /** Osem mocí v oboch podobách: cit z človeka do veci a do iného človeka, spiace mory, našepkaný cit, zhasnutie moci a pomsta amokov. */
@@ -906,6 +911,9 @@ public final class ReignGameTests {
         Mob body = (Mob) Folk.where(server, who).body();
         long day = Minds.day(server);
         var anger = sk.realms.economy.mind.Emotion.ANGER;
+        // Mešťan si mohol z inej skúšky priniesť silnejší cit a moc by vytiahla ten.
+        Minds.release(server, who, null);
+        for (var x : sk.realms.economy.mind.Emotion.values()) Minds.impose(server, who, x, 0, "", "", 7);
         Minds.impose(server, who, anger, 95, "", "", 7);
         // Cit voči konkrétnemu človeku musí zmiznúť tiež.
         Minds.impose(server, who, anger, 75, UUID.randomUUID().toString(), "niekto", 7);

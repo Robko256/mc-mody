@@ -651,7 +651,7 @@
  "realms_religion.church.program.mercy.text": "Všetky dary rozdá chudobným a mestá sú spokojnejšie.",
  "realms_religion.church.program.justice.text": "Farári vyspovedajú dvakrát toľko ľudí.",
  "realms_religion.church.program.zeal.text": "Vidí ostrejšie a hľadá toho, kto seje hnev.",
- "realms_religion.church.gift": "%s pápež. Veriacich: %s. Sila daru Úsvitu: %s zo 100.",
+ "realms_religion.church.gift": "%s pápež. Veriacich: %s. Sila daru Úsvitu: %s %%.",
  "realms_religion.church.suspicion": "Pápež hľadá tvoje meno: %s %%",
  "realms_religion.church.conclave.on": "Prebieha konkláve. Pozri záložku Konkláve.",
  "realms_religion.church.conclave.none": "Kardinálov je %s. Konkláve sa zíde deň po smrti pápeža a skončí ešte v ten deň, najviac v troch kolách.",
