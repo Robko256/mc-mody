@@ -1528,7 +1528,7 @@
   "realms_governance.seat.2": "stojí",
   "realms_governance.seat.outside": "Štátny dom musí celý stáť na území tvojho štátu.",
   "realms_governance.refusal.seat_stands": "Štát už svoj dom má.",
-  "realms_governance.refusal.treasury": "V štátnej pokladnici na to nie je dosť peňazí.",
+  "realms_governance.refusal.treasury": "Štátna pokladnica na to nemá.",
   "realms_governance.done.seat": "Plán Štátneho domu máš v inventári. Klikni ním na zem.",
   "realms_governance.record.seat": "Štát má svoj Štátny dom.",
   "realms_governance.seat.raze": "Zbúrať Štátny dom",

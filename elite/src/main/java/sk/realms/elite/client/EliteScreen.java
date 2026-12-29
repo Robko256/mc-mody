@@ -355,16 +355,16 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             Ui.textRight(g, font, type, Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
         }
         Ui.label(g, font, tr("name.what"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
             int y = Ui.RTOP + 13 + i * 40;
-            S.card(g, Ui.RX0, y, Ui.RX1, y + 37, i < 3);
+            S.card(g, Ui.RX0, y, Ui.RX1, y + 37, i < 2);
             String big = tr("name.big." + i).getString();
-            Ui.title(g, font, Component.literal(big), Ui.RX0 + 28 - Ui.width(font, big, Ui.TITLE) / 2, y + 12, 54, i < 3 ? AMOK : AKUMA);
+            Ui.title(g, font, Component.literal(big), Ui.RX0 + 28 - Ui.width(font, big, Ui.TITLE) / 2, y + 12, 54, i < 2 ? AMOK : AKUMA);
             g.fill(Ui.RX0 + 56, y + 5, Ui.RX0 + 57, y + 32, Ui.RULE);
             Ui.bold(g, font, tr("name.head." + i), Ui.RX0 + 62, y + 4, PW - 66, 0xFFFFFFFF);
             Ui.wrap(g, font, tr("name.what." + i), Ui.RX0 + 62, y + 14, PW - 66, S.ink(), 2);
         }
-        Ui.wrap(g, font, tr("name.what.4"), Ui.RX0, Ui.RTOP + 176, PW, S.inkSoft(), 3);
+        Ui.wrap(g, font, tr("name.what.3"), Ui.RX0, Ui.RTOP + 136, PW, S.inkSoft(), 3);
     }
 
     // ------------------------------------------------------------------ EliNews

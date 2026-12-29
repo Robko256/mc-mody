@@ -377,7 +377,7 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
         }
         int rw = Ui.RX1 - Ui.RX0;
         Ui.label(g, font, Component.translatable("realms_economy.market.orders_count"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
-        Ui.big(g, font, orders.size() + " / " + s.maxOrders(), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
+        Ui.big(g, font, net.minecraft.client.resources.language.I18n.get("realms_economy.ui.page", orders.size(), s.maxOrders()), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
         int y = Ui.RTOP + 36;
         y += Ui.wrap(g, font, Component.translatable("realms_economy.market.fee_line", CounterScreen.percent(s.feeBps())), Ui.RX0, y, rw, Ui.INK_SOFT, 2);
         Ui.wrap(g, font, Component.translatable("realms_economy.market.orders_hint", MarketService.rules().orderDays()), Ui.RX0, y, rw, Ui.INK_SOFT, 2);

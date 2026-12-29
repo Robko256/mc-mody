@@ -267,6 +267,7 @@ public class UnrestScreen extends StateScreen {
         // Značka, od ktorej hrozí kríza.
         g.fill(LX0 + (PW - 34) * Unrest.CRISIS / 100, Ui.TOP + 9, LX0 + (PW - 34) * Unrest.CRISIS / 100 + 1, Ui.TOP + 22, Ui.INK);
         for (Map.Entry<String, Integer> e : s.unrestWhy.entrySet()) {
+            if (e.getValue() == 0) continue;
             left(g, tr("unrest." + e.getKey()), (e.getValue() > 0 ? "+" : "−") + Math.abs(e.getValue()) + " %", y, e.getValue() > 0 ? Ui.RED : Ui.GREEN);
             y += 11;
         }

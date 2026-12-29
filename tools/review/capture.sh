@@ -10,6 +10,7 @@
 # Elite: REVIEW_SCENE=autorita (schopnosti zakladateľa) alebo len moci, clenovia (skúšanie členov), polnoc (noviny Elity), nekromant, dimenzionista, prizrak, sudca, architekt, hmyz, podoba, premena, okno, pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova).
 # Elite, Supreme na Dvore a jeho okno: REVIEW_SCENE=supreme, úvodná scéna ako video: uvod.
 # Hlavné menu so všetkými modmi naraz: REVIEW_SCENE=menu tools/review/capture.sh religion sk_sk
+# Audit všetkých okien všetkých modov (preklikne každú dlaždicu, záložku a tlačidlo, hľadá mŕtve tlačidlá, chýbajúce preklady, texty cez seba): REVIEW_SCENE=audit REVIEW_TIMEOUT=5400 tools/review/capture.sh religion sk_sk; len časť: AUDIT_ONLY=money,cult, bez stláčania tlačidiel: AUDIT_PART=menu. Výsledok audit/audit.txt.
 # Elite, nové činy členov proti obyčajným tvorom s videami: REVIEW_SCENE=prerabka alebo prerabka_<1-6>.
 # Religion: REVIEW_SCENE=sudca, nekromant, dimenzionista, prizrak (celá krypta), postavy alebo postavy_<0-4> (všetky hodnosti jedného boha s videami pohybov).
 # Karta človeka (Civilization): REVIEW_SCENE=clovek.
@@ -31,7 +32,7 @@ for L in $LANGS; do
   case "${REVIEW_SCENE:-}" in cb) python3 tools/art/cb/building.py "$MOD/run-review/cb_views.txt" ;;
     podniky|stavby) [ "$MOD" = civilization ] || { python3 tools/art/podniky/main.py "$MOD/run-review/podniky"; (cd "$MOD/run-review/podniky" && ls -d */ | tr -d / > queue)
       if [ "$REVIEW_SCENE" = stavby ]; then echo "*gui" >> "$MOD/run-review/podniky/queue"; rm -rf "$MOD/run-review/resourcepacks/podnik"; fi; } ;; esac
-  timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" \
+  timeout "${REVIEW_TIMEOUT:-2400}" xvfb-run -a -s "-screen 0 1280x720x24" \
     ./gradlew ":$MOD:runReviewCapture" --no-parallel --max-workers=2 --console=plain
   test -s "$OUT/captures.json"
   python3 -I -c "import json,sys;d=json.load(open(sys.argv[1]));print(sys.argv[2],len(d['shots']),'snímok, chyby:',d['errors']);sys.exit(1 if d['errors'] else 0)" "$OUT/captures.json" "$L"

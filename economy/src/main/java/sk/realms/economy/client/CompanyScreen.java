@@ -37,6 +37,9 @@ import sk.realms.economy.world.VenueSite;
  * Čísla prichádzajú zo servera ({@link CompanySnapshot}); nevratné zatvorenie firmy sa potvrdzuje druhým stlačením.
  */
 public class CompanyScreen extends FramedScreen<CompanyMenu> {
+    /** Vyradené bloky (docs/economy/60): v budove stoja len ako nábytok, hráčovi sa už nesľubujú. */
+    private static final java.util.Set<String> RETIRED = java.util.Set.of("contract_table", "chess_table", "insurance_table", "insurance_plaque");
+
     public enum Page { HOME, REGISTER, RESULT, STAFF, INFO, VENUE }
 
     /** Ľavá a pravá strana knihy. */
@@ -787,9 +790,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         y += Ui.wrap(g, font, Component.translatable(v.noteKey()), R0, y, R1 - R0, Ui.INK_SOFT, 4) + 3;
         kvRow(g, "venue.lot", tr("venue.size", v.width(), v.depth(), v.top() + 1).getString(), R0, R1, y);
         StringBuilder parts = new StringBuilder();
-        v.parts().forEach((id, n) -> parts.append(parts.isEmpty() ? "" : ", ").append(n > 1 ? n + "× " : "").append(Component.translatable("realms_economy.venue.part." + id).getString()));
-        Ui.wrap(g, font, tr("venue.inside", parts.toString()), R0, y + 11, R1 - R0, Ui.INK, 3);
-        if (s.detail().buildings() > 0) Ui.text(g, font, tr("venue.standing", s.detail().buildings()), X0, Ui.TOP + venueButtons.size() * VENUE_ROW + 1, X1 - X0, Ui.INK_SOFT);
+        v.parts().forEach((id, n) -> {
+            if (!RETIRED.contains(id)) parts.append(parts.isEmpty() ? "" : ", ").append(n > 1 ? n + "× " : "").append(Component.translatable("realms_economy.venue.part." + id).getString());
+        });
+        if (!parts.isEmpty()) Ui.wrap(g, font, tr("venue.inside", parts.toString()), R0, y + 11, R1 - R0, Ui.INK, 3);
+        if (s.detail().buildings() > 0 && venueButtons.size() < 10) Ui.text(g, font, tr("venue.standing", s.detail().buildings()), X0, Ui.TOP + venueButtons.size() * VENUE_ROW + 1, X1 - X0, Ui.INK_SOFT);
     }
 
     // ------------------------------------------------------------------ text

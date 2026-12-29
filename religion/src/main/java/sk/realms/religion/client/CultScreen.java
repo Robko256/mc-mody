@@ -33,7 +33,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
     /** Podklad portrétov, hore a dole. */
     private static final int[][] BACK = {{0xFF4A3D63, 0xFF2A2338}, {0xFF5E2A32, 0xFF2A1418}, {0xFF574527, 0xFF241C10}, {0xFF2B4478, 0xFF121C36}, {0xFF4C4C5A, 0xFF1A1A22}};
     private Skin S = SKINS[0];
-    private static final int PW = Ui.PAGE_W, ROW = 17, PAGE = 8, FOUND = 27, CARD = 41, CELLS = 2;
+    private static final int PW = Ui.PAGE_W, ROW = 16, PAGE = 8, FOUND = 27, CARD = 41, CELLS = 2;
     private static final String[] RANK = java.util.Arrays.stream(Cult.Rank.values()).map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
     private static final int BAD = 0xFFFF6B7D;
     private CultMenu.View shown;
@@ -459,14 +459,14 @@ public class CultScreen extends FramedScreen<CultMenu> {
             Row r = v.targets.get(page * PAGE + i);
             int y = Ui.TOP + 12 + i * ROW;
             Ui.text(g, font, name(r), Ui.LX0 + 6, y + 4, 88, S.ink());
-            Ui.labelRight(g, font, Ui.fit(font, Component.translatable(r.role).getString(), 70), Ui.LX1 - 5, y + 5, S.inkSoft());
+            Ui.labelRight(g, font, Ui.fit(font, Component.translatable(r.role).getString(), PW - 15 - Math.min(88, font.width(name(r)))), Ui.LX1 - 5, y + 5, S.inkSoft());
         }
         if (v.targets.isEmpty()) return;
         Row r = v.targets.get(Math.min(target, v.targets.size() - 1));
         Ui.bold(g, font, name(r), Ui.RX0, Ui.RTOP, PW - 60, S.ink());
         Ui.labelRight(g, font, tr("orders.price", euro(v.order)).getString(), Ui.RX1, Ui.RTOP + 1, S.inkSoft());
         Ui.text(g, font, tr(r.known ? "orders.known" : "orders.standing", role(r), r.percent), Ui.RX0, Ui.RTOP + 11, PW, S.inkSoft());
-        for (Cult.Task t : god.tasks) Ui.wrap(g, font, tr("task." + t.key() + ".text"), Ui.RX0 + 71, Ui.RTOP + 22 + god.tasks.indexOf(t) * 26, PW - 71, S.ink(), 2);
+        for (Cult.Task t : god.tasks) Ui.wrap(g, font, tr("task." + t.key() + ".text"), Ui.RX0 + 71, Ui.RTOP + 24 + god.tasks.indexOf(t) * 26, PW - 71, S.ink(), 2);
         int y = 151;
         Ui.label(g, font, tr("orders.now", v.orders.size(), v.hands), Ui.RX0, y, PW, S.inkSoft());
         for (int i = 0; i < v.orders.size(); i++) {

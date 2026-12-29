@@ -140,19 +140,14 @@ public final class EliteService {
     public static boolean gear(ItemStack s) { return s.is(EliteContent.CANE.get()) || s.is(EliteContent.FAN.get()); }
 
     /** Privolá palicu, ak ju zakladateľ pri sebe nemá. */
-    public static void cane(ServerPlayer sp) {
-        if (!acting(sp)) return;
-        if (!armed(sp)) {
-            say(sp, "cane.change");
-            return;
-        }
-        if (sp.getInventory().contains(s -> s.is(EliteContent.CANE.get()))) {
-            say(sp, "cane.have");
-            return;
-        }
+    /** Vráti kľúč odpovede: volá sa z okna, správa nad výbavou by za ním nebola vidieť. */
+    public static String cane(ServerPlayer sp) {
+        if (!acting(sp)) return "";
+        if (!armed(sp)) return "realms_elite.cane.change";
+        if (sp.getInventory().contains(s -> s.is(EliteContent.CANE.get()))) return "realms_elite.cane.have";
         ItemStack stack = new ItemStack(EliteContent.CANE.get());
         if (!sp.getInventory().add(stack)) sp.drop(stack, false);
-        say(sp, "cane.called");
+        return "realms_elite.cane.called";
     }
 
     /** Pri premene mu vejár pristane v ľavej ruke; keď je plná, ostane v batohu. */

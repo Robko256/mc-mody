@@ -115,6 +115,8 @@ public final class EliteGameTests {
     public static void done(GameTestHelper helper) {
         EliteService.dismiss(server(helper));
         EliteService.reset();
+        // Pávie koleso trvá aj po teste: tvory ďalšieho testu by kľačali a nikoho nezranili.
+        sk.realms.elite.reign.ReignService.reset();
         helper.succeed();
     }
 

@@ -76,7 +76,10 @@ public class EliteMenu extends AbstractContainerMenu {
                 }
                 message = "realms_elite.manor." + r.name().toLowerCase(java.util.Locale.ROOT);
             }
-            case CANE -> EliteService.cane(sp);
+            case CANE -> {
+                message = EliteService.cane(sp);
+                ok = message.endsWith("called");
+            }
             case RELEASE -> {
                 if (EliteService.release(sp) == null) message = "realms_elite.cane.empty";
             }
@@ -153,13 +156,16 @@ public class EliteMenu extends AbstractContainerMenu {
         sk.realms.elite.world.Press.view(server, sp, v.paper);
         String me = sp.getUUID().toString();
         for (sk.realms.economy.core.company.Company co : sk.realms.economy.world.EconomySavedData.get(server).state().companies().ownedBy(sk.realms.economy.core.company.OwnerKind.PLAYER, me)) {
-            if (!co.active() || v.firms.size() >= 8) continue;
+            if (!co.active()) continue;
             EliteView.Firm f = new EliteView.Firm();
             f.name = co.name();
             f.type = co.type().name().toLowerCase(java.util.Locale.ROOT);
             f.finance = EliteService.FINANCE.contains(co.type()) && sk.realms.economy.api.Prestige.finance(me);
             v.firms.add(f);
         }
+        // Meno pracuje najmä pre banku a investície, tie patria navrch.
+        v.firms.sort(java.util.Comparator.comparing(f -> !f.finance));
+        while (v.firms.size() > 8) v.firms.removeLast();
         return v;
     }
 
