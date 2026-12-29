@@ -21,7 +21,6 @@ import sk.realms.religion.church.ChurchService;
 import sk.realms.religion.client.ChurchScreen;
 import sk.realms.religion.content.Cleric;
 import sk.realms.religion.core.ChurchData;
-import sk.realms.religion.core.Cult;
 import sk.realms.religion.world.CultService;
 
 /** Katolícka cirkev v hotovom meste so štátom (REVIEW_SCENE=cirkev): duchovní v kostole a okno cirkvi. */
@@ -83,16 +82,17 @@ final class ChurchScene {
             var facing = sk.realms.civilization.api.CivilizationApi.buildings(srv, ChurchService.parishes(srv).getFirst().town(), "church").getFirst().facing();
             var front = net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getUnitVec3i());
             var side = net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getClockWise().getUnitVec3i());
-            list.sort(java.util.Comparator.comparingInt(Cleric::rank));
-            double[] across = {-1.3, 1.3, 0};
-            for (int i = 0; i < 3; i++) {
-                Vec3 to = Vec3.atBottomCenterOf(desk).add(front.scale(1.6)).add(side.scale(across[i]));
+            // Zľava doprava od seminaristu po pápeža.
+            int[] order = {Cleric.SEMINARIAN, Cleric.PRIEST, Cleric.BISHOP, Cleric.ARCHBISHOP, Cleric.CARDINAL, Cleric.POPE};
+            list.sort(java.util.Comparator.comparingInt(x -> { for (int k = 0; k < order.length; k++) if (order[k] == x.rank()) return k; return order.length; }));
+            for (int i = 0; i < list.size(); i++) {
+                Vec3 to = Vec3.atBottomCenterOf(desk).add(front.scale(1.6)).add(side.scale((i - (list.size() - 1) / 2.0) * 0.95));
                 list.get(i).snapTo(to.x, to.y, to.z, facing.toYRot(), 0);
                 list.get(i).setYBodyRot(facing.toYRot());
                 list.get(i).setYHeadRot(facing.toYRot());
             }
             clergy = Vec3.atBottomCenterOf(desk).add(front.scale(1.6));
-            Vec3 eye = clergy.add(front.scale(3.4)).add(0, 1.7, 0);
+            Vec3 eye = clergy.add(front.scale(4.6)).add(0, 1.7, 0);
             ReviewCapture.player(srv).teleportTo(eye.x, eye.y - 1.62, eye.z);
             ReviewCapture.player(srv).setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         });
@@ -105,7 +105,7 @@ final class ChurchScene {
             mc.options.hideGui = true;
         });
         c.waitTicks(30);
-        c.shot("cirkev/duchovni", "Pápež, kardinál a biskup v kostole", "world", null, null);
+        c.shot("cirkev/duchovni", "Od seminaristu po pápeža", "world", null, null);
         c.client("obraz", mc -> mc.options.hideGui = false);
         act("režim", p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE));
         c.waitTicks(10);
@@ -113,18 +113,21 @@ final class ChurchScene {
         act("dar", p -> ChurchService.donate(p, ChurchService.parishes(p.level().getServer()).getFirst().town(), 2));
         open("okno_farnost", "Farnosť: dary a kázne", ChurchScreen.TAB_PARISH, -1);
         open("okno_hlasy", "Biskup zháňa hlasy v štáte", ChurchScreen.TAB_VOTES, -1);
-        open("okno_tajomstvo", "Bez kultu ostáva spoveď tajná", ChurchScreen.TAB_SINS, -1);
-        act("kult", p -> {
+        act("konkláve", p -> {
             var srv = p.level().getServer();
-            CultService.cult(srv).level = Cult.LEVELS;
+            CultService.cult(srv).level = ChurchService.PRESSURE;
             var church = ChurchData.get(srv).church;
-            church.day = EconomyService.day(srv) - 8;
-            church.popeSince = church.day - 30;
-            ChurchService.daily(srv);
-            ReviewCapture.checkChurch(ChurchService.take(p, ChurchService.parishes(srv).getFirst().town()));
+            church.die(church.pope(), EconomyService.day(srv));
         });
-        c.waitTicks(10);
-        open("okno_spoved", "Biskup patrí kultu: spovede", ChurchScreen.TAB_SINS, 1);
-        open("okno_konklave", "Kult volí pápeža", ChurchScreen.TAB_CHURCH, 2);
+        c.waitTicks(30);
+        open("okno_konklave", "Konkláve: kandidáti a nátlak", ChurchScreen.TAB_CONCLAVE, 2);
+        act("kolo", p -> {
+            var srv = p.level().getServer();
+            var church = ChurchData.get(srv).church;
+            ReviewCapture.checkChurch(ChurchService.push(p, church.electors(EconomyService.day(srv)).get(2).id));
+            church.round(EconomyService.day(srv));
+        });
+        c.waitTicks(30);
+        open("okno_kolo", "Po prvom kole", ChurchScreen.TAB_CONCLAVE, 2);
     }
 }

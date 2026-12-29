@@ -24,7 +24,7 @@ import sk.realms.religion.core.ChurchData;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.CultData;
 
-/** Katolícka cirkev v hotovom meste: farnosť, dar, kázeň, spoveď, telá duchovných a biskup kultu. */
+/** Katolícka cirkev v hotovom meste: farnosť, úrady, dar, kázeň, spoveď, konkláve a telá duchovných. */
 final class ChurchGameTests {
     private static final BlockPos AT = new BlockPos(3_400_000, 64, 3_400_000);
 
@@ -56,15 +56,27 @@ final class ChurchGameTests {
             church.day = EconomyService.day(server) - 3;
             ChurchService.daily(server);
             h.assertTrue(church.diocese(s.id().toString()).sins.size() >= 2, "farár nikoho nevyspovedal");
-            h.assertTrue(ChurchService.take(p, s.id()) == Answer.LEVEL, "biskup sa dá kúpiť bez 5. úrovne");
+            h.assertTrue(church.pope() != null && !church.popeName.isEmpty(), "cirkev nemá pápeža");
+            h.assertTrue(church.of(Church.Rank.CARDINAL).size() == Church.CARDINALS, "kardinálov nie je dvanásť: " + church.of(Church.Rank.CARDINAL).size());
+            h.assertTrue(church.find(Church.Rank.BISHOP, s.id().toString()) != null, "mesto nemá biskupa");
+            h.assertTrue(church.find(Church.Rank.SEMINARIAN, s.id().toString()) != null, "nikto z mesta nedostal povolanie");
+            church.die(church.pope(), EconomyService.day(server));
+            ChurchService.daily(server);
+            h.assertTrue(church.conclave != null && church.conclave.round == 0, "konkláve má počkať do rána");
+            String candidate = church.of(Church.Rank.CARDINAL).getFirst().id;
+            h.assertTrue(ChurchService.push(p, candidate) == Answer.LEVEL, "tlačiť sa dá bez 3. úrovne");
             Cult c = sk.realms.religion.world.CultService.cult(server);
-            c.level = Cult.LEVELS;
-            h.assertTrue(ChurchService.take(p, s.id()) == Answer.NONE, "biskup sa nedá kúpiť");
-            h.assertTrue(!c.confessed.isEmpty(), "spovede neprešli do archívu kultu");
-            h.assertTrue(new ChurchMenu(1).at(s.id()).view(p).sins.size() >= 2, "boh nevidí spovede: " + ChurchService.parishes(server).size() + " farností");
+            c.level = ChurchService.PRESSURE;
+            h.assertTrue(ChurchService.push(p, candidate) == Answer.NONE, "nátlak neprešiel");
+            h.assertTrue(ChurchService.push(p, candidate) == Answer.WAIT, "dva nátlaky pred jedným kolom");
+            var view = new ChurchMenu(1).at(s.id()).view(p);
+            h.assertTrue(view.conclave && view.candidates.size() == Church.CARDINALS, "okno neukazuje konkláve");
             ServerPlayer stranger = h.makeMockServerPlayerInLevel();
-            h.assertTrue(new ChurchMenu(2).at(s.id()).view(stranger).sins.isEmpty(), "cudzí vidí spovede");
+            h.assertTrue(ChurchService.push(stranger, candidate) == Answer.NOT_CULT, "cudzí tlačí na kardinálov");
             level.getServer().getPlayerList().remove(stranger);
+            church.conclave.day = EconomyService.day(server) - 1;
+            ChurchService.daily(server);
+            h.assertTrue(church.conclave == null && church.pope() != null && church.papacy == 2, "konkláve neskončilo");
             p.teleportTo(level, parish.desk().getX() + .5, parish.desk().getY(), parish.desk().getZ() + .5, java.util.Set.of(), 0, 0, false);
         }).thenWaitUntil(() -> {
             sk.realms.religion.church.ChurchLife.second(server);

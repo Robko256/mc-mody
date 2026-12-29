@@ -12,14 +12,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import org.jspecify.annotations.Nullable;
-import sk.realms.civilization.api.CivilizationApi;
+import sk.realms.economy.world.EconomyService;
 import sk.realms.religion.content.Cleric;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Church;
 import sk.realms.religion.core.ChurchData;
 
 /**
- * Telá duchovných cez deň pri pulte kostola: biskup v každom meste, kardinál a pápež v najstaršom. Len pri hráčovi,
+ * Telá duchovných cez deň pri pulte kostola: biskup a seminarista v každom meste, pápež a kardináli v najväčšom. Len pri hráčovi,
  * nič nenačítava.
  */
 public final class ChurchLife {
@@ -36,15 +36,24 @@ public final class ChurchLife {
         Church church = ChurchData.get(server).church;
         Set<String> now = new HashSet<>();
         List<ChurchService.Parish> all = ChurchService.parishes(server);
-        for (int i = 0; i < all.size(); i++) {
-            ChurchService.Parish p = all.get(i);
+        ChurchService.Parish seat = all.stream().max(java.util.Comparator.comparingInt(ChurchService.Parish::people)).orElse(null);
+        long day = EconomyService.day(server);
+        for (ChurchService.Parish p : all) {
             BlockPos desk = p.desk();
             if (desk == null || level.isDarkOutside() || !level.isLoaded(desk) || level.players().stream().noneMatch(x -> x.blockPosition().closerThan(desk, SEEN))) continue;
-            stand(level, desk, p.town(), Cleric.BISHOP, "bishop:" + p.town(), now);
-            if (p.priest() == null) stand(level, desk, p.town(), Cleric.PRIEST, "priest:" + p.town(), now);
-            if (i != 0) continue;
-            stand(level, desk, p.town(), Cleric.CARDINAL, "cardinal", now);
-            stand(level, desk, p.town(), Cleric.POPE, "pope:" + church.papacy, now);
+            String town = p.town().toString();
+            stand(level, desk, p.town(), Cleric.BISHOP, church.find(Church.Rank.BISHOP, town), day, now);
+            if (p.priest() == null) stand(level, desk, p.town(), Cleric.PRIEST, Church.body("priest:" + town), 41, now);
+            stand(level, desk, p.town(), Cleric.SEMINARIAN, church.find(Church.Rank.SEMINARIAN, town), day, now);
+            var state = ChurchService.state(server, p);
+            // Arcibiskup sídli v prvom meste svojho štátu, pápež a kardináli v najväčšom meste.
+            if (state != null && all.stream().filter(x -> { var s = ChurchService.state(server, x); return s != null && s.id().equals(state.id()); }).findFirst().orElse(null) == p)
+                stand(level, desk, p.town(), Cleric.ARCHBISHOP, church.find(Church.Rank.ARCHBISHOP, state.id().toString()), day, now);
+            if (p != seat) continue;
+            stand(level, desk, p.town(), Cleric.POPE, church.pope(), day, now);
+            // Počas konkláve sa v pápežovom kostole zídu všetci kardináli, inak je tam jeden.
+            var cardinals = church.of(Church.Rank.CARDINAL);
+            for (int i = 0; i < (church.conclave == null ? Math.min(1, cardinals.size()) : cardinals.size()); i++) stand(level, desk, p.town(), Cleric.CARDINAL, cardinals.get(i), day, now);
         }
         BODIES.entrySet().removeIf(e -> {
             if (now.contains(e.getKey()) && !e.getValue().isRemoved()) return false;
@@ -53,9 +62,16 @@ public final class ChurchLife {
         });
     }
 
-    private static void stand(ServerLevel level, BlockPos desk, UUID town, int rank, String office, Set<String> now) {
-        if (BODIES.containsKey(office) && !BODIES.get(office).isRemoved()) {
-            now.add(office);
+    private static void stand(ServerLevel level, BlockPos desk, UUID town, int rank, Church.@Nullable Clergy c, long day, Set<String> now) {
+        if (c == null) return;
+        // Seminarista je obyvateľ mesta; jeho telo v kostole má vlastné ID, aby sa nebilo s ním.
+        stand(level, desk, town, rank, Church.body(c.id), c.age(day), now);
+    }
+
+    private static void stand(ServerLevel level, BlockPos desk, UUID town, int rank, UUID id, int age, Set<String> now) {
+        String key = rank + ":" + id;
+        if (BODIES.containsKey(key) && !BODIES.get(key).isRemoved()) {
+            now.add(key);
             return;
         }
         Set<BlockPos> taken = new HashSet<>();
@@ -63,13 +79,14 @@ public final class ChurchLife {
         BlockPos at = spot(level, desk, taken);
         Cleric body = at == null ? null : CultContent.CLERIC.get().create(level, EntitySpawnReason.EVENT);
         if (body == null) return;
-        body.setUUID(Church.clergy(office));
+        body.setUUID(id);
         body.town = town;
         body.rank(rank);
+        body.years(age);
         body.snapTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
         if (!level.addFreshEntity(body)) return;
-        BODIES.put(office, body);
-        now.add(office);
+        BODIES.put(key, body);
+        now.add(key);
     }
 
     /** Najbližšie voľné miesto na podlahe okolo pultu. */

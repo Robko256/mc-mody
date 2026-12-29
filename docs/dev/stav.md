@@ -1,5 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Religion: cirkev, 1. časť po schválenom koncepte
+- Úrady (seminarista až pápež, 12 kardinálov, arcibiskup na štát), dar Úsvitu, konkláve v troch kolách, nátlak kultu od 3. úrovne; kúpa biskupa zrušená. Popis docs/religion/06.
+- Testy: ChurchTest, GameTest church (-PvsetkyMody), snímky cirkev. Ďalej: obrady (omša, krst, sobáš, pohreb, spoveď).
+
 ## 2026-12-29 – Religion: katolícka cirkev
 - **Stav**: `docs/religion/06-katolicka-cirkev.md`. Farár, biskup, kardinál a pápež v kostoloch Civilization, dary, kázne, hlasy v štáte, spoveď, ovládnutie kultom od 5. úrovne.
 - **Testy**: JUnit `ChurchTest`, GameTest `realms_religion:church` (s `-PvsetkyMody`), snímky `cirkev`.

@@ -16,13 +16,13 @@ import net.minecraft.world.phys.Vec3;
 import sk.realms.economy.content.VenueVisitor;
 
 /**
- * Biskup, kardinál alebo pápež vo svojom kostole. Vzhľad má ako ľudia mesta, hodnosť spoznáš podľa rúcha a pokrývky hlavy.
+ * Duchovný vo svojom kostole. Vzhľad má ako ľudia mesta, hodnosť spoznáš podľa rúcha a pokrývky hlavy.
  * Neukladá sa a nedá sa zraniť; riadi ho {@link sk.realms.religion.church.ChurchLife}.
  */
 public class Cleric extends VenueVisitor {
-    public static final int BISHOP = 0, CARDINAL = 1, POPE = 2, PRIEST = 3;
-    private static final String[] GARB = {"bishop", "cardinal", "pope", "priest"};
-    private static final int[] YEARS = {54, 63, 72, 41};
+    public static final int BISHOP = 0, CARDINAL = 1, POPE = 2, PRIEST = 3, ARCHBISHOP = 4, SEMINARIAN = 5;
+    private static final String[] GARB = {"bishop", "cardinal", "pope", "priest", "archbishop", "seminarian"};
+    private int years = 45;
     private static final EntityDataAccessor<Integer> RANK = SynchedEntityData.defineId(Cleric.class, EntityDataSerializers.INT);
     /** Mesto, ktorého kostol to je. */
     public java.util.UUID town;
@@ -39,13 +39,15 @@ public class Cleric extends VenueVisitor {
         b.define(RANK, BISHOP);
     }
 
-    public void rank(int rank) { entityData.set(RANK, Math.clamp(rank, BISHOP, PRIEST)); }
+    public void rank(int rank) { entityData.set(RANK, Math.clamp(rank, BISHOP, SEMINARIAN)); }
 
     public int rank() { return entityData.get(RANK); }
 
     @Override public String garb() { return GARB[rank()]; }
 
-    @Override public int age() { return YEARS[rank()]; }
+    @Override public int age() { return years; }
+
+    public void years(int years) { this.years = years; }
 
     @Override
     protected void registerGoals() {

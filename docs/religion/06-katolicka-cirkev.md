@@ -1,23 +1,23 @@
-# Katolícka cirkev v hre (29. 12.)
+# Katolícka cirkev v hre
 
-Zadanie zakladateľa: „katolícku cirkev potrebujeme spraviť, lebo tam musí byť civilization“; grécka viera neskôr s hrdinami. Kult má pocit neprepracovaný.
+## Dohodnuté (zakladateľ 29. 12.)
+- Cirkev je krajná protiváha Argosa: on ťaží z krivdy, strachu a hnevu, cirkev ich lieči. Kult ju má ako protiklad; cirkev je väčšia, kult môže byť silnejší vplyvom.
+- Pápež je médium s darom od protipólu Supreme. Konkláve musí byť krátke. Vatikán nie je, grécka cirkev nebude.
+- Kardináli, arcibiskupi, biskupi, rehole, exorcista (nahrádza hrdinov), relikvie ako sedem zrniek, omše, krsty, sobáše, pohreby, spoveď, škandály (aj rodiny duchovných), noviny, majetok, politika, rozmanité pôvody.
+- Stavia sa po častiach: 1) hierarchia, dar, konkláve, 2) obrady, 3) rehole a exorcista, 4) škandály, noviny, majetok, politika, 5) zrnká.
 
-## Schválené skôr (docs/religion/04)
-- Cirkev je o politike a manipulácii; hierarchia farár, biskup, kardinál, pápež; od 5. úrovne ju ovláda kult.
-
-## Ako to funguje
-- **Farnosť** je mesto Civilization s kostolom. Farár je obyvateľ, ktorý tam slúži (inak ho pošle biskupstvo). Biskup je v každej farnosti, kardinál a pápež v prvom kostole. Duchovní stoja cez deň v kostole, klik otvorí okno. Okno je aj v hlavnom menu.
-- **Priazeň** sa kupuje darom (500, 2 000, 10 000 €), platí 28 dní. Za ňu biskup pochváli alebo upokojí mesto (kázeň raz za týždeň) a zháňa hlasy v štáte (Governance).
-- **Uznanie pápeža** kúpi hlava štátu; jej hlasy potom vážia dvojnásobne.
-- **Spoveď**: farár zbiera, čo ľudí ťaží. Vidí to len kult, ktorý vlastní biskupa.
-- **Kult na 5. úrovni** biskupa kúpi (20 000 €): kázne a hlasy zadarmo, spovede do archívu kultu, voľba pápeža za 30 000 € (milosrdný, bdelý, mocný).
-- Raz za týždeň cirkev rozdá dary rodinám (milosrdný pápež všetko, inak polovicu). Kostol dáva mestu spokojnosť.
+## V hre (1. časť)
+- **Úrady**: seminarista (povolanie dostane obyvateľ mesta), farár, biskup (každé mesto), arcibiskup (každý štát), 12 kardinálov, pápež. Zomierajú vekom (nad 72, raz za týždeň), miesto sa zaplní zdola.
+- **Dar Úsvitu**: sila rastie s počtom veriacich (bojovný pápež vidí ostrejšie). Raz za týždeň videnie posunie, ako blízko je k menu zakladateľa (vidí to len zakladateľ). Pri 100 % ho pápež vysloví, ľudia miest stratia k nemu dôveru a ukazovateľ klesne na 60 %.
+- **Konkláve**: deň po smrti pápeža tri kolá. Treba dve tretiny, v treťom kole stačí väčšina z dvoch najsilnejších. Meno pápeža podľa jeho povahy.
+- **Nátlak**: s kultom od 3. úrovne sa medzi kolami dá zatlačiť na jedného bojazlivého kardinála. Peniaze nerozhodujú; kúpa biskupa kultom bola zrušená.
+- **Povahy pápeža**: milosrdný (všetky dary chudobným, spokojnejšie mestá), spravodlivý (dvakrát viac spovedí), bojovný (ostrejší dar).
+- Z prvej verzie ostáva: priazeň biskupa za dar, kázne, hlasy v štáte, uznanie hlavy štátu.
 
 ## Môj predpoklad (zakladateľ neurčil)
-Všetky sumy (v cenovej hladine mesta), dĺžky lehôt, tri povahy pápeža, rúcha (biskup fialová s bielou a zlatom, kardinál šarlát, pápež biela a zlato) a to, že „prepracovanie kultu“ v tejto časti je ovládnutie cirkvi.
+Meno „Úsvit“, všetky čísla a sumy, 3. úroveň pre nátlak, mená a povahy pápežov, rúcha.
 
 ## Čo chýba
-- Ďalšie úrovne kultu (6 a 7), vlastné pracoviská duchovných mimo kostola, omše a sviatky, grécka viera.
-- Neoverené: hranie rukou, viac hráčov, výkon.
+Časti 2 až 5. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
 
-Kód: `religion/.../church/`, `core/Church`, `client/ChurchScreen`. Testy `ChurchTest`, `realms_religion:church` (potrebuje Civilization: `-PvsetkyMody`). Snímky `REVIEW_SCENE=cirkev`.
+Kód: `religion/.../core/Church`, `church/`, `client/ChurchScreen`. Testy `ChurchTest`, `realms_religion:church` (`-PvsetkyMody`). Snímky `REVIEW_SCENE=cirkev`.

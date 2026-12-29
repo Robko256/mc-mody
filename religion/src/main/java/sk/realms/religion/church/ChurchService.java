@@ -63,11 +63,13 @@ public final class ChurchService {
 
     private static String account(UUID town) { return "church:" + town; }
 
-    /** Zakladateľov kult, ak mu hráč velí a siaha na biskupov (5. úroveň). */
+    /** Od tejto úrovne kult pozná tajomstvá kardinálov a smie na nich zatlačiť. */
+    public static final int PRESSURE = 3;
+
     public static @Nullable Cult cult(ServerPlayer sp) {
         if (!CultService.commands(sp, God.FOUNDER)) return null;
         Cult c = CultService.cult(sp.level().getServer());
-        return c.level >= Cult.LEVELS ? c : null;
+        return c.level >= PRESSURE ? c : null;
     }
 
     public static StateLink.@Nullable State state(MinecraftServer server, Parish p) { return ModList.get().isLoaded("realms_governance") ? StateLink.at(server, p.center()) : null; }
@@ -105,7 +107,7 @@ public final class ChurchService {
         Church.Diocese d = church.diocese(town.toString());
         long day = day(server);
         if (day - d.preached < Church.WEEK) return Answer.WAIT;
-        if (!(d.held && cult(sp) != null) && !church.spend(d, sp.getUUID().toString(), PriceLevel.live(Church.SERMON), day)) return Answer.NO_FAVOUR;
+        if (!church.spend(d, sp.getUUID().toString(), PriceLevel.live(Church.SERMON), day)) return Answer.NO_FAVOUR;
         d.preached = day;
         int n = 0;
         for (var person : CivilizationApi.people(server, town)) {
@@ -130,12 +132,11 @@ public final class ChurchService {
         Church.Diocese d = church.diocese(town.toString());
         String key = s.id() + ":" + motion, who = sp.getUUID().toString();
         if (d.swayed.contains(key)) return Answer.ALREADY;
-        boolean free = d.held && cult(sp) != null;
-        long cost = church.voteCost(PriceLevel.live(Church.VOTE));
-        if (!free && church.favour(d, who, day(server)) < cost) return Answer.NO_FAVOUR;
+        long cost = PriceLevel.live(Church.VOTE);
+        if (church.favour(d, who, day(server)) < cost) return Answer.NO_FAVOUR;
         if (!StateLink.sway(server, s.id(), motion, yes)) return Answer.ALREADY;
         if (church.recognised.contains(who) && s.head().equals(sp.getUUID())) StateLink.sway(server, s.id(), motion, yes);
-        if (!free) church.spend(d, who, cost, day(server));
+        church.spend(d, who, cost, day(server));
         d.swayed.add(key);
         while (d.swayed.size() > 40) d.swayed.removeFirst();
         return done(server);
@@ -160,40 +161,13 @@ public final class ChurchService {
 
     // ------------------------------------------------------------------ kult
 
-    /** Kult si kúpi biskupa: odvtedy káže a zháňa hlasy zadarmo a spovede idú do archívu kultu. */
-    public static Answer take(ServerPlayer sp, UUID town) {
+    /** Zakladateľ zatlačí na kardinála, aby volil vybraného kandidáta. */
+    public static Answer push(ServerPlayer sp, String candidate) {
         MinecraftServer server = sp.level().getServer();
-        if (parish(server, town) == null) return Answer.NO_CHURCH;
         if (!CultService.commands(sp, God.FOUNDER)) return Answer.NOT_CULT;
-        Cult c = cult(sp);
-        if (c == null) return Answer.LEVEL;
-        Church.Diocese d = church(server).diocese(town.toString());
-        if (d.held) return Answer.HELD;
-        if (!pay(server, sp, PriceLevel.live(Church.TAKE))) return Answer.NO_MONEY;
-        d.held = true;
-        d.sins.forEach(c::learn);
-        sk.realms.religion.core.CultData.get(server).setDirty();
-        return done(server);
-    }
-
-    /** Kult s biskupom v hrsti zvolá konkláve a vyberie pápeža. */
-    public static Answer conclave(ServerPlayer sp, int choice) {
-        MinecraftServer server = sp.level().getServer();
-        if (cult(sp) == null) return Answer.NOT_CULT;
-        Church church = church(server);
-        if (!church.holdsAny()) return Answer.NOT_CULT;
-        if (day(server) - church.popeSince < Church.WEEK) return Answer.WAIT;
-        if (!pay(server, sp, PriceLevel.live(Church.CONCLAVE))) return Answer.NO_MONEY;
-        church.conclave(Church.Stance.of(choice), day(server));
-        return done(server);
-    }
-
-    /** Peniaze pre kardinálov a ich rodiny skončia v domácnostiach mesta, nezanikajú. */
-    private static boolean pay(MinecraftServer server, ServerPlayer sp, long sum) {
-        String from = EconomyService.account(sp).id();
-        if (EconomyService.state(server).ledger().balance(from) < sum) return false;
-        share(server, from, sum, "realms_religion.memo.church");
-        return true;
+        if (cult(sp) == null) return Answer.LEVEL;
+        Answer r = church(server).push(candidate, day(server));
+        return r == Answer.NONE ? done(server) : r;
     }
 
     private static void share(MinecraftServer server, String from, long sum, String memo) {
@@ -212,33 +186,91 @@ public final class ChurchService {
 
     // ------------------------------------------------------------------ deň
 
-    /** Raz za sekundu; pracuje len pri novom dni. Po dlhom spánku sa dobehne najviac mesiac. */
+    /** Meno duchovného, ktorý neprišiel z mesta, je dané jeho ID. */
+    public static String name(UUID id) {
+        int n = (int) Math.floorMod(id.getLeastSignificantBits(), 100_000L);
+        return sk.realms.economy.people.Calendar.at(false, n) + " " + sk.realms.economy.people.Surnames.at(false, n);
+    }
+
+    /** Doplní úrady cirkvi podľa toho, ktoré mestá a štáty dnes sú. */
+    public static void staff(MinecraftServer server) {
+        Church church = church(server);
+        List<Parish> all = parishes(server);
+        List<String> states = all.stream().map(p -> state(server, p)).filter(x -> x != null).map(x -> x.id().toString()).distinct().toList();
+        church.staff(all.stream().map(p -> p.town().toString()).toList(), states, day(server), ChurchService::name, town -> {
+            Parish p = parish(server, UUID.fromString(town));
+            // Povolanie dostane najmladší dospelý muž mesta, ktorý ešte neslúži v kostole.
+            var man = CivilizationApi.people(server, UUID.fromString(town)).stream()
+                    .filter(x -> x.adult() && !x.female() && x.species().isEmpty() && (p == null || !x.id().equals(p.priest())) && church.person(x.id().toString()) == null)
+                    .min(Comparator.<CivilizationApi.Person>comparingInt(CivilizationApi.Person::years).thenComparing(CivilizationApi.Person::id)).orElse(null);
+            return man == null ? null : new Church.Recruit(man.id().toString(), man.name(), man.years());
+        });
+    }
+
+    private static void tell(MinecraftServer server, String key, Object... args) {
+        server.getPlayerList().broadcastSystemMessage(net.minecraft.network.chat.Component.translatable("realms_religion.church.news." + key, args), false);
+    }
+
+    /** Raz za sekundu; denná práca len pri novom dni (po dlhom spánku najviac mesiac), kolá konkláve podľa hodiny. */
     public static void daily(MinecraftServer server) {
         Church church = church(server);
         long today = day(server);
-        if (church.day >= today) return;
-        if (church.day == Long.MIN_VALUE) church.popeSince = church.day = today;
-        List<Parish> all = parishes(server);
-        for (long day = Math.max(church.day + 1, today - 28); day <= today; day++) {
-            if (church.reignOver(day)) church.conclave(Church.Stance.of(church.papacy + 1), day);
-            for (Parish p : all) day(server, church, p, day);
+        // Nové mesto či štát dostane duchovných hneď, nie až ďalší deň.
+        int before = church.clergy.size();
+        staff(server);
+        if (church.clergy.size() != before) ChurchData.get(server).setDirty();
+        if (church.day < today) {
+            if (church.day == Long.MIN_VALUE) church.day = today;
+            List<Parish> all = parishes(server);
+            for (long day = Math.max(church.day + 1, today - 28); day <= today; day++) {
+                for (Parish p : all) day(server, church, p, day);
+                for (Church.Clergy dead : church.mortality(day)) tell(server, dead.rank == Church.Rank.POPE ? "pope_dead" : "dead", dead.name);
+                if (day % Church.WEEK == 0) vision(server, church, all);
+            }
+            church.day = today;
+            staff(server);
+            ChurchData.get(server).setDirty();
         }
-        church.day = today;
-        ChurchData.get(server).setDirty();
+        conclave(server);
+    }
+
+    /** Deň po smrti pápeža idú tri kolá: ráno, na obed a večer. Kto ich prespí, dozvie sa výsledok. */
+    public static void conclave(MinecraftServer server) {
+        Church church = church(server);
+        if (church.conclave == null) return;
+        long today = day(server), hour = EconomyService.time(server) % 24_000;
+        int due = today > church.conclave.day ? Church.ROUNDS : today < church.conclave.day ? 0 : hour >= 11_000 ? 3 : hour >= 6_000 ? 2 : hour >= 1_000 ? 1 : 0;
+        while (church.conclave != null && church.conclave.round < due) {
+            if (church.electors(today).isEmpty()) return;
+            Church.Clergy pope = church.round(today);
+            if (pope == null) tell(server, "black");
+            else tell(server, "white", pope.name, church.popeName);
+            ChurchData.get(server).setDirty();
+        }
+    }
+
+    public static int believers(List<Parish> all) { return all.stream().mapToInt(Parish::people).sum(); }
+
+    /** Týždenné videnie. Zakladateľ sa o ňom dozvie; keď pápež vysloví jeho meno, mestá sa od neho odvrátia. */
+    private static void vision(MinecraftServer server, Church church, List<Parish> all) {
+        if (all.isEmpty() || church.pope() == null || server.getPlayerList().getPlayers().stream().noneMatch(x -> CultService.commands(x, God.FOUNDER))) return;
+        boolean named = church.vision(believers(all));
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (!CultService.commands(sp, God.FOUNDER)) continue;
+            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_religion.church.news." + (named ? "named" : "vision"), church.popeName, church.suspicion));
+            if (!named) continue;
+            for (Parish p : all) for (var person : CivilizationApi.people(server, p.town()))
+                if (person.adult() && Folk.find(server, person.id()) != null) Minds.edit(server, person.id()).bond(sp.getUUID().toString(), sp.getGameProfile().name(), -25, -15, day(server));
+        }
     }
 
     private static void day(MinecraftServer server, Church church, Parish p, long day) {
         Church.Diocese d = church.diocese(p.town().toString());
-        List<String> heard = church.confess(d, conscience(server, p));
-        if (d.held) {
-            Cult c = CultService.cult(server);
-            heard.forEach(c::learn);
-            sk.realms.religion.core.CultData.get(server).setDirty();
-        }
+        church.confess(d, conscience(server, p));
         // Raz za týždeň cirkev rozdá časť darov mestu; milosrdný pápež všetko.
         if (day % Church.WEEK == 0) {
             long has = EconomyService.state(server).ledger().hasAccount(account(p.town())) ? EconomyService.state(server).ledger().balance(account(p.town())) : 0;
-            long give = church.stance == Church.Stance.MERCY ? has : has / 2;
+            long give = church.program() == Church.Program.MERCY ? has : has / 2;
             if (give > 0) share(server, account(p.town()), give, "realms_religion.memo.charity");
         }
     }
@@ -254,6 +286,6 @@ public final class ChurchService {
     /** Spokojnosť z viery v meste s kostolom. */
     public static int mood(MinecraftServer server, UUID town) {
         Parish p = parish(server, town);
-        return p == null ? 0 : church(server).stance == Church.Stance.MERCY ? 4 : 2;
+        return p == null ? 0 : church(server).program() == Church.Program.MERCY ? 4 : 2;
     }
 }

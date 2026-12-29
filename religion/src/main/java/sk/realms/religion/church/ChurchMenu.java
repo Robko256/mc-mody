@@ -12,7 +12,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.core.PriceLevel;
-import sk.realms.economy.mind.Folk;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.religion.compat.StateLink;
 import sk.realms.religion.content.CultContent;
@@ -23,8 +22,6 @@ import sk.realms.religion.world.CultService;
 
 /** Okno cirkvi bez slotov, otvorí ho každý. Čo smie vedieť len kult, dostane len jeho boh. */
 public class ChurchMenu extends AbstractContainerMenu {
-    public static final int MAX_SINS = 8;
-
     public static final class Town {
         public String id = "", name = "";
     }
@@ -35,28 +32,31 @@ public class ChurchMenu extends AbstractContainerMenu {
         public boolean done;
     }
 
-    public static final class Sin {
-        public String name = "", emotion = "", deed = "", who = "";
-        public int wealth;
+    public static final class Candidate {
+        public String id = "", name = "", program = "";
+        public int age, votes;
     }
 
     public static final class View {
         public List<Town> towns = new ArrayList<>();
         public int town;
-        public String priest = "", bishop = "", cardinal = "", pope = "", stance = "", state = "";
-        public long favour, balance, sermon, vote, recognition, take, conclave;
+        public String priest = "", bishop = "", archbishop = "", cardinal = "", seminarian = "", pope = "", program = "", state = "";
+        public long favour, balance, sermon, vote, recognition;
         public long[] gifts = new long[3];
-        /** Kult: boh zakladateľa na 5. úrovni, a či má biskupa tohto mesta. */
-        public boolean cult, held, founder;
-        public boolean head, recognised;
-        public int sermonWait, conclaveWait, known, pope_left;
+        public boolean founder, head, recognised;
+        public int sermonWait, cardinals, believers, gift;
+        /** Ako blízko je pápež k menu; dostane ho len zakladateľ. */
+        public int suspicion;
+        /** Konkláve: {@code round} je počet hotových kôl. */
+        public boolean conclave, canPush;
+        public int round, needed;
+        public List<Candidate> candidates = new ArrayList<>();
         public List<Motion> motions = new ArrayList<>();
-        public List<Sin> sins = new ArrayList<>();
         public String message = "";
         public boolean ok;
     }
 
-    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, TAKE, CONCLAVE }
+    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, PUSH }
 
     private @Nullable View view;
     private @Nullable UUID town;
@@ -99,8 +99,10 @@ public class ChurchMenu extends AbstractContainerMenu {
             case YES -> ChurchService.sway(sp, p.town(), number, true);
             case NO -> ChurchService.sway(sp, p.town(), number, false);
             case RECOGNISE -> ChurchService.recognise(sp, p.town());
-            case TAKE -> ChurchService.take(sp, p.town());
-            case CONCLAVE -> ChurchService.conclave(sp, number);
+            case PUSH -> {
+                View now = view(sp);
+                yield number >= 0 && number < now.candidates.size() ? ChurchService.push(sp, now.candidates.get(number).id) : Church.Answer.NO_CONCLAVE;
+            }
         };
         send(sp, a, r);
     }
@@ -129,30 +131,48 @@ public class ChurchMenu extends AbstractContainerMenu {
             v.towns.add(t);
         }
         v.town = all.indexOf(p);
+        ChurchService.staff(server);
         Church church = ChurchData.get(server).church;
         Church.Diocese d = church.diocese(p.town().toString());
         long day = EconomyService.day(server);
-        String who = sp.getUUID().toString();
-        v.priest = p.priest() == null ? name("priest:" + p.town()) : p.priestName();
-        v.bishop = name("bishop:" + p.town());
-        v.cardinal = name("cardinal");
-        v.pope = name("pope:" + church.papacy);
-        v.stance = church.stance.key();
-        v.pope_left = (int) Math.max(0, church.popeSince + Church.REIGN - day);
+        String who = sp.getUUID().toString(), town_ = p.town().toString();
+        v.priest = p.priest() == null ? ChurchService.name(Church.body("priest:" + town_)) : p.priestName();
+        v.bishop = named(church.find(Church.Rank.BISHOP, town_));
+        v.seminarian = named(church.find(Church.Rank.SEMINARIAN, town_));
+        StateLink.State here = ChurchService.state(server, p);
+        v.archbishop = here == null ? "" : named(church.find(Church.Rank.ARCHBISHOP, here.id().toString()));
+        var cardinals = church.of(Church.Rank.CARDINAL);
+        v.cardinals = cardinals.size();
+        v.cardinal = cardinals.isEmpty() ? "" : cardinals.getFirst().name;
+        v.pope = church.popeName;
+        v.program = church.program().key();
+        v.believers = ChurchService.believers(all);
+        v.gift = church.gift(v.believers);
         v.favour = church.favour(d, who, day);
         v.balance = CultService.balance(sp);
         for (int i = 0; i < 3; i++) v.gifts[i] = PriceLevel.live(Church.GIFTS[i]);
         v.sermon = PriceLevel.live(Church.SERMON);
-        v.vote = church.voteCost(PriceLevel.live(Church.VOTE));
+        v.vote = PriceLevel.live(Church.VOTE);
         v.recognition = PriceLevel.live(Church.RECOGNITION);
-        v.take = PriceLevel.live(Church.TAKE);
-        v.conclave = PriceLevel.live(Church.CONCLAVE);
         v.founder = CultService.commands(sp, sk.realms.religion.core.God.FOUNDER);
-        v.cult = ChurchService.cult(sp) != null;
-        v.held = v.founder && d.held;
+        v.suspicion = v.founder ? church.suspicion : 0;
         v.sermonWait = (int) Math.max(0, d.preached + Church.WEEK - day);
-        v.conclaveWait = (int) Math.max(0, church.popeSince + Church.WEEK - day);
-        v.known = d.sins.size();
+        if (church.conclave != null) {
+            v.conclave = true;
+            v.round = church.conclave.round;
+            v.needed = church.needed(day);
+            v.canPush = ChurchService.cult(sp) != null && church.conclave.pushed != church.conclave.round;
+            var tally = church.tally();
+            for (Church.Clergy c : church.electors(day)) {
+                Candidate out = new Candidate();
+                out.id = c.id;
+                out.name = c.name;
+                out.program = c.program.key();
+                out.age = c.age(day);
+                out.votes = tally.getOrDefault(c.id, 0);
+                v.candidates.add(out);
+            }
+        }
         StateLink.State s = ChurchService.state(server, p);
         if (s != null) {
             v.state = s.name();
@@ -170,29 +190,10 @@ public class ChurchMenu extends AbstractContainerMenu {
                 v.motions.add(out);
             }
         }
-        // Spovedné tajomstvá sa pošlú len bohu kultu, ktorému biskup patrí.
-        if (v.cult && d.held) for (String id : d.sins.reversed()) {
-            Folk.Person f = v.sins.size() < MAX_SINS ? Folk.find(server, UUID.fromString(id)) : null;
-            if (f == null) continue;
-            List<String> told = CultService.secret(server, f);
-            Sin sin = new Sin();
-            sin.name = f.name();
-            sin.emotion = told.get(1).substring(1);
-            sin.wealth = f.wealth();
-            sin.deed = told.get(3).substring(1);
-            sin.who = told.get(4);
-            v.sins.add(sin);
-        }
         return v;
     }
 
-    /** Meno duchovného je dané jeho úradom, nikde sa neukladá. */
-    private static String name(String office) {
-        java.util.UUID id = Church.clergy(office);
-        int n = (int) Math.floorMod(id.getLeastSignificantBits(), 100_000L);
-        String first = sk.realms.economy.people.Calendar.at(false, n);
-        return office.startsWith("pope") ? first : first + " " + sk.realms.economy.people.Surnames.at(false, n);
-    }
+    private static String named(Church.Clergy c) { return c == null ? "" : c.name; }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
