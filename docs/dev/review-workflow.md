@@ -14,5 +14,7 @@
 5. ID prvkov: `<modul>/review/ids.json` (nový blok/predmet/obrazovka/mechanika = nové ID, existujúce sa nemenia).
 6. Čísla mechaník berie artefakt z testu `ReviewDataExportTest` (rovnaký kód ako v hre, žiadna druhá simulácia v JS).
 
+7. Hranie rukou v tom istom klientovi (klávesy, myš, video): `tools/review/play.sh`, postup a hodnotenie v skille `realms-playtesting`.
+
 ## Obmedzenia
 Screenshoty sú zo skutočného klienta, ale so softvérovým vykreslením: nepreukazujú FPS na MacBooku, zvuk, animácie ani multiplayer. Tie sa overujú v hre pri hrateľnom míľniku.

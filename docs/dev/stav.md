@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Vývojové prostredie: hranie v cloude, skilly, pravidlo hotovosti
+- **Stav**: Blockbench MCP 1.11.0 (export animácií overený na skúšobnom modeli). `tools/review/play.sh` ovláda skutočného klienta v cloude: klávesy, myš, príkazy, snímky, video s prehľadom snímok. Skilly `realms-playtesting`, `realms-game-feel`, `realms-game-design`, `realms-animation-direction`; `realms-rozhrania` sa zmenil na `realms-ux`. V `CLAUDE.md` časť „Kedy je mechanika hotová“, hook `quality-gate.sh` pri commite pripomenie chýbajúcu snímku. Zákaz čítania už nezahŕňa `build/review-captures`.
+- **desktop-mcp** (pocharlies-org, commit e2915b4, MIT): vyskúšaný proti bežiacemu klientovi, nepridaný. Snímka ide, ale nevie podržať kláves ani tlačidlo (chôdza, ťaženie), okno bez správcu okien nenájde a jeho `app open` spustí ľubovoľný príkaz. Hranie preto robí priamo xdotool, ktorý používa aj on.
+- **Overené**: klient Economy, založenie sveta, chôdza, otočenie, menu B, video; hook na štyroch prípadoch.
+- **Neoverené**: ostatné mody cez `play.sh`, čítanie snímok pod novým zákazom v novej session, zvuk, plynulosť a presný boj (softvérové vykresľovanie). `bbmodel_render` v cloude nedobehne.
+- **Ďalší krok**: prvú mechaniku prejsť podľa `realms-playtesting`.
+
 ## 2026-12-29 – Majetok hráča a ocenenie firiem
 - **Stav**: `docs/economy/62-majetok-a-ocenenie.md`. Jeden výpočet `power/Valuation`, okno Majetok v hlavnom menu, rozhranie `api/WealthApi` pre Elite (Supreme, hranica 10 000 000 €).
 - **Testy**: JUnit `PowerTest` (ocenenie, dlhy raz, akcie raz, história), GameTest `power_wealth`, snímky `REVIEW_SCENE=majetok` aj v 1152x720.

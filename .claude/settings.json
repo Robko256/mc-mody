@@ -4,7 +4,14 @@
   },
   "permissions": {
     "deny": [
-      "Read(./**/build/**)",
+      "Read(./**/build/moddev/**)",
+      "Read(./**/build/classes/**)",
+      "Read(./**/build/libs/**)",
+      "Read(./**/build/tmp/**)",
+      "Read(./**/build/resources/**)",
+      "Read(./**/build/generated/**)",
+      "Read(./**/build/reports/**)",
+      "Read(./**/build/test-results/**)",
       "Read(./**/run/logs/**)",
       "Read(./**/.gradle/**)"
     ]
@@ -39,6 +46,11 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/trim-build.sh"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/quality-gate.sh",
+            "timeout": 10
           }
         ]
       }
