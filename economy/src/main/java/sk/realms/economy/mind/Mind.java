@@ -191,6 +191,11 @@ public final class Mind {
     /** Zruší vnútenú emóciu ({@code null} = všetky); prirodzené pod ňou sa vrátia. */
     public boolean release(@Nullable Emotion e) { return feelings.removeIf(f -> f.imposed && (e == null || f.emotion == e)); }
 
+    /** Útecha (omša, spoveď): zlé pocity, ktoré človek cíti sám od seba, zoslabnú o {@code percent}. */
+    public void soothe(int percent, long day) {
+        for (Feeling f : feelings) if (!f.held(day) && !f.emotion.good) f.level = f.level * (100 - percent) / 100;
+    }
+
     // ------------------------------------------------------------------ zážitky, spomienky, vzťahy
 
     /** Človeku sa niečo stalo. {@code about} a {@code who} = kto za tým stojí (môže byť prázdne). */

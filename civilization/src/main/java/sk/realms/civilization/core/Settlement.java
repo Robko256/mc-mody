@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 
@@ -105,6 +106,9 @@ public final class Settlement {
         public final List<UUID> people;
         public final BlockPos at;
         public int left;
+        /** V kostole: koľkí prví stoja pri oltári, ostatní sedia; −1 = nie je v kostole. Miesta na sedenie sa zistia raz. */
+        public int front = -1;
+        public @Nullable List<BlockPos> pews;
 
         public Gathering(LifeEvent.Kind kind, List<UUID> people, BlockPos at, int seconds) {
             this.kind = kind;

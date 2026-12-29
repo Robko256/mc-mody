@@ -129,5 +129,43 @@ final class ChurchScene {
         });
         c.waitTicks(30);
         open("okno_kolo", "Po prvom kole", ChurchScreen.TAB_CONCLAVE, 2);
+        c.command("time set 1500");
+        // Po konkláve sa kardináli rozídu, aby nezavadzali na omši.
+        c.server(srv -> {
+            var church = ChurchData.get(srv).church;
+            while (church.conclave != null) church.round(EconomyService.day(srv));
+        });
+        c.waitTicks(60);
+        c.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            var parish = ChurchService.parishes(srv).getFirst();
+            var chapel = sk.realms.civilization.api.CivilizationApi.chapel();
+            var folk = sk.realms.civilization.api.CivilizationApi.people(srv, parish.town());
+            var baby = folk.stream().filter(x -> !x.adult()).findFirst().orElse(folk.getFirst());
+            chapel.held(srv, parish.town(), "birth", List.of(baby.id()), new java.util.ArrayList<>(List.of(baby.id())));
+            var couple = folk.stream().filter(x -> x.adult()).limit(2).map(x -> x.id()).toList();
+            chapel.held(srv, parish.town(), "wedding", couple, new java.util.ArrayList<>(couple));
+            sk.realms.religion.church.Rites.mass(srv, parish);
+            var facing = sk.realms.civilization.api.CivilizationApi.buildings(srv, parish.town(), "church").getFirst().facing();
+            var front = net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getUnitVec3i());
+            clergy = Vec3.atBottomCenterOf(desk);
+            var side = net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getClockWise().getUnitVec3i());
+            Vec3 eye = clergy.add(front.scale(10)).add(side.scale(2.4)).add(0, 4.4, 0);
+            p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            p.teleportTo(eye.x, eye.y - 1.62, eye.z);
+        });
+        c.waitTicks(1600);
+        c.client("pohľad", mc -> {
+            Vec3 v = clergy.add(0, 0.5, 0).subtract(mc.player.getEyePosition());
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())));
+            mc.options.hideGui = true;
+        });
+        c.waitTicks(30);
+        c.shot("cirkev/omsa", "Nedeľná omša", "world", null, null);
+        c.client("obraz", mc -> mc.options.hideGui = false);
+        act("režim", p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE));
+        c.waitTicks(10);
+        open("okno_obrady", "Obrady", ChurchScreen.TAB_RITES, -1);
     }
 }

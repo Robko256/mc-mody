@@ -56,6 +56,25 @@ final class ChurchGameTests {
             church.day = EconomyService.day(server) - 3;
             ChurchService.daily(server);
             h.assertTrue(church.diocese(s.id().toString()).sins.size() >= 2, "farár nikoho nevyspovedal");
+            // Omša: prídu ľudia, zapíše sa, a koho farár pozná, toho je ťažšie ovládnuť.
+            sk.realms.religion.church.Rites.mass(server, ChurchService.parish(server, s.id()));
+            var flock = sk.realms.civilization.api.CivilizationApi.assembled(server, s.id(), "mass");
+            h.assertTrue(flock.size() >= 5 && church.faithful(flock.getFirst().toString(), EconomyService.day(server)), "na omšu neprišli ľudia: " + flock.size());
+            sk.realms.economy.mind.Minds.impose(server, flock.getFirst(), sk.realms.economy.mind.Emotion.ANGER, 80, "", "", 5);
+            h.assertTrue(sk.realms.economy.mind.Minds.of(server, flock.getFirst()).imposed(sk.realms.economy.mind.Emotion.ANGER, "", EconomyService.day(server)) == 40, "viera nechráni");
+            // Krst, sobáš a pohreb: krstní rodičia, farár a zápis.
+            var chapel = sk.realms.civilization.api.CivilizationApi.chapel();
+            h.assertTrue(chapel != null && chapel.altar(server, s.id()) != null, "kostol sa nehlási");
+            var folk = sk.realms.civilization.api.CivilizationApi.people(server, s.id());
+            var baby = folk.stream().filter(x -> !x.adult()).findFirst().orElse(folk.getFirst());
+            java.util.List<java.util.UUID> guests = new java.util.ArrayList<>(java.util.List.of(baby.id()));
+            chapel.held(server, s.id(), "birth", java.util.List.of(baby.id()), guests);
+            var godparents = sk.realms.civilization.world.CivilizationService.state(server).citizen(baby.id()).godparents;
+            h.assertTrue(godparents.size() == 2 && guests.containsAll(godparents), "chýbajú krstní rodičia");
+            var couple = folk.stream().filter(x -> x.adult()).limit(2).map(x -> x.id()).toList();
+            chapel.held(server, s.id(), "wedding", couple, new java.util.ArrayList<>(couple));
+            h.assertTrue(church.rites.stream().map(r -> r.kind).toList().containsAll(java.util.List.of("mass", "birth", "wedding")), "obrady sa nezapísali");
+            h.assertTrue(new ChurchMenu(3).at(s.id()).view(p).rites.size() >= 3, "okno neukazuje obrady");
             h.assertTrue(church.pope() != null && !church.popeName.isEmpty(), "cirkev nemá pápeža");
             h.assertTrue(church.of(Church.Rank.CARDINAL).size() == Church.CARDINALS, "kardinálov nie je dvanásť: " + church.of(Church.Rank.CARDINAL).size());
             h.assertTrue(church.find(Church.Rank.BISHOP, s.id().toString()) != null, "mesto nemá biskupa");

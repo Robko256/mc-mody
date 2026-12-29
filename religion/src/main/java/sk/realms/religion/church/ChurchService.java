@@ -57,11 +57,11 @@ public final class ChurchService {
 
     public static @Nullable Parish parish(MinecraftServer server, UUID town) { return parishes(server).stream().filter(p -> p.town().equals(town)).findFirst().orElse(null); }
 
-    private static Church church(MinecraftServer server) { return ChurchData.get(server).church; }
+    public static Church church(MinecraftServer server) { return ChurchData.get(server).church; }
 
-    private static long day(MinecraftServer server) { return EconomyService.day(server); }
+    public static long day(MinecraftServer server) { return EconomyService.day(server); }
 
-    private static String account(UUID town) { return "church:" + town; }
+    public static String account(UUID town) { return "church:" + town; }
 
     /** Od tejto úrovne kult pozná tajomstvá kardinálov a smie na nich zatlačiť. */
     public static final int PRESSURE = 3;
@@ -266,7 +266,8 @@ public final class ChurchService {
 
     private static void day(MinecraftServer server, Church church, Parish p, long day) {
         Church.Diocese d = church.diocese(p.town().toString());
-        church.confess(d, conscience(server, p));
+        for (String who : church.confess(d, conscience(server, p))) Rites.confessed(server, p, who);
+        church.attended.values().removeIf(last -> day - last > Church.MEMORY);
         // Raz za týždeň cirkev rozdá časť darov mestu; milosrdný pápež všetko.
         if (day % Church.WEEK == 0) {
             long has = EconomyService.state(server).ledger().hasAccount(account(p.town())) ? EconomyService.state(server).ledger().balance(account(p.town())) : 0;

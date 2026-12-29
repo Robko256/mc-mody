@@ -284,7 +284,9 @@ public final class People {
         List<Citizen> pairs = all.stream().filter(c -> c.partner != null && byId.containsKey(c.partner) && c.id().compareTo(c.partner) < 0).toList();
         for (Citizen c : all) {
             if (!c.child() || c.parents.stream().anyMatch(byId::containsKey)) continue;
-            Citizen a = pairs.stream().filter(p -> p.years < 60).min(java.util.Comparator.comparingInt(p -> children.getOrDefault(p.id(), 0))).orElse(null);
+            Citizen a = pairs.stream().filter(p -> p.years < 60).min(java.util.Comparator
+                    .<Citizen>comparingInt(p -> c.godparents.contains(p.id()) || c.godparents.contains(p.partner) ? 0 : 1)
+                    .thenComparingInt(p -> children.getOrDefault(p.id(), 0))).orElse(null);
             if (a == null) continue;
             children.merge(a.id(), 1, Integer::sum);
             adopt(c, a, byId.get(a.partner));

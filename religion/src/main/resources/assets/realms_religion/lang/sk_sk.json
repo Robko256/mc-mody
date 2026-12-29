@@ -669,5 +669,20 @@
  "realms_religion.church.news.black": "Konkláve: čierny dym.",
  "realms_religion.church.news.white": "Biely dym! %s je nový pápež a bude sa volať %s.",
  "realms_religion.church.news.vision": "Pápež %s mal videnie. K tvojmu menu je na %s %%.",
- "realms_religion.church.news.named": "Pápež %s vyslovil tvoje meno. Veriaci sa od teba odvracajú. (%s)"
+ "realms_religion.church.news.named": "Pápež %s vyslovil tvoje meno. Veriaci sa od teba odvracajú. (%s)",
+ "realms_religion.church.tab.rites": "Obrady",
+ "realms_religion.church.mass.today": "Dnes je nedeľa: omša je dopoludnia.",
+ "realms_religion.church.mass.in": "Ďalšia nedeľná omša o %s dní.",
+ "realms_religion.church.mass.faithful": "Na omše chodí v meste %s ľudí.",
+ "realms_religion.church.rites.text": "Kto chodí na omšu, má lepšiu náladu a zlá myšlienka sa mu vnúti len napoly. Spoveď uľaví od krivdy. Sobáš má po kostole hostinu v krčme, dieťa dostane krstných rodičov a pohreb s farárom skráti smútok.",
+ "realms_religion.church.rites.log": "Posledné obrady",
+ "realms_religion.church.rites.none": "Zatiaľ sa tu neslúžilo.",
+ "realms_religion.church.rite.mass": "Omša",
+ "realms_religion.church.rite.wedding": "Sobáš",
+ "realms_religion.church.rite.birth": "Krst",
+ "realms_religion.church.rite.death": "Pohreb",
+ "realms_religion.church.rite.today": "dnes",
+ "realms_religion.church.rite.ago": "pred %s d.",
+ "realms_religion.church.rite.people": "prišlo ľudí: %s",
+ "realms_religion.memo.collection": "Zbierka na omši"
 }

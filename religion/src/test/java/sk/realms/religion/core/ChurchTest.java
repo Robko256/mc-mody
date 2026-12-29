@@ -95,6 +95,19 @@ class ChurchTest {
     }
 
     @Test
+    void massIsOnceASundayAndFaithLastsAWeek() {
+        Church c = new Church();
+        assertTrue(c.massDue("a", 14));
+        c.massed.put("a", 14L);
+        assertFalse(c.massDue("a", 14));
+        assertFalse(c.massDue("a", 15));
+        assertTrue(c.massDue("a", 21));
+        c.attended.put("x", 14L);
+        assertTrue(c.faithful("x", 21));
+        assertFalse(c.faithful("x", 22));
+    }
+
+    @Test
     void clergyHaveStableMaleIds() {
         assertEquals(Church.body("cardinal"), Church.body("cardinal"));
         assertFalse(sk.realms.economy.people.Look.female(sk.realms.economy.people.Person.lookOf(Church.body("pope:3"))));

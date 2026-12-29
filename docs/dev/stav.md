@@ -6,6 +6,9 @@
 - **Overené**: hranie v novom svete s mestom (úvodná scéna, stánok, predaj, otvorenie pekárne, prvý predaj, mapa mesta).
 - **Neoverené**: zvuk, plynulosť na cieľovom stroji, viac hráčov.
 - **Ďalší krok**: dojmy zakladateľa.
+## 2026-12-29 – Religion: cirkev, 2. časť (obrady)
+- Omša s lavicami a zbierkou, sobáš s hostinou, krst s krstnými rodičmi, pohreb s farárom, spoveď; viera tlmí vnútené emócie. Popis docs/religion/06.
+- Testy: build, GameTesty religion a church (-PvsetkyMody), snímky cirkev. Ďalej: rehole a exorcista.
 
 ## 2026-12-29 – Religion: cirkev, 1. časť po schválenom koncepte
 - Úrady (seminarista až pápež, 12 kardinálov, arcibiskup na štát), dar Úsvitu, konkláve v troch kolách, nátlak kultu od 3. úrovne; kúpa biskupa zrušená. Popis docs/religion/06.
