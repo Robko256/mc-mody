@@ -35,7 +35,7 @@ public final class Wardrobe {
             {"pravnicka", "konzulka", "konzulka", "dedicka", "dedicka", "sari", "kimono", "cestovatelka", "remeselnicka", "mamka", "ucitelka", "vdova"},
             {"babka", "starena", "dedicka", "vdova", "bylinkarka", "sari", "ucitelka"}, {"babka", "babka", "babka", "starena", "starena", "vdova", "sari"}};
     /** Práca (vrstva odevu z {@link Outfits}): odevy mužov | odevy žien. */
-    static final Map<String, String> JOBS = Map.ofEntries(Map.entry("beggar", "chudak|chudak"), Map.entry("magnate", "patricij,svihak|dedicka"), Map.entry("clerk", "uctovnik,bankar,svihak|pravnicka,uctovnik"), Map.entry("priest", "knaz|knaz"), Map.entry("scholar", "ucenec,filozof|ucenec,studentka"),
+    static final Map<String, String> JOBS = Map.ofEntries(Map.entry("beggar", "chudak|chudak"), Map.entry("magnate", "patricij,svihak|dedicka"), Map.entry("clerk", "uctovnik,bankar,svihak|pravnicka,uctovnik"), Map.entry("priest", "farar|farar"), Map.entry("seminarian", "seminarista|seminarista"), Map.entry("archbishop", "arcibiskup|arcibiskup"), Map.entry("bishop", "biskup|biskup"), Map.entry("cardinal", "kardinal|kardinal"), Map.entry("pope", "papez|papez"), Map.entry("scholar", "ucenec,filozof|ucenec,studentka"),
             Map.entry("smith", "kovac|kovac"), Map.entry("builder", "stavitel|stavitel"), Map.entry("mason", "kamenar|kamenar"), Map.entry("farmer", "rolnik|rolnik"), Map.entry("cook", "kuchar|kuchar"),
             Map.entry("fisher", "rybar|rybar"), Map.entry("forester", "lesnik|lesnik"), Map.entry("carpenter", "tesar|remeselnicka,tesar"), Map.entry("trader", "kupec,korenar,lagos|sari,cestovatelka,korenar,dedicka"),
             Map.entry("baker", "pekar|pekar"), Map.entry("brewer", "pivovarnik|pivovarnik"), Map.entry("courier", "posol|posol"), Map.entry("guard", "strazkyna|strazkyna"), Map.entry("healer", "lekarka|lekarka"),
@@ -48,7 +48,7 @@ public final class Wardrobe {
             Map.entry("posol", "list,zvitok"), Map.entry("kapitan", "zvitok,"), Map.entry("doskarka", "doskakolies"), Map.entry("versovnik", "list,"), Map.entry("lutnista", "lutna"), Map.entry("studentka", "kniha"), Map.entry("ucitelka", "kniha,doska"),
             Map.entry("ucenec", "kniha,zvitok"), Map.entry("filozof", "zvitok,kniha"), Map.entry("korenar", "podnos"), Map.entry("kupec", "doska,zvitok"), Map.entry("lagos", "podnos,"), Map.entry("krcmarka", "pohar,podnos"), Map.entry("bylinkarka", "kosik,kvety"),
             Map.entry("skladnik", "doska,"), Map.entry("hasic", "vedro"), Map.entry("rolnik", "kosik,"), Map.entry("tesar", "kladivo"), Map.entry("kovac", "kladivo"), Map.entry("kamenar", "kladivo"), Map.entry("remeselnicka", "kladivo,doska"),
-            Map.entry("cestovatelka", "kniha,kabelka,"), Map.entry("mamka", "kosik,kvety,"), Map.entry("par1", "kvety,,"), Map.entry("par2", "pohar,,"), Map.entry("knaz", "zezlo,kniha"), Map.entry("chudak", "kosik,,"), Map.entry("skolak", "kniha,"),
+            Map.entry("cestovatelka", "kniha,kabelka,"), Map.entry("mamka", "kosik,kvety,"), Map.entry("par1", "kvety,,"), Map.entry("par2", "pohar,,"), Map.entry("knaz", "zezlo,kniha"), Map.entry("biskup", "zezlo"), Map.entry("arcibiskup", "zezlo"), Map.entry("farar", "kniha"), Map.entry("kardinal", "kniha,zvitok"), Map.entry("papez", "zezlo"), Map.entry("chudak", "kosik,,"), Map.entry("skolak", "kniha,"),
             Map.entry("kapucniak", "doskakolies,,"), Map.entry("sari", "kvety,kosik,"), Map.entry("kimono", "kvety,"), Map.entry("maskara", "kvety,,"), Map.entry("starena", "kosik,kvety,"), Map.entry("babka", "kosik,kvety,"), Map.entry("dedko", "kniha,pohar,"), Map.entry("patricij", "zvitok,"), Map.entry("student", "kniha,zvitok,"), Map.entry("slecna", "kvety,kniha,"), Map.entry("dcera", "kosik,,"), Map.entry("pastierik", "kosik,,"), Map.entry("ucnik", "kladivo,,"), Map.entry("rybar", "vedro"), Map.entry("banik", "vedro,"));
     /** Účesy dospelých: osem druhov podľa človeka ({@link Look#style}), posledný sú drobné kučery. Každých asi desať rokov si človek vyberie iný. */
     static final String[][] HAIR_F = {{"bob", "korunka", "kudry", "mikado", "vlk"}, {"copy", "dvacopy", "pazik", "uzliky", "konsky"}, {"vlny", "polovica", "undercut", "lokne", "konsky"}, {"rovne", "vlny", "ulizane", "patka", "bob"},
@@ -136,7 +136,8 @@ public final class Wardrobe {
         int tone = Look.tone(look), warm = Look.roll(look, 31, 3) - 1;
         tints[PersonMesh.SKIN] = tint(warm == 0 ? TONES[tone] : mix(TONES[tone], TONES[Math.clamp(tone + warm, 0, 7)], 0.4F));
         int shade = Look.roll(look, 19, 7) - 3, hair = mix(HAIRS[Look.hair(look)], shade < 0 ? 0x1A1210 : 0xF0DCC0, Math.abs(shade) * 0.05F);
-        String beard = beard(look, age);
+        // Vyššie duchovenstvo je hladko oholené, aby brada nesplynula s rúchom.
+        String beard = job.equals("bishop") || job.equals("archbishop") || job.equals("cardinal") || job.equals("pope") ? null : beard(look, age);
         // Deti mávajú vlasy o odtieň svetlejšie a stmavnú im.
         if (age < 12) hair = mix(hair, 0xE0B878, 0.18F * (12 - age) / 12);
         if (age >= Life.ADULT && age < 34 && beard == null && Look.trait(look, 32, 9)) hair = DYES[Look.roll(look, 33, DYES.length)];

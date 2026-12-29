@@ -207,6 +207,25 @@ def outfits():
     add('stavitel', ['#efe4cc', '#4a5a78', '#d8741c'], ['C', opening('A', 3, 5), belt(LEATHER)], ('A', 6), hat=both(helmet('C'), slab(-5, -5, -7, 10, 1, 4, 'C')), covers=True)
     add('posol', [], ['#c2621f', hem(CREAM), belt(LEATHER)], ('#c2621f', 4), CREAM, 'S', (LEATHER, 5), (4, ['#c2621f', hem(CREAM)]), more=[strap()], hat=both(flat('#c2621f'), feather(CREAM)), covers=True)
     add('knaz', [], [CREAM, opening(GOLD, 3, 5)], (CREAM, 10), GOLD, CREAM, skirt=(11, [CREAM, front(lambda u, v: u in (3, 4), GOLD), hem(GOLD)], .5), more=[collar(RED, 3)], hat=both(ring(-8, 2, RED, .8), slab(-3, -13, -3, 6, 5, 6, lambda f, u, v, w, h: GOLD if f == 'f' and u in (2, 3) else CREAM)), covers=True)
+    # Katolícka cirkev (docs/religion/06): každá hodnosť má vlastnú farbu a pokrývku hlavy, vždy na dlhom rúchu s bielou a zlatou.
+    violet, white, scarlet = '#6b2f86', '#f4f0e4', '#c01f2e'
+    add('biskup', [], [violet, opening(white, 3, 5), gem(GOLD, 3), belt(GOLD)], (violet, 10), GOLD, white, (GOLD, 2),
+        skirt=(11, [white, front(lambda u, v: u in (3, 4), GOLD), hem(violet, 2)], .6), more=[cape(violet, 10, GOLD), collar(white, 2, .45)],
+        hat=both(ring(-8, 2, violet, .8), slab(-3.5, -12, -2.5, 7, 4, 5, lambda f, u, v, w, h: GOLD if f in 'fb' and (u in (3, 4) or v == h - 1) else white),
+                 slab(-2, -14, -2, 4, 2, 4, lambda f, u, v, w, h: GOLD if f == 'f' and u in (1, 2) else white)), covers=True)
+    add('kardinal', [], [scarlet, opening(white, 3, 5), gem(GOLD, 3), belt(GOLD)], (scarlet, 10), white, scarlet, (scarlet, 3),
+        skirt=(11, [scarlet, hem(white, 2), pleats(k(scarlet, .85))], .7), more=[collar(white, 2, .45), cape(scarlet, 9, GOLD)],
+        hat=both(brim(scarlet, GOLD, 13, 3), slab(-6.6, -6.4, -1, 1, 6, 2, GOLD), slab(5.6, -6.4, -1, 1, 6, 2, GOLD)), covers=True)
+    add('papez', [], [white, opening(GOLD, 3, 5), gem(scarlet, 2), belt(GOLD)], (white, 10), GOLD, white, (scarlet, 2),
+        skirt=(11, [white, front(lambda u, v: u in (3, 4), GOLD), hem(GOLD, 2)], .6), more=[collar(white, 2, .45), cape(white, 11, GOLD)],
+        hat=both(ring(-8, 2, GOLD, .9), slab(-3.5, -11, -3.5, 7, 3, 7, banded(white, GOLD)), slab(-2.5, -13.5, -2.5, 5, 2.5, 5, banded(white, GOLD)),
+                 slab(-1.5, -15.5, -1.5, 3, 2, 3, banded(white, GOLD)), slab(-.5, -17.5, -.5, 1, 2, 1, GOLD)), covers=True)
+    black, white2 = '#1d1a22', '#f4f0e4'
+    add('seminarista', [], [black, opening(white2, 2, 6, 3), belt(SHOE)], (black, 10), None, black, skirt=(11, [black], .5), covers=True)
+    add('farar', [], [black, opening(white2, 3, 5, 3), belt(SHOE), gem(GOLD, 3)], (black, 10), white2, black, skirt=(11, [black, front(lambda u, v: u in (3, 4), '#2e2a36')], .5), more=[collar(white2, 1, .45)], covers=True)
+    add('arcibiskup', [], [violet, opening(white, 3, 5), gem(GOLD, 3), belt(GOLD)], (violet, 10), GOLD, white, (GOLD, 2),
+        skirt=(11, [violet, front(lambda u, v: u in (3, 4), white), hem(GOLD, 2)], .7), more=[cape(white, 10, GOLD), collar(white, 2, .45), slab(-1, 0, -3.1, 2, 10, .6, lambda f, u, v, w, h: black if v in (2, 6, 9) else white, 'body')],
+        hat=both(ring(-8, 2, GOLD, .8), slab(-3.5, -13, -2.5, 7, 5, 5, lambda f, u, v, w, h: GOLD if f in 'fb' and (u in (3, 4) or v == h - 1) else violet), slab(-2, -15, -2, 4, 2, 4, violet)), covers=True)
     # Ulica
     add('doskarka', ['#f2c12e', '#8fa6c8', '#e0483a'], ['A', laces(LEATHER), hem('C')], cuff='C', shoe=(LEATHER, 2), hat=kerchief('C'), covers=True)
     add('versovnik', ['#7a1424', '#17171c', '#f7f4ec'], ['C', gem(GOLD, 3)], cuff=GOLD, shoe=('#ece8e0', 3), coat=(['A', opening(None, 2, 6), hem(GOLD)], 0), hat=both(brim(INK, GOLD, 12, 3), feather(CREAM)), covers=True)

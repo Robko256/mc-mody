@@ -1,0 +1,203 @@
+package sk.realms.religion.church;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.core.PriceLevel;
+import sk.realms.economy.world.EconomyService;
+import sk.realms.religion.compat.StateLink;
+import sk.realms.religion.content.CultContent;
+import sk.realms.religion.core.Church;
+import sk.realms.religion.core.ChurchData;
+import sk.realms.religion.net.CultNetwork;
+import sk.realms.religion.world.CultService;
+
+/** Okno cirkvi bez slotov, otvorí ho každý. Čo smie vedieť len kult, dostane len jeho boh. */
+public class ChurchMenu extends AbstractContainerMenu {
+    public static final class Town {
+        public String id = "", name = "";
+    }
+
+    public static final class Motion {
+        public int id, yes, needed;
+        public String kind = "", law = "";
+        public boolean done;
+    }
+
+    public static final class Candidate {
+        public String id = "", name = "", program = "";
+        public int age, votes;
+    }
+
+    public static final class View {
+        public List<Town> towns = new ArrayList<>();
+        public int town;
+        public String priest = "", bishop = "", archbishop = "", cardinal = "", seminarian = "", pope = "", program = "", state = "";
+        public long favour, balance, sermon, vote, recognition;
+        public long[] gifts = new long[3];
+        public boolean founder, head, recognised;
+        public int sermonWait, cardinals, believers, gift;
+        /** Ako blízko je pápež k menu; dostane ho len zakladateľ. */
+        public int suspicion;
+        /** Konkláve: {@code round} je počet hotových kôl. */
+        public boolean conclave, canPush;
+        public int round, needed;
+        public List<Candidate> candidates = new ArrayList<>();
+        public List<Motion> motions = new ArrayList<>();
+        public String message = "";
+        public boolean ok;
+    }
+
+    public enum Action { TOWN, DONATE, PRAISE, PEACE, YES, NO, RECOGNISE, PUSH }
+
+    private @Nullable View view;
+    private @Nullable UUID town;
+
+    public ChurchMenu(int containerId) { super(CultContent.CHURCH_MENU.get(), containerId); }
+
+    /** {@code at} = mesto kostola; {@code null} = prvé. */
+    public static boolean open(ServerPlayer sp, @Nullable UUID at) {
+        if (ChurchService.parishes(sp.level().getServer()).isEmpty()) return false;
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ChurchMenu(id), Component.translatable("realms_religion.church.window")));
+        if (!(sp.containerMenu instanceof ChurchMenu m)) return false;
+        m.town = at;
+        m.send(sp, null, Church.Answer.NONE);
+        return true;
+    }
+
+    /** Ukáže dané mesto (aj pre testy). */
+    public ChurchMenu at(UUID town) {
+        this.town = town;
+        return this;
+    }
+
+    public @Nullable View view() { return view; }
+
+    public void setView(View v) { this.view = v; }
+
+    public void handle(ServerPlayer sp, Action a, int number) {
+        MinecraftServer server = sp.level().getServer();
+        List<ChurchService.Parish> all = ChurchService.parishes(server);
+        if (all.isEmpty()) return;
+        ChurchService.Parish p = here(all);
+        Church.Answer r = switch (a) {
+            case TOWN -> {
+                town = all.get(Math.floorMod(number, all.size())).town();
+                yield Church.Answer.NONE;
+            }
+            case DONATE -> ChurchService.donate(sp, p.town(), number);
+            case PRAISE -> ChurchService.preach(sp, p.town(), false);
+            case PEACE -> ChurchService.preach(sp, p.town(), true);
+            case YES -> ChurchService.sway(sp, p.town(), number, true);
+            case NO -> ChurchService.sway(sp, p.town(), number, false);
+            case RECOGNISE -> ChurchService.recognise(sp, p.town());
+            case PUSH -> {
+                View now = view(sp);
+                yield number >= 0 && number < now.candidates.size() ? ChurchService.push(sp, now.candidates.get(number).id) : Church.Answer.NO_CONCLAVE;
+            }
+        };
+        send(sp, a, r);
+    }
+
+    private ChurchService.Parish here(List<ChurchService.Parish> all) { return all.stream().filter(x -> x.town().equals(town)).findFirst().orElse(all.getFirst()); }
+
+    private void send(ServerPlayer sp, @Nullable Action a, Church.Answer r) {
+        View v = view(sp);
+        v.ok = r == Church.Answer.NONE;
+        v.message = !v.ok ? "realms_religion.church.no." + r.name().toLowerCase(java.util.Locale.ROOT)
+                : a == null || a == Action.TOWN ? "" : "realms_religion.church.ok." + a.name().toLowerCase(java.util.Locale.ROOT);
+        CultNetwork.send(sp, new CultNetwork.ChurchSnapshot(containerId, CultNetwork.GSON.toJson(v)));
+    }
+
+    public View view(ServerPlayer sp) {
+        View v = new View();
+        MinecraftServer server = sp.level().getServer();
+        List<ChurchService.Parish> all = ChurchService.parishes(server);
+        if (all.isEmpty()) return v;
+        ChurchService.Parish p = here(all);
+        town = p.town();
+        for (ChurchService.Parish x : all) {
+            Town t = new Town();
+            t.id = x.town().toString();
+            t.name = x.name();
+            v.towns.add(t);
+        }
+        v.town = all.indexOf(p);
+        ChurchService.staff(server);
+        Church church = ChurchData.get(server).church;
+        Church.Diocese d = church.diocese(p.town().toString());
+        long day = EconomyService.day(server);
+        String who = sp.getUUID().toString(), town_ = p.town().toString();
+        v.priest = p.priest() == null ? ChurchService.name(Church.body("priest:" + town_)) : p.priestName();
+        v.bishop = named(church.find(Church.Rank.BISHOP, town_));
+        v.seminarian = named(church.find(Church.Rank.SEMINARIAN, town_));
+        StateLink.State here = ChurchService.state(server, p);
+        v.archbishop = here == null ? "" : named(church.find(Church.Rank.ARCHBISHOP, here.id().toString()));
+        var cardinals = church.of(Church.Rank.CARDINAL);
+        v.cardinals = cardinals.size();
+        v.cardinal = cardinals.isEmpty() ? "" : cardinals.getFirst().name;
+        v.pope = church.popeName;
+        v.program = church.program().key();
+        v.believers = ChurchService.believers(all);
+        v.gift = church.gift(v.believers);
+        v.favour = church.favour(d, who, day);
+        v.balance = CultService.balance(sp);
+        for (int i = 0; i < 3; i++) v.gifts[i] = PriceLevel.live(Church.GIFTS[i]);
+        v.sermon = PriceLevel.live(Church.SERMON);
+        v.vote = PriceLevel.live(Church.VOTE);
+        v.recognition = PriceLevel.live(Church.RECOGNITION);
+        v.founder = CultService.commands(sp, sk.realms.religion.core.God.FOUNDER);
+        v.suspicion = v.founder ? church.suspicion : 0;
+        v.sermonWait = (int) Math.max(0, d.preached + Church.WEEK - day);
+        if (church.conclave != null) {
+            v.conclave = true;
+            v.round = church.conclave.round;
+            v.needed = church.needed(day);
+            v.canPush = ChurchService.cult(sp) != null && church.conclave.pushed != church.conclave.round;
+            var tally = church.tally();
+            for (Church.Clergy c : church.electors(day)) {
+                Candidate out = new Candidate();
+                out.id = c.id;
+                out.name = c.name;
+                out.program = c.program.key();
+                out.age = c.age(day);
+                out.votes = tally.getOrDefault(c.id, 0);
+                v.candidates.add(out);
+            }
+        }
+        StateLink.State s = ChurchService.state(server, p);
+        if (s != null) {
+            v.state = s.name();
+            v.head = s.head().equals(sp.getUUID());
+            v.recognised = church.recognised.contains(who);
+            for (StateLink.Motion m : s.motions()) {
+                if (v.motions.size() >= 6) break;
+                Motion out = new Motion();
+                out.id = m.id();
+                out.kind = m.kind();
+                out.law = m.law();
+                out.yes = m.yes();
+                out.needed = m.needed();
+                out.done = d.swayed.contains(s.id() + ":" + m.id());
+                v.motions.add(out);
+            }
+        }
+        return v;
+    }
+
+    private static String named(Church.Clergy c) { return c == null ? "" : c.name; }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+
+    @Override
+    public boolean stillValid(Player player) { return true; }
+}

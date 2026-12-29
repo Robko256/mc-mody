@@ -47,6 +47,9 @@ jobs:
       - name: GameTesty Religion (spolu s Economy)
         run: ./gradlew :religion:runGameTestServer --console=plain
 
+      - name: GameTest cirkvi (s Civilization a Governance)
+        run: ./gradlew :religion:runGameTestServer -PvsetkyMody -PgameTests=realms_religion:church --console=plain
+
       - name: GameTesty Civilization (spolu s Economy)
         run: ./gradlew :civilization:runGameTestServer --console=plain
 

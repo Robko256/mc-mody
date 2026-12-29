@@ -1,0 +1,102 @@
+package sk.realms.religion.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class ChurchTest {
+    private static Church founded(long day) {
+        Church c = new Church();
+        c.staff(List.of("a", "b"), List.of("s"), day, id -> "Meno", town -> new Church.Recruit("r-" + town, "Novic", 19));
+        return c;
+    }
+
+    @Test
+    void favourExpiresAndIsSpentOldestFirst() {
+        Church c = new Church();
+        Church.Diocese d = c.diocese("a");
+        c.donate(d, "me", 500, 0);
+        c.donate(d, "me", 2_000, 10);
+        assertEquals(2_500, c.favour(d, "me", 10));
+        assertFalse(c.spend(d, "me", 3_000, 10));
+        assertTrue(c.spend(d, "me", 1_000, 10));
+        assertEquals(1_500, c.favour(d, "me", 10));
+        assertEquals(0, c.favour(d, "me", 10 + Church.MEMORY));
+    }
+
+    @Test
+    void foundingFillsEveryOffice() {
+        Church c = founded(5);
+        assertNotNull(c.pope());
+        assertFalse(c.popeName.isEmpty());
+        assertEquals(Church.CARDINALS, c.of(Church.Rank.CARDINAL).size());
+        assertEquals(2, c.of(Church.Rank.BISHOP).size());
+        assertEquals(1, c.of(Church.Rank.ARCHBISHOP).size());
+        assertEquals("r-a", c.find(Church.Rank.SEMINARIAN, "a").id);
+    }
+
+    @Test
+    void popeDeathLeadsToConclaveOfAtMostThreeRounds() {
+        Church c = founded(0);
+        c.die(c.pope(), 10);
+        assertNull(c.pope());
+        assertTrue(c.popeName.isEmpty());
+        assertEquals(11, c.conclave.day);
+        Church.Clergy winner = null;
+        int rounds = 0;
+        while (winner == null) {
+            winner = c.round(11);
+            rounds++;
+        }
+        assertTrue(rounds <= Church.ROUNDS);
+        assertNull(c.conclave);
+        assertEquals(winner, c.pope());
+        assertEquals(2, c.papacy);
+        c.staff(List.of("a", "b"), List.of("s"), 12, id -> "Meno", town -> null);
+        assertEquals(Church.CARDINALS, c.of(Church.Rank.CARDINAL).size());
+        assertNotNull(c.find(Church.Rank.ARCHBISHOP, "s"));
+    }
+
+    @Test
+    void pressureOnCowardsMakesThePope() {
+        Church c = founded(0);
+        c.die(c.pope(), 0);
+        Church.Clergy mine = c.of(Church.Rank.CARDINAL).getLast();
+        c.clergy.stream().filter(x -> x.rank == Church.Rank.CARDINAL).forEach(x -> x.courage = 1);
+        assertEquals(Church.Answer.NONE, c.push(mine.id, 1));
+        assertEquals(Church.Answer.WAIT, c.push(mine.id, 1));
+        // Keď sa zatlačí na všetkých, zvolia ho hneď v prvom kole.
+        for (Church.Clergy e : c.electors(1)) c.conclave.pressed.put(e.id, mine.id);
+        assertEquals(mine, c.round(1));
+    }
+
+    @Test
+    void confessionHeardOncePerPerson() {
+        Church c = new Church();
+        Church.Diocese d = c.diocese("a");
+        assertEquals(List.of("x"), c.confess(d, List.of("x", "y")));
+        assertEquals(List.of("y"), c.confess(d, List.of("x", "y")));
+        c.confess(d, List.of("x"));
+        assertEquals(List.of("x"), d.sins);
+    }
+
+    @Test
+    void visionsSlowlyFindTheName() {
+        Church c = founded(0);
+        int weeks = 1;
+        while (!c.vision(40)) weeks++;
+        assertTrue(weeks > 10, "príliš rýchlo: " + weeks);
+        assertEquals(60, c.suspicion);
+    }
+
+    @Test
+    void clergyHaveStableMaleIds() {
+        assertEquals(Church.body("cardinal"), Church.body("cardinal"));
+        assertFalse(sk.realms.economy.people.Look.female(sk.realms.economy.people.Person.lookOf(Church.body("pope:3"))));
+    }
+}
