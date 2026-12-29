@@ -1,0 +1,516 @@
+cube dwarf_wall stone
+stairs dwarf_wall_stairs stone of=dwarf_wall
+slab dwarf_wall_slab stone
+wall dwarf_wall_wall stone
+cube dwarf_dark stone
+stairs dwarf_dark_stairs stone of=dwarf_dark
+slab dwarf_dark_slab stone
+wall dwarf_dark_wall stone
+cube dwarf_trim stone
+pillar dwarf_pillar stone
+cube dwarf_floor stone
+stairs dwarf_floor_stairs stone of=dwarf_floor
+slab dwarf_floor_slab stone
+cube dwarf_panel stone
+cube dwarf_metal stone
+stairs dwarf_metal_stairs stone of=dwarf_metal
+slab dwarf_metal_slab stone
+cube dwarf_lamp stone light=15
+glass dwarf_glass glass light=6
+cube dwarf_roof stone
+stairs dwarf_roof_stairs stone of=dwarf_roof
+slab dwarf_roof_slab stone
+cube dwarf_crest_0 stone
+cube dwarf_crest_1 stone
+cube dwarf_crest_2 stone
+cube dwarf_crest_3 stone
+cube dwarf_crest_4 stone
+cube dwarf_crest_5 stone
+cube dwarf_crest_6 stone
+cube dwarf_crest_7 stone
+cube dwarf_crest_8 stone
+cube dwarf_turf dirt
+cube dwarf_soil dirt
+cube dwarf_rock stone
+stairs dwarf_rock_stairs stone of=dwarf_rock
+slab dwarf_rock_slab stone
+pillar dwarf_log wood
+cube dwarf_planks wood
+stairs dwarf_planks_stairs wood of=dwarf_planks
+slab dwarf_planks_slab wood
+leaves dwarf_leaves leaves
+plant dwarf_sprout plant light=0
+plant dwarf_bloom plant light=0
+cube elf_wall stone
+stairs elf_wall_stairs stone of=elf_wall
+slab elf_wall_slab stone
+wall elf_wall_wall stone
+cube elf_dark stone
+stairs elf_dark_stairs stone of=elf_dark
+slab elf_dark_slab stone
+wall elf_dark_wall stone
+cube elf_trim stone
+pillar elf_pillar stone
+cube elf_floor stone
+stairs elf_floor_stairs stone of=elf_floor
+slab elf_floor_slab stone
+cube elf_panel stone
+cube elf_metal stone
+stairs elf_metal_stairs stone of=elf_metal
+slab elf_metal_slab stone
+cube elf_lamp stone light=15
+glass elf_glass glass light=6
+cube elf_roof stone
+stairs elf_roof_stairs stone of=elf_roof
+slab elf_roof_slab stone
+cube elf_crest_0 stone
+cube elf_crest_1 stone
+cube elf_crest_2 stone
+cube elf_crest_3 stone
+cube elf_crest_4 stone
+cube elf_crest_5 stone
+cube elf_crest_6 stone
+cube elf_crest_7 stone
+cube elf_crest_8 stone
+cube elf_turf dirt
+cube elf_soil dirt
+cube elf_rock stone
+stairs elf_rock_stairs stone of=elf_rock
+slab elf_rock_slab stone
+pillar elf_log wood
+cube elf_planks wood
+stairs elf_planks_stairs wood of=elf_planks
+slab elf_planks_slab wood
+leaves elf_leaves leaves
+plant elf_sprout plant light=0
+plant elf_bloom plant light=0
+cube dusk_wall stone
+stairs dusk_wall_stairs stone of=dusk_wall
+slab dusk_wall_slab stone
+wall dusk_wall_wall stone
+cube dusk_dark stone
+stairs dusk_dark_stairs stone of=dusk_dark
+slab dusk_dark_slab stone
+wall dusk_dark_wall stone
+cube dusk_trim stone
+pillar dusk_pillar stone
+cube dusk_floor stone
+stairs dusk_floor_stairs stone of=dusk_floor
+slab dusk_floor_slab stone
+cube dusk_panel stone
+cube dusk_metal stone
+stairs dusk_metal_stairs stone of=dusk_metal
+slab dusk_metal_slab stone
+cube dusk_lamp stone light=15
+glass dusk_glass glass light=6
+cube dusk_roof stone
+stairs dusk_roof_stairs stone of=dusk_roof
+slab dusk_roof_slab stone
+cube dusk_crest_0 stone
+cube dusk_crest_1 stone
+cube dusk_crest_2 stone
+cube dusk_crest_3 stone
+cube dusk_crest_4 stone
+cube dusk_crest_5 stone
+cube dusk_crest_6 stone
+cube dusk_crest_7 stone
+cube dusk_crest_8 stone
+cube dusk_turf dirt
+cube dusk_soil dirt
+cube dusk_rock stone
+stairs dusk_rock_stairs stone of=dusk_rock
+slab dusk_rock_slab stone
+pillar dusk_log wood
+cube dusk_planks wood
+stairs dusk_planks_stairs wood of=dusk_planks
+slab dusk_planks_slab wood
+leaves dusk_leaves leaves
+plant dusk_sprout plant light=0
+plant dusk_bloom plant light=7
+cube hill_wall stone
+stairs hill_wall_stairs stone of=hill_wall
+slab hill_wall_slab stone
+wall hill_wall_wall stone
+cube hill_dark stone
+stairs hill_dark_stairs stone of=hill_dark
+slab hill_dark_slab stone
+wall hill_dark_wall stone
+cube hill_trim stone
+pillar hill_pillar stone
+cube hill_floor stone
+stairs hill_floor_stairs stone of=hill_floor
+slab hill_floor_slab stone
+cube hill_panel stone
+cube hill_metal stone
+stairs hill_metal_stairs stone of=hill_metal
+slab hill_metal_slab stone
+cube hill_lamp stone light=15
+glass hill_glass glass light=6
+cube hill_roof stone
+stairs hill_roof_stairs stone of=hill_roof
+slab hill_roof_slab stone
+cube hill_crest_0 stone
+cube hill_crest_1 stone
+cube hill_crest_2 stone
+cube hill_crest_3 stone
+cube hill_crest_4 stone
+cube hill_crest_5 stone
+cube hill_crest_6 stone
+cube hill_crest_7 stone
+cube hill_crest_8 stone
+cube hill_turf dirt
+cube hill_soil dirt
+cube hill_rock stone
+stairs hill_rock_stairs stone of=hill_rock
+slab hill_rock_slab stone
+pillar hill_log wood
+cube hill_planks wood
+stairs hill_planks_stairs wood of=hill_planks
+slab hill_planks_slab wood
+leaves hill_leaves leaves
+plant hill_sprout plant light=0
+plant hill_bloom plant light=0
+cube drake_wall stone
+stairs drake_wall_stairs stone of=drake_wall
+slab drake_wall_slab stone
+wall drake_wall_wall stone
+cube drake_dark stone
+stairs drake_dark_stairs stone of=drake_dark
+slab drake_dark_slab stone
+wall drake_dark_wall stone
+cube drake_trim stone
+pillar drake_pillar stone
+cube drake_floor stone
+stairs drake_floor_stairs stone of=drake_floor
+slab drake_floor_slab stone
+cube drake_panel stone
+cube drake_metal stone
+stairs drake_metal_stairs stone of=drake_metal
+slab drake_metal_slab stone
+cube drake_lamp stone light=15
+glass drake_glass glass light=6
+cube drake_roof stone
+stairs drake_roof_stairs stone of=drake_roof
+slab drake_roof_slab stone
+cube drake_crest_0 stone
+cube drake_crest_1 stone
+cube drake_crest_2 stone
+cube drake_crest_3 stone
+cube drake_crest_4 stone
+cube drake_crest_5 stone
+cube drake_crest_6 stone
+cube drake_crest_7 stone
+cube drake_crest_8 stone
+cube drake_turf dirt
+cube drake_soil dirt
+cube drake_rock stone
+stairs drake_rock_stairs stone of=drake_rock
+slab drake_rock_slab stone
+pillar drake_log wood
+cube drake_planks wood
+stairs drake_planks_stairs wood of=drake_planks
+slab drake_planks_slab wood
+leaves drake_leaves leaves
+plant drake_sprout plant light=0
+plant drake_bloom plant light=7
+cube orc_wall stone
+stairs orc_wall_stairs stone of=orc_wall
+slab orc_wall_slab stone
+wall orc_wall_wall stone
+cube orc_dark stone
+stairs orc_dark_stairs stone of=orc_dark
+slab orc_dark_slab stone
+wall orc_dark_wall stone
+cube orc_trim stone
+pillar orc_pillar stone
+cube orc_floor stone
+stairs orc_floor_stairs stone of=orc_floor
+slab orc_floor_slab stone
+cube orc_panel stone
+cube orc_metal stone
+stairs orc_metal_stairs stone of=orc_metal
+slab orc_metal_slab stone
+cube orc_lamp stone light=15
+glass orc_glass glass light=6
+cube orc_roof stone
+stairs orc_roof_stairs stone of=orc_roof
+slab orc_roof_slab stone
+cube orc_crest_0 stone
+cube orc_crest_1 stone
+cube orc_crest_2 stone
+cube orc_crest_3 stone
+cube orc_crest_4 stone
+cube orc_crest_5 stone
+cube orc_crest_6 stone
+cube orc_crest_7 stone
+cube orc_crest_8 stone
+cube orc_turf dirt
+cube orc_soil dirt
+cube orc_rock stone
+stairs orc_rock_stairs stone of=orc_rock
+slab orc_rock_slab stone
+pillar orc_log wood
+cube orc_planks wood
+stairs orc_planks_stairs wood of=orc_planks
+slab orc_planks_slab wood
+leaves orc_leaves leaves
+plant orc_sprout plant light=0
+plant orc_bloom plant light=0
+cube goblin_wall stone
+stairs goblin_wall_stairs stone of=goblin_wall
+slab goblin_wall_slab stone
+wall goblin_wall_wall stone
+cube goblin_dark stone
+stairs goblin_dark_stairs stone of=goblin_dark
+slab goblin_dark_slab stone
+wall goblin_dark_wall stone
+cube goblin_trim stone
+pillar goblin_pillar stone
+cube goblin_floor stone
+stairs goblin_floor_stairs stone of=goblin_floor
+slab goblin_floor_slab stone
+cube goblin_panel stone
+cube goblin_metal stone
+stairs goblin_metal_stairs stone of=goblin_metal
+slab goblin_metal_slab stone
+cube goblin_lamp stone light=15
+glass goblin_glass glass light=6
+cube goblin_roof stone
+stairs goblin_roof_stairs stone of=goblin_roof
+slab goblin_roof_slab stone
+cube goblin_crest_0 stone
+cube goblin_crest_1 stone
+cube goblin_crest_2 stone
+cube goblin_crest_3 stone
+cube goblin_crest_4 stone
+cube goblin_crest_5 stone
+cube goblin_crest_6 stone
+cube goblin_crest_7 stone
+cube goblin_crest_8 stone
+cube goblin_turf dirt
+cube goblin_soil dirt
+cube goblin_rock stone
+stairs goblin_rock_stairs stone of=goblin_rock
+slab goblin_rock_slab stone
+pillar goblin_log wood
+cube goblin_planks wood
+stairs goblin_planks_stairs wood of=goblin_planks
+slab goblin_planks_slab wood
+leaves goblin_leaves leaves
+plant goblin_sprout plant light=0
+plant goblin_bloom plant light=0
+cube sea_wall stone
+stairs sea_wall_stairs stone of=sea_wall
+slab sea_wall_slab stone
+wall sea_wall_wall stone
+cube sea_dark stone
+stairs sea_dark_stairs stone of=sea_dark
+slab sea_dark_slab stone
+wall sea_dark_wall stone
+cube sea_trim stone
+pillar sea_pillar stone
+cube sea_floor stone
+stairs sea_floor_stairs stone of=sea_floor
+slab sea_floor_slab stone
+cube sea_panel stone
+cube sea_metal stone
+stairs sea_metal_stairs stone of=sea_metal
+slab sea_metal_slab stone
+cube sea_lamp stone light=15
+glass sea_glass glass light=6
+cube sea_roof stone
+stairs sea_roof_stairs stone of=sea_roof
+slab sea_roof_slab stone
+cube sea_crest_0 stone
+cube sea_crest_1 stone
+cube sea_crest_2 stone
+cube sea_crest_3 stone
+cube sea_crest_4 stone
+cube sea_crest_5 stone
+cube sea_crest_6 stone
+cube sea_crest_7 stone
+cube sea_crest_8 stone
+cube sea_turf dirt
+cube sea_soil dirt
+cube sea_rock stone
+stairs sea_rock_stairs stone of=sea_rock
+slab sea_rock_slab stone
+pillar sea_log wood
+cube sea_planks wood
+stairs sea_planks_stairs wood of=sea_planks
+slab sea_planks_slab wood
+leaves sea_leaves leaves
+plant sea_sprout plant light=0
+plant sea_bloom plant light=0
+cube giant_wall stone
+stairs giant_wall_stairs stone of=giant_wall
+slab giant_wall_slab stone
+wall giant_wall_wall stone
+cube giant_dark stone
+stairs giant_dark_stairs stone of=giant_dark
+slab giant_dark_slab stone
+wall giant_dark_wall stone
+cube giant_trim stone
+pillar giant_pillar stone
+cube giant_floor stone
+stairs giant_floor_stairs stone of=giant_floor
+slab giant_floor_slab stone
+cube giant_panel stone
+cube giant_metal stone
+stairs giant_metal_stairs stone of=giant_metal
+slab giant_metal_slab stone
+cube giant_lamp stone light=15
+glass giant_glass glass light=6
+cube giant_roof stone
+stairs giant_roof_stairs stone of=giant_roof
+slab giant_roof_slab stone
+cube giant_crest_0 stone
+cube giant_crest_1 stone
+cube giant_crest_2 stone
+cube giant_crest_3 stone
+cube giant_crest_4 stone
+cube giant_crest_5 stone
+cube giant_crest_6 stone
+cube giant_crest_7 stone
+cube giant_crest_8 stone
+cube giant_turf dirt
+cube giant_soil dirt
+cube giant_rock stone
+stairs giant_rock_stairs stone of=giant_rock
+slab giant_rock_slab stone
+pillar giant_log wood
+cube giant_planks wood
+stairs giant_planks_stairs wood of=giant_planks
+slab giant_planks_slab wood
+leaves giant_leaves leaves
+plant giant_sprout plant light=0
+plant giant_bloom plant light=0
+cube bird_wall stone
+stairs bird_wall_stairs stone of=bird_wall
+slab bird_wall_slab stone
+wall bird_wall_wall stone
+cube bird_dark stone
+stairs bird_dark_stairs stone of=bird_dark
+slab bird_dark_slab stone
+wall bird_dark_wall stone
+cube bird_trim stone
+pillar bird_pillar stone
+cube bird_floor stone
+stairs bird_floor_stairs stone of=bird_floor
+slab bird_floor_slab stone
+cube bird_panel stone
+cube bird_metal stone
+stairs bird_metal_stairs stone of=bird_metal
+slab bird_metal_slab stone
+cube bird_lamp stone light=15
+glass bird_glass glass light=6
+cube bird_roof stone
+stairs bird_roof_stairs stone of=bird_roof
+slab bird_roof_slab stone
+cube bird_crest_0 stone
+cube bird_crest_1 stone
+cube bird_crest_2 stone
+cube bird_crest_3 stone
+cube bird_crest_4 stone
+cube bird_crest_5 stone
+cube bird_crest_6 stone
+cube bird_crest_7 stone
+cube bird_crest_8 stone
+cube bird_turf dirt
+cube bird_soil dirt
+cube bird_rock stone
+stairs bird_rock_stairs stone of=bird_rock
+slab bird_rock_slab stone
+pillar bird_log wood
+cube bird_planks wood
+stairs bird_planks_stairs wood of=bird_planks
+slab bird_planks_slab wood
+leaves bird_leaves leaves
+plant bird_sprout plant light=0
+plant bird_bloom plant light=0
+cube fox_wall stone
+stairs fox_wall_stairs stone of=fox_wall
+slab fox_wall_slab stone
+wall fox_wall_wall stone
+cube fox_dark stone
+stairs fox_dark_stairs stone of=fox_dark
+slab fox_dark_slab stone
+wall fox_dark_wall stone
+cube fox_trim stone
+pillar fox_pillar stone
+cube fox_floor stone
+stairs fox_floor_stairs stone of=fox_floor
+slab fox_floor_slab stone
+cube fox_panel stone
+cube fox_metal stone
+stairs fox_metal_stairs stone of=fox_metal
+slab fox_metal_slab stone
+cube fox_lamp stone light=15
+glass fox_glass glass light=6
+cube fox_roof stone
+stairs fox_roof_stairs stone of=fox_roof
+slab fox_roof_slab stone
+cube fox_crest_0 stone
+cube fox_crest_1 stone
+cube fox_crest_2 stone
+cube fox_crest_3 stone
+cube fox_crest_4 stone
+cube fox_crest_5 stone
+cube fox_crest_6 stone
+cube fox_crest_7 stone
+cube fox_crest_8 stone
+cube fox_turf dirt
+cube fox_soil dirt
+cube fox_rock stone
+stairs fox_rock_stairs stone of=fox_rock
+slab fox_rock_slab stone
+pillar fox_log wood
+cube fox_planks wood
+stairs fox_planks_stairs wood of=fox_planks
+slab fox_planks_slab wood
+leaves fox_leaves leaves
+plant fox_sprout plant light=0
+plant fox_bloom plant light=0
+cube dune_wall stone
+stairs dune_wall_stairs stone of=dune_wall
+slab dune_wall_slab stone
+wall dune_wall_wall stone
+cube dune_dark stone
+stairs dune_dark_stairs stone of=dune_dark
+slab dune_dark_slab stone
+wall dune_dark_wall stone
+cube dune_trim stone
+pillar dune_pillar stone
+cube dune_floor stone
+stairs dune_floor_stairs stone of=dune_floor
+slab dune_floor_slab stone
+cube dune_panel stone
+cube dune_metal stone
+stairs dune_metal_stairs stone of=dune_metal
+slab dune_metal_slab stone
+cube dune_lamp stone light=15
+glass dune_glass glass light=6
+cube dune_roof stone
+stairs dune_roof_stairs stone of=dune_roof
+slab dune_roof_slab stone
+cube dune_crest_0 stone
+cube dune_crest_1 stone
+cube dune_crest_2 stone
+cube dune_crest_3 stone
+cube dune_crest_4 stone
+cube dune_crest_5 stone
+cube dune_crest_6 stone
+cube dune_crest_7 stone
+cube dune_crest_8 stone
+cube dune_turf dirt
+cube dune_soil dirt
+cube dune_rock stone
+stairs dune_rock_stairs stone of=dune_rock
+slab dune_rock_slab stone
+pillar dune_log wood
+cube dune_planks wood
+stairs dune_planks_stairs wood of=dune_planks
+slab dune_planks_slab wood
+leaves dune_leaves leaves
+plant dune_sprout plant light=0
+plant dune_bloom plant light=0
