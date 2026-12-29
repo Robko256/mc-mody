@@ -50,6 +50,14 @@ public record CommerceSnapshot(int containerId, View view) implements CustomPack
      */
     public record Realm(String id, String name, String type, long week, String director, int goal, String trouble, int wish, long cost) { }
 
+    /** Majetok hráča: položky, súčet po dňoch (posledný je teraz), násobok zisku pri ocenení a miesto v meste (0 = ešte neznáme). */
+    public static final class Wealth {
+        public sk.realms.economy.power.Valuation.Sheet sheet;
+        public int weeks;
+        public List<Long> history = new ArrayList<>();
+        public int place;
+    }
+
     public static final class View {
         public long day;
         public long balance;
@@ -69,6 +77,7 @@ public record CommerceSnapshot(int containerId, View view) implements CustomPack
         public List<Open> open = new ArrayList<>();
         public sk.realms.economy.commerce.Evening.Card evening;
         public List<Realm> empire = new ArrayList<>();
+        public Wealth wealth;
         public List<Integer> materialsBps = new ArrayList<>();
         public List<Long> advertCost = new ArrayList<>();
 

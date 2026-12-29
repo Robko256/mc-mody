@@ -548,6 +548,7 @@ public final class CommerceService {
             case OPEN -> r.action() == CommerceRequest.FOUND ? found(p, menu, r) : null;
             case EVENING -> r.action() == CommerceRequest.TRY ? attempt(p, r.a()) : null;
             case EMPIRE -> r.action() == CommerceRequest.DIRECT ? direct(p, r) : r.action() == CommerceRequest.GRANT ? grant(p, r.id()) : null;
+            case WEALTH -> null;
             case MARKETPLACE -> r.action() >= CommerceRequest.OPEN_PLACE && r.action() <= CommerceRequest.INVITE ? place(p, menu, r) : null;
             case FORWARD -> r.action() >= CommerceRequest.POST && r.action() <= CommerceRequest.DELIVER ? forward(p, r) : null;
             case DEAL -> r.action() >= CommerceRequest.MONEY ? deal(p, menu, r) : null;
@@ -703,6 +704,7 @@ public final class CommerceService {
             case OPEN -> openable(server, v);
             case EVENING -> v.evening = card(p);
             case EMPIRE -> empire(v, c, p);
+            case WEALTH -> WealthService.view(v, p);
         }
         if (outcome != null) {
             v.message = outcome.messageKey();

@@ -39,6 +39,7 @@ public final class EconomyGuide {
                 Guide.tip("poster"))).after(p -> Guide.did("realms_economy.guide.start", "money", p)));
         Guide.add(new Guide.Chapter("realms_economy.guide.invest", List.of(
                 Guide.step("fund", p -> market(p).funds.values().stream().anyMatch(f -> held(f, p))),
+                Guide.step("wealth", p -> GuideTrack.kept(p).getBooleanOr(HubService.SEEN_WEALTH, false)).opens(p -> HubService.open(p, HubService.Target.WEALTH.ordinal(), "")),
                 Guide.step("shares", p -> market(p).listings.values().stream().anyMatch(l -> holds(l, p))),
                 Guide.tip("loan"),
                 Guide.tip("trade"))).after(p -> Guide.did("realms_economy.guide.firm", "found", p)));

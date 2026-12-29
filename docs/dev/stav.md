@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Majetok hráča a ocenenie firiem
+- **Stav**: `docs/economy/62-majetok-a-ocenenie.md`. Jeden výpočet `power/Valuation`, okno Majetok v hlavnom menu, rozhranie `api/WealthApi` pre Elite (Supreme, hranica 10 000 000 €).
+- **Testy**: JUnit `PowerTest` (ocenenie, dlhy raz, akcie raz, história), GameTest `power_wealth`, snímky `REVIEW_SCENE=majetok` aj v 1152x720.
+- **Neoverené**: hranie rukou, angličtina na obrazovke, kasíno medzi firmami na snímke.
+- **Ďalší krok**: Supreme si číslo prevezme v module Elite.
+
 ## 2026-12-28 – Menšie mesto namiesto ulice
 - **Stav**: `docs/civilization/39-prve-mesto.md`. Prvé mesto má námestie, sieť ulíc, štvrte a hradby so štyrmi bránami: 29 stavieb osady, 6 podnikov, vyše 50 ľudí. Pôdorys kreslí `tools/art/civ/prve_mesto.py`.
 - **Testy**: `civ_first_town`, skúšky mocí na obyvateľoch mesta v Religion, snímky `prve_mesto` a `prve_mesto_flat`.
