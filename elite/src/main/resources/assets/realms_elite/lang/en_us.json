@@ -2503,6 +2503,7 @@
   "realms_elite.reign.refusal.asleep": "This power is asleep. Supreme will wake it once you complete the task.",
   "realms_elite.sway.asleep": "This power is asleep. Supreme will wake it once you complete the task.",
   "realms_elite.supreme.hub": "Supreme",
+  "realms_elite.supreme.hub.short": "his goals for you",
   "realms_elite.supreme.command": "Supreme: %s",
   "realms_elite.supreme.command.no": "That is not possible right now.",
   "realms_elite.supreme.skip": "%s: skip",
