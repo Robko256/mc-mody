@@ -131,16 +131,40 @@ public final class FamilyService {
     static void gather(ServerLevel level, CivilizationState state, Settlement s, People.Day d) {
         List<Citizen> all = state.citizensOf(s);
         Site cemetery = CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY);
+        var chapel = sk.realms.civilization.api.CivilizationApi.chapel();
+        BlockPos altar = chapel == null ? null : chapel.altar(level.getServer(), s.id());
         if (!d.dead.isEmpty() && cemetery != null && cemetery.desk() != null) {
             List<UUID> who = new ArrayList<>();
             for (Citizen c : all) if (c.grief == People.GRIEF_DAYS) who.add(c.id());
-            s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.DEATH, crowd(who, all), yard(cemetery), GATHERING));
+            List<UUID> crowd = crowd(who, all);
+            if (altar != null) chapel.held(level.getServer(), s.id(), "death", d.dead.stream().map(Citizen::id).toList(), crowd);
+            s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.DEATH, crowd, yard(cemetery), GATHERING));
         }
         if (!d.wed.isEmpty()) {
             List<UUID> who = new ArrayList<>(d.wed.stream().limit(2).map(Citizen::id).toList());
-            s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.WEDDING, crowd(who, all), square(s), GATHERING));
+            List<UUID> crowd = crowd(who, all);
+            if (altar != null) chapel.held(level.getServer(), s.id(), "wedding", who, crowd);
+            // S kostolom je sobáš pri oltári a po ňom hostina v krčme.
+            Settlement.Gathering vows = new Settlement.Gathering(LifeEvent.Kind.WEDDING, crowd, altar != null ? altar : square(s), GATHERING);
+            // Farár a mladomanželia stoja pri oltári.
+            if (altar != null) vows.front = front(crowd, who);
+            s.gatherings.add(vows);
+            Site tavern = CivilizationService.firstOf(state, s, Blueprint.Kind.TAVERN);
+            if (altar != null && tavern != null && tavern.desk() != null) s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.FEAST, crowd, tavern.desk(), GATHERING));
         }
-        while (s.gatherings.size() > 3) s.gatherings.removeFirst();
+        if (altar != null && !d.born.isEmpty()) {
+            Citizen child = d.born.getFirst();
+            List<UUID> who = new ArrayList<>(List.of(child.id()));
+            who.addAll(child.parents);
+            chapel.held(level.getServer(), s.id(), "birth", List.of(child.id()), who);
+            s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.BIRTH, who, altar, GATHERING));
+        }
+        while (s.gatherings.size() > 5) s.gatherings.removeFirst();
+    }
+
+    /** Koľko prvých ľudí v zozname patrí k obradu: všetko po posledného z {@code main}. */
+    private static int front(List<UUID> crowd, List<UUID> main) {
+        return main.stream().mapToInt(crowd::indexOf).max().orElse(-1) + 1;
     }
 
     /** Najbližší a k nim zopár susedov, aby sa nezastavila celá osada. */
@@ -149,6 +173,18 @@ public final class FamilyService {
         // Najprv tí, čo práve nemajú prácu: svadba nesmie vyprázdniť dielne.
         for (boolean busy : new boolean[]{false, true}) for (Citizen c : all) if (who.size() < 14 && c.job().workplace() == busy && c.sick == 0 && !who.contains(c.id())) who.add(c.id());
         return who;
+    }
+
+    /** Miesto v lavici pre {@code n}-tého hosťa, od oltára dozadu; {@code null}, keď už nie je kam. */
+    static BlockPos pew(ServerLevel level, Settlement.Gathering g, int n) {
+        if (g.pews == null) {
+            List<BlockPos> seats = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(g.at.offset(-14, -2, -22), g.at.offset(14, 1, 22)))
+                if (p.distSqr(g.at) <= 22 * 22 && level.getBlockState(p).getBlock() instanceof sk.realms.civilization.content.Furniture.Seat) seats.add(p.immutable());
+            seats.sort(java.util.Comparator.comparingDouble((BlockPos p) -> p.distSqr(g.at)).thenComparingLong(BlockPos::asLong));
+            g.pews = seats;
+        }
+        return n >= 0 && n < g.pews.size() ? g.pews.get(n) : null;
     }
 
     /** Dvor cintorína pred kaplnkou: pri pamätnej stene je na smútočný zástup málo miesta. */
@@ -181,7 +217,8 @@ public final class FamilyService {
         }
         if (g.kind != LifeEvent.Kind.WEDDING) return;
         CivilizationState state = CivilizationService.state(level.getServer());
-        for (UUID id : g.people.subList(0, Math.min(2, g.people.size()))) {
+        int from = g.front > 2 ? g.front - 2 : 0;
+        for (UUID id : g.people.subList(from, Math.min(from + 2, g.people.size()))) {
             Citizen c = state.person(id);
             Entity e = c == null || c.body() == null ? null : level.getEntity(c.body());
             if (e != null) level.sendParticles(ParticleTypes.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.3, e.getZ(), 1, 0.3, 0.2, 0.3, 0);

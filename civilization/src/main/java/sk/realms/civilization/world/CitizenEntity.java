@@ -899,9 +899,12 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             if (pal != null) seat = c.id().compareTo(pal) < 0 ? 0 : 1;
             mate = pal != null ? level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(5)).stream().filter(o -> pal.equals(o.citizenId())).findFirst().orElse(null) : null;
             if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : pal != null ? beside(level, now, seat, c.id().hashCode() ^ pal.hashCode()) : around(level, now, seat);
+            // V kostole si sadne do lavice; kto slúži alebo je jeho obrad, stojí pri oltári.
+            BlockPos pew = g != null && g.front >= 0 && seat >= g.front && g.at.equals(now) ? FamilyService.pew(level, g, seat - g.front) : null;
+            if (pew != null) stood = now = pew;
             post = now;
             target = now == null ? null : stood;
-            if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
+            if (target != null && pew == null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
             boolean chores = work != null && trip == null && Chores.has(work.kind()) && now.equals(CivilizationService.workSpot(work, c));
             if (!chores) task = null;
             else {
@@ -1022,14 +1025,17 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         private boolean bench() {
             BlockState b = mob.level().getBlockState(post);
             if (work == null && LeisureService.seat(b)) return stands(b);
-            if (!b.is(sk.realms.civilization.content.CivContent.STREET_BENCH.get())) return false;
+            boolean pew = work == null && b.getBlock() instanceof sk.realms.civilization.content.Furniture.Seat;
+            if (!pew && !b.is(sk.realms.civilization.content.CivContent.STREET_BENCH.get())) return false;
             if (mob.sitting()) return true;
-            if (mob.blockPosition().distSqr(post) > 5) return false;
+            // Do lavice sa medzi ostatnými nedá vždy dôjsť: kto je už v kostole, dosadne na svoje miesto.
+            if (mob.blockPosition().distSqr(post) > (pew ? 150 : 5)) return false;
             mob.getNavigation().stop();
             mob.sit(true);
             mob.setDeltaMovement(Vec3.ZERO);
             float yaw = b.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).toYRot();
-            mob.snapTo(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5, yaw, 0);
+            // Lavica má sedák o čosi vyššie; pod jeho hranou by človek prepadol na zem.
+            mob.snapTo(post.getX() + 0.5, post.getY() + (pew ? 0.57 : 0.5), post.getZ() + 0.5, yaw, 0);
             mob.setYBodyRot(yaw);
             mob.setYHeadRot(yaw);
             mob.hold(ItemStack.EMPTY);

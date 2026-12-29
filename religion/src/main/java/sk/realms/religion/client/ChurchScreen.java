@@ -23,7 +23,7 @@ import sk.realms.religion.net.CultNetwork;
 
 /** Okno katolíckej cirkvi: kto v nej stojí, farnosť (dary a kázne), hlasy v štáte a konkláve. */
 public class ChurchScreen extends FramedScreen<ChurchMenu> {
-    public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3;
+    public static final int TAB_CHURCH = 0, TAB_PARISH = 1, TAB_VOTES = 2, TAB_CONCLAVE = 3, TAB_RITES = 4;
     private static final Skin S = Skin.OATH;
     private static final int PW = Ui.PAGE_W, ROW = 27, WHO = 23, CANDIDATE = 13;
     private static final String[] RANK = {"pope", "cardinal", "archbishop", "bishop", "priest", "seminarian"};
@@ -49,7 +49,7 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
 
     @Override protected boolean ready() { return menu.view() != null; }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave")); }
+    @Override protected List<Component> tabs() { return List.of(tr("tab.church"), tr("tab.parish"), tr("tab.votes"), tr("tab.conclave"), tr("tab.rites")); }
 
     @Override
     protected void containerTick() {
@@ -202,6 +202,21 @@ public class ChurchScreen extends FramedScreen<ChurchMenu> {
                     int y = Ui.TOP + 12 + i * ROW;
                     Ui.bold(g, font, m.law.isEmpty() ? tr("motion." + m.kind) : Component.translatable("realms_governance.law." + m.law), Ui.RX0 + 5, y + 3, 100, S.ink());
                     Ui.text(g, font, m.done ? tr("votes.done") : tr("votes.line", m.yes), Ui.RX0 + 5, y + 13, PW - 112, S.inkSoft());
+                }
+            }
+            case TAB_RITES -> {
+                Ui.bold(g, font, Component.literal(town), Ui.LX0, Ui.TOP, PW - 88, S.ink());
+                Ui.wrap(g, font, v.sunday == 0 ? tr("mass.today") : tr("mass.in", v.sunday), Ui.LX0, Ui.TOP + 14, PW, S.accent(), 2);
+                Ui.wrap(g, font, tr("mass.faithful", v.faithful), Ui.LX0, Ui.TOP + 40, PW, S.ink(), 2);
+                Ui.wrap(g, font, tr("rites.text"), Ui.LX0, Ui.TOP + 66, PW, S.inkSoft(), 9);
+                Ui.label(g, font, tr("rites.log"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+                if (v.rites.isEmpty()) Ui.wrap(g, font, tr("rites.none"), Ui.RX0, Ui.RTOP + 14, PW, S.ink(), 3);
+                for (int i = 0; i < v.rites.size(); i++) {
+                    ChurchMenu.Rite r = v.rites.get(i);
+                    int y = Ui.RTOP + 14 + i * ROW;
+                    Ui.bold(g, font, tr("rite." + r.kind), Ui.RX0, y, PW - 60, S.ink());
+                    Ui.text(g, font, r.ago == 0 ? tr("rite.today") : tr("rite.ago", r.ago), Ui.RX1 - 56, y, 56, S.inkSoft());
+                    Ui.text(g, font, r.kind.equals("mass") ? tr("rite.people", r.who) : Component.literal(r.who), Ui.RX0, y + 11, PW, S.inkSoft());
                 }
             }
             default -> {

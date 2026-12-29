@@ -37,7 +37,17 @@ public class ChurchMenu extends AbstractContainerMenu {
         public int age, votes;
     }
 
+    public static final class Rite {
+        public String kind = "", who = "", town = "";
+        public int ago;
+    }
+
+    public static final int MAX_RITES = 6;
+
     public static final class View {
+        /** O koľko dní je ďalšia nedeľa a koľko ľudí v meste chodí na omše. */
+        public int sunday, faithful;
+        public List<Rite> rites = new ArrayList<>();
         public List<Town> towns = new ArrayList<>();
         public int town;
         public String priest = "", bishop = "", archbishop = "", cardinal = "", seminarian = "", pope = "", program = "", state = "";
@@ -172,6 +182,17 @@ public class ChurchMenu extends AbstractContainerMenu {
                 out.votes = tally.getOrDefault(c.id, 0);
                 v.candidates.add(out);
             }
+        }
+        v.sunday = (int) Math.floorMod(Church.WEEK - day % Church.WEEK, (long) Church.WEEK);
+        v.faithful = (int) sk.realms.civilization.api.CivilizationApi.people(server, p.town()).stream().filter(x -> church.faithful(x.id().toString(), day)).count();
+        for (int i = church.rites.size() - 1; i >= 0 && v.rites.size() < MAX_RITES; i--) {
+            Church.Rite r = church.rites.get(i);
+            if (!r.town.equals(p.name())) continue;
+            Rite out = new Rite();
+            out.kind = r.kind;
+            out.who = r.who;
+            out.ago = (int) Math.max(0, day - r.day);
+            v.rites.add(out);
         }
         StateLink.State s = ChurchService.state(server, p);
         if (s != null) {

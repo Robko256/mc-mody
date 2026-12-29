@@ -82,6 +82,17 @@ public final class Church {
         public int pushed = -1;
     }
 
+    /** Záznam o obrade, najnovší posledný. */
+    public static final class Rite {
+        public String kind = "", town = "", who = "";
+        public long day;
+    }
+
+    public List<Rite> rites = new ArrayList<>();
+    /** Obyvateľ → deň, keď bol naposledy na omši. */
+    public Map<String, Long> attended = new HashMap<>();
+    /** Mesto → deň poslednej omše. */
+    public Map<String, Long> massed = new HashMap<>();
     public List<Diocese> dioceses = new ArrayList<>();
     public List<Clergy> clergy = new ArrayList<>();
     /** Hráči, ktorých pápež uznal za vládcu. */
@@ -97,6 +108,9 @@ public final class Church {
     public long day = Long.MIN_VALUE, born;
 
     public Church sane() {
+        if (rites == null) rites = new ArrayList<>();
+        if (attended == null) attended = new HashMap<>();
+        if (massed == null) massed = new HashMap<>();
         if (dioceses == null) dioceses = new ArrayList<>();
         if (clergy == null) clergy = new ArrayList<>();
         if (recognised == null) recognised = new ArrayList<>();
@@ -369,6 +383,27 @@ public final class Church {
         d.gifts.removeIf(g -> g.sum <= 0);
         return true;
     }
+
+    // ------------------------------------------------------------------ obrady
+
+    public void record(String kind, String town, String who, long day) {
+        Rite r = new Rite();
+        r.kind = kind;
+        r.town = town;
+        r.who = who;
+        r.day = day;
+        rites.add(r);
+        while (rites.size() > 40) rites.removeFirst();
+    }
+
+    /** Kto bol na omši za posledný týždeň, toho je ťažšie ovládnuť. */
+    public boolean faithful(String who, long day) {
+        Long last = attended.get(who);
+        return last != null && day - last <= WEEK;
+    }
+
+    /** Nedeľa mesta: siedmy deň, raz. */
+    public boolean massDue(String town, long day) { return day % WEEK == 0 && !Long.valueOf(day).equals(massed.get(town)); }
 
     // ------------------------------------------------------------------ spoveď
 

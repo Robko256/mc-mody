@@ -137,6 +137,8 @@ public final class Minds {
     /** Vnúti emóciu na {@code days} dní (−1 = kým ju niekto nezruší); {@code level} 0 ju potlačí. */
     public static void impose(MinecraftServer server, UUID id, Emotion e, int level, String about, String who, int days) {
         long day = day(server);
+        // Koho niečo chráni (viera), tomu sa zlá emócia vnúti len napoly.
+        if (!e.good && WARDS.stream().anyMatch(w -> w.test(server, id))) level /= 2;
         edit(server, id).impose(e, level, about, who, days < 0 ? -1 : day + days, day);
         NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.SWAYED));
     }
@@ -216,6 +218,10 @@ public final class Minds {
     // ------------------------------------------------------------------ kto vidí dovnútra
 
     /** Kto vníma emócie všetkých ľudí (zakladateľ Elity). Ostatní vidia len to, čo by si všimol okoloidúci. */
+    private static final List<java.util.function.BiPredicate<MinecraftServer, UUID>> WARDS = new CopyOnWriteArrayList<>();
+
+    public static void addWard(java.util.function.BiPredicate<MinecraftServer, UUID> who) { WARDS.add(who); }
+
     public static void addSight(Predicate<ServerPlayer> who) { SIGHT.add(who); }
 
     public static boolean sees(ServerPlayer p) {
