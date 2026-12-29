@@ -193,7 +193,33 @@ final class ChurchScene {
             sk.realms.religion.core.Gazette.issue(church, (day / 7 + 1) * 7);
         });
         open("okno_posol", "Posol Úsvitu a škandály", ChurchScreen.TAB_POST, -1);
-        open("okno_pomocnici", "Pomocníci pápeža", ChurchScreen.TAB_CONCLAVE, -1);
+        open("okno_majetok", "Majetok cirkvi a pomocníci pápeža", ChurchScreen.TAB_CONCLAVE, -1);
+        // Sviatok: deň pred ním cirkev vykupuje.
+        c.server(srv -> {
+            sk.realms.religion.church.Treasury.week(srv, ChurchService.parishes(srv));
+            sk.realms.religion.church.Treasury.celebrate(srv, 49);
+            var p = ReviewCapture.player(srv);
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 20));
+        });
+        open("okno_sviatky", "Sviatky, výkup a synoda", ChurchScreen.TAB_RITES, -1);
+        c.server(srv -> sk.realms.religion.church.Treasury.excommunicate(srv, ReviewCapture.player(srv)));
+        open("okno_vylucenie", "Vylúčenie z cirkvi", ChurchScreen.TAB_PARISH, -1);
+        c.server(srv -> ChurchData.get(srv).church.excommunicated.clear());
+        c.server(srv -> {
+            var church = ChurchData.get(srv).church;
+            church.grains.add(0);
+            church.grains.add(3);
+        });
+        c.server(srv -> ChurchMenu.open(ReviewCapture.player(srv), null));
+        c.until("okno cirkvi", mc -> mc.screen instanceof ChurchScreen x && x.getMenu().view() != null);
+        c.client("zrnká", mc -> {
+            screen(mc).selectTab(ChurchScreen.TAB_CHURCH);
+            screen(mc).grains(1);
+        });
+        c.waitTicks(20);
+        c.shot("cirkev/okno_zrnka", "Sedem zrniek", "gui", null, null);
+        c.client("zavrieť", mc -> mc.player.closeContainer());
+        c.server(srv -> ChurchData.get(srv).church.grains.clear());
         // Akuma pred kostolom: exorcista vyjde a modlí sa.
         c.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);

@@ -176,4 +176,37 @@ class ChurchTest {
         assertTrue(c.issue.isEmpty());
         assertNotNull(c.officer(Church.Office.PREFECT));
     }
+
+    @Test
+    void feastsComeFourTimesAYearAndTheSynodRemovesScandals() {
+        int feasts = 0;
+        for (long day = 0; day < Church.YEAR; day++) if (Estate.of(day) != Estate.Feast.NONE) feasts++;
+        assertEquals(4, feasts);
+        assertEquals(14, Estate.next(1));
+        assertEquals(14, Estate.supplyFor(8));
+        assertEquals(-1, Estate.supplyFor(7));
+        Church c = founded(0);
+        c.of(Church.Rank.CARDINAL).forEach(x -> x.program = Church.Program.MERCY);
+        assertEquals("weddings_yes", Estate.synod(c, 49));
+        assertEquals("marriage_yes", Estate.synod(c, 49 + Church.YEAR));
+        assertTrue(c.weddings && c.marriage);
+        // Ostali už len peniaze.
+        assertEquals(Gazette.Kind.MONEY, Gazette.invent(c, "a", 7).kind);
+    }
+
+    @Test
+    void sevenGrainsNeedTheChurchInTheRightShape() {
+        Church c = founded(0);
+        Grain.Now night = new Grain.Now("a", true, true, true, 3, false);
+        assertTrue(Grain.COMFORT.ready(c, night));
+        assertFalse(Grain.COMFORT.ready(c, new Grain.Now("a", false, true, true, 3, false)));
+        assertFalse(Grain.WISDOM.ready(c, night));
+        assertFalse(Grain.HOPE.ready(c, night));
+        for (Grain g : Grain.values()) if (g != Grain.HOPE) assertFalse(g.take(c));
+        // Bez uznania a bez tvojho pápeža prsteň nezískaš.
+        assertFalse(Grain.HOPE.ready(c, night));
+        c.favoured = c.pope().id;
+        assertTrue(Grain.HOPE.ready(c, night));
+        assertTrue(Grain.HOPE.take(c));
+    }
 }

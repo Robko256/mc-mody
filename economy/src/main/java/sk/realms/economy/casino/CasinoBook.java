@@ -368,6 +368,9 @@ public final class CasinoBook {
      *
      * @param workers účty, ktorým idú mzdy personálu, {@code city} dostane daň z hier
      */
+    /** O koľko percent menej ochoty prísť majú dnes hostia (kázne proti kasínu). */
+    public int shunned;
+
     public List<Fate> night(Ctx c, List<Townsman> town, List<String> workers, String city) {
         List<Fate> fates = new ArrayList<>();
         if (!s.founded || s.lastDay >= c.day) return fates;
@@ -388,7 +391,7 @@ public final class CasinoBook {
             g.rich = t.rank >= 2;
             debts(c, g, t, e, r);
             // Kto sa nahneval, po čase to skúsi znova; vykázaný nikdy.
-            if (g.banned || !dare && r.nextInt(100) >= g.will) {
+            if (g.banned || !dare && r.nextInt(100) >= g.will * (100 - shunned) / 100) {
                 if (g.will < 45) g.will += 2;
                 continue;
             }

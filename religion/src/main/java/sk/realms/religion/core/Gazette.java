@@ -14,6 +14,7 @@ import sk.realms.religion.core.Church.Rank;
 public final class Gazette {
     /** Koľko škandálov si cirkev pamätá, koľko správ má číslo a za koľko dní dominikáni odhalia vymyslený škandál. */
     public static final int KEPT = 8, LINES = 5, UNMASK = 2;
+    private static final List<String> PRINTED = List.of("exorcism", "house", "feast", "jubilee", "synod", "excommunication", "closed");
     /** Sumy v cenách pri základnej mzde 240 €. */
     public static final long PRINTER = 5_000;
 
@@ -67,14 +68,21 @@ public final class Gazette {
         List<Clergy> who = church.clergy.stream().filter(c -> c.rank == Rank.BISHOP && church.scandals.stream().noneMatch(s -> s.who.equals(c.id))).toList();
         if (day % Church.WEEK != 0 || who.isEmpty() || roll("brew:" + church.born + ":" + day, 3) != 0) return null;
         Clergy c = who.get(roll("who:" + church.born + ":" + day, who.size()));
-        return add(church, Kind.values()[roll("kind:" + c.id + ":" + day, Kind.values().length)], c, day);
+        Kind k = Kind.values()[roll("kind:" + c.id + ":" + day, Kind.values().length)];
+        return allowed(church, k) ? null : add(church, k, c, day);
+    }
+
+    /** Čo synoda povolila, to už škandálom nie je. */
+    private static boolean allowed(Church church, Kind k) {
+        return church.marriage && k == Kind.FAMILY || church.weddings && (k == Kind.WEDDING || k == Kind.COUPLE);
     }
 
     /** Vymyslený škandál na biskupa mesta; vyjde hneď. */
     public static Scandal invent(Church church, String town, long day) {
         Clergy c = church.find(Rank.BISHOP, town);
         if (c == null || church.scandals.stream().anyMatch(s -> s.who.equals(c.id))) return null;
-        Scandal s = add(church, Kind.values()[roll("invent:" + c.id + ":" + day, Kind.values().length)], c, day);
+        List<Kind> kinds = java.util.Arrays.stream(Kind.values()).filter(k -> !allowed(church, k)).toList();
+        Scandal s = add(church, kinds.get(roll("invent:" + c.id + ":" + day, kinds.size())), c, day);
         s.invented = true;
         publish(church, s, day);
         return s;
@@ -139,7 +147,7 @@ public final class Gazette {
             church.reputation = Math.max(0, church.reputation - 10);
             line(church.issue, "planted", "");
         }
-        for (Church.Rite r : church.rites) if (day - r.day <= Church.WEEK && (r.kind.equals("exorcism") || r.kind.equals("house"))) line(church.issue, r.kind, r.town);
+        for (Church.Rite r : church.rites) if (day - r.day <= Church.WEEK && PRINTED.contains(r.kind)) line(church.issue, r.kind, r.kind.equals("excommunication") ? r.who : r.kind.equals("synod") ? "" : r.town);
         boolean warns = church.suspicion >= 60;
         if (warns) line(church.issue, "warning", "");
         line(church.issue, "mass", "");

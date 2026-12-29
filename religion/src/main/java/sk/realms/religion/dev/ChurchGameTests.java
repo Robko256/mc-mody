@@ -112,6 +112,39 @@ final class ChurchGameTests {
             sk.realms.religion.world.CultService.cult(server).level = 0;
             var view4 = new ChurchMenu(4).at(s.id()).view(p);
             h.assertTrue(view4.houses.size() == 4 && view4.fallen && view4.retreat >= 1, "okno neukazuje rehole");
+            // Majetok: dedičstvo, týždeň, výkup, sviatok, synoda a vylúčenie.
+            h.assertTrue(sk.realms.religion.church.Treasury.balance(server) > 0, "cirkev nemá majetok");
+            long money = ledger.moneySupply();
+            sk.realms.religion.church.Treasury.week(server, ChurchService.parishes(server));
+            h.assertTrue(church.income > 0 && church.spent > 0 && ledger.moneySupply() == money && ledger.checksum() == 0, "týždeň nesedí: " + church.income + "/" + church.spent);
+            long today = EconomyService.day(server);
+            if (sk.realms.religion.core.Estate.supplyFor(today) >= 0) {
+                long had = ledger.balance(account);
+                p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 10));
+                h.assertTrue(sk.realms.religion.church.Treasury.supply(p) == Answer.NONE && ledger.balance(account) > had, "výkup neprešiel");
+            } else h.assertTrue(sk.realms.religion.church.Treasury.supply(p) == Answer.NOT_YET, "vykupujú mimo sviatku");
+            sk.realms.religion.church.Treasury.celebrate(server, 14 + 56 * (today / 56 + 1));
+            sk.realms.religion.church.Treasury.celebrate(server, 28 + 56 * (today / 56 + 1));
+            sk.realms.religion.church.Treasury.celebrate(server, 49 + 56 * (today / 56 + 1));
+            h.assertTrue(church.rites.stream().map(r -> r.kind).toList().containsAll(java.util.List.of("feast", "jubilee", "synod")) && ledger.moneySupply() == money && ledger.checksum() == 0, "sviatky sa neslávili");
+            sk.realms.religion.church.Treasury.excommunicate(server, p);
+            h.assertTrue(ChurchService.donate(p, s.id(), 0) == Answer.CURSED, "vylúčený smie darovať");
+            h.assertTrue(sk.realms.religion.church.Treasury.penance(p) == Answer.NONE && ChurchService.donate(p, s.id(), 0) == Answer.NONE, "pokánie nepomohlo");
+            var estate = new ChurchMenu(6).at(s.id()).view(p);
+            h.assertTrue(estate.treasury > 0 && estate.churches == 1 && !estate.cursed, "okno neukazuje majetok");
+            // Zrnká: s konkláve sa otvorí skrinka kardinálov, siedme roztrhne reťaze.
+            h.assertTrue(ChurchService.grain(p, s.id(), 5) == Answer.NOT_READY, "múdrosť bez konkláve");
+            for (int i = 0; i < 5; i++) church.grains.add(i);
+            var keep = church.conclave;
+            church.conclave = new Church.Conclave();
+            h.assertTrue(ChurchService.grain(p, s.id(), 5) == Answer.NONE, "múdrosť v konkláve neprešla");
+            church.conclave = keep;
+            church.favoured = church.pope().id;
+            sk.realms.elite.supreme.SupremeService.supreme(server).asleep = sk.realms.elite.core.Supreme.EVERYTHING;
+            h.assertTrue(ChurchService.grain(p, s.id(), 6) == Answer.NONE && sk.realms.elite.supreme.SupremeService.supreme(server).unchained
+                    && !sk.realms.elite.supreme.SupremeService.supreme(server).sleeps(sk.realms.elite.core.Supreme.AUTHORITY), "reťaze sa neroztrhli");
+            sk.realms.elite.supreme.SupremeService.supreme(server).unchained = false;
+            church.grains.clear();
             church.die(church.pope(), EconomyService.day(server));
             ChurchService.daily(server);
             h.assertTrue(church.conclave != null && church.conclave.round == 0, "konkláve má počkať do rána");

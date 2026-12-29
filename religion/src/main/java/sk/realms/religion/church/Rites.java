@@ -38,7 +38,10 @@ public final class Rites implements CivilizationApi.Chapel {
         switch (rite) {
             case "birth" -> christen(server, p, main.getFirst(), people);
             // Pohreb s farárom: smútok prejde rýchlejšie.
-            case "death" -> people.forEach(x -> CivilizationApi.comfort(server, x));
+            case "death" -> {
+                people.forEach(x -> CivilizationApi.comfort(server, x));
+                Treasury.will(server);
+            }
             default -> { }
         }
         if (p.priest() != null && !people.contains(p.priest())) people.add(0, p.priest());
