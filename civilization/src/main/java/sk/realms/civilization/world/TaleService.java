@@ -69,8 +69,8 @@ import sk.realms.economy.world.GuideTrack;
 public final class TaleService {
     public static final String ETELA = "etela", PLAN = "trade_house_etela", CHAPTER = "realms_civilization.tale";
     private static final int COME = 1, LATER = 2, ASK = 3, TAKE = 4, RETURN = 5, NOT_YET = 6;
-    /** Koľko tikov po príchode do sveta sa ozve a na akú diaľku po hráča ide sama; ďalej sa objaví za jeho chrbtom. */
-    private static final int SETTLE = 600, NEAR = 26, HOUSE = 20;
+    /** Koľko sekúnd po príchode do mesta sa ozve a na akú diaľku po hráča ide sama; ďalej sa objaví za jeho chrbtom. */
+    private static final int SETTLE = 30, NEAR = 26, HOUSE = 20;
 
     /** Kde má človek z príbehu práve byť, kam sa pozerať, či tam sedí a čo pri tom robí. */
     public record Post(BlockPos at, @Nullable BlockPos look, boolean sit, @Nullable Gesture act) { }
@@ -82,6 +82,8 @@ public final class TaleService {
     private static @Nullable UUID dev;
     /** Sekundy od rozhodnutia: ako dlho ešte smúti a ako dlho má hra mlčať o všetkom ostatnom. */
     private static int mourning, silence;
+    /** Koľko sekúnd bez prestávky je hráč vo svete ľudí. Úvodná scéna Elity sa hrá v inej dimenzii, po nej sa ráta odznova. */
+    private static final Map<UUID, Integer> HERE = new java.util.HashMap<>();
     /** Koľko sekúnd ešte počká pri hráčovi, kým jej na pozvanie odpovie. */
     private static int waiting;
     /** Koľko smúti spolu a koľko z toho ešte stojí pred hráčom, kým sa vyberie k hrobu. */
@@ -99,6 +101,7 @@ public final class TaleService {
 
     public static void reset() {
         CUES.clear();
+        HERE.clear();
         mourning = silence = waiting = 0;
         dev = null;
     }
@@ -240,10 +243,12 @@ public final class TaleService {
     /** Prvé ráno, chvíľu po príchode: vyberie sa za hráčom. */
     private static void begin(ServerLevel level, Tale t) {
         MinecraftServer server = level.getServer();
+        HERE.keySet().removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer p) || p.isRemoved());
+        for (ServerPlayer p : level.players()) HERE.merge(p.getUUID(), 1, Integer::sum);
         CitizenEntity e = body(level, t);
         if (level.isDarkOutside() || e == null || e.isSleeping()) return;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || p.tickCount < SETTLE || !chosen(server, p.getUUID()) || p.containerMenu != p.inventoryMenu || p.isPassenger()) continue;
+            if (p.isSpectator() || HERE.getOrDefault(p.getUUID(), 0) < SETTLE || !chosen(server, p.getUUID()) || p.containerMenu != p.inventoryMenu || p.isPassenger()) continue;
             Settlement s = CivilizationService.state(server).settlement(e.settlementId());
             if (s == null || !s.contains(p.blockPosition())) continue;
             if (e.distanceToSqr(p) > NEAR * NEAR) {
