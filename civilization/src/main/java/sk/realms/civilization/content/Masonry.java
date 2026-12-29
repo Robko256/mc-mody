@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
@@ -28,12 +29,14 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Celé stavebné bloky podľa zoznamov {@code data/realms_civilization/bloky/*.txt}: riadok je „druh meno látka [light=N] [of=základ]“.
+ * Celé stavebné bloky podľa zoznamov {@code data/realms_civilization/bloky/*.txt}: riadok je „druh meno látka [light=N] [of=základ] [box=obrys] [open=1]“.
  * Zoznam, textúry, modely aj preklady robia nástroje v tools/art/civ (bloky_oxford.py); tu sa len zaregistrujú.
  */
 public final class Masonry {
@@ -48,7 +51,7 @@ public final class Masonry {
             Map<String, String> more = new LinkedHashMap<>();
             for (int i = 3; i < a.length; i++) more.put(a[i].split("=")[0], a[i].split("=")[1]);
             int light = Integer.parseInt(more.getOrDefault("light", "0"));
-            ALL.put(a[1], blocks.registerBlock(a[1], p -> make(a[0], p, more.get("of")), p -> stuff(a[2], a[0], p).lightLevel(s -> light)));
+            ALL.put(a[1], blocks.registerBlock(a[1], p -> make(a[0], p, more), p -> more.containsKey("open") ? stuff(a[2], a[0], p).lightLevel(s -> light).noCollision() : stuff(a[2], a[0], p).lightLevel(s -> light)));
         }
         return ALL.values().stream().map(b -> items.registerSimpleBlockItem(b)).toList();
     }
@@ -73,18 +76,21 @@ public final class Masonry {
             case "leaves" -> p.strength(0.2F).sound(SoundType.AZALEA_LEAVES).noOcclusion().randomTicks().mapColor(MapColor.COLOR_ORANGE).pushReaction(PushReaction.DESTROY).isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false);
             default -> throw new IllegalStateException("Neznáma látka " + stuff);
         };
+        if (kind.equals("seat") || kind.equals("piece")) return p.noOcclusion();
         return kind.equals("door") ? p.noOcclusion().pushReaction(PushReaction.DESTROY) : p;
     }
 
-    private static Block make(String kind, Properties p, String of) {
+    private static Block make(String kind, Properties p, Map<String, String> more) {
         return switch (kind) {
             case "cube" -> new Block(p);
             case "pillar" -> new RotatedPillarBlock(p);
-            case "stairs" -> new StairBlock(get(of).defaultBlockState(), p);
+            case "stairs" -> new StairBlock(get(more.get("of")).defaultBlockState(), p);
             case "slab" -> new SlabBlock(p);
             case "wall" -> new WallBlock(p);
             case "glass" -> new TransparentBlock(p);
             case "facing" -> new Faced(p);
+            case "seat" -> new Furniture.Seat(p, true);
+            case "piece" -> new Piece(p, java.util.Arrays.stream(more.get("box").split(",")).mapToDouble(Double::parseDouble).toArray());
             case "door" -> new DoorBlock(BlockSetType.OAK, p);
             case "leaves" -> new Leaves(p);
             default -> throw new IllegalStateException("Neznámy druh bloku " + kind);
@@ -105,6 +111,22 @@ public final class Masonry {
 
         @Override
         public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
+    }
+
+    /** Kus nábytku s vlastným modelom; obrys je jeden kváder zo zoznamu ({@code box=x0,y0,z0,x1,y1,z1}, predok na severe). */
+    static final class Piece extends Furniture {
+        private final double[] box;
+
+        Piece(Properties p, double[] box) {
+            super(p);
+            this.box = box;
+        }
+
+        @Override
+        protected MapCodec<Piece> codec() { return simpleCodec(p -> new Piece(p, box)); }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext c) { return turned(s.getValue(FACING), box[0], box[1], box[2], box[3], box[4], box[5]); }
     }
 
     /** Lístie bez padajúcich častíc. */

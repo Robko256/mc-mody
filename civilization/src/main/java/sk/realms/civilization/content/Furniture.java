@@ -57,7 +57,7 @@ public abstract class Furniture extends HorizontalDirectionalBlock {
     protected boolean isPathfindable(BlockState state, PathComputationType type) { return false; }
 
     /** Obdĺžnik zapísaný pre pohľad na sever a otočený podľa predku. */
-    private static VoxelShape turned(Direction facing, double x0, double y0, double z0, double x1, double y1, double z1) {
+    static VoxelShape turned(Direction facing, double x0, double y0, double z0, double x1, double y1, double z1) {
         return switch (facing) {
             case SOUTH -> Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0);
             case EAST -> Block.box(16 - z1, y0, x0, 16 - z0, y1, x1);

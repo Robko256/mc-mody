@@ -5,7 +5,7 @@ Dve rodiny: `oxford_*` (medový kameň) a `noc_*` (čierny kameň, fialové sklo
 Okno sa skladá z celých blokov: `glass` (pole), `arch` (roh oblúka, smer = strana kameňa), `peak` (vrchol); ružica a erb sú 3 × 3 bloky.
 Použitie: python3 tools/art/civ/bloky_oxford.py   (deterministické) → oxford.txt, textúry, modely, stavy, preklady, korisť, značky
 """
-import colorsys, json, math, random
+import colorsys, json, math, random, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 RES = Path(__file__).resolve().parents[3] / "civilization/src/main/resources"
@@ -450,6 +450,7 @@ def main():
     cube("oxford_street", "Mestská dlažba", "College Street", variants=2)
     for i, (sk, en) in enumerate((("Strihaný trávnik, tmavý pás", "Mown Lawn, Dark"), ("Strihaný trávnik, svetlý pás", "Mown Lawn, Light"))): cube(f"oxford_lawn_{i}", sk, en, "dirt")
     for i, (sk, en) in enumerate((("Jesenné lístie, medené", "Autumn Leaves, Copper"), ("Jesenné lístie, zlaté", "Autumn Leaves, Gold")), 1): save(f"oxford_leaves_{i}", leaves(f"l{i}", i), P); cube(f"oxford_leaves_{i}", sk, en, "leaves", kind="leaves")
+    import bloky_aula; bloky_aula.build(sys.modules[__name__], save, common)
     (D / "bloky").mkdir(exist_ok=True); (D / "bloky/oxford.txt").write_text("\n".join(OUT) + "\n")
     own = lambda v: isinstance(v, str) and v.startswith((f"{NS}:oxford_", f"{NS}:noc_"))
     R = [o.split() for o in OUT]
@@ -462,7 +463,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-    import sys
     if len(sys.argv) > 1:       # náhľad textúr 3 × 3 vedľa seba
         W = Image.new("RGBA", (12 * 52, (len(SHEET) + 11) // 12 * 52), (20, 18, 26, 255))
         for i, (n, im) in enumerate(SHEET):

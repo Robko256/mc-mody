@@ -99,6 +99,27 @@
   "realms_civilization:oxford_planks_slab",
   "realms_civilization:oxford_panel",
   "realms_civilization:oxford_beam",
-  "realms_civilization:oxford_books"
+  "realms_civilization:oxford_books",
+  "realms_civilization:oxford_seat_pravo",
+  "realms_civilization:oxford_seat_obchod",
+  "realms_civilization:oxford_seat_politika",
+  "realms_civilization:oxford_seat_medicina",
+  "realms_civilization:oxford_seat_teologia",
+  "realms_civilization:oxford_seat_dean",
+  "realms_civilization:oxford_throne",
+  "realms_civilization:oxford_head_table",
+  "realms_civilization:oxford_rostrum",
+  "realms_civilization:oxford_balustrade",
+  "realms_civilization:oxford_banner_pravo",
+  "realms_civilization:oxford_banner_obchod",
+  "realms_civilization:oxford_banner_politika",
+  "realms_civilization:oxford_banner_medicina",
+  "realms_civilization:oxford_banner_teologia",
+  "realms_civilization:oxford_portrait",
+  "realms_civilization:oxford_parquet",
+  "realms_civilization:oxford_runner",
+  "realms_civilization:oxford_runner_edge",
+  "realms_civilization:oxford_ceiling",
+  "realms_civilization:oxford_rosette"
  ]
 }

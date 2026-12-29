@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "realms_civilization:block/oxford/oxford_chandelier"
+  },
+  "facing=east": {
+   "model": "realms_civilization:block/oxford/oxford_chandelier",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "realms_civilization:block/oxford/oxford_chandelier",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "realms_civilization:block/oxford/oxford_chandelier",
+   "y": 270
+  }
+ }
+}
