@@ -151,6 +151,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene().startsWith("prve_mesto_etela")) {
+            etelaScript(!scene().endsWith("vziat"));
+            finish();
+            return;
+        }
         if (scene().startsWith("prve_mesto")) {
             firstTownScript();
             finish();
@@ -1109,6 +1114,131 @@ public final class ReviewCapture {
     }
 
     /** Prvé mesto tak, ako ho hráč nájde: príchod, ulica s podnikmi, konkurent, ceny a mesto zhora. */
+    /** Kamera na miesto z príbehu: posun od neho a kam sa pozerať, v smere domu. */
+    private void atTale(String from, double x, double y, double z, String to, double ty) {
+        server(srv -> {
+            Vec3 a = Vec3.atBottomCenterOf(sk.realms.civilization.world.TaleService.devSpot(srv, from)), b = Vec3.atBottomCenterOf(sk.realms.civilization.world.TaleService.devSpot(srv, to));
+            // Os domu: od jej taniera k jeho je „vľavo“, od izby k podeste „dozadu“.
+            Vec3 left = axis(srv, "hers", "plate"), back = axis(srv, "door", "landing");
+            lookNow(srv, a.add(left.scale(x)).add(0, y, 0).add(back.scale(z)), b.add(0, ty, 0));
+        });
+        waitTicks(25);
+    }
+
+    private static Vec3 axis(MinecraftServer srv, String a, String b) {
+        return Vec3.atLowerCornerOf(sk.realms.civilization.world.TaleService.devSpot(srv, b).subtract(sk.realms.civilization.world.TaleService.devSpot(srv, a))).normalize();
+    }
+
+    private void taleClick(String spot) { server(srv -> sk.realms.civilization.world.TaleService.use(player(srv), sk.realms.civilization.world.TaleService.devSpot(srv, spot))); }
+
+    private void taleChoose(int choice) {
+        server(srv -> {
+            UUID who = UUID.fromString(sk.realms.civilization.world.TaleService.of(srv).person);
+            sk.realms.economy.menu.PersonMenu.open(player(srv), who);
+            sk.realms.economy.menu.PersonMenu.choose(player(srv), who, choice);
+        });
+    }
+
+    private void taleStage(String name, sk.realms.civilization.core.Tale.Stage to) {
+        boolean[] ok = {false};
+        until(name, mc -> {
+            MinecraftServer srv = mc.getSingleplayerServer();
+            srv.execute(() -> ok[0] = sk.realms.civilization.world.TaleService.of(srv) != null && sk.realms.civilization.world.TaleService.of(srv).stage == to);
+            return ok[0];
+        });
+    }
+
+    /** Celý príbeh Etely (docs/civilization/41) tak, ako ho prejde hráč, od pozvania po rozhodnutie. */
+    private void etelaScript(boolean give) {
+        command("weather clear 100000", "difficulty peaceful", "time set 2500", "gamemode creative @a");
+        client("s textami na obrazovke", mc -> mc.options.hideGui = false);
+        command("clear @a");
+        waitTicks(200);
+        if (scene().contains("koniec")) {
+            // prve_mesto_etela_koniec a _koniec_vziat = len rozhodnutie a čo je po ňom.
+            server(srv -> sk.realms.civilization.world.TaleService.devStage(srv, player(srv), sk.realms.civilization.core.Tale.Stage.TRUTH));
+            etelaEnd(give);
+            return;
+        }
+        server(srv -> sk.realms.civilization.world.TaleService.devHero(player(srv).getUUID()));
+        taleStage("vyberie sa za hráčom", sk.realms.civilization.core.Tale.Stage.COMING);
+        server(srv -> {
+            var e = sk.realms.civilization.world.TaleService.devBody(srv.overworld());
+            Vec3 me = player(srv).getEyePosition();
+            lookNow(srv, me, e == null ? me.add(1, 0, 0) : e.getEyePosition());
+        });
+        film("etela_1_pride", 130);
+        taleStage("pozve ho", sk.realms.civilization.core.Tale.Stage.INVITED);
+        until("karta pozvania", mc -> mc.screen != null);
+        waitTicks(10);
+        shot("etela/1_pozvanie", "Etela prišla sama a pozýva na večeru", "gui", null, null);
+        taleChoose(1);
+        client("zavrieť okno", mc -> { if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer(); });
+        waitTicks(20);
+        shot("etela/2_cesta", "Sprievodca ukazuje cestu k nej", "world", null, null);
+        // prve_mesto_etela_uvod = len príchod a pozvanie.
+        if (scene().endsWith("uvod")) return;
+        atTale("grave", 3, 6, 9, "grave", 3);
+        shot("etela/3_dom_a_hrob", "Dom zozadu, za ním hrob", "world", null, null);
+        atTale("plate", 0.6, 1.1, -2.4, "hers", 0.2);
+        waitTicks(500);
+        shot("etela/4_prestrete", "Prestreté pre dvoch", "world", null, null);
+        taleClick("plate");
+        film("etela_2_vecera", 230);
+        shot("etela/5_vecera", "Hráč sedí na nízkej stoličke", "world", null, null);
+        server(srv -> player(srv).stopRiding());
+        atTale("marks", -2, 1.2, 0, "marks", 0.7);
+        taleClick("marks");
+        waitTicks(10);
+        shot("etela/6_znacky", "Značky výšky na stene", "world", null, null);
+        atTale("grave", 0.6, 1.7, 3, "grave", 0.5);
+        taleClick("grave");
+        waitTicks(10);
+        shot("etela/7_hrob", "Hrob s čerstvými kvetmi", "world", null, null);
+        atTale("landing", 0, 1.7, 0.6, "door", 1);
+        taleClick("door");
+        waitTicks(10);
+        shot("etela/8_zamknute", "Zamknutá izba", "world", null, null);
+        atTale("plate", 0.6, 1.3, -2.4, "hers", 0.4);
+        waitTicks(90);
+        server(srv -> sk.realms.economy.menu.PersonMenu.open(player(srv), UUID.fromString(sk.realms.civilization.world.TaleService.of(srv).person)));
+        waitTicks(20);
+        shot("etela/9_otazka", "Karta: Pre koho prestieraš?", "gui", null, null);
+        taleChoose(3);
+        film("etela_3_vit", 420);
+        atTale("door", 0.4, 1.7, -0.9, "bed", 0.6);
+        waitTicks(20);
+        shot("etela/10_izba", "Vítova izba", "world", null, null);
+        atTale("drawing", 0.1, 0.7, -2, "drawing", 0.5);
+        waitTicks(10);
+        shot("etela/11_kresba", "Kresba", "world", null, null);
+        taleClick("drawing");
+        film("etela_4_pravda", 380);
+        etelaEnd(give);
+    }
+
+    private void etelaEnd(boolean give) {
+        atTale("landing", 1.7, 1.7, 0.9, "landing", 1.3);
+        waitTicks(400);
+        server(srv -> sk.realms.economy.menu.PersonMenu.open(player(srv), UUID.fromString(sk.realms.civilization.world.TaleService.of(srv).person)));
+        waitTicks(20);
+        shot("etela/12_rozhodnutie", "Rozhodnutie", "gui", null, null);
+        taleChoose(give ? 5 : 4);
+        waitTicks(4);
+        film(give ? "etela_5_vratit" : "etela_5_vziat", 460);
+        if (give) {
+            atTale("mourn", 2.6, 1.8, 2.2, "grave", 0.8);
+            waitTicks(400);
+            shot("etela/13_pri_hrobe", "Etela v čiernom pri hrobe", "world", null, null);
+            film("etela_6_hrob", 120);
+        } else {
+            atTale("door", 0.4, 1.7, -0.9, "bed", 0.6);
+            shot("etela/14_prazdna_izba", "Tá istá izba potom", "world", null, null);
+            atTale("plate", 0.6, 1.1, -2.4, "hers", 0.2);
+            shot("etela/15_jeden_tanier", "Ten istý stôl potom", "world", null, null);
+        }
+    }
+
     private void firstTownScript() {
         String kind = scene().endsWith("flat") ? "flat" : "svet";
         command("weather clear 100000", "difficulty peaceful", "time set 2500");

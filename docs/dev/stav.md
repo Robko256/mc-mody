@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Prvý príbeh: pekárka Etela
+- **Stav**: `docs/civilization/41-pribeh-etely.md`. Etela si po hráča príde sama, druhý tanier, stopy, zamknutá izba a rozhodnutie s trvalým následkom na nej, dome, meste aj moci Hollow. Šikmé šípky sprievodcu sa kreslili ako prázdny rámček, opravené.
+- **Testy**: JUnit, `civ_first_town` (celý príbeh, obe cesty), snímky a videá `prve_mesto_etela`, `prve_mesto_etela_vziat`.
+- **Neoverené**: hranie rukou, viac hráčov.
+- **Ďalší krok**: dojmy zakladateľa, až potom ďalších sedem ľudí.
+
 ## 2026-12-28 – Menšie mesto namiesto ulice
 - **Stav**: `docs/civilization/39-prve-mesto.md`. Prvé mesto má námestie, sieť ulíc, štvrte a hradby so štyrmi bránami: 29 stavieb osady, 6 podnikov, vyše 50 ľudí. Pôdorys kreslí `tools/art/civ/prve_mesto.py`.
 - **Testy**: `civ_first_town`, skúšky mocí na obyvateľoch mesta v Religion, snímky `prve_mesto` a `prve_mesto_flat`.

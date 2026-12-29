@@ -28,7 +28,7 @@ LOT trade_kitchen_m -38 70 NORTH
 LOT trade_bakery_m -55 70 NORTH
 LOT trade_school_m 19 70 NORTH
 LOT trade_baths 44 70 NORTH
-LOT trade_house_d 6 96 WEST
+LOT trade_house_etela 6 96 WEST
 SHOP VACANT 6 40 WEST
 SHOP RIVAL_BAKERY -6 40 EAST
 SHOP RIVAL_TAVERN -18 15 EAST

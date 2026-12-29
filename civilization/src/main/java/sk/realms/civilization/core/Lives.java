@@ -99,7 +99,7 @@ public final class Lives {
     public static void run(Day d) {
         List<Citizen> town = new ArrayList<>();
         for (Citizen c : d.all) {
-            if (c.child()) continue;
+            if (c.child() || c.bound) continue;
             Fate f = d.book.fates.get(c.id().toString());
             if (f == null) {
                 d.book.fates.put(c.id().toString(), f = new Fate());

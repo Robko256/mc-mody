@@ -36,9 +36,25 @@ public final class CivGuide {
                 Guide.step("price", (p) -> FirstTown.street(server(p)) == null || RivalService.priced(server(p), p.getUUID().toString())).at(CivGuide::shop),
                 Guide.step("beat", (p) -> FirstTown.street(server(p)) == null || RivalService.beaten(server(p), p.getUUID().toString())).at(CivGuide::shop),
                 Guide.tip("build"))));
+        // Tajný príbeh (docs/civilization/41): vidí ho len ten, koho sa týka, a až keď sa začne.
+        Guide.add(new Guide.Chapter(TaleService.CHAPTER, List.of(
+                Guide.step("table", told(sk.realms.civilization.core.Tale.Stage.FED)).at(p -> TaleService.guide(server(p), "plate")),
+                Guide.step("look", (p) -> told(sk.realms.civilization.core.Tale.Stage.KEY).test(p) || TaleService.of(server(p)).ready()).at(p -> TaleService.guide(server(p), "clue")),
+                Guide.step("ask", told(sk.realms.civilization.core.Tale.Stage.KEY)).at(p -> TaleService.guide(server(p), "etela")),
+                Guide.step("room", told(sk.realms.civilization.core.Tale.Stage.TRUTH)).at(p -> TaleService.guide(server(p), "drawing")),
+                Guide.step("choose", told(sk.realms.civilization.core.Tale.Stage.RETURNED)).at(p -> TaleService.guide(server(p), "etela")),
+                Guide.step("quiet", p -> told(sk.realms.civilization.core.Tale.Stage.RETURNED).test(p) && !TaleService.silent()))).after(told(sk.realms.civilization.core.Tale.Stage.INVITED)));
+        Guide.secret(TaleService.CHAPTER);
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
         sk.realms.economy.world.HubService.notes((p, notes) -> CivilizationService.state(p.level().getServer()).ownedBy(p.getUUID()).ifPresent(s ->
                 notes.put("realms_civilization.hub#realms_civilization.tab.citizens", "realms_civilization.hub.note.people|" + s.citizens().size())));
+    }
+
+    private static Predicate<ServerPlayer> told(sk.realms.civilization.core.Tale.Stage at) {
+        return p -> {
+            var t = TaleService.of(server(p));
+            return t != null && TaleService.hero(server(p), p.getUUID()) && t.stage != sk.realms.civilization.core.Tale.Stage.LOST && t.stage.compareTo(at) >= 0;
+        };
     }
 
     private static net.minecraft.server.MinecraftServer server(ServerPlayer p) { return p.level().getServer(); }

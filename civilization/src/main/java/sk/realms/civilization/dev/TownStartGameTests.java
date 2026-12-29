@@ -7,9 +7,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import sk.realms.civilization.api.CivilizationApi;
+import sk.realms.civilization.content.CivContent;
+import sk.realms.civilization.content.TaleBlock;
+import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
+import sk.realms.civilization.core.Tale;
+import sk.realms.civilization.world.CitizenEntity;
+import sk.realms.civilization.world.LivesService;
+import sk.realms.civilization.world.TaleService;
+import sk.realms.economy.menu.PersonMenu;
 import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.FirstTown;
 import sk.realms.economy.commerce.DirectorBook;
@@ -34,9 +44,89 @@ final class TownStartGameTests {
         tests.register("civ_first_town", () -> WorkGameTests.loud(TownStartGameTests::town));
     }
 
+    /** Príbeh Etely (docs/civilization/41): zamknutá izba, stopy, kľúč a obe rozhodnutia s trvalým následkom. */
+    private static void tale(GameTestHelper h, Settlement s) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerLevel level = server.overworld();
+        Tale t = TaleService.of(server);
+        h.assertTrue(t != null, "Etela sa nenasťahovala");
+        for (String key : List.of("chair", "marks", "drawing", "horse", "bed", "grave", "mourn", "plate", "hers", "seat", "door", "landing")) h.assertTrue(t.spots.containsKey(key), "Chýba miesto " + key);
+        for (String free : List.of("landing", "mourn")) {
+            BlockPos at = TaleService.devSpot(server, free);
+            h.assertTrue(level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty() && !level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty(), "Miesto " + free + " nie je voľné: " + level.getBlockState(at) + " na " + level.getBlockState(at.below()));
+        }
+        Citizen c = CivilizationService.state(server).citizen(UUID.fromString(t.person));
+        h.assertTrue(c != null && c.fullName().startsWith("Etela ") && c.job() == sk.realms.civilization.core.Job.BAKER && c.home() != null && s.citizens().contains(c.id()), "Etela nemá domov alebo prácu");
+        h.assertTrue(c.bound, "Etela sa smie vydať alebo odísť uprostred príbehu");
+
+        BlockPos landing = TaleService.devSpot(server, "landing");
+        level.setChunkForced(landing.getX() >> 4, landing.getZ() >> 4, true);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.teleportTo(landing.getX() + .5, landing.getY(), landing.getZ() + .5);
+        CitizenEntity[] e = {null};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.isPositionEntityTicking(landing), "Miesto sa nenačítalo")).thenExecute(() -> {
+            e[0] = CivContent.CITIZEN.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+            e[0].bind(c, s);
+            e[0].setNoAi(true);
+            e[0].snapTo(landing.getX() + .5, landing.getY(), landing.getZ() + .5);
+            c.setBody(e[0].getUUID());
+            level.addFreshEntity(e[0]);
+        }).thenWaitUntil(() -> h.assertTrue(TaleService.devBody(level) != null, "Etela nemá telo")).thenExecute(() -> {
+            c.setHome(TaleService.devSpot(server, "landing"));
+            story(h, server, level, s, c, p, t);
+        }).thenSucceed();
+    }
+
+    private static void story(GameTestHelper h, MinecraftServer server, ServerLevel level, Settlement s, Citizen c, ServerPlayer p, Tale t) {
+        BlockPos door = TaleService.devSpot(server, "door"), plate = TaleService.devSpot(server, "plate");
+        h.assertTrue(TaleService.use(p, door) && TaleService.use(p, door.above()), "Izba nie je zamknutá");
+        h.assertTrue(PersonMenu.plea(p, c.id()) == null, "Príbeh sa ponúka cudziemu hráčovi");
+        TaleService.devStage(server, p, Tale.Stage.INVITED);
+        PersonMenu.open(p, c.id());
+        h.assertTrue(PersonMenu.plea(p, c.id()) != null && PersonMenu.plea(p, c.id()).choices().size() == 2, "Pozvanie nie je na karte");
+        h.assertTrue(TaleService.use(p, plate) && t.stage == Tale.Stage.FED && !level.getBlockState(plate).getValue(TaleBlock.Setting.FULL), "Večera sa nezjedla");
+        PersonMenu.open(p, c.id());
+        PersonMenu.choose(p, c.id(), 3);
+        h.assertTrue(t.stage == Tale.Stage.FED, "Kľúč dostal bez stôp");
+        TaleService.use(p, TaleService.devSpot(server, "marks"));
+        TaleService.use(p, TaleService.devSpot(server, "grave"));
+        PersonMenu.open(p, c.id());
+        PersonMenu.choose(p, c.id(), 3);
+        h.assertTrue(t.stage == Tale.Stage.KEY && !TaleService.use(p, door), "Po rozhovore nemá kľúč: " + t.stage + " " + t.clues);
+        TaleService.use(p, TaleService.devSpot(server, "drawing"));
+        h.assertTrue(t.stage == Tale.Stage.TRUTH, "Kresba nič neprezradila");
+
+        // Vrátiť: smútok, čierne šaty, domov a každé ráno plný tanier.
+        PersonMenu.open(p, c.id());
+        PersonMenu.choose(p, c.id(), 5);
+        h.assertTrue(t.stage == Tale.Stage.RETURNED && c.grief > 0 && LivesService.fate(server, c.id()).garb.equals("widow"), "Smútok sa nevrátil");
+        h.assertTrue(CivilizationApi.tales(server).stream().anyMatch(x -> x.resolved() && x.end().equals("returned") && p.getUUID().equals(x.hero())), "Ostatné mody o rozhodnutí nevedia");
+        h.assertTrue(TaleService.use(p, plate) && !p.hasEffect(net.minecraft.world.effect.MobEffects.HEALTH_BOOST), "Prázdny tanier nasýtil");
+        TaleService.devDay(level, s);
+        h.assertTrue(TaleService.use(p, plate) && p.hasEffect(net.minecraft.world.effect.MobEffects.HEALTH_BOOST), "Domov nič nedáva");
+        PersonMenu.open(p, c.id());
+        PersonMenu.choose(p, c.id(), 4);
+        h.assertTrue(t.stage == Tale.Stage.RETURNED, "Rozhodnutie sa dalo zmeniť");
+
+        // Vziať: po chlapcovi neostane nič, len hrob, a zárobok ide hráčovi.
+        TaleService.devStage(server, p, Tale.Stage.TRUTH);
+        PersonMenu.open(p, c.id());
+        PersonMenu.choose(p, c.id(), 4);
+        h.assertTrue(t.stage == Tale.Stage.TAKEN && level.getBlockState(plate).isAir() && level.getBlockState(TaleService.devSpot(server, "bed")).isAir() && level.getBlockState(TaleService.devSpot(server, "drawing")).isAir(), "V dome ostali jeho veci");
+        h.assertTrue(level.getBlockState(TaleService.devSpot(server, "grave")).is(CivContent.HEADSTONE.get()), "Hrob zmizol");
+        long purse = c.purse(), before = EconomyService.account(p).balance();
+        TaleService.devDay(level, s);
+        h.assertTrue(purse > 0 && c.purse() == 0 && EconomyService.account(p).balance() == before + purse, "Zárobok neodovzdala: " + purse + " " + c.purse());
+        h.assertTrue(EconomyService.state(server).ledger().checksum() == 0, "Kniha nie je vyrovnaná");
+        level.setChunkForced(TaleService.devSpot(server, "landing").getX() >> 4, TaleService.devSpot(server, "landing").getZ() >> 4, false);
+        TaleService.devForget(server);
+        CivilizationService.removeSettlement(level, s);
+    }
+
     private static void town(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         UUID owner = UUID.randomUUID();
+        TaleService.devForget(server);
         Settlement s = FirstTown.devBuild(server, owner, "Test", new BlockPos(3_000_000, 64, 3_000_000));
         h.assertTrue(s != null, "Mesto nevzniklo");
         List<Site> sites = CivilizationService.state(server).sitesOf(s.id());
@@ -79,6 +169,6 @@ final class TownStartGameTests {
 
         RivalService.devClear(h.getLevel().getServer().overworld(), my, 200);
         FirstTown.devForget(server);
-        WorkGameTests.done(h, s);
+        tale(h, s);
     }
 }

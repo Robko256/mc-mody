@@ -113,6 +113,10 @@ public final class CivContent {
             p -> p.mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
     public static final DeferredBlock<PropBlock> HEADSTONE = BLOCKS.registerBlock("headstone", p -> new PropBlock(p, 13),
             p -> p.mapColor(MapColor.QUARTZ).strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().forceSolidOff());
+    /** Stopy z príbehu pekárky Etely (docs/civilization/41); čo znamenajú, vie {@code world/TaleService}. */
+    public static final DeferredBlock<TaleBlock> PLACE_SETTING = BLOCKS.registerBlock("place_setting", p -> new TaleBlock.Setting(p), p -> wooden(p).noCollision().strength(0.5F));
+    public static final DeferredBlock<TaleBlock> LOW_CHAIR = tale("low_chair", new double[]{3, 0, 3, 13, 12, 13}), HEIGHT_MARKS = tale("height_marks", new double[]{5, 0, 15, 11, 16, 16}),
+            CHILD_DRAWING = tale("child_drawing", new double[]{1, 1, 15, 15, 15, 16}), WOODEN_HORSE = tale("wooden_horse", new double[]{3, 0, 0, 13, 14, 15}), CHILD_BED = tale("child_bed", new double[]{1, 0, 0, 15, 8, 16});
     // Vybavenie nie je pevný blok (forceSolidOff), inak by sa vyšliapaný chodník pod ním zmenil na hlinu.
     // Pouličné vybavenie: železné k dlažbe, drevené k chodníku. Hráč ho môže klásť aj sám.
     public static final DeferredBlock<StreetPartBlock> STREET_LAMP = BLOCKS.registerBlock("street_lamp", p -> new StreetPartBlock(p, 4, 15), p -> iron(p).lightLevel(st -> 15));
@@ -132,7 +136,7 @@ public final class CivContent {
     public static final List<DeferredItem<BlockItem>> TOWN_ITEMS = town().stream().map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
-    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, HARBOR_DESK, SHIP_TABLE, ALTAR, RUNE_LECTERN, OFFICE_DESK, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, PLACE_SETTING, LOW_CHAIR, HEIGHT_MARKS, CHILD_DRAWING, WOODEN_HORSE, CHILD_BED, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, HARBOR_DESK, SHIP_TABLE, ALTAR, RUNE_LECTERN, OFFICE_DESK, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
     public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
             p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
@@ -208,6 +212,8 @@ public final class CivContent {
         all.add(GAMES_GONG);
         return all;
     }
+
+    private static DeferredBlock<TaleBlock> tale(String name, double[] box) { return BLOCKS.registerBlock(name, p -> new TaleBlock(p, box), p -> wooden(p).strength(1.0F)); }
 
     private static DeferredBlock<LabBlock> lab(String name, LabBlock.Use use, double height) { return BLOCKS.registerBlock(name, p -> new LabBlock(p, use, height), p -> use == LabBlock.Use.VENT || use == LabBlock.Use.KETTLE ? iron(p) : wooden(p)); }
 

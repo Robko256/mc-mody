@@ -33,7 +33,7 @@ LOTS = [
     ("trade_large_house_c", -38, 40, W), ("trade_house_d", -38, 54, W), ("trade_large_house_a", 38, 40, E), ("trade_house_b", 38, 54, E),
     # Kostolná štvrť na juhu
     ("trade_church_m", -18, 70, N), ("trade_kitchen_m", -38, 70, N), ("trade_bakery_m", -55, 70, N),
-    ("trade_school_m", 19, 70, N), ("trade_baths", 44, 70, N), ("trade_house_d", 6, 96, W),
+    ("trade_school_m", 19, 70, N), ("trade_baths", 44, 70, N), ("trade_house_etela", 6, 96, W),
 ]
 
 # Podniky: na obchodnej ulici voľná budova presne oproti pekárni konkurenta, na námestí krčma a reštaurácia

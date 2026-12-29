@@ -25,6 +25,8 @@ public final class Outfits {
         for (String job : new String[]{"baker", "brewer", "builder", "carpenter", "clerk", "courier", "forester", "guard", "healer", "herbalist", "keeper", "miner", "priest", "scholar", "shipwright", "smith", "steward", "teacher", "trader", "fisher", "bather", "gladiator"}) ALL.put(job, Outfit.of(job, Outfit.CAP));
         // Životné cesty (docs/civilization/40): kto prišiel o všetko a kto zbohatol.
         ALL.put("beggar", Outfit.of("beggar", Outfit.BY_PERSON));
+        // Kto nosí smútok (docs/civilization/41).
+        ALL.put("widow", Outfit.of("widow", Outfit.BY_PERSON));
         ALL.put("magnate", Outfit.of("magnate", Outfit.BY_PERSON));
         ALL.put("farmer", Outfit.of("farmer", Outfit.BRIMMED));
         ALL.put("cook", Outfit.of("cook", Outfit.TALL));

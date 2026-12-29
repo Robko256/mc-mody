@@ -92,6 +92,8 @@ public final class LivesService {
         });
         PersonTalk.addVoice((server, id, me, n) -> {
             Citizen c = CivilizationService.state(server).citizen(id);
+            String told = c == null ? null : TaleService.voice(server, c);
+            if (told != null) return told;
             return c == null || c.child() ? null : Chatter.line(server, c, fate(server, id), me, new Random(id.hashCode() * 31L + Minds.day(server) * 7 + n));
         });
         PersonTalk.addTale(LivesService::story);
@@ -104,6 +106,12 @@ public final class LivesService {
     }
 
     public static @Nullable Fate fate(MinecraftServer server, UUID id) { return LivesData.get(server).book.of(id); }
+
+    /** Zapíše do života človeka niečo zvonka (príbeh, {@link TaleService}); kto záznam ešte nemá, dostane ho. */
+    static void fate(MinecraftServer server, UUID id, java.util.function.Consumer<Fate> change) {
+        change.accept(LivesData.get(server).book.fates.computeIfAbsent(id.toString(), k -> new Fate()));
+        dirty(server);
+    }
 
     /** Vydal sa do sveta a ešte sa nevrátil. */
     static boolean travels(MinecraftServer server, Citizen c) {
@@ -492,7 +500,7 @@ public final class LivesService {
 
     /** Dvojica pri sebe sa rozpráva: raz hovorí jeden, raz druhý. */
     private static void talk(ServerLevel level, CivilizationState state, Settlement s, CitizenEntity e, Citizen c, Fate f) {
-        if (!e.said().isEmpty() || e.mark() != 0 || e.getRandom().nextInt(4) != 0) return;
+        if (!e.said().isEmpty() || e.mark() != 0 || e.getRandom().nextInt(4) != 0 || TaleService.voice(level.getServer(), c) != null) return;
         UUID with = company(state, s, c, WorkService.clock(level));
         CitizenEntity o = null;
         for (CitizenEntity x : level.getEntitiesOfClass(CitizenEntity.class, e.getBoundingBox().inflate(3.5, 1.5, 3.5))) {

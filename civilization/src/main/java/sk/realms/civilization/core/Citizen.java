@@ -175,6 +175,8 @@ public final class Citizen {
     public transient List<Mood> why = List.of();
     /** Vek naposledy spočítaný osadou (neukladá sa). */
     public transient int years;
+    /** Má vlastný príbeh ({@link Tale}): neumrie vekom, neodsťahuje sa, nevydá sa a nenaplánuje si iný život (neukladá sa, drží {@code TaleService}). */
+    public transient boolean bound;
     /** Lôžko v ošetrovni, kým je chorý (neukladá sa). */
     public transient BlockPos careBed;
 

@@ -144,6 +144,9 @@ public final class Mights {
         return Refusal.NONE;
     }
 
+    /** Na koľko dní človek ostane prázdny a čo to urobí so zakladateľom; mení to príbeh Etely (docs/civilization/41). */
+    public static java.util.function.ToIntFunction<ServerPlayer> hollowed = p -> 7;
+
     /** Vejárom vytiahne z človeka jeho najsilnejší cit. Človek ostane na týždeň prázdny a cit čaká na vec. */
     private static Refusal hollow(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
@@ -166,7 +169,8 @@ public final class Mights {
         Emotion e = f == null || f.at(day) < 5 ? Emotion.CONTENT : f.emotion;
         // Aj cit vnútený voči konkrétnemu človeku; nula bez cieľa by ho neprekryla.
         Minds.release(server, who, null);
-        for (Emotion x : Emotion.values()) Minds.impose(server, who, x, 0, "", "", 7);
+        int days = hollowed.applyAsInt(sp);
+        for (Emotion x : Emotion.values()) Minds.impose(server, who, x, 0, "", "", days);
         return pulled(sp, seen, e);
     }
 

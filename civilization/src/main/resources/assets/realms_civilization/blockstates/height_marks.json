@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/height_marks"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/height_marks",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/height_marks",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/height_marks",
+      "y": 270
+    }
+  }
+}

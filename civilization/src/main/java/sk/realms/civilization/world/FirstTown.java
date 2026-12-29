@@ -572,6 +572,7 @@ public final class FirstTown {
         CivilizationService.rescan(level, s);
         MoneyService.open(server, s);
         EconomyService.state(server).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, Purses.treasury(s), 30_000)), "first town", null, day, CivilizationService.time(server));
+        TaleService.settle(level, s);
         Random rng = new Random(s.id().getMostSignificantBits());
         for (int guard = 0; guard < 80 && s.citizens().size() < Math.min(PEOPLE, s.beds().size() - 4); guard++) {
             for (var c : FamilyService.arrive(level, s, rng, Math.max(6, s.citizens().size()), s.beds().size() - s.citizens().size(), day)) MoneyService.arrived(server, s, c);

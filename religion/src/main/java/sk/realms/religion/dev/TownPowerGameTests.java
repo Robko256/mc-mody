@@ -137,6 +137,21 @@ final class TownPowerGameTests {
         }
         seq.thenExecute(() -> {
             Trial.play(p, 0);
+            // Príbeh Etely mení moc Hollow (docs/civilization/41).
+            var tale = sk.realms.civilization.world.TaleService.of(server);
+            if (tale == null) dead.add("Etela v meste nie je");
+            else {
+                p.removeAllEffects();
+                int plain = sk.realms.elite.reign.Mights.hollowed.applyAsInt(p);
+                sk.realms.civilization.world.TaleService.devStage(server, p, sk.realms.civilization.core.Tale.Stage.RETURNED);
+                int kind = sk.realms.elite.reign.Mights.hollowed.applyAsInt(p);
+                boolean pain = p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+                sk.realms.civilization.world.TaleService.devStage(server, p, sk.realms.civilization.core.Tale.Stage.TAKEN);
+                int cruel = sk.realms.elite.reign.Mights.hollowed.applyAsInt(p);
+                for (String moment : List.of("truth", "returned", "taken", "noticed")) sk.realms.civilization.api.CivilizationApi.circle().tale(p, "etela", moment, p.position());
+                if (plain != 7 || kind != 7 || !pain || cruel != 28) dead.add("Hollow po príbehu: " + plain + " " + kind + " " + pain + " " + cruel);
+                sk.realms.civilization.world.TaleService.devForget(server);
+            }
             EliteService.dismiss(server);
             RivalService.devClear(level, s.hall(), 200);
             FirstTown.devForget(server);

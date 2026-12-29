@@ -205,6 +205,21 @@ public final class CivilizationApi {
 
         /** Patrí do neho tento hráč? Len takému sa smie povedať, o koho ide. */
         boolean member(MinecraftServer server, UUID player);
+
+        /** Chvíľa v príbehu ({@link CivilizationApi#tales}): {@code truth}, {@code returned}, {@code taken}, {@code noticed}. Kruh k nej smie pridať obraz a zvuk. */
+        default void tale(net.minecraft.server.level.ServerPlayer hero, String tale, String moment, net.minecraft.world.phys.Vec3 at) { }
+    }
+
+    /** Príbeh človeka, ktorému Supreme niečo vzal (docs/civilization/41): kto ho prežíva a ako skončil ({@code open}, {@code returned}, {@code taken}, {@code lost}). */
+    public record Story(String key, @Nullable UUID hero, String end) {
+        public boolean resolved() { return end.equals("returned") || end.equals("taken"); }
+    }
+
+    public static List<Story> tales(MinecraftServer server) {
+        List<Story> out = new java.util.ArrayList<>();
+        sk.realms.civilization.world.TaleData.get(server).book.tales.forEach((key, t) -> out.add(new Story(key, t.hero.isEmpty() ? null : UUID.fromString(t.hero),
+                t.stage.over() || t.stage == sk.realms.civilization.core.Tale.Stage.LOST ? t.stage.name().toLowerCase(java.util.Locale.ROOT) : "open")));
+        return out;
     }
 
     private static @Nullable Circle circle;

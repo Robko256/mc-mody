@@ -184,6 +184,7 @@ public final class People {
     private static void die(List<Citizen> all, Map<UUID, Citizen> byId, Town t, Random rng, Day out) {
         long adults = all.stream().filter(c -> !c.child()).count();
         for (Citizen c : all) {
+            if (c.bound) continue;
             if (rng.nextDouble() >= risk(c.bodyAge(), c.health) / DAYS_PER_YEAR) continue;
             // Osada nikdy nevymrie len vekom: poslední dospelí ostávajú, kým neprídu ďalší.
             if (adults <= (c.role() == Role.FOUNDER ? 6 : 2)) continue;
@@ -240,7 +241,7 @@ public final class People {
         return false;
     }
 
-    static boolean single(Citizen c) { return c.partner == null && c.years >= 18 && c.years < 70 && c.grief == 0; }
+    static boolean single(Citizen c) { return !c.bound && c.partner == null && c.years >= 18 && c.years < 70 && c.grief == 0; }
 
     private static void couples(List<Citizen> all, Town t, Random rng, Day out) {
         List<Citizen> free = new ArrayList<>(all.stream().filter(People::single).toList());
@@ -338,7 +339,7 @@ public final class People {
     /** Kto je dlho veľmi nespokojný, odíde aj s rodinou. Zakladatelia ostávajú. */
     private static void leave(List<Citizen> all, Map<UUID, Citizen> byId, Town t, Day out) {
         for (Citizen c : List.copyOf(all)) {
-            if (c.child() || c.role() == Role.FOUNDER || c.gloom < 2 || out.left.contains(c)) continue;
+            if (c.child() || c.bound || c.role() == Role.FOUNDER || c.gloom < 2 || out.left.contains(c)) continue;
             Citizen p = c.partner == null ? null : byId.get(c.partner);
             if (p != null && (p.role() == Role.FOUNDER || p.gloom == 0)) continue;
             if (c.gloom < GLOOM_DAYS) {

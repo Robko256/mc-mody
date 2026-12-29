@@ -129,6 +129,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         goalSelector.addGoal(0, new WitnessGoal(this));
         goalSelector.addGoal(0, new ArrestGoal(this));
         goalSelector.addGoal(0, new VisitGoal(this));
+        goalSelector.addGoal(0, new TaleGoal(this));
         goalSelector.addGoal(1, new BackOffGoal(this));
         goalSelector.addGoal(1, new GoHomeGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
@@ -518,6 +519,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         @Override
         public boolean canUse() {
             to = mob.isSleeping() ? null : LivesService.visiting(mob);
+            if (to == null && !mob.isSleeping()) to = TaleService.visiting(mob);
             return to != null;
         }
 
@@ -535,12 +537,88 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             mob.getLookControl().setLookAt(to, 40, 30);
             if (mob.distanceToSqr(to) < 9) {
                 mob.getNavigation().stop();
-                LivesService.arrived(mob, to);
+                if (!TaleService.arrived(mob, to)) LivesService.arrived(mob, to);
             } else if (mob.tickCount % 10 == 0) mob.getNavigation().moveTo(to, .8);
         }
 
         @Override
         public void stop() { mob.getNavigation().stop(); }
+    }
+
+    /** Človek z príbehu drží svoje miesto v ňom ({@link TaleService}): sedí pri stole, čaká pred izbou, stojí pri hrobe. */
+    static final class TaleGoal extends Goal {
+        /** Po toľkých tikoch neúspešnej cesty sa na miesto postaví sám. */
+        private static final int STUCK = 300;
+        private final CitizenEntity mob;
+        private TaleService.Post post;
+        private int ticks;
+
+        TaleGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            post = mob.isSleeping() || mob.resting() ? null : TaleService.post(mob);
+            return post != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            BlockPos was = post == null ? null : post.at();
+            if (!canUse()) return false;
+            if (!post.at().equals(was)) start();
+            return true;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            mob.hold(ItemStack.EMPTY);
+        }
+
+        @Override
+        public void tick() {
+            Vec3 at = Vec3.atBottomCenterOf(post.at());
+            if (mob.sitting() && (!post.sit() || mob.position().distanceToSqr(at) > 1)) {
+                mob.sit(false);
+                mob.snapTo(mob.getX(), Math.floor(mob.getY()), mob.getZ(), mob.getYRot(), 0);
+            }
+            boolean there = mob.sitting() || mob.position().distanceToSqr(at) < (post.sit() ? 3.2 : .8);
+            if (!there && ticks++ > STUCK) {
+                mob.teleportTo(at.x, at.y, at.z);
+                there = true;
+            }
+            if (!there) {
+                if (ticks % 10 == 1) mob.getNavigation().moveTo(at.x, at.y, at.z, .7);
+                return;
+            }
+            ticks = 0;
+            mob.getNavigation().stop();
+            var near = mob.level().getNearestPlayer(mob, 5);
+            if (post.sit()) {
+                float yaw = (float) Math.toDegrees(Math.atan2(-(post.look().getX() - post.at().getX()), post.look().getZ() - post.at().getZ()));
+                mob.sit(true);
+                mob.setDeltaMovement(Vec3.ZERO);
+                mob.snapTo(at.x, at.y + .5, at.z, yaw, 0);
+                mob.setYBodyRot(yaw);
+            }
+            if (near != null) mob.getLookControl().setLookAt(near, 30, 30);
+            else if (post.look() != null) mob.getLookControl().setLookAt(Vec3.atCenterOf(post.look()));
+        }
+
+        @Override
+        public void stop() {
+            if (mob.sitting()) {
+                mob.sit(false);
+                mob.snapTo(mob.getX(), Math.floor(mob.getY()), mob.getZ(), mob.getYRot(), 0);
+            }
+            mob.getNavigation().stop();
+        }
     }
 
     /** Kto sa hráča bojí, na chvíľu od neho cúvne. */

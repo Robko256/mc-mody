@@ -171,13 +171,14 @@ public final class GuideHudLayer {
         return end + 8;
     }
 
-    private static final String[] TURNS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+    /** Len štyri smery: šikmé šípky písmo Inter nemá a kreslil sa namiesto nich prázdny rámček. */
+    private static final String[] TURNS = {"↑", "→", "↓", "←"};
 
     /** Smer voči pohľadu hráča a vzdialenosť v blokoch. */
     private static String far(Minecraft mc, BlockPos pos) {
         Vec3 d = Vec3.atCenterOf(pos).subtract(mc.player.position());
         float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-d.x, d.z)) - mc.player.getYRot());
-        return TURNS[Math.floorMod(Math.round(turn / 45F), 8)] + " " + I18n.get("realms_economy.guide.hud.far", Math.round(d.horizontalDistance()));
+        return TURNS[Math.floorMod(Math.round(turn / 90F), 4)] + " " + I18n.get("realms_economy.guide.hud.far", Math.round(d.horizontalDistance()));
     }
 
     /** Značka na mieste kroku: obrys bloku a názov kroku nad ním, viditeľné cez steny. */
@@ -188,7 +189,9 @@ public final class GuideHudLayer {
         Vec3 mid = Vec3.atCenterOf(h.pos());
         double far = mid.distanceTo(e.getCamera().position());
         if (far > 160) return;
-        Gizmos.cuboid(new AABB(h.pos()).inflate(.04), GizmoStyle.strokeAndFill(MARK, 4F, 0x30FFD84A)).setAlwaysOnTop();
+        Gizmos.cuboid(new AABB(h.pos()).inflate(.04), far < 5 ? GizmoStyle.stroke(MARK, 2F) : GizmoStyle.strokeAndFill(MARK, 4F, 0x30FFD84A)).setAlwaysOnTop();
+        // Zblízka by názov zakryl človeka, o ktorého ide; krok je napísaný hore.
+        if (far < 5) return;
         float scale = (float) Math.max(.6, Math.min(6, far * .09));
         Gizmos.billboardText(I18n.get(h.chapter() + "." + h.step()), mid.add(0, .9 + scale * .5, 0), TextGizmo.Style.forColorAndCentered(0xFFFFF4DC).withScale(scale)).setAlwaysOnTop();
     }

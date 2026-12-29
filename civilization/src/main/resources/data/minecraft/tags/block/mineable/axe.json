@@ -91,6 +91,12 @@
     "realms_civilization:town_goods",
     "realms_civilization:town_flower_box",
     "realms_civilization:town_garland",
-    "realms_civilization:town_gong"
+    "realms_civilization:town_gong",
+    "realms_civilization:place_setting",
+    "realms_civilization:low_chair",
+    "realms_civilization:height_marks",
+    "realms_civilization:child_drawing",
+    "realms_civilization:wooden_horse",
+    "realms_civilization:child_bed"
   ]
 }

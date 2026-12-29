@@ -77,6 +77,9 @@ public record Cost(Material material, int units) {
             case "forge" -> { return c(Material.IRON, 12); }
             case "mason_bench", "bread_oven" -> { return c(Material.STONE, 16); }
             case "headstone" -> { return c(Material.STONE, 6); }
+            // Veci z príbehu Etely (docs/civilization/41).
+            case "place_setting", "low_chair", "height_marks", "child_drawing", "wooden_horse" -> { return c(Material.WOOD, 4); }
+            case "child_bed" -> { return c(Material.WOOD, 12); }
             case "street_lamp" -> { return c(Material.IRON, 4); }
             case "street_post" -> { return c(Material.IRON, 1); }
             case "path_lamp" -> { return c(Material.COAL, 2); }

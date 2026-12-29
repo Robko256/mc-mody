@@ -45,6 +45,7 @@ public final class RealmsCivilization {
         sk.realms.civilization.world.MindLink.register(NeoForge.EVENT_BUS);
         sk.realms.civilization.world.LawService.register();
         sk.realms.civilization.world.LivesService.register();
+        sk.realms.civilization.world.TaleService.register();
         sk.realms.civilization.world.FirstTown.register(NeoForge.EVENT_BUS);
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
@@ -58,6 +59,7 @@ public final class RealmsCivilization {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             CivilizationService.tick(e.getServer());
             sk.realms.civilization.world.LawService.tick(e.getServer());
+            sk.realms.civilization.world.TaleService.tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.player.AttackEntityEvent.class, e -> {
             if (e.getTarget() instanceof CitizenEntity c && e.getEntity() instanceof ServerPlayer sp) sk.realms.civilization.world.LawService.struck(sp, c);
@@ -66,6 +68,7 @@ public final class RealmsCivilization {
             sk.realms.civilization.build.BuildService.reset();
             sk.realms.civilization.world.LawService.reset();
             sk.realms.civilization.world.LivesService.reset();
+            sk.realms.civilization.world.TaleService.reset();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 0) sk.realms.civilization.world.Drunkenness.tick(sp);
@@ -76,7 +79,7 @@ public final class RealmsCivilization {
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class, e -> {
             if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp
-                    && (sk.realms.civilization.world.Seats.use(sp, e.getPos()) || sk.realms.civilization.world.Furnishings.use(sp, e.getPos()))) {
+                    && (sk.realms.civilization.world.TaleService.use(sp, e.getPos()) || sk.realms.civilization.world.Seats.use(sp, e.getPos()) || sk.realms.civilization.world.Furnishings.use(sp, e.getPos()))) {
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS_SERVER);
             }

@@ -194,3 +194,4 @@ capital_shipyard capital shipyard -12 -9 12 12 -1 15 south 0 1 8
 capital_church capital church -7 -12 7 12 -6 30 south 0 1 8
 capital_academy capital academy -11 -9 11 14 -1 33 south 0 1 8
 capital_office capital office -10 -7 10 12 -1 25 south 0 1 6
+trade_house_etela trade house -5 -9 5 3 -1 14 south 2 0 0
