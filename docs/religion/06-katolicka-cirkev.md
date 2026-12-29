@@ -39,10 +39,20 @@
 - **Ťahy zakladateľa** (záložka Posol): rozšíriť skrytý škandál (kult 1), vymyslieť nový (kult 3; dominikáni ho po 2 dňoch odhalia, povesť +20), kúpiť tlačiara (číslo nevyjde) alebo podstrčiť nezmysel (povesť −10), po 5 000 €.
 - **Pomocníci pápeža**: štyria najsmelší kardináli sú štátny sekretár, prefekt učenia, almužník a komorník. Účinok má zatiaľ len prefekt (videnia o 2 rýchlejšie), ostatní prídu s 5. časťou.
 
+## V hre (5. časť: majetok, politika, sviatky)
+- **Majetok** (`church/Treasury`): pri vzniku 2 % úspor mesta, potom týždenne zbierky, závety, nájmy a kláštorné dielne; platí duchovných a opravy. Bez peňazí zatvára kláštory. Nové peniaze nevznikajú.
+- **Sviatky** (`core/Estate`): dni 14 a 42 roka sprievod, deň 28 jubileum (pútnici, mestá zarobia), deň 49 synoda (svadby rozvedených a rovnakého pohlavia, manželstvo kňazov; čo povolí, už nie je škandál). Týždeň pred sviatkom vykupuje chlieb, sviečky a lesné plody.
+- **Politika:** biskup odporučí kandidáta pred voľbami; uznaný vládca podpíše zmluvu o školách a daniach; keď pápež tuší meno a zmluva niet, arcibiskup káže proti kasínu (o 30 % menej hostí).
+- **Vylúčenie:** keď pápež vysloví meno alebo dominikáni odhalia tvoju lož. Pokánie stojí 10 000 €.
+- **Pomocníci:** almužník teší mestá, komorník zvyšuje príjmy, sekretár zmluvu so štátom, prefekt pátra.
+
+## V hre (6. časť: sedem zrniek)
+`core/Grain`, záložka Cirkev, len zakladateľ. Útecha: v noci pri kostole. Milosť: dar 10 000 € u františkánov. Pokoj: prázdny kláštor, v noci. Pravda: 3. úroveň kultu u dominikánov. Odvaha: zlomený exorcista. Múdrosť: počas konkláve. Nádej: ostatných šesť a uznanie alebo tvoj pápež. Všetkých sedem: Supreme už nič neuspí.
+
 ## Môj predpoklad (zakladateľ neurčil)
 Meno „Úsvit“, všetky čísla a sumy, 3. úroveň pre nátlak, mená a povahy pápežov, rúcha.
 
 ## Čo chýba
-Majetok, podniky reholí, politika, sviatky, synoda, exkomunikácia a sedem zrniek. Škandály duchovných sa týkajú zatiaľ len biskupov a nemajú vlastné postavy rodín. Kláštor nemá vlastnú budovu, jezuiti školu ani úradníkov (politika v 4. časti). „Vystrašenie“ exorcistu je zatiaľ len úder. Kázeň nemá vlastné gesto ani slová. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
+Tovar reholí nie je priamo na trhu vedľa hráčových výrobkov (len ako príjem cirkvi), pokladnica nemá účty v bankách, duchovní nemajú vlastné postavy rodín, zrnká nemajú 3D model. Videá sviatkov a sprievodu nie sú; hranie rukou neoverené.
 
 Kód: `religion/.../core/Church`, `church/`, `client/ChurchScreen`. Testy `ChurchTest`, `realms_religion:church` (`-PvsetkyMody`). Snímky `REVIEW_SCENE=cirkev`.

@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.governance.core.Constitution;
 import sk.realms.governance.core.Fiscal;
+import sk.realms.governance.core.Politics;
 import sk.realms.governance.core.State;
 import sk.realms.governance.world.GovService;
 
@@ -85,6 +86,34 @@ public final class GovernanceApi {
     public static int care(MinecraftServer server, UUID state) {
         State s = GovService.realm(server).byId(state);
         return s == null ? 0 : Math.min(8, Fiscal.joy(s) / 3);
+    }
+
+    // ------------------------------------------------------------------ voľby
+
+    /** Uchádzač vo voľbách, za ktorým stojí strana. */
+    public record Candidate(int party, String name) {
+    }
+
+    /** Deň najbližších volieb; 0 = štát sa nevolí. */
+    public static long electionDay(MinecraftServer server, UUID state) {
+        State s = GovService.realm(server).byId(state);
+        return s == null || !Politics.active(s) ? 0 : s.electionDay;
+    }
+
+    public static java.util.List<Candidate> runners(MinecraftServer server, UUID state) {
+        State s = GovService.realm(server).byId(state);
+        if (s == null || !Politics.active(s)) return java.util.List.of();
+        return Politics.runners(s).stream().filter(r -> r.party() != 0).map(r -> new Candidate(r.party(), r.name())).toList();
+    }
+
+    /** Cudzia autorita (cirkev) odporučí stranu: ako kampaň zadarmo, asi polovica najväčšieho účinku. */
+    public static boolean endorse(MinecraftServer server, UUID state, int party) {
+        State s = GovService.realm(server).byId(state);
+        sk.realms.governance.core.Party p = s == null || !Politics.active(s) ? null : s.party(party);
+        if (p == null) return false;
+        p.campaign += Math.max(100, s.electorate * 2L);
+        sk.realms.governance.world.GovSavedData.get(server).setDirty();
+        return true;
     }
 
     // ------------------------------------------------------------------ cudzia moc nad hlasovaním

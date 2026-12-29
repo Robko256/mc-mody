@@ -40,7 +40,7 @@ public final class Church {
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    public enum Answer { NONE, NO_MONEY, NO_FAVOUR, WAIT, NOT_CULT, LEVEL, ALREADY, NO_STATE, NOT_HEAD, NO_MOTION, NO_CHURCH, NO_CONCLAVE, NOTHING }
+    public enum Answer { NONE, NO_MONEY, NO_FAVOUR, WAIT, NOT_CULT, LEVEL, ALREADY, NO_STATE, NOT_HEAD, NO_MOTION, NO_CHURCH, NO_CONCLAVE, NOTHING, CURSED, NOT_RECOGNISED, NOT_YET, NO_GOODS, NOT_READY }
 
     /** Jeden duchovný. {@code see} je mesto (seminarista, farár, biskup) alebo štát (arcibiskup). */
     public static final class Clergy {
@@ -119,6 +119,21 @@ public final class Church {
     /** Sekundy modlitby, známy druh ide dvakrát rýchlejšie; od akej pochybnosti sa dá zlomiť a koľko trvá, kým pošlú nového. */
     public static final int PRAYER = 60, KNOWN = 30, BROKEN = 60, REPLACE = 28;
 
+    /** Čo povolila synoda: svadby rozvedených a párov rovnakého pohlavia, manželstvo duchovných. */
+    public boolean weddings, marriage, endowed;
+    /** Zrnká, ktoré zakladateľ už má, a kandidát, za ktorého tlačil v konkláve. */
+    public List<Integer> grains = new ArrayList<>();
+    public String favoured = "";
+    /** Štáty so zmluvou o školách a daniach a hráči, ktorých pápež vylúčil. */
+    public List<String> concordats = new ArrayList<>(), excommunicated = new ArrayList<>();
+    /** Voľby, v ktorých už biskup niekoho odporučil. */
+    public List<String> endorsed = new ArrayList<>();
+    /** Posledný týždeň: príjmy a výdavky pokladnice; koľko týždňov po sebe nestačila. */
+    public long income, spent;
+    public int broke;
+    /** Deň posledného slávenia a sviatok, na ktorý sa práve vykupuje: koľko kusov už kúpili. */
+    public long celebrated = Long.MIN_VALUE, stocked = Long.MIN_VALUE;
+    public int[] stock = new int[3];
     public List<House> houses = new ArrayList<>();
     public List<Retreat> retreats = new ArrayList<>();
     public List<Exorcist> exorcists = new ArrayList<>();
@@ -179,6 +194,12 @@ public final class Church {
         if (used == null) used = new HashMap<>();
         if (popeName == null) popeName = "";
         clergy.removeIf(c -> c.rank == null || c.program == null);
+        if (concordats == null) concordats = new ArrayList<>();
+        if (grains == null) grains = new ArrayList<>();
+        if (favoured == null) favoured = "";
+        if (excommunicated == null) excommunicated = new ArrayList<>();
+        if (endorsed == null) endorsed = new ArrayList<>();
+        if (stock == null || stock.length != 3) stock = new int[3];
         if (houses == null) houses = new ArrayList<>();
         if (retreats == null) retreats = new ArrayList<>();
         if (exorcists == null) exorcists = new ArrayList<>();
@@ -410,6 +431,7 @@ public final class Church {
                 .min(Comparator.<Clergy>comparingInt(e -> e.courage).thenComparing(e -> e.id)).orElse(null);
         if (weak == null) return Answer.ALREADY;
         conclave.pressed.put(weak.id, candidate);
+        favoured = candidate;
         conclave.pushed = conclave.round;
         return Answer.NONE;
     }

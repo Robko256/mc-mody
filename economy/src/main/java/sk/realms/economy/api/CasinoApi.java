@@ -9,6 +9,13 @@ public final class CasinoApi {
     private CasinoApi() {
     }
 
+    private static java.util.function.ToIntFunction<MinecraftServer> shame;
+
+    /** Iný mod (cirkev) tadiaľto povie, o koľko percent menej hostí večer príde. */
+    public static void setShame(java.util.function.ToIntFunction<MinecraftServer> source) { shame = source; }
+
+    public static int shame(MinecraftServer server) { return shame == null ? 0 : Math.clamp(shame.applyAsInt(server), 0, 90); }
+
     /** Kasíno stojí a hrá sa v ňom. */
     public static boolean open(MinecraftServer server) { return CasinoService.state(server).founded; }
 

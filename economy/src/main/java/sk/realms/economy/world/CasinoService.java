@@ -485,7 +485,9 @@ public final class CasinoService {
         Ctx c = new Ctx(EconomyService.state(server).ledger(), day, EconomyService.time(server), new Random(s.seed ^ day));
         List<String> workers = NpcService.city(server).groups().stream().filter(g -> g.householdClass().ordinal() == 0).map(HouseholdGroup::accountId).toList();
         ServerPlayer host = s.founder.isEmpty() ? null : server.getPlayerList().getPlayer(UUID.fromString(s.founder));
-        for (CasinoBook.Fate f : book(server).night(c, town(server), workers, CityMarket.TREASURY)) {
+        CasinoBook tonight = book(server);
+        tonight.shunned = sk.realms.economy.api.CasinoApi.shame(server);
+        for (CasinoBook.Fate f : tonight.night(c, town(server), workers, CityMarket.TREASURY)) {
             // O dom ho pripravil ten, komu kasíno patrí: na to sa nezabúda.
             if (f.home() && !s.founder.isEmpty()) Minds.happen(server, UUID.fromString(f.id()), Happening.CASINO_HOME, s.founder, host == null ? "#realms_economy.mind.casino_owner" : host.getGameProfile().name());
             else Minds.happen(server, UUID.fromString(f.id()), f.home() ? Happening.CASINO_HOME : f.won() ? Happening.CASINO_WON : Happening.CASINO_LOST);
