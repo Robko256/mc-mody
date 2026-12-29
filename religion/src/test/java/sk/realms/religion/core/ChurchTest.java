@@ -2,6 +2,9 @@ package sk.realms.religion.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import sk.realms.religion.core.Gazette;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -143,5 +146,34 @@ class ChurchTest {
         assertTrue(c.turn(e, 1));
         assertTrue(c.appoint("a", 2, id -> "F").fallen);
         assertFalse(c.appoint("a", 1 + Church.REPLACE, id -> "F").fallen);
+    }
+
+    @Test
+    void scandalsReachTheHeraldAndInventedOnesAreUnmasked() {
+        Church c = new Church();
+        c.staff(java.util.List.of("a", "b"), java.util.List.of(), 0, id -> "N", town -> null);
+        int brewed = 0;
+        for (long day = 7; day <= 7 * 20; day += 7) if (Gazette.brew(c, day) != null) brewed++;
+        assertTrue(brewed >= 1 && brewed <= 2, "brewed " + brewed);
+        c.scandals.clear();
+        Gazette.Scandal s = Gazette.invent(c, "a", 14);
+        assertNotNull(s);
+        assertTrue(s.open);
+        assertTrue(c.reputation < 80);
+        assertNull(Gazette.invent(c, "a", 14));
+        c.founded = Long.MIN_VALUE;
+        for (long day = 0; day <= 8; day++) c.establish(java.util.List.of("a"), day);
+        assertEquals(1, Gazette.day(c, 16).size());
+        assertTrue(c.scandals.isEmpty());
+        Gazette.issue(c, 21);
+        assertEquals("unmasked", c.issue.getFirst().key);
+        // Udalosť z minulej nedele do čísla ešte patrí.
+        c.record("exorcism", "a", "x", 21);
+        Gazette.issue(c, 28);
+        assertTrue(c.issue.stream().anyMatch(l -> l.key.equals("exorcism")));
+        c.bought = true;
+        Gazette.issue(c, 35);
+        assertTrue(c.issue.isEmpty());
+        assertNotNull(c.officer(Church.Office.PREFECT));
     }
 }

@@ -56,6 +56,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
 
     public static void arrive(java.util.function.Consumer<FramedScreen<?>> go, int pages) { next = new Arrival(go, pages, net.minecraft.util.Util.getMillis() + 3000); }
 
+    /** Okno s krátkymi názvami smie mať o záložku viac, než je bežné. */
+    protected int maxTabs() { return Ui.MAX_TABS; }
+
     /** Údaje okna už prišli, stránka sa dá vybrať. */
     protected boolean ready() { return true; }
 
@@ -210,7 +213,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             x += w + 14;
             if (names.size() <= covered()) names = List.of();
         }
-        for (int i = 0; !fullPage() && i < names.size() && i < Ui.MAX_TABS; i++) {
+        for (int i = 0; !fullPage() && i < names.size() && i < maxTabs(); i++) {
             final int index = i;
             int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.BOLD) + 1);
             addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, names.get(i), UiButton.Kind.TAB, b -> selectTab(index))

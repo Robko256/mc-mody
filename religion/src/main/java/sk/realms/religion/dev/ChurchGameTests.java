@@ -102,6 +102,14 @@ final class ChurchGameTests {
             h.assertTrue(exorcist.doubt == 20 && !sk.realms.religion.church.Orders.claim(server, s.id(), p), "úder nezneistil alebo padol príliš skoro");
             for (int i = 0; i < 2; i++) sk.realms.religion.church.Orders.struck(server, s.id(), hitter);
             h.assertTrue(sk.realms.religion.church.Orders.claim(server, s.id(), p) && exorcist.fallen, "pochybujúceho exorcistu Argos neovládol");
+            // Noviny: vymyslený škandál, tlačiar a okno.
+            h.assertTrue(ChurchService.invent(p, s.id()) == Answer.LEVEL, "vymyslieť sa dá bez úrovne");
+            sk.realms.religion.world.CultService.cult(server).level = ChurchService.PRESSURE;
+            h.assertTrue(ChurchService.invent(p, s.id()) == Answer.NONE && ChurchService.printer(p, s.id(), true) == Answer.NONE, "ťahy proti novinám neprešli");
+            sk.realms.religion.core.Gazette.issue(church, (EconomyService.day(server) / Church.WEEK + 1) * Church.WEEK);
+            var post = new ChurchMenu(5).at(s.id()).view(p);
+            h.assertTrue(!post.issue.isEmpty() && !post.scandals.isEmpty() && post.officers.size() == 4, "Posol je prázdny");
+            sk.realms.religion.world.CultService.cult(server).level = 0;
             var view4 = new ChurchMenu(4).at(s.id()).view(p);
             h.assertTrue(view4.houses.size() == 4 && view4.fallen && view4.retreat >= 1, "okno neukazuje rehole");
             church.die(church.pope(), EconomyService.day(server));

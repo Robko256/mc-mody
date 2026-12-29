@@ -90,7 +90,7 @@ public final class Rites implements CivilizationApi.Chapel {
         List<UUID> flock = CivilizationApi.people(server, p.town()).stream()
                 .filter(x -> x.health() >= 40 && x.species().isEmpty() && !x.job().equals("guard"))
                 .sorted(Comparator.<CivilizationApi.Person>comparingInt(x -> church.attended.containsKey(x.id().toString()) ? 0 : 1).thenComparing(x -> x.id().toString()))
-                .limit(PEWS).map(CivilizationApi.Person::id).collect(Collectors.toCollection(ArrayList::new));
+                .limit(Math.max(3, PEWS * church.reputation / 100)).map(CivilizationApi.Person::id).collect(Collectors.toCollection(ArrayList::new));
         int front = 0;
         if (p.priest() != null) {
             flock.remove(p.priest());

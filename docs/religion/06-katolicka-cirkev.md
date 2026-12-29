@@ -32,10 +32,17 @@
 - **Exorcista**: najviac jeden na mesto, biskup ho vymenuje, keď sa v meste objaví akuma. Príde k nemu a modlí sa 60 s (druh, ktorý už pozná, 30 s), potom je akuma vyhnaný a hostiteľ voľný. Úder Argosa modlitbu preruší a pridá 20 pochybnosti (denne −5). Od 60 ho Argos po premene ovládne klikom; nový príde po 28 dňoch.
 - Záložka **Rehole**.
 
+## V hre (4. časť: škandály, noviny, pomocníci)
+- **Škandály** (`core/Gazette`): asi v tretine týždňov sa biskupovi stane tajná rodina, vzťah dvoch mužov, nechcená svadba alebo zmiznuté peniaze. Skryté vidí len zakladateľ s kultom. Keď vyjde, odpovie pápež podľa povahy: milosrdný prizná (povesť −10), spravodlivý potrestá (−15, biskup odíde), bojovný zatají (−20).
+- **Povesť** 0 až 100 (začína 80, +3 týždenne): určuje, koľko ľudí príde na omšu.
+- **Posol Úsvitu** vychádza v nedeľu: priznania a tresty, odhalenia, exorcizmy, nové rehole, omša; pri podozrení od 60 varuje pred kultom a ľudia miest strácajú k zakladateľovi dôveru.
+- **Ťahy zakladateľa** (záložka Posol): rozšíriť skrytý škandál (kult 1), vymyslieť nový (kult 3; dominikáni ho po 2 dňoch odhalia, povesť +20), kúpiť tlačiara (číslo nevyjde) alebo podstrčiť nezmysel (povesť −10), po 5 000 €.
+- **Pomocníci pápeža**: štyria najsmelší kardináli sú štátny sekretár, prefekt učenia, almužník a komorník. Účinok má zatiaľ len prefekt (videnia o 2 rýchlejšie), ostatní prídu s 5. časťou.
+
 ## Môj predpoklad (zakladateľ neurčil)
 Meno „Úsvit“, všetky čísla a sumy, 3. úroveň pre nátlak, mená a povahy pápežov, rúcha.
 
 ## Čo chýba
-Časti 4 a 5, štyria pomocníci pápeža (prídu s 4. časťou). Kláštor nemá vlastnú budovu, jezuiti školu ani úradníkov (politika v 4. časti). „Vystrašenie“ exorcistu je zatiaľ len úder. Kázeň nemá vlastné gesto ani slová. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
+Majetok, podniky reholí, politika, sviatky, synoda, exkomunikácia a sedem zrniek. Škandály duchovných sa týkajú zatiaľ len biskupov a nemajú vlastné postavy rodín. Kláštor nemá vlastnú budovu, jezuiti školu ani úradníkov (politika v 4. časti). „Vystrašenie“ exorcistu je zatiaľ len úder. Kázeň nemá vlastné gesto ani slová. Neoverené: hranie rukou, viac hráčov, vyváženie videní (odhadom vyše 10 týždňov po prvé vyslovenie mena).
 
 Kód: `religion/.../core/Church`, `church/`, `client/ChurchScreen`. Testy `ChurchTest`, `realms_religion:church` (`-PvsetkyMody`). Snímky `REVIEW_SCENE=cirkev`.
