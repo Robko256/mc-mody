@@ -36,5 +36,8 @@ Všetko robia nástroje v `tools/art/world`, v zdrojoch modu sa nič ručne neup
 - Mestá a dungeony sú rozrezané na dlaždice 16 × 16 (`gen/Tiles`): jeden veľký plán by hra čítala celý znova pre každý kúsok sveta.
 - Fotenie: `tools/review/world/start.sh`, príkazy `c.sh` (`cakaj x z r` počká, kým je okolie nakreslené).
 
+- Dungeon si vyberá miesto sám (`gen/Site`): ak okolo vchodu terén prudko klesá, nepostaví sa, inak by zo svahu trčali steny podzemných siení.
+- Farba svetla lámp a najnižšie svetlo v podzemí patria kraju (`GLOW`, `AMBIENT` v `priroda.py`); bežné teplé svetlo mení tyrkysové steny na zelené.
+
 ## Čo chýba
 Obchodovanie s národmi, priateľstvo a nepriateľstvo, zvláštne moci vládcov, vlastné predmety a zbrane, prepojenie s Economy, Elitou a Religion. Neoverené: hranie rukou, výkon na cieľovom stroji, vlastný server, spolu s ostatnými piatimi modmi.

@@ -9,8 +9,9 @@ Pravidlo: do modu ide knižnica, len keď odstráni našu prácu a zvládne ju l
 
 | Knižnica | Verzia | Licencia | Kde | Na čo | Stav |
 |---|---|---|---|---|---|
-| GeckoLib | 5.5.3 | MIT | Economy (Dare v kasíne), Civilization, Elite, Religion | animované bytosti a predmety s kosťami | skúšané |
+| GeckoLib | 5.5.3 | MIT | Economy (Dare v kasíne), Civilization, Elite, Religion, World | animované bytosti a predmety s kosťami | skúšané |
 | Player Animation Library | 1.2.10 | MIT | Economy (pribalená, používajú všetky moduly) | gestá, postoje a premeny postavy hráča | skúšané |
+| TerraBlender | 26.1.2.0.3 | LGPL-3.0 | World (pribalený) | pridanie vlastných krajov do sveta vedľa krajov hry | skúšané |
 
 GeckoLib a Player Animation Library si nekonkurujú: prvá hýbe bytosťami, druhá telom hráča. Obe čítajú rovnaký formát animácií z Blockbenchu.
 

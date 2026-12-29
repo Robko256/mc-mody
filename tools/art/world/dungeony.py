@@ -260,7 +260,7 @@ def _(v, r):
         [v.curve([(p[0] + c * u, p[1] + h, p[2] + s * u, .7) for u, h in ((-4, 0), (-4.2, 3.4), (-2, 6), (0, 6.6), (2, 6), (4.2, 3.4), (4, 0))], .7, "dark", n=4)] if i % 2 else None
         i % 3 == 0 and v.b(p[0] + c * 3, p[1], p[2] + s * 3, "lamp")
     # perla na mušli
-    v.rot(0, 0, -39, -37, lambda t: 5 + t * 2, "dark", 10); v.rot(0, 0, -38, -36.6, 6, None); v.ell(0, -33.4, 0, 4, 4, 4, "wall"); v.ell(0, -33.4, 0, 3, 3, 3, "lamp") if False else None; [v.b(3.6 * math.cos(a), -34 + h, 3.6 * math.sin(a), "lamp") for a in np.arange(0, 6.2, 1.05) for h in (0,)]; [v.curve([(6 * math.cos(a), -38, 6 * math.sin(a), 1), (8 * math.cos(a), -35, 8 * math.sin(a), .8), (7.4 * math.cos(a), -31, 7.4 * math.sin(a), .5)], 1, "dark") for a in np.arange(0, 6.2, .7854)]
+    v.rot(0, 0, -39, -37, lambda t: 5 + t * 2, "dark", 10); v.rot(0, 0, -38, -36.6, 6, None); v.ell(0, -33.4, 0, 4, 4, 4, "wall"); v.ell(0, -33.4, 0, 3, 3, 3, "lamp") if False else None; [v.b(3.6 * math.cos(a), -34 + h, 3.6 * math.sin(a), "lamp") for a in np.arange(0, 6.2, 1.05) for h in (0,)]; [v.curve([(6 * math.cos(a), -38, 6 * math.sin(a), 1), (8 * math.cos(a), -35, 8 * math.sin(a), .8), (7.4 * math.cos(a), -31, 7.4 * math.sin(a), .5)], 1, "dark") for a in np.arange(0, 6.2, .7854) if abs(a - 1.5708) > .1]
     for i in range(12): a = i * .5236; v.rot(12 * math.cos(a), 12 * math.sin(a), -38, -30, .8, "pillar", 4, a); i % 2 and v.b(11 * math.cos(a), -38, 11 * math.sin(a), "lamp")
     # ulita na povrchu
     from mesta import shell; shell(v, 0, 0, -4, 8.6, 17, 3.4, "wall", "dark", 0.); v.arch(0, 0, 25, 0.1, .1, .1, None); m5 = Mine(v, "wall", "floor"); m5.way([(0, 0, 28), P[0], P[1]], 3, 6); m5.build(); v.rot(0, 27, -1, 9, .1, None); ring(v, 0, 2, 27, 6, 1.6, 1.2, "dark", "z", 0); v.box(-3, 0, 24, 3, 5.4, 33, None); lamps(v, (-5, 0, 29), (4, 0, 29))
@@ -385,6 +385,21 @@ def build(n, show=False):
     # nad zemou sa čistí len nad stavbou, pod zemou všetko vo vnútri plášťa
     X, Z = np.meshgrid(np.arange(w) + .5 - w / 2, np.arange(d) + .5 - d / 2, indexing="ij"); R = {"dune": 32, "orc": 31}.get(n, 18); above = (np.hypot(X, Z) < R)[:, None, :] & (Y >= y0) & (Y < y0 + 26) if n not in ("bird",) else np.zeros((w, h, d), bool)
     if n in ("orc", "dune"): above |= np.logical_or.accumulate(H, axis=1) & (Y < y0 + 3)
+    # úlomky, ktoré po vyrezaní chodieb ostali visieť vo vzduchu (vtáčie kamene visia naschvál)
+    if n != "bird":
+        occ = v.g.reshape(w, 2, h, 2, d, 2).any((1, 3, 5)); rest = {tuple(p) for p in np.argwhere(occ).tolist()}; parts = []
+        side = [(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if abs(a) + abs(b) + abs(c) == 1]
+        while rest:
+            q = [rest.pop()]
+            for a, b, c in q:
+                for e, f, k in side:
+                    s = (a + e, b + f, c + k)
+                    if s in rest: rest.remove(s); q.append(s)
+            parts.append(q)
+        for q in sorted(parts, key=len)[:-1]:
+            if 2 < len(q) < 120 and min(b for a, b, c in q) - y0 < -4:
+                print(n, "visiaci úlomok", len(q), "pri", q[0][0] - w // 2, q[0][1] - y0, q[0][2] - d // 2)
+                for a, b, c in q: v.g[2 * a:2 * a + 2, 2 * b:2 * b + 2, 2 * c:2 * c + 2] = 0; v.over.pop((a, b, c), None)
     # postavy musia stáť na zemi, nie v stene
     g = lambda i, j, k: 0 <= i < w and 0 <= j < h and 0 <= k < d and bool(v.g[2 * i:2 * i + 2, 2 * j:2 * j + 2, 2 * k:2 * k + 2].any())
     ents = []

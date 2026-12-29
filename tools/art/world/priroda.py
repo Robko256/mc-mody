@@ -248,7 +248,7 @@ def _paste(v, w, x, y, z):
 SKY = {"dwarf": ("8fb4e8", "c8cfd8", "3f76a4"), "elf": ("a8c8ff", "e4ecff", "8fc4ee"), "dusk": ("3c3466", "4a4070", "3a4aa8"), "hill": ("8cc0ff", "f6e8c0", "4a9ae0"), "drake": ("b0705c", "a86a54", "7a3a30"), "orc": ("e0a878", "e8b890", "8a6a58"),
        "goblin": ("c8b49c", "dcc4a0", "9a6440"), "sea": ("80d8f4", "ccf4f8", "48dcea"), "giant": ("a0ccf4", "dcecfc", "6ab0ec"), "bird": ("a4ccff", "ffe4ec", "80c4ff"), "fox": ("a8c0e8", "f4d8c0", "5a88b8"), "dune": ("88d0ec", "fcdcc4", "28b4c8")}
 # farba svetla lámp a najnižšie svetlo v podzemí; bežné oranžové svetlo mení tyrkysové steny na zelené
-GLOW = {"elf": "f2f4ff", "dusk": "ccd6ff", "sea": "eaf4ff", "giant": "dce8ff", "bird": "fff6e8", "dune": "fff0dc"}
+GLOW = {"elf": "f2f4ff", "dusk": "ccd6ff", "sea": "d6e4ff", "giant": "dce8ff", "bird": "fff6e8", "dune": "fff0dc", "goblin": "ffd6c0"}
 AMBIENT = {"dusk": "242840", "giant": "20283a", "sea": "1c2634", "elf": "1e222c"}
 DENS = {"dwarf": 5, "elf": 5, "dusk": 7, "hill": 1, "drake": 2, "orc": 1, "goblin": 4, "sea": 3, "giant": 3, "bird": 2, "fox": 6, "dune": 1}
 
