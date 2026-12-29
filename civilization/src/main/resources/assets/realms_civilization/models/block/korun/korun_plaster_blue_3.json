@@ -1,6 +1,0 @@
-{
- "parent": "minecraft:block/cube_all",
- "textures": {
-  "all": "realms_civilization:block/korun/korun_plaster_blue_3"
- }
-}

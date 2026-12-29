@@ -50,6 +50,7 @@ stairs korun_smooth_stairs stone of=korun_smooth
 slab korun_smooth_slab stone
 wall korun_smooth_wall stone
 pillar korun_beam wood
+stairs korun_boards_slope wood of=korun_boards
 pillar korun_pillar stone
 cube korun_boards wood
 stairs korun_boards_stairs wood of=korun_boards
@@ -84,6 +85,7 @@ hang korun_sign_bread wood
 hang korun_sign_mug wood
 hang korun_sign_scissors wood
 hang korun_sign_coin wood
+smoke korun_chimney stone
 hang korun_vine leaves
 facing korun_crest_0 stone
 facing korun_crest_1 stone

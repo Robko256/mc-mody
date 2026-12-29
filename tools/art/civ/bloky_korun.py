@@ -467,8 +467,8 @@ def slopes(n, base, sk, en, stuff, face, side, under, forms=("slope", "steep")):
         E = el([16, 0, 0], [16, 16, 16], east=back("east")); Zs = el([0, 0, 16], [16, 16, 16], south=S(cull="south")); Zn = el([0, 0, 0], [16, 16, 0], north=S(True, "north"))
         tex = {"particle": tx(face_name(n)), "s": tx(m + "_side"), "u": tx(under), "t": tx(face_name(n)), "a": tx(m + "_a"), "b": tx(m + "_b")}
         out = {"": [plane("t"), floor, E, Zs, Zn] + cap,
-               "_outer": [plane("a"), plane2("b"), floor, el([16, 0, 0], [16, 16, 16], east=S(True, "east")), Zs] + cap,
-               "_inner": [plane("t"), plane2("t"), floor, E, el([0, 0, 16], [16, 16, 16], south=back("south")), el([0, 0, 0], [0, 16, 16], west=S(cull="west")), Zn] + cap}
+               "_outer": [plane("a"), plane2("b"), floor, el([16, 0, 0], [16, 16, 16], east=S(True, "east")), Zs] + ([el([8, 16, 8], [16, 16, 16], up=f("u", (8, 8, 16, 16), cull="up"))] if cap else []),
+               "_inner": [plane("t"), plane2("t"), floor, E, el([0, 0, 16], [16, 16, 16], south=back("south")), el([0, 0, 0], [0, 16, 16], west=S(cull="west")), Zn] + cap + ([el([0, 16, 8], [8, 16, 16], up=f("u", (0, 8, 8, 16), cull="up"))] if cap else [])}
         for suf, els in out.items(): model(m + suf, {"parent": "minecraft:block/block", "textures": tex, "elements": els})
         V = {}
         for fc, y in dict(east=0, south=90, west=180, north=270).items():
@@ -509,7 +509,7 @@ def main():
     walls("korun_flags", "Kamenné platne", "Flagstones", flags, wall=False)
     for c, (h, sk, en) in PLASTER.items():
         P0["pl"] = ramp(h); soft("pl")
-        walls(f"korun_plaster_{c}", f"{sk} omietka", f"{en} Plaster", lambda i: plaster("pl", i), weights=(16, 12, 12, 1), forms=False)
+        walls(f"korun_plaster_{c}", f"{sk} omietka", f"{en} Plaster", lambda i: plaster("pl", i), count=3, forms=False)
         for how, s2, e2 in (("plain", "rám", "Frame"), ("cross", "ondrejský kríž", "Cross Frame"), ("slash", "vzpera doprava", "Braced Frame, Right"), ("back", "vzpera doľava", "Braced Frame, Left")):
             n = f"korun_frame_{c}_{how}"; save(n, frame("pl", how)); cube(n, f"{sk} hrazdená stena – {s2}", f"{en} Timber {e2}", "wood")
     for n, t, sk, en, st in (("joists", joists(), "Hlavy trámov", "Joist Ends", "wood"), ("quoin", quoin(), "Nárožný kváder", "Quoin", "stone"), ("cornice", cornice(), "Rímsa so zubmi", "Dentil Cornice", "stone"), ("carved", carved(), "Vlys s ružicou", "Carved Frieze", "stone"), ("smooth", smooth(), "Hladký vápenec", "Smooth Limestone", "stone")):
@@ -517,6 +517,7 @@ def main():
         cube(f"korun_{n}", sk, en, st, **(top if n in ("joists", "cornice", "carved") else {}))
         if n == "smooth": shapes("korun_smooth", "korun_smooth", sk, en, wall=True)
     save("korun_beam", beam()); save("korun_beam_top", rings()); axis("korun_beam", "Tmavý trám", "Dark Beam", "wood", "korun_beam_top")
+    save("korun_boards_0", ox.planks(9)); slopes("korun_boards", "korun_boards", "Dubové dosky", "Oak Boards", "wood", lambda i: ox.planks(9), lambda f: cutstone(f, lambda i: ox.planks(9)), "korun_boards", ("slope",))
     save("korun_pillar", pillar()); axis("korun_pillar", "Vápencový stĺp", "Limestone Pillar", "stone", "korun_smooth")
     save("korun_boards", ox.planks(9)); cube("korun_boards", "Dubové dosky", "Oak Boards", "wood"); shapes("korun_boards", "korun_boards", "Dubové dosky", "Oak Boards", "wood")
     for pal, n, sk, en in (("r", "korun_tile", "Pálená škridla", "Clay Tile"), ("k", "korun_tile_plum", "Slivková škridla", "Plum Tile")):
@@ -554,6 +555,9 @@ def main():
     turned("korun_flowerbox", "hang", "wood", "Truhlík s kvetmi", "Flower Box")
     for k, (sk, en, rows) in SIGNS.items():
         n = f"korun_sign_{k}"; save(n, sign(rows)); model(n, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"particle": tx("korun_boards"), "t": tx(n)}, "elements": [{"from": [7.5, 0, 0], "to": [8.5, 16, 16], "faces": {"east": {"uv": [0, 0, 16, 16], "texture": "#t"}, "west": {"uv": [0, 0, 16, 16], "texture": "#t"}}}]}); turned(n, "hang", "wood", sk, en)
+    q = lambda t, *u: {"uv": list(u), "texture": "#" + t}; box = lambda a, b, t, h: {"from": a, "to": b, "faces": {**{f: q(t, 0, 16 - h, 16, 16) for f in ("north", "south", "east", "west")}, "up": q("c", 0, 0, 16, 16), "down": q("c", 0, 0, 16, 16)}}
+    model("korun_chimney", {"parent": "minecraft:block/block", "textures": {"particle": tx("korun_brick_0"), "b": tx("korun_brick_0"), "c": tx("korun_smooth"), "d": tx("korun_beam_top")}, "elements": [box([1, 0, 1], [15, 8, 15], "b", 8), box([0, 8, 0], [16, 11, 16], "c", 3), box([4, 11, 4], [12, 16, 12], "b", 5)]})
+    state("korun_chimney", {"variants": {"": {"model": tx("korun_chimney")}}}); reg("korun_chimney", "smoke", "stone", "Komín", "Chimney")
     for i in range(2): save(f"korun_vine_{i}", vine(i)); model(f"korun_vine_{i}", {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"particle": tx(f"korun_vine_{i}"), "t": tx(f"korun_vine_{i}")}, "elements": [{"from": [0, 0, .8], "to": [16, 16, .8], "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#t"}, "north": {"uv": [16, 0, 0, 16], "texture": "#t"}}}]})
     state("korun_vine", {"variants": {f"facing={f}": [{"model": tx(f"korun_vine_{i}"), **({"y": y} if y else {})} for i in range(2)] for f, y in FOUR}}); reg("korun_vine", "hang", "leaves", "Divý vinič", "Virginia Creeper", "korun_vine_0")
     save("korun_crest", crest())

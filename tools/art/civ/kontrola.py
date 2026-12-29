@@ -2,16 +2,23 @@
 import collections
 
 FLOWERS = ("poppy", "dandelion", "cornflower", "allium", "azure_bluet", "oxeye_daisy", "short_grass", "tall_grass", "fern", "dead_bush", "lily_of_the_valley", "blue_orchid")
-THIN = ("torch", "carpet", "pressure_plate", "button", "ladder", "vine", "sign", "banner", "rail", "lever", "candle", "sapling", "tulip", "mushroom", "redstone_wire", "tripwire", "lantern", "flower_pot", "chain", "town_banner_red", "town_banner_teal", "town_banner_gold", "town_awning_red", "town_awning_teal", "town_awning_gold", "flower_box", "town_clock", "town_tower_clock", "town_medallion", "town_garland", "town_spout")
-SEE = ("stairs", "slab", "glass", "fence", "wall", "trapdoor", "door", "leaves", "bars", "pane", "chest", "bed", "lectern", "barrel", "anvil", "cauldron", "campfire", "lift", "scaffolding", "shutter", "town_window", "casement", "glazing", "town_arch", "town_arcade", "town_pillar", "town_lion", "town_statue", "town_gong", "balustrade", "pedestal", "town_goods")
+THIN = ("torch", "carpet", "pressure_plate", "button", "ladder", "vine", "sign", "banner", "rail", "lever", "candle", "sapling", "tulip", "mushroom", "redstone_wire", "tripwire", "lantern", "flower_pot", "chain", "town_banner_red", "town_banner_teal", "town_banner_gold", "town_awning_red", "town_awning_teal", "town_awning_gold", "flower_box", "town_clock", "town_tower_clock", "town_medallion", "town_garland", "town_spout",
+        "korun_awning_red", "korun_awning_blue", "korun_awning_gold", "korun_shutter_wine", "korun_shutter_blue", "korun_flowerbox", "korun_sign_bread", "korun_sign_mug", "korun_sign_scissors", "korun_sign_coin", "korun_vine")
+SEE = ("stairs", "slab", "glass", "fence", "wall", "trapdoor", "door", "leaves", "bars", "pane", "chest", "bed", "lectern", "barrel", "anvil", "cauldron", "campfire", "lift", "scaffolding", "shutter", "town_window", "casement", "glazing", "town_arch", "town_arcade", "town_pillar", "town_lion", "town_statue", "town_gong", "balustrade", "pedestal", "town_goods", "korun_window", "shopfront", "_slope", "_steep_")
 GLOW = {"torch": 14, "wall_torch": 14, "lantern": 15, "town_lantern": 15, "glowstone": 15, "shroomlight": 15, "sea_lantern": 15, "campfire": 15, "jack_o_lantern": 15, "fire": 15, "lava": 15, "end_rod": 14, "town_bath_stove": 11,
         "soul_lantern": 10, "soul_torch": 10, "soul_wall_torch": 10, "ochre_froglight": 15, "pearlescent_froglight": 15, "verdant_froglight": 15, "lift": 10}
 N6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
 
+def plain(s):
+    """Holé meno bloku; farba dverí mesta sa neberie do úvahy."""
+    n = s.split("[")[0].split(":")[-1]
+    return "korun_door" if n.startswith("korun_door_") else n
+
+
 def audit(B, fix=True):
     """B = {(x, y, z): 'blok[stavy]'}. Vráti správu; pri fix doplní svetlá a výťah priamo do B."""
-    name = lambda c: B[c].split("[")[0].split(":")[-1] if c in B else "air"
+    name = lambda c: plain(B[c]) if c in B else "air"
 
     def free(c):
         if c not in B: return c[1] >= 0

@@ -89,6 +89,7 @@ public final class Masonry {
             case "door" -> new DoorBlock(BlockSetType.OAK, p);
             case "leaves" -> new Leaves(p);
             case "window" -> new Facade.Joined(p, Facade.Form.PANE, true);
+            case "smoke" -> new Chimney(p.noOcclusion());
             case "hang" -> new Facade(p, Facade.Form.HANG);
             case "clock" -> new Facade.Clock(p, false, Facade.Form.WALL);
             default -> throw new IllegalStateException("Neznámy druh bloku " + kind);
@@ -109,6 +110,16 @@ public final class Masonry {
 
         @Override
         public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
+    }
+
+    /** Hlavica komína: zľahka sa z nej dymí. */
+    static final class Chimney extends Block {
+        Chimney(Properties p) { super(p); }
+
+        @Override
+        public void animateTick(BlockState s, Level level, BlockPos at, RandomSource random) {
+            if (random.nextInt(4) == 0) level.addAlwaysVisibleParticle(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, true, at.getX() + 0.5 + (random.nextDouble() - 0.5) / 4, at.getY() + 1.05, at.getZ() + 0.5 + (random.nextDouble() - 0.5) / 4, 0, 0.04, 0);
+        }
     }
 
     /** Lístie bez padajúcich častíc. */
