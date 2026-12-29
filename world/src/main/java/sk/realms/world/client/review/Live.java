@@ -27,7 +27,10 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 public final class Live {
     private final Path dir;
-    private int line, wait, ticks, phase;
+    private int line, wait, ticks, phase, patience;
+    private String @org.jspecify.annotations.Nullable [] view;
+    private boolean up;
+    private int @org.jspecify.annotations.Nullable [] near;
 
     private Live(Path dir) { this.dir = dir; }
 
@@ -44,6 +47,11 @@ public final class Live {
             if (mc.getOverlay() != null || mc.screen == null || mc.level != null || ticks < 40) return;
             phase = 1;
             mc.options.onboardAccessibility = false;
+            // SVET_STARY=1 otvorí svet z minulého behu, aby sa krajina nevyrábala znova
+            if ("1".equals(System.getenv("SVET_STARY")) && mc.getLevelSource().levelExists("svet")) {
+                mc.createWorldOpenFlows().openWorld("svet", () -> { });
+                return;
+            }
             try {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "svet", "");
                 boolean flat = "1".equals(System.getenv("SVET_FLAT"));
@@ -57,6 +65,7 @@ public final class Live {
             if (mc.player == null || mc.level == null || mc.screen != null) return;
             phase = 2;
             mc.options.hideGui = true;
+            mc.options.chunkSectionFadeInTime().set(0.0);
             log("svet hotový");
         } else commands(mc);
     }
@@ -79,6 +88,22 @@ public final class Live {
 
     private void commands(Minecraft mc) {
         if (wait > 0) { wait--; return; }
+        if (near != null) {
+            // čaká, kým sú kúsky sveta v okolí nahraté aj nakreslené
+            boolean ready = true;
+            // pomalý klient bez grafiky by si inak pýtal svet po jednom kúsku za sekundy
+            var srv = mc.getSingleplayerServer();
+            srv.execute(() -> player(srv).connection.chunkSender.onChunkBatchReceivedByClient(64));
+            for (int x = -near[2]; ready && x <= near[2]; x++) for (int z = -near[2]; ready && z <= near[2]; z++) ready = mc.level.getChunkSource().hasChunk(near[0] + x, near[1] + z);
+            if (ticks % 60 == 0) log("caka " + mc.level.getChunkSource().getLoadedChunksCount() + " fps " + mc.getFps() + " " + ready + " server " + srv.getAverageTickTimeNanos() / 1000000 + " " + java.time.LocalTime.now().withNano(0));
+            // kým sa svet nahráva, pozerá sa do neba, nech kreslenie neberie výkon výrobe sveta
+            if (view != null && ready == up) { up = !ready; camera(mc, up ? new String[] {view[0], view[1], view[2], view[0], "" + (Double.parseDouble(view[1]) + 9), view[2]} : view); }
+            if (ready) patience = Math.min(patience, 160);
+            if ((!ready || !mc.levelRenderer.hasRenderedAllSections()) && patience-- > 0) return;
+            near = null;
+            wait = 8;
+            return;
+        }
         List<String> all;
         try { all = Files.readAllLines(dir.resolve("cmd.txt")); } catch (IOException e) { return; }
         while (line < all.size()) {
@@ -105,10 +130,16 @@ public final class Live {
                         l.getChunk(new BlockPos(x, 0, z));
                         log("vyska " + x + " " + z + " = " + l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + " " + l.getBiome(new BlockPos(x, l.getSeaLevel() + 20, z)).getRegisteredName());
                     });
+                    case "kde" -> server.execute(() -> { var q = player(server); log("kde " + b[0] + " " + q.getBlockX() + " " + q.getBlockY() + " " + q.getBlockZ() + " " + q.getDirection().getName()); });
+                    case "cakaj" -> { near = new int[] {Integer.parseInt(b[0]) >> 4, Integer.parseInt(b[1]) >> 4, Integer.parseInt(b[2])}; patience = 2400; return; }
+                    case "stavba" -> server.execute(() -> {
+                        var s = sk.realms.world.WorldCommand.find(player(server).level(), player(server).blockPosition(), b[0]);
+                        log("stavba " + b[0] + " " + (s == null ? "nie je" : s.box().minX() + " " + s.box().minY() + " " + s.box().minZ() + " " + s.box().maxX() + " " + s.box().maxY() + " " + s.box().maxZ() + " " + s.front().getName()));
+                    });
                     case "wait" -> { wait = Integer.parseInt(b[0]); return; }
                     case "fov" -> mc.options.fov().set(Integer.parseInt(b[0]));
-                    case "dohlad" -> mc.options.renderDistance().set(Integer.parseInt(b[0]));
-                    case "kam" -> camera(mc, b);
+                    case "dohlad" -> { mc.options.renderDistance().set(Integer.parseInt(b[0])); mc.options.broadcastOptions(); }
+                    case "kam" -> { view = b; up = false; camera(mc, b); }
                     case "reload" -> { mc.reloadResourcePacks(); wait = 200; return; }
                     case "shot" -> {
                         Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {

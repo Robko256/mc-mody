@@ -155,7 +155,7 @@ class V:
             else: out[p] = st
         return out
 
-    def save(s, path, air=None, be=None, tags=()):
+    def save(s, path, air=None, be=None, tags=(), tile=0):
         """Zapíše štruktúru hry (.nbt). air = maska/True: kde sa má vyrezať vzduch (miestnosti v zemi)."""
         B = s.solve(); pal, order, rows = {}, [], []
         full = lambda t: t if ":" in t.split("[")[0] else NS + s.n + "_" + t
@@ -169,9 +169,19 @@ class V:
                 p = tuple(int(v) for v in p)
                 if p not in B: rows.append((p, pal["minecraft:air"]))
         ents = [{"pos": [float(x), float(y), float(z)], "blockPos": [int(x), int(y), int(z)], "nbt": {"id": NS + k, "Rotation": F([yaw, 0.0]), **({"Tags": list(tags)} if tags else {})}} for x, y, z, k, yaw in s.ents]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        root = {"DataVersion": 4786, "size": [s.w, s.h, s.d], "palette": [state(o) for o in order], "blocks": [{"pos": list(p), "state": i, **({"nbt": be[p]} if be and p in be else {})} for p, i in rows], "entities": ents}
-        with open(path, "wb") as f: f.write(gzip.compress(b"\x0a\x00\x00" + nbt(root), 6, mtime=0))
+        path.parent.mkdir(parents=True, exist_ok=True); be = be or {}
+        def write(to, size, rows, ents):
+            use = sorted({i for _, i, _ in rows}); idx = {o: k for k, o in enumerate(use)}
+            root = {"DataVersion": 4786, "size": size, "palette": [state(order[o]) for o in use], "blocks": [{"pos": list(p), "state": idx[i], **({"nbt": q} if q else {})} for p, i, q in rows], "entities": ents}
+            with open(to, "wb") as f: f.write(gzip.compress(b"\x0a\x00\x00" + nbt(root), 6, mtime=0))
+        rows = [(p, i, be.get(p)) for p, i in rows]
+        if not tile: write(path, [s.w, s.h, s.d], [((p), i, None if q is None else q) for p, i, q in rows], ents); return B
+        # dlaždice pre gen/Tiles.java
+        T, E = {}, {}
+        for p, i, q in rows: T.setdefault((p[0] // tile, p[2] // tile), []).append(((p[0] % tile, p[1], p[2] % tile), i, q))
+        for e in ents: x, y, z = e["blockPos"]; k = (x // tile, z // tile); E.setdefault(k, []).append({**e, "pos": [e["pos"][0] - k[0] * tile, e["pos"][1], e["pos"][2] - k[1] * tile], "blockPos": [x % tile, y, z % tile]})
+        for old in path.parent.glob(f"{path.stem}*.nbt"): old.unlink()
+        for k, r in T.items(): write(path.with_name(f"{path.stem}_{k[0]}_{k[1]}.nbt"), [min(tile, s.w - k[0] * tile), s.h, min(tile, s.d - k[1] * tile)], r, E.get(k, []))
         return B
 
 

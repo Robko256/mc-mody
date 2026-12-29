@@ -1,1 +1,1 @@
-{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"minecraft:single_pool_element","location":"realms_world:dungeon/drake","processors":"minecraft:empty","projection":"rigid"}}]}
+{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"realms_world:dlazdice","location":"realms_world:dungeon/drake","size":[74,74,74],"tile":16,"projection":"rigid"}}]}

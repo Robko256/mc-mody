@@ -13,6 +13,7 @@ import sk.realms.world.content.Blocks;
 import sk.realms.world.folk.Folks;
 import sk.realms.world.gen.Lands;
 import sk.realms.world.gen.Shape;
+import sk.realms.world.gen.Tiles;
 
 /** Vstupný bod modu REALMS World: národy, ich kraje, bloky, mestá a dungeony (docs/world). Funguje aj bez ostatných modov. */
 @Mod(RealmsWorld.MODID)
@@ -25,6 +26,7 @@ public final class RealmsWorld {
         Shape.register(modBus);
         Folks.register(modBus);
         Lands.register(modBus);
+        Tiles.register(modBus);
         NeoForge.EVENT_BUS.addListener(WorldCommand::register);
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.world.client.WorldClient.init(modBus);
     }

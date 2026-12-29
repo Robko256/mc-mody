@@ -1,1 +1,1 @@
-{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"minecraft:single_pool_element","location":"realms_world:mesto/orc","processors":"minecraft:empty","projection":"rigid"}}]}
+{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"realms_world:dlazdice","location":"realms_world:mesto/orc","size":[110,66,110],"tile":16,"projection":"rigid"}}]}

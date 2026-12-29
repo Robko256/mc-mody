@@ -1,5 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – World: dvanásť národov (rozpracované, nie v main)
+- 528 vlastných blokov, 12 biomov, 72 stromov a dominánt, 12 miest, 12 dungeonov, 36 postáv, `/narod`. Popis a čo chýba: docs/world/01.
+- Testy: dungeony prechádza nástroj sám; hra v klientovi so skutočným svetom. Hranie rukou neoverené. Ďalej: názor zakladateľa na vzhľad.
+
 ## 2026-12-29 – Religion: cirkev, 5. a 6. časť (majetok, politika, sviatky, sedem zrniek)
 - Pokladnica, sviatky a synoda, voľby, zmluva so štátom, kasíno, vylúčenie, sedem zrniek (Supreme už neuspí). Popis a čo chýba: docs/religion/06.
 - Testy: build, GameTesty religion, church (-PvsetkyMody), snímky cirkev. Hranie rukou neoverené.

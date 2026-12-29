@@ -1,1 +1,1 @@
-{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"minecraft:single_pool_element","location":"realms_world:dungeon/dune","processors":"minecraft:empty","projection":"rigid"}}]}
+{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"realms_world:dlazdice","location":"realms_world:dungeon/dune","size":[70,72,70],"tile":16,"projection":"rigid"}}]}

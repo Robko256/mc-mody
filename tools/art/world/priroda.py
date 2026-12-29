@@ -33,7 +33,7 @@ def conifer(v, r, h, R, tiers, lean=0):
     for i in range(tiers):
         t = i / (tiers - 1); y = h * (.28 + .66 * t); q = R * (1 - t) ** .8 + 1.1; x = lean * y / h
         v.rot(x, 0, y - 1.6 - q * .2, y + 2.2, lambda u, q=q: q * (1 - u) ** .75, L, 8, r.random()); v.rot(x, 0, y - 1.6 - q * .2, y - .4 - q * .2, lambda u, q=q: (q - 1.4) * (1 - u * .5), None, only=L)
-    v.rot(lean, 0, h - .5, h + 3, lambda u: 1.3 * (1 - u), L)
+    v.rot(lean, 0, h - .5, h + 1.6, lambda u: 1.2 * (1 - u), L)
     if h > 16: roots(v, r, .8, 0, 5, 2.5)
 def tall(v, r, h, R):
     p = [(0, -1, 0, 1.3), (.6, h * .3, .3, .95), (-.4, h * .6, -.3, .8), (0, h * .9, 0, .6)]; v.curve(p, 1, "log"); roots(v, r, 1.1, 0, 6, 3)

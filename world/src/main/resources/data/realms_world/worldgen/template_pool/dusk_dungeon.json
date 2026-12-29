@@ -1,1 +1,1 @@
-{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"minecraft:single_pool_element","location":"realms_world:dungeon/dusk","processors":"minecraft:empty","projection":"rigid"}}]}
+{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"realms_world:dlazdice","location":"realms_world:dungeon/dusk","size":[60,84,60],"tile":16,"projection":"rigid"}}]}

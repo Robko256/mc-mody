@@ -146,7 +146,7 @@ def _(v, r):
 def _(v, r):
     """Obrátená katedrála: visí zo stropu priepasti hlavou dolu, vládkyňa čaká pod jej najdlhšou vežou."""
     m = Mine(v, "rock", "floor"); soil(v, 20, 11); m.dome(0, -44, 0, 21, 44, 30, 3); m.way([(0, -1, 26), (0, -9, 16)], 2.4, 6); m.build(); v.terrain(lambda x, z: 0 * x * z - np.clip(np.hypot(x, z) - 20, 0, 99), lambda x, z: np.hypot(x, z) < 25, bottom=lambda x, z: -5 + 0 * x * z); v.way = None
-    m2 = Mine(v, "wall", "floor"); m2.way([(0, 0, 27), (0, -9, 16)], 2.4, 5.4); m2.build(); v.arch(0, 0, 27, 7, 9, 1.5, "dark", point=1.4); v.arch(0, 0, 27, 4.8, 7, 3, None, point=1.4); [v.rot(s * 5, 27, -2, 13, lambda t: 1.4 * (1 - t) + .3, "dark", 4, .78) for s in (-1, 1)]
+    m2 = Mine(v, "wall", "floor"); m2.way([(0, 0, 27), (0, -9, 16)], 2.4, 5.4); m2.build(); v.arch(0, 0, 27, 7, 9, 1.5, "dark", point=1.4); v.arch(0, 0, 27, 4.8, 7, 3, None, point=1.4); [v.rot(s * 5, 27, -2, 13, lambda t: 1.4 * (1 - t) + .3, "dark", 4, .78) for s in (-1, 1)]; [v.rot(17 * math.cos(a), 17 * math.sin(a), -3, 9 + 9 * abs(math.cos(a * 1.5)), lambda t: 1.8 * (1 - t) + .3, "wall", 4, a) for a in np.arange(2.3, 7.2, .54)]; [v.rot(x, z, -3, h, lambda t: 2.4 * (1 - t) + .3, "dark", 6) for x, z, h in ((0, 0, 24), (6, -5, 17), (-6, -4, 19), (4, 6, 13), (-5, 5, 12))]; [v.b(x, 1, z, "lamp") for x, z in ((3, 1), (-4, 1), (0, -4))]
     # katedrála hlavou dolu: loď, veže, okná, oporné rebrá
     v.box(-7, -20, -14, 7, -5, 12, "wall"); v.box(-5.5, -18, -12.5, 5.5, -6, 10.5, None); v.put((-9, -31, -16, 9, -19, 14), lambda x, y, z: np.abs(x) < 8 * (1 - (-20 - y) / 11), "roof", only="air"); v.box(-7.5, -20.5, -14.5, 7.5, -19.5, 12.5, "trim")
     for z in (-9, -3, 3, 9): v.put((-7, -19, z - 1.4, 7, -8, z + 1.4), lambda x, y, zz: (np.abs(x) > 5.4) & (np.abs(zz - z) < 1.3 * np.clip((y + 19) / 4, 0, 1)), "glass"); [v.plate([(s * 7, -7), (s * 12, -5), (s * 12, -7), (s * 7.5, -16)], "z", z + 2.2, z + 3.6, "dark") for s in (-1, 1)]; [v.rot(s * 11, z + 2.9, -14, -5, lambda t: .3 + 1.2 * t, "dark", 4, .78) for s in (-1, 1)]
@@ -390,7 +390,7 @@ def build(n, show=False):
     v.ents = ents
     for p in list(v.be):
         if v.g[2 * p[0]:2 * p[0] + 2, 2 * p[1]:2 * p[1] + 2, 2 * p[2]:2 * p[2] + 2].any(): print(n, "truhla v stene", p[0] - w / 2, p[1] - y0, p[2] - d / 2)
-    B = v.save(W / f"structure/dungeon/{n}.nbt", (H | above), v.be, [TAG])
+    B = v.save(W / f"structure/dungeon/{n}.nbt", (H | above), v.be, [TAG], 16)
     seen = walk(v, B, H | above, y0, 2 if n == "bird" else 0); near = lambda x, y, z, k=2: any((x + a, y + t, z + b) in seen for a in range(-k, k + 1) for b in range(-k, k + 1) for t in (0, -1, 1))
     for x, y, z, k, yaw in ents: near(int(x), int(y), int(z)) or print(n, "NEDOSTUPNÝ", k, x - w / 2, y - y0, z - d / 2)
     for p in v.be: near(*p) or print(n, "NEDOSTUPNÁ truhla", p[0] - w / 2, p[1] - y0, p[2] - d / 2)
@@ -403,7 +403,7 @@ def build(n, show=False):
 def worldgen():
     for i, n in enumerate(C):
         y0 = C[n][4]; ident = f"realms_world:{n}_dungeon"
-        dump(W / f"worldgen/template_pool/{n}_dungeon.json", {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {"element_type": "minecraft:single_pool_element", "location": f"realms_world:dungeon/{n}", "processors": "minecraft:empty", "projection": "rigid"}}]})
+        dump(W / f"worldgen/template_pool/{n}_dungeon.json", {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {"element_type": "realms_world:dlazdice", "location": f"realms_world:dungeon/{n}", "size": [C[n][1], C[n][2], C[n][3]], "tile": 16, "projection": "rigid"}}]})
         dump(W / f"worldgen/structure/{n}_dungeon.json", {"type": "minecraft:jigsaw", "biomes": f"realms_world:{n}", "max_distance_from_center": 80, "project_start_to_heightmap": "WORLD_SURFACE_WG", "size": 1, "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}}, "start_height": {"absolute": 1 - y0}, "start_pool": ident, "step": "surface_structures", "terrain_adaptation": "none", "use_expansion_hack": False})
         dump(W / f"worldgen/structure_set/{n}_dungeon.json", {"placement": {"type": "minecraft:random_spread", "spacing": 18, "separation": 8, "salt": 8230000 + i * 613, "exclusion_zone": {"other_set": f"realms_world:{n}_city", "chunk_count": 8}}, "structures": [{"structure": ident, "weight": 1}]})
         it = lambda name, a, b, w: {"type": "minecraft:item", "name": name, "weight": w, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b}}]}; own = [it(f"realms_world:{n}_{k}", a, b, w) for k, a, b, w in (("lamp", 2, 6, 6), ("panel", 6, 16, 5), ("pillar", 6, 16, 5), ("metal", 3, 9, 5), ("glass", 4, 12, 4))]

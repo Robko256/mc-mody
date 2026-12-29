@@ -172,7 +172,7 @@ def reviewCaptures = file('build/review-captures')
 def gametestReports = file('build/test-results/gametest')
 tasks.register('prepareReviewCapture') {
     doLast {
-        new File(reviewRunDir, 'saves').deleteDir()
+        if (System.getenv('SVET_STARY') != '1') new File(reviewRunDir, 'saves').deleteDir()
         reviewCaptures.deleteDir()
         reviewRunDir.mkdirs()
         java.nio.file.Files.copy(reviewOptions.toPath(), new File(reviewRunDir, 'options.txt').toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)

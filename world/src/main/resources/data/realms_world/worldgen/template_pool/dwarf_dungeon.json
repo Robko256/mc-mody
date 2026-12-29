@@ -1,1 +1,1 @@
-{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"minecraft:single_pool_element","location":"realms_world:dungeon/dwarf","processors":"minecraft:empty","projection":"rigid"}}]}
+{"fallback":"minecraft:empty","elements":[{"weight":1,"element":{"element_type":"realms_world:dlazdice","location":"realms_world:dungeon/dwarf","size":[72,74,72],"tile":16,"projection":"rigid"}}]}

@@ -462,7 +462,7 @@ def build(n, show=False):
         if free: v.ent(x, free[0] - y0, z, f"{n}_{k}", 180.)
     S = v.surface(); X, Z = np.meshgrid(np.arange(w) + .5 - w / 2, np.arange(d) + .5 - d / 2, indexing="ij"); In = (S >= 0) & (np.hypot(X, Z) < min(w, d) * .47)
     Y = np.arange(h)[None, :, None]; air = In[:, None, :] & (Y >= y0) & (Y < y0 + clear) if n != "bird" else np.zeros((w, h, d), bool)
-    B = v.save(W / f"structure/mesto/{n}.nbt", air)
+    B = v.save(W / f"structure/mesto/{n}.nbt", air, tile=16)
     if show: preview(v, B, f"/tmp/w/mesta/{n}.png", scale=6)
     return n, len(B)
 
@@ -470,7 +470,7 @@ def build(n, show=False):
 def worldgen():
     for i, n in enumerate(C):
         y0 = C[n][4]; ident = f"realms_world:{n}_city"
-        dump(W / f"worldgen/template_pool/{n}_city.json", {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {"element_type": "minecraft:single_pool_element", "location": f"realms_world:mesto/{n}", "processors": "minecraft:empty", "projection": "rigid"}}]})
+        dump(W / f"worldgen/template_pool/{n}_city.json", {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {"element_type": "realms_world:dlazdice", "location": f"realms_world:mesto/{n}", "size": [C[n][1], C[n][2], C[n][3]], "tile": 16, "projection": "rigid"}}]})
         dump(W / f"worldgen/structure/{n}_city.json", {"type": "minecraft:jigsaw", "biomes": f"realms_world:{n}", "max_distance_from_center": 80, "project_start_to_heightmap": "WORLD_SURFACE_WG", "size": 1, "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}}, "start_height": {"absolute": 1 - y0 if n != "sea" else 1 - y0}, "start_pool": f"realms_world:{n}_city", "step": "surface_structures", "terrain_adaptation": "none", "use_expansion_hack": False})
         dump(W / f"worldgen/structure_set/{n}_city.json", {"placement": {"type": "minecraft:random_spread", "spacing": 26, "separation": 12, "salt": 7120000 + i * 977}, "structures": [{"structure": ident, "weight": 1}]})
 
