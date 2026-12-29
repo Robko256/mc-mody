@@ -8,6 +8,7 @@ import sk.realms.economy.world.HubService;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.menu.EliteMenu;
 import sk.realms.elite.reign.ReignMenu;
+import sk.realms.elite.supreme.SupremeMenu;
 
 /** Kapitola sprievodcu a položka hlavného menu. Vidí ich len zakladateľ, pre ostatných Elita neexistuje. */
 public final class EliteGuide {
@@ -22,6 +23,8 @@ public final class EliteGuide {
     }
 
     private static Predicate<ServerPlayer> reign(Predicate<sk.realms.elite.core.Reign> test) { return p -> EliteService.founder(p) && test.test(sk.realms.elite.reign.ReignService.reign(p.level().getServer())); }
+
+    private static Predicate<ServerPlayer> supreme(Predicate<sk.realms.elite.core.Supreme> test) { return p -> EliteService.founder(p) && test.test(sk.realms.elite.supreme.SupremeService.supreme(p.level().getServer())); }
 
     public static void register() {
         Guide.add(new Guide.Chapter("realms_elite.guide", List.of(
@@ -45,6 +48,9 @@ public final class EliteGuide {
                 Guide.step("wheel", reign(r -> r.flock.wheeled)),
                 Guide.step("step", reign(r -> r.stepped)),
                 Guide.step("project", reign(r -> r.projected)).opens(ReignMenu::open),
+                Guide.tip("supreme_quiet"),
+                Guide.step("supreme_call", supreme(s -> s.called)),
+                Guide.step("supreme_goal", supreme(s -> s.taken)).opens(SupremeMenu::open),
                 Guide.tip("medicine"),
                 Guide.tip("peacock"),
                 Guide.tip("anchor"),
@@ -59,6 +65,8 @@ public final class EliteGuide {
         HubService.secret("realms_elite.hub");
         HubService.secret("realms_elite.hub.reign");
         HubService.add(new HubService.Entry("realms_elite.hub.reign", EliteService::acting, ReignMenu::open));
+        HubService.secret("realms_elite.supreme.hub");
+        HubService.add(new HubService.Entry("realms_elite.supreme.hub", SupremeMenu::known, SupremeMenu::open));
         HubService.add(new HubService.Entry("realms_elite.hub", EliteService::founder, EliteMenu::open));
         HubService.notes((p, notes) -> {
             if (!EliteService.founder(p)) return;

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Supreme a úvodná scéna
+- **Stav**: `docs/elite/18-supreme-v-hre.md`. Nový svet začne scénou, z hráča je Argos s celou mocou; Supreme je na Dvore od začiatku, ciele dáva až od majetku 10 000 000 €.
+- **Testy**: JUnit `SupremeTest`, GameTesty `supreme_world`, `supreme_call`, `supreme_sleep`, `supreme_prologue`, zábery `REVIEW_SCENE=supreme`, `uvod`.
+- **Neoverené**: hranie rukou, vyváženie cieľov, ciele štátov v dlhej hre.
+- **Ďalší krok**: dojmy zakladateľa, potom vyváženie cieľov.
+
 ## 2026-12-29 – Majetok hráča a ocenenie firiem
 - **Stav**: `docs/economy/62-majetok-a-ocenenie.md`. Jeden výpočet `power/Valuation`, okno Majetok v hlavnom menu, rozhranie `api/WealthApi` pre Elite (Supreme, hranica 10 000 000 €).
 - **Testy**: JUnit `PowerTest` (ocenenie, dlhy raz, akcie raz, história), GameTest `power_wealth`, snímky `REVIEW_SCENE=majetok` aj v 1152x720.

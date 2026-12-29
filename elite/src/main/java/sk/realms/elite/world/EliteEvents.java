@@ -20,6 +20,14 @@ public final class EliteEvents {
     private EliteEvents() {
     }
 
+    private static int supreme(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, int n) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String what = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "co");
+        boolean ok = sk.realms.elite.supreme.SupremeService.command(c.getSource().getPlayerOrException(), what, n);
+        if (ok) c.getSource().sendSuccess(() -> Component.translatable("realms_elite.supreme.command", what), false);
+        else c.getSource().sendFailure(Component.translatable("realms_elite.supreme.command.no"));
+        return ok ? 1 : 0;
+    }
+
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ServerTickEvent.Post.class, e -> {
@@ -77,6 +85,10 @@ public final class EliteEvents {
                     c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.appointed", p.getDisplayName()), true);
                     return Command.SINGLE_SUCCESS;
                 })))
+                .then(Commands.literal("uvod").requires(s -> s.getPlayer() != null).executes(c -> sk.realms.elite.supreme.Prologue.start(c.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("supreme").requires(s -> s.getPlayer() != null).then(Commands.argument("co", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new String[] {"zobud", "ciel", "splnene", "zlyhaj", "zvrat", "dovera", "dni", "ticho"}, b))
+                        .executes(c -> supreme(c, 0)).then(Commands.argument("cislo", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 112)).executes(c -> supreme(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "cislo"))))))
                 .then(Commands.literal("obnova").executes(c -> {
                     int n = sk.realms.elite.reign.Ruins.restore(c.getSource().getServer());
                     if (n == 0) {

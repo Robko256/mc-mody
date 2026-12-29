@@ -37,8 +37,10 @@ import sk.realms.elite.astral.Meeting;
 import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.core.Reign;
+import sk.realms.elite.core.Supreme;
 import sk.realms.elite.core.Reign.Refusal;
 import sk.realms.elite.core.Reign.Servant;
+import sk.realms.elite.supreme.SupremeService;
 import sk.realms.elite.world.EliteService;
 
 /** Okno moci zakladateľa: ľudia sveta, ponuka moci, služobníci a stvorenie bytosti. Bez slotov, o všetkom rozhoduje server. */
@@ -174,6 +176,17 @@ public class ReignMenu extends AbstractContainerMenu {
         UUID who = uuid(person);
         Refusal out = Refusal.NONE;
         String done = "";
+        // Čo Supreme uspal, tomu sa z okna nedá veliť ani to použiť; čítať a ukončiť sa dá vždy.
+        boolean sleeps = switch (action) {
+            case OFFER, SWAY -> SupremeService.blocked(sp, Supreme.AUTHORITY);
+            case TRAVEL, PROJECT, HOME -> SupremeService.blocked(sp, Supreme.CHANGE);
+            case ORDER, DRIVE, COME, PURPOSE, WAKE, COLLECT, PLAY -> r.servant(select) != null && SupremeService.blocked(sp, r.servant(select));
+            default -> false;
+        };
+        if (sleeps) {
+            sendText(sp, "realms_elite.reign.refusal.asleep", false);
+            return;
+        }
         switch (action) {
             case SEARCH -> {
                 text = data.length() > 40 ? data.substring(0, 40) : data;
