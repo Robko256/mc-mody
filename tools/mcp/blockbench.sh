@@ -13,4 +13,6 @@ if [ ! -f "$DIR/.ready" ]; then
   (cd "$DIR.tmp" && bun install --frozen-lockfile --production >&2)
   rm -rf "$DIR" && mv "$DIR.tmp" "$DIR" && touch "$DIR/.ready"
 fi
+# Bez MCP (vlákna projektu ho nenačítajú): tools/mcp/blockbench.sh call <nástroj> '<json>'
+if [ "${1:-}" = call ]; then shift; exec bun run "$DIR/headless/call.ts" --root "$ROOT" "$@"; fi
 exec bun run "$DIR/headless/index.ts" --root "$ROOT" "$@"

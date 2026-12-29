@@ -91,7 +91,7 @@ Funkčný kód ani zelené testy neznamenajú dokončenú mechaniku. Hotová je,
 - **Zábava a ovládanie**: nová mechanika má kartu z `realms-game-design`, moc a boj časovanie z `realms-game-feel`, okno kontrolu z `realms-ux`.
 - **Modely**: premyslená geometria z kvádrov a kvalitná textúra, nie skladanie z množstva miniatúrnych voxelov. Alex's Mobs, Mowzie's Mobs a Ice and Fire sú štandard kvality, nie zdroj aktív.
 - **Animácie**: nestačí, že existujú. Pozri priebeh snímku po snímke (`realms-animation-direction`): príprava, vrchol, dopad, návrat, prelínanie.
-- **Kontroly spúšťaj selektívne**: jeden dotknutý GameTest (`-PgameTests=`), jedna scéna, jeden jazyk; celé sady nechaj na CI. Hook `quality-gate.sh` pri commite len pripomenie chýbajúcu snímku, nič nespúšťa.
+- **Kontroly spúšťaj selektívne**: jeden dotknutý GameTest (`-PgameTests=`), jedna scéna, jeden jazyk; celé sady nechaj na CI. Pred commitom spusti `.claude/hooks/quality-gate.sh --check` (vlákna projektu hooky nenačítajú); len pripomenie chýbajúcu snímku, nič nespúšťa.
 
 ## Pravidlá práce
 - **Povinná kvalita 3D modelov vo VŠETKÝCH moduloch**: pred každou tvorbou alebo úpravou vizuálneho aktíva načítaj a dodrž `.claude/skills/realms-vizualny-styl/SKILL.md`. Funkčný kód s povrchným modelom nie je dokončená mechanika. Žiadny univerzálny limit 12 kociek ani generické pretextúrované hranoly pre komplexné aktíva; členenie Basic/Functional/Signature, pôvodná detailná 3D geometria a pixel-art textúry, vizuálna iterácia, editovateľné zdroje, náhľady z reálnej hry a overenie výkonu podľa potreby. Platí pre súčasné aj budúce moduly a pri redizajnoch existujúcich modelov. Dočasný placeholder označ a neschvaľuj ako hotové aktívum. Pri Signature vyžaduj vizuálne schválenie zakladateľa.

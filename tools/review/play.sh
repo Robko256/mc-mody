@@ -28,7 +28,7 @@ case "$cmd" in
   start)
     MOD="${1:-economy}"
     [ -z "$(win)" ] || { echo "Klient už beží."; exit 0; }
-    command -v xdotool >/dev/null || { echo "Chýba xdotool: apt-get install -y xdotool" >&2; exit 1; }
+    command -v xdotool >/dev/null || { apt-get install -y -qq xdotool || { apt-get update -qq && apt-get install -y -qq xdotool; }; } >/dev/null 2>&1 || { echo "Nepodarilo sa nainštalovať xdotool." >&2; exit 1; }
     if [ -d /opt/jdk-25 ]; then export JAVA_HOME=/opt/jdk-25; fi
     export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
     mkdir -p "$ROOT/$MOD/run"
@@ -37,7 +37,7 @@ case "$cmd" in
       setsid Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp >/dev/null 2>&1 & echo $! > "$OUT/xvfb.pid"; sleep 1
     fi
     cd "$ROOT"; setsid ./gradlew ":$MOD:runClient" --no-parallel --max-workers=2 --console=plain > "$LOG" 2>&1 & echo $! > "$OUT/klient.pid"
-    for _ in $(seq 100); do sleep 5; [ -n "$(win)" ] && { sleep 20; xdotool windowsize "$(win)" 1280 720 windowmove "$(win)" 0 0; echo "Klient beží. Log: $LOG"; exit 0; }
+    for _ in $(seq 100); do sleep 5; [ -n "$(win)" ] && { sleep 30; xdotool windowsize "$(win)" 1280 720 windowmove "$(win)" 0 0; echo "Klient beží. Log: $LOG"; exit 0; }
       kill -0 "$(cat "$OUT/klient.pid")" 2>/dev/null || { tail -20 "$LOG"; exit 1; }; done
     echo "Klient nenabehol do 500 s, pozri $LOG" >&2; exit 1 ;;
   key) focus; for k in "$@"; do xdotool keydown "$k"; sleep 0.08; xdotool keyup "$k"; sleep 0.12; done ;;

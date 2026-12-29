@@ -3,8 +3,9 @@
 ## 2026-12-29 – Vývojové prostredie: hranie v cloude, skilly, pravidlo hotovosti
 - **Stav**: Blockbench MCP 1.11.0 (export animácií overený na skúšobnom modeli). `tools/review/play.sh` ovláda skutočného klienta v cloude: klávesy, myš, príkazy, snímky, video s prehľadom snímok. Skilly `realms-playtesting`, `realms-game-feel`, `realms-game-design`, `realms-animation-direction`; `realms-rozhrania` sa zmenil na `realms-ux`. V `CLAUDE.md` časť „Kedy je mechanika hotová“, hook `quality-gate.sh` pri commite pripomenie chýbajúcu snímku. Zákaz čítania už nezahŕňa `build/review-captures`.
 - **desktop-mcp** (pocharlies-org, commit e2915b4, MIT): vyskúšaný proti bežiacemu klientovi, nepridaný. Snímka ide, ale nevie podržať kláves ani tlačidlo (chôdza, ťaženie), okno bez správcu okien nenájde a jeho `app open` spustí ľubovoľný príkaz. Hranie preto robí priamo xdotool, ktorý používa aj on.
+- **Všade**: vlákna projektu nenačítajú `.mcp.json` ani hooky z repozitára, preto `tools/mcp/blockbench.sh call` a `quality-gate.sh --check`; `CLAUDE.md` a skilly sa načítajú. Všetkých päť modov beží cez `play.sh start religion`.
 - **Overené**: klient Economy, založenie sveta, chôdza, otočenie, menu B, video; hook na štyroch prípadoch.
-- **Neoverené**: ostatné mody cez `play.sh`, čítanie snímok pod novým zákazom v novej session, zvuk, plynulosť a presný boj (softvérové vykresľovanie). `bbmodel_render` v cloude nedobehne.
+- **Neoverené**: čítanie snímok pod novým zákazom v session, ktorá ho načíta, zvuk, plynulosť a presný boj (softvérové vykresľovanie). `bbmodel_render` v cloude nedobehne.
 - **Ďalší krok**: prvú mechaniku prejsť podľa `realms-playtesting`.
 
 ## 2026-12-29 – Supreme a úvodná scéna

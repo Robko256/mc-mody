@@ -15,8 +15,8 @@ GameTest dokazuje pravidlo, snímka vzhľad. Ani jedno nedokazuje, že sa to dá
 | Nájde to hráč, rozumie tomu, je to príjemné? | `tools/review/play.sh` |
 
 ## Hranie
-1. `tools/review/play.sh start <modul>` (prvý raz 2 až 5 minút). `elite` a `religion` načítajú aj mody, na ktorých závisia.
-2. Menu: „Create Test World“ (536 408), potom „Vytvoriť nový svet“ (480 686). Je to tvorivý režim s príkazmi. Hodnotenie postupu a odmien rob v režime prežitia.
+1. `tools/review/play.sh start <modul>` (prvý raz 2 až 5 minút). `religion` načíta všetkých päť modov naraz.
+2. Menu: „Create Test World“ (536 408), potom „Vytvoriť nový svet“ (480 686). S modom Elite sa ešte potvrdí experimentálny svet („Áno“, 486 410) a beží úvodná scéna (medzerník ju preskočí). Je to tvorivý režim s príkazmi. Hodnotenie postupu a odmien rob v režime prežitia.
 3. Slučka: `shot` → pozri snímku → jedna akcia (`key`, `hold`, `look`, `click`, `use`, `mine`, `cmd`) → `shot`. Po akcii vždy over, že sa stala; pri otvorenom okne idú klávesy do okna.
 4. Pohyb a boj: `film 3 uder -- mine 0.2`, potom otvor `uder_prehlad.png`.
 5. Na konci `log` (chyby) a `stop`.
