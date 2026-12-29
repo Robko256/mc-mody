@@ -99,7 +99,9 @@ public final class Press {
 
     /** Zvolí atrament pre ďalšie čísla. */
     public static boolean ink(ServerPlayer sp, int ink) {
-        return EliteService.acting(sp) && ink(sp.level().getServer(), ink);
+        if (!EliteService.acting(sp) || !ink(sp.level().getServer(), ink)) return false;
+        if (ink != Order.PLAIN) sk.realms.elite.supreme.SupremeService.act(sp, sk.realms.elite.core.Term.NO_INK);
+        return true;
     }
 
     private static boolean ink(MinecraftServer server, int ink) {

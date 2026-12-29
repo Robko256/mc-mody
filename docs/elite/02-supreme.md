@@ -1,6 +1,6 @@
 # Supreme: schválený návrh (25. 12. 2026)
 
-Doplnenie `01-concept.md`, kapitola 2. Kde sa líši, platí tento dokument. Zakladateľ návrh schválil 25. 12. 2026 o 01:55. V kóde zatiaľ nič z toho nie je.
+Doplnenie `01-concept.md`, kapitola 2. Kde sa líši, platí tento dokument. Zakladateľ návrh schválil 25. 12. 2026 o 01:55. V kóde od 29. 12.; čo sa zmenilo a ako to funguje, je v `18-supreme-v-hre.md`.
 
 ## 1. Rozhodnutia zakladateľa
 - Supreme je ten, čo bol pred všetkým. Vládne vlastným dimenziám. Táto ho fascinuje a Elita je posledná, ktorú si nechal: má vládnuť s jeho radami a podľa jeho príkazov.

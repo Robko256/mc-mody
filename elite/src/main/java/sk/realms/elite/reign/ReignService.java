@@ -208,6 +208,7 @@ public final class ReignService {
         int freedom = ultra ? 0 : 20;
         if (!Minds.bind(server, who, sp.getUUID().toString(), k.tag(), freedom)) return Refusal.TAKEN;
         akuma(sp, Folk.find(server, who), k, flown ? Order.piece(Order.MOTH, 0) : spend(sp), freedom, ultra);
+        sk.realms.elite.supreme.SupremeService.act(sp, sk.realms.elite.core.Term.NO_AKUMA);
         return Refusal.NONE;
     }
 
@@ -270,6 +271,7 @@ public final class ReignService {
         if (b != null) PlumeNetwork.near(b, new PlumeNetwork.Fx(PlumeNetwork.HOST, b.getId(), was));
         e.discard();
         if (foe != null && foe.isAlive() && !Arcana.protectedFrom(server, foe)) avenge(server, s, foe.getUUID().toString(), foe instanceof ServerPlayer p ? p.getGameProfile().name() : "#" + foe.getType().getDescriptionId());
+        sk.realms.elite.supreme.SupremeService.act(sp, sk.realms.elite.core.Term.NO_AKUMA);
         return Refusal.NONE;
     }
 
