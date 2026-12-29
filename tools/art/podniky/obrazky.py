@@ -19,13 +19,14 @@ for venue in ids:
 for venue in pictures:
     if len(sys.argv) > 2 and venue not in sys.argv[2:]: continue
     im = Image.open(SRC / f"budovy_{venue}_ext.png").convert("RGB")
+    im = im.crop((im.width // 5, 0, im.width * 4 // 5, im.height))      # okraje sú len tráva a nebo
     h = im.width * H // W                                # celá šírka, výška podľa rámčeka
     if h > im.height: raise SystemExit(f"{venue}: snímka je príliš nízka")
     # stred zvislo: riadky, kde je najviac hrán (budova), nie nebo a tráva
     g = im.convert("L").resize((160, 90))
     px = g.load()
     row = [sum(abs(px[x, y] - px[x - 1, y]) > 14 for x in range(1, 160)) for y in range(90)]
-    first, last = next(y for y in range(90) if row[y] > 3), 89 - next(y for y in range(90) if row[89 - y] > 3)
+    first, last = next(y for y in range(90) if row[y] > 1), 89 - next(y for y in range(90) if row[89 - y] > 5)
     mid = (first + last + 1) / 2 * im.height / 90
     need = min(im.height, max(h, (last - first + 5) * im.height / 90))   # vysoké budovy sa zmestia celé, po stranách ostane nebo
     top = int(max(0, min(im.height - need, mid - need / 2)))

@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/wall_inventory",
+ "textures": {
+  "wall": "realms_civilization:block/korun/korun_smooth"
+ }
+}

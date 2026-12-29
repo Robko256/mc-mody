@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "realms_civilization:block/korun/korun_awning_gold"
+  },
+  "facing=west": {
+   "model": "realms_civilization:block/korun/korun_awning_gold",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "realms_civilization:block/korun/korun_awning_gold",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "realms_civilization:block/korun/korun_awning_gold",
+   "y": 270
+  }
+ }
+}

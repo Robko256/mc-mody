@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_rose_0"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_rose_1"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_rose_2"
+   }
+  ]
+ }
+}

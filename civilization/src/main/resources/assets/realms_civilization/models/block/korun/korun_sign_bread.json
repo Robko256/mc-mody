@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "realms_civilization:block/korun/korun_boards",
+  "t": "realms_civilization:block/korun/korun_sign_bread"
+ },
+ "elements": [
+  {
+   "from": [
+    7.5,
+    0,
+    0
+   ],
+   "to": [
+    8.5,
+    16,
+    16
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#t"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#t"
+    }
+   }
+  }
+ ]
+}

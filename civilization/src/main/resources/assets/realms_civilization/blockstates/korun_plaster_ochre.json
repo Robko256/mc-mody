@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_ochre_0"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_ochre_1"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_plaster_ochre_2"
+   }
+  ]
+ }
+}

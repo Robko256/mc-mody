@@ -65,7 +65,7 @@ public final class VenueData extends SavedData {
     }
 
     /** Vydanie plánov; budova uložená so starším číslom sa ďalej riadi plánom, podľa ktorého bola postavená. */
-    private static final int PLANS = 1;
+    private static final int PLANS = 2;
 
     /** Jedna stavba. {@code progress} = hotové kroky; po dokončení je {@code done}. {@code razing} = práve sa búra. */
     public static final class Site {
@@ -85,7 +85,7 @@ public final class VenueData extends SavedData {
                 Codec.BOOL.optionalFieldOf("stale", false).forGetter(s -> s.stale),
                 Codec.INT.optionalFieldOf("plans", 0).forGetter(s -> PLANS)
         ).apply(i, (venue, company, name, owner, origin, facing, progress, done, razing, color, access, vacant, stale, plans) -> {
-            Site s = new Site(plans < PLANS ? VenuePlan.retired(venue) : venue, company, name, owner, origin, facing, progress, done, razing, color, access);
+            Site s = new Site(plans < PLANS ? VenuePlan.retired(venue, plans) : venue, company, name, owner, origin, facing, progress, done, razing, color, access);
             s.vacant = vacant;
             s.stale = stale;
             return s;

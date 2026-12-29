@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/door_top_left",
+ "textures": {
+  "top": "realms_civilization:block/korun/korun_door_wine_top",
+  "bottom": "realms_civilization:block/korun/korun_door_wine_bottom"
+ }
+}

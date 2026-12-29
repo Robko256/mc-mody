@@ -1,6 +1,30 @@
 {
-  "values": [
-    "realms_civilization:town_marble_stairs",
-    "realms_civilization:town_paving_stairs"
-  ]
+ "values": [
+  "realms_civilization:town_marble_stairs",
+  "realms_civilization:town_paving_stairs",
+  "realms_civilization:oxford_stone_stairs",
+  "realms_civilization:oxford_smooth_stairs",
+  "realms_civilization:oxford_slate_stairs",
+  "realms_civilization:noc_stone_stairs",
+  "realms_civilization:noc_smooth_stairs",
+  "realms_civilization:noc_slate_stairs",
+  "realms_civilization:oxford_planks_stairs",
+  "realms_civilization:korun_stone_stairs",
+  "realms_civilization:korun_rubble_stairs",
+  "realms_civilization:korun_brick_stairs",
+  "realms_civilization:korun_setts_stairs",
+  "realms_civilization:korun_flags_stairs",
+  "realms_civilization:korun_smooth_stairs",
+  "realms_civilization:korun_boards_stairs",
+  "realms_civilization:korun_boards_slope",
+  "realms_civilization:korun_tile_stairs",
+  "realms_civilization:korun_tile_slope",
+  "realms_civilization:korun_tile_steep_low",
+  "realms_civilization:korun_tile_steep_high",
+  "realms_civilization:korun_tile_plum_stairs",
+  "realms_civilization:korun_tile_plum_slope",
+  "realms_civilization:korun_tile_plum_steep_low",
+  "realms_civilization:korun_tile_plum_steep_high",
+  "realms_civilization:korun_stone_slope"
+ ]
 }

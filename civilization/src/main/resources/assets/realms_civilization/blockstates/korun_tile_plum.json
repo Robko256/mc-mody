@@ -1,0 +1,12 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/korun/korun_tile_plum_0"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_tile_plum_1"
+   }
+  ]
+ }
+}

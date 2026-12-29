@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/korun/korun_flags_0"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_flags_1"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_flags_2"
+   },
+   {
+    "model": "realms_civilization:block/korun/korun_flags_3"
+   }
+  ]
+ }
+}

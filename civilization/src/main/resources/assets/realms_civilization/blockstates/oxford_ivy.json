@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/oxford/oxford_ivy_0"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_ivy_1"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_ivy_2"
+   }
+  ]
+ }
+}

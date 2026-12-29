@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "realms_civilization:block/korun/korun_crest_3"
+  },
+  "facing=west": {
+   "model": "realms_civilization:block/korun/korun_crest_3",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "realms_civilization:block/korun/korun_crest_3",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "realms_civilization:block/korun/korun_crest_3",
+   "y": 270
+  }
+ }
+}

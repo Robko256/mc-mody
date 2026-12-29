@@ -38,7 +38,7 @@ public final class VenuePlan {
         @Override
         public long price() { return sk.realms.economy.core.PriceLevel.live(price); }
 
-        public String nameKey() { return "realms_economy.venue." + id.substring(id.indexOf('/') + 1); }
+        public String nameKey() { return "realms_economy.venue." + id.substring(id.lastIndexOf('/') + 1); }
         public String noteKey() { return nameKey() + ".note"; }
         /** Prvý typ firmy: reči návštevníkov. */
         public String mainKind() { return kind.split(",")[0]; }
@@ -66,7 +66,10 @@ public final class VenuePlan {
     /** Bloky Civilization v plánoch podnikov a čo príde namiesto nich, keď ten mod chýba. */
     private static final Map<String, String> SUBSTITUTE = substitutes();
     private static final Map<String, Info> INDEX = index("");
-    private static final Map<String, Info> RETIRED = index(OLD);
+    /** Plány z 28. 12. (bloky {@code town_*}), nahradené 29. 12. budovami z blokov {@code korun_*}. */
+    public static final String OLD_TOWN = OLD + "mesto/";
+    private static final Map<String, Info> RETIRED = new HashMap<>(index(OLD));
+    static { RETIRED.putAll(index(OLD_TOWN)); }
     private static final java.util.Set<String> CITY_LOOK = java.util.stream.Stream.concat(INDEX.keySet().stream(), RETIRED.keySet().stream()).filter(id -> VenuePlan.class.getResource("/data/realms_economy/podniky/" + id + "_finance.txt") != null)
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Map<String, SoftReference<VenuePlan>> LOADED = new HashMap<>();
@@ -151,8 +154,11 @@ public final class VenuePlan {
         return id.startsWith(OLD) ? RETIRED.get(id) : INDEX.get(id);
     }
 
-    /** Kľúč starého plánu budovy, ktorá vo svete stála pred prerábkou. */
-    static String retired(String key) { return key.startsWith(OLD) || info(OLD + key) == null ? key : OLD + key; }
+    /** Kľúč plánu, podľa ktorého bola budova naozaj postavená; {@code plans} = číslo prerábky, pri ktorej sa svet naposledy uložil. */
+    static String retired(String key, int plans) {
+        String was = plans < 1 && info(OLD + key) != null ? OLD + key : OLD_TOWN + key;
+        return key.startsWith(OLD) || info(was) == null ? key : was;
+    }
 
     private static Map<String, String> substitutes() {
         Map<String, String> out = new HashMap<>();

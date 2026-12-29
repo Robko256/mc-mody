@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "realms_civilization:block/korun/korun_smooth_slab"
+  },
+  "type=top": {
+   "model": "realms_civilization:block/korun/korun_smooth_slab_top"
+  },
+  "type=double": {
+   "model": "realms_civilization:block/korun/korun_smooth"
+  }
+ }
+}

@@ -35,7 +35,7 @@ HOME = (("counter3", "counter2", "counter0", "counter1"), (0, 1, 2), (0, 2, 1), 
 BEDROOM = (("wardrobe", "bench"), (2,), (), DESK, True)
 AUTO = ("_counter", "_wall_shelf", "_wardrobe", "_nightstand", "_hanger", "_curtain", "_bench")
 THINGS = ("chest", "barrel", "furnace", "smoker", "blast_furnace", "crafting_table", "lectern", "loom", "cartography_table", "smithing_table", "anvil", "composter", "brewing_stand", "cauldron", "water_cauldron")
-WINDOWS = ("glass_pane", "town_window", "town_casement")
+WINDOWS = ("glass_pane", "town_window", "town_casement", "korun_window_wood", "korun_window_stone", "korun_window_white")
 AIRY = ("_wall_shelf", "_hanger", "_curtain")
 
 
@@ -56,7 +56,7 @@ class Dom:
         if c[1] < 0: self.B[c] = "minecraft:air"
         else: self.B.pop(c, None)
 
-    def name(self, c): return base(self.B[c]).split(":")[-1] if c in self.B else "air"
+    def name(self, c): return kontrola.plain(self.B[c]) if c in self.B else "air"
     def free(self, c):
         if c not in self.B: return c[1] >= 0
         n, s = self.name(c), self.B[c]
@@ -66,7 +66,7 @@ class Dom:
     def full(self, c):
         """Plný múr, na ktorom drží nábytok."""
         n = self.name(c)
-        return c in self.B and not self.free(c) and not any(t in n for t in kontrola.SEE) and n not in THINGS and (n.startswith(("town_brick", "town_plaster", "town_marble")) or not self.B[c].startswith(NS)) and "biz_" not in n and n != "bookshelf"
+        return c in self.B and not self.free(c) and not any(t in n for t in kontrola.SEE) and n not in THINGS and (n.startswith(("town_brick", "town_plaster", "town_marble", "korun_")) or not self.B[c].startswith(NS)) and "biz_" not in n and n != "bookshelf"
     def stand(self, c): return self.free(c) and self.free((c[0], c[1] + 1, c[2])) and not self.free((c[0], c[1] - 1, c[2]))
     def put(self, c, piece, **st):
         self.B[c] = f"{NS}{self.w}_{piece}" + ("[" + ",".join(f"{k}={v}" for k, v in sorted(st.items())) + "]" if st else "")
@@ -254,7 +254,7 @@ class Dom:
         return note
 
 
-def own(pid, kind): return pid.endswith("_m") or kind in ("baths", "arena")
+def own(pid, kind): return pid.endswith(("_m", "_k")) or kind in ("baths", "arena")
 
 
 if __name__ == "__main__":

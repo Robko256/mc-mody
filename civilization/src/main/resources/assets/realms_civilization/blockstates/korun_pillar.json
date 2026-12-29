@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "realms_civilization:block/korun/korun_pillar"
+  },
+  "axis=x": {
+   "model": "realms_civilization:block/korun/korun_pillar",
+   "x": 90,
+   "y": 90
+  },
+  "axis=z": {
+   "model": "realms_civilization:block/korun/korun_pillar",
+   "x": 90
+  }
+ }
+}

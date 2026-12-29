@@ -84,6 +84,7 @@ public final class WallService {
             ring.put(BlockPos.asLong(p[0], 0, p[1]), i);
         }
         s.admin().wall = new Wall(x0, z0, x1, z1, ground, gates(s, ring, x0, z0, x1, z1));
+        s.admin().wall.roofs = s.focus() == sk.realms.civilization.core.Focus.TRADE;
         list(s, s.admin().wall);
         return "";
     }
@@ -119,7 +120,7 @@ public final class WallService {
     public static List<Map.Entry<BlockPos, BlockState>> list(Settlement s, Wall w) {
         if (w.parts != null) return w.parts;
         Block[] stone = RoadService.stone(s.focus());
-        BlockState main = stone[0].defaultBlockState(), foot = Blocks.STONE_BRICKS.defaultBlockState(), rail = InfraService.wall(s.focus()).defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        BlockState main = stone[0].defaultBlockState(), foot = (s.focus() == sk.realms.civilization.core.Focus.TRADE ? stone[1] : Blocks.STONE_BRICKS).defaultBlockState(), rail = InfraService.wall(s.focus()).defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         LinkedHashMap<BlockPos, BlockState> m = new LinkedHashMap<>();
         int n = w.length();
         int[] top = new int[n];
@@ -165,7 +166,10 @@ public final class WallService {
                 m.put(out.atY(top[i] + 2), Blocks.LANTERN.defaultBlockState());
             }
         }
-        for (int t : towers) tower(m, w, t, top, main, foot, rail);
+        for (int t : towers) {
+            int peak = tower(m, w, t, top, main, foot, rail);
+            if (w.roofs) cap(m, w.at(t), peak, rail);
+        }
         return w.parts = Wall.list(m);
     }
 
@@ -192,7 +196,7 @@ public final class WallService {
         return out;
     }
 
-    private static void tower(Map<BlockPos, BlockState> m, Wall w, int t, int[] top, BlockState main, BlockState foot, BlockState rail) {
+    private static int tower(Map<BlockPos, BlockState> m, Wall w, int t, int[] top, BlockState main, BlockState foot, BlockState rail) {
         int n = w.length();
         int[] c = w.at(t);
         int low = Integer.MAX_VALUE, walk = Integer.MIN_VALUE;
@@ -236,6 +240,23 @@ public final class WallService {
             // Pri rohu sa ochodza láme: východ je vždy o jeden blok dnu od múru.
             BlockPos exit = new BlockPos(p[0] + q[2], 0, p[1] + q[3]);
             for (int y = walk; y <= walk + 1; y++) if (m.containsKey(exit.atY(y))) m.put(exit.atY(y), Blocks.AIR.defaultBlockState());
+        }
+        return roof;
+    }
+
+    /** Škridlová strecha veže na štyroch stĺpoch; strážnik pod ňou vidí na všetky strany. */
+    private static void cap(Map<BlockPos, BlockState> m, int[] c, int roof, BlockState rail) {
+        BlockPos mid = new BlockPos(c[0], 0, c[1]);
+        for (int dx : new int[]{-2, 2}) for (int dz : new int[]{-2, 2}) for (int y = roof + 2; y <= roof + 3; y++) m.put(mid.offset(dx, y, dz), rail);
+        BlockState slope = sk.realms.civilization.content.Masonry.get("korun_tile_slope").defaultBlockState(), tile = sk.realms.civilization.content.Masonry.get("korun_tile").defaultBlockState();
+        for (int r = 3, y = roof + 4; r >= 0; r--, y++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) < r) continue;
+            boolean corner = r > 0 && Math.abs(dx) == r && Math.abs(dz) == r;
+            // Schod stúpa k stredu veže; na nároží je vonkajší roh.
+            Direction up = corner ? dx < 0 ? dz < 0 ? Direction.EAST : Direction.NORTH : dz > 0 ? Direction.WEST : Direction.SOUTH
+                    : dx == -r ? Direction.EAST : dx == r ? Direction.WEST : dz == -r ? Direction.SOUTH : Direction.NORTH;
+            m.put(mid.offset(dx, y, dz), r == 0 ? tile : slope.setValue(net.minecraft.world.level.block.StairBlock.FACING, up)
+                    .setValue(net.minecraft.world.level.block.StairBlock.SHAPE, corner ? net.minecraft.world.level.block.state.properties.StairsShape.OUTER_RIGHT : net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT));
         }
     }
 

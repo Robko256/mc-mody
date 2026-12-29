@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-29 – Civilization: Korunov prestavaný z vlastných blokov
+- 107 celých blokov `korun_*`, 32 nových plánov osady (domy, verejné budovy, dielne), 21 budov podnikov, ulice, stánky a hradby so strechami veží. Popis docs/civilization/41. Vidno len v novom svete; staré svety si nechajú svoje budovy.
+- Testy: JUnit economy a civilization, GameTesty civilization s economy, kontrola prekrytia modelov, prehliadka mesta v skutočnom klientovi (cez deň aj večer). Neoverené: dlhšie hranie rukou, vlastný server.
+- Ďalší krok: dojmy zakladateľa; cintorín a aréna ostali zo starších blokov.
+
 ## 2026-12-29 – Religion: vnútorný poriadok kultu zakladateľa
 - Kukly, vysviacky kardinálov, menovanie biskupa, päť stupňov, boj o človeka s cirkvou, súd nad zradcom, nálada mesta a proroctvo; stránky Kukly a Obrad. Popis docs/religion/07.
 - Testy: JUnit religion/elite/economy, GameTesty religion, snímky kukly. Neoverené: dlhé hranie rukou, boj s cirkvou v bežiacom meste. Ďalej: zakuklení si berú symbionta cez `EliteApi.hatch`.

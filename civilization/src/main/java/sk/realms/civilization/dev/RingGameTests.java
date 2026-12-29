@@ -197,7 +197,8 @@ final class RingGameTests {
         h.assertTrue(sold > 0 && RingService.blackMoney(DenGameTests.server(h), s) > 0, "Predané " + sold + ", čierna kasa " + RingService.blackMoney(DenGameTests.server(h), s));
         h.assertTrue(g.dirt == 0, "Čisté pranie nechalo stopu " + g.dirt);
         RingService.ring(owner, s, "wash", 300);
-        l.herbs = 5;
+        // Jediná bylina: poctivá tržba je taká malá, že ju prevýši aj kasa, ktorú náhodné úplatky a predaj nechali takmer prázdnu.
+        l.herbs = 1;
         l.put(GOODS);
         CivilizationService.runDay(h.getLevel(), s, day + 13);
         h.assertTrue(g.washed > 0 && g.dirt > 0, "Pranie nad tržbu: vyprané " + g.washed + ", stopa " + g.dirt);

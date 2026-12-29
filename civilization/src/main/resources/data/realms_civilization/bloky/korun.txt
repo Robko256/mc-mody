@@ -1,0 +1,107 @@
+cube korun_stone stone
+stairs korun_stone_stairs stone of=korun_stone
+slab korun_stone_slab stone
+wall korun_stone_wall stone
+cube korun_rubble stone
+stairs korun_rubble_stairs stone of=korun_rubble
+slab korun_rubble_slab stone
+wall korun_rubble_wall stone
+cube korun_brick stone
+stairs korun_brick_stairs stone of=korun_brick
+slab korun_brick_slab stone
+wall korun_brick_wall stone
+cube korun_setts stone
+stairs korun_setts_stairs stone of=korun_setts
+slab korun_setts_slab stone
+cube korun_flags stone
+stairs korun_flags_stairs stone of=korun_flags
+slab korun_flags_slab stone
+cube korun_plaster_cream stone
+cube korun_frame_cream_plain wood
+cube korun_frame_cream_cross wood
+cube korun_frame_cream_slash wood
+cube korun_frame_cream_back wood
+cube korun_plaster_ochre stone
+cube korun_frame_ochre_plain wood
+cube korun_frame_ochre_cross wood
+cube korun_frame_ochre_slash wood
+cube korun_frame_ochre_back wood
+cube korun_plaster_rose stone
+cube korun_frame_rose_plain wood
+cube korun_frame_rose_cross wood
+cube korun_frame_rose_slash wood
+cube korun_frame_rose_back wood
+cube korun_plaster_blue stone
+cube korun_frame_blue_plain wood
+cube korun_frame_blue_cross wood
+cube korun_frame_blue_slash wood
+cube korun_frame_blue_back wood
+cube korun_plaster_white stone
+cube korun_frame_white_plain wood
+cube korun_frame_white_cross wood
+cube korun_frame_white_slash wood
+cube korun_frame_white_back wood
+cube korun_joists wood
+cube korun_quoin stone
+cube korun_cornice stone
+cube korun_carved stone
+cube korun_smooth stone
+stairs korun_smooth_stairs stone of=korun_smooth
+slab korun_smooth_slab stone
+wall korun_smooth_wall stone
+pillar korun_beam wood
+pillar korun_pillar stone
+cube korun_boards wood
+stairs korun_boards_stairs wood of=korun_boards
+slab korun_boards_slab wood
+stairs korun_boards_slope wood of=korun_boards
+cube korun_tile stone
+stairs korun_tile_stairs stone of=korun_tile
+slab korun_tile_slab stone
+stairs korun_tile_slope stone of=korun_tile
+stairs korun_tile_steep_low stone of=korun_tile
+stairs korun_tile_steep_high stone of=korun_tile
+cube korun_tile_plum stone
+stairs korun_tile_plum_stairs stone of=korun_tile_plum
+slab korun_tile_plum_slab stone
+stairs korun_tile_plum_slope stone of=korun_tile_plum
+stairs korun_tile_plum_steep_low stone of=korun_tile_plum
+stairs korun_tile_plum_steep_high stone of=korun_tile_plum
+stairs korun_stone_slope stone of=korun_stone
+window korun_window_wood glass
+window korun_window_stone glass
+window korun_window_white glass
+window korun_shopfront glass
+door korun_door_oak wood
+door korun_door_wine wood
+door korun_door_blue wood
+hang korun_awning_red wood
+hang korun_awning_blue wood
+hang korun_awning_gold wood
+hang korun_shutter_wine wood
+hang korun_shutter_blue wood
+hang korun_flowerbox wood
+hang korun_sign_bread wood
+hang korun_sign_mug wood
+hang korun_sign_scissors wood
+hang korun_sign_coin wood
+smoke korun_chimney stone
+hang korun_vine leaves
+facing korun_crest_0 stone
+facing korun_crest_1 stone
+facing korun_crest_2 stone
+facing korun_crest_3 stone
+facing korun_crest_4 stone
+facing korun_crest_5 stone
+facing korun_crest_6 stone
+facing korun_crest_7 stone
+facing korun_crest_8 stone
+clock korun_clock_0 stone
+clock korun_clock_1 stone
+clock korun_clock_2 stone
+clock korun_clock_3 stone
+clock korun_clock_4 stone
+clock korun_clock_5 stone
+clock korun_clock_6 stone
+clock korun_clock_7 stone
+clock korun_clock_8 stone

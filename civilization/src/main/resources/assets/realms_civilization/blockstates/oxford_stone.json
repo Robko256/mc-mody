@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "realms_civilization:block/oxford/oxford_stone_0"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_stone_1"
+   },
+   {
+    "model": "realms_civilization:block/oxford/oxford_stone_2"
+   }
+  ]
+ }
+}

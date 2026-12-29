@@ -1,5 +1,21 @@
 {
-  "values": [
-    "realms_civilization:town_marble_slab"
-  ]
+ "values": [
+  "realms_civilization:town_marble_slab",
+  "realms_civilization:oxford_stone_slab",
+  "realms_civilization:oxford_smooth_slab",
+  "realms_civilization:oxford_slate_slab",
+  "realms_civilization:noc_stone_slab",
+  "realms_civilization:noc_smooth_slab",
+  "realms_civilization:noc_slate_slab",
+  "realms_civilization:oxford_planks_slab",
+  "realms_civilization:korun_stone_slab",
+  "realms_civilization:korun_rubble_slab",
+  "realms_civilization:korun_brick_slab",
+  "realms_civilization:korun_setts_slab",
+  "realms_civilization:korun_flags_slab",
+  "realms_civilization:korun_smooth_slab",
+  "realms_civilization:korun_boards_slab",
+  "realms_civilization:korun_tile_slab",
+  "realms_civilization:korun_tile_plum_slab"
+ ]
 }

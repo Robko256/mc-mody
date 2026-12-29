@@ -130,6 +130,8 @@ public final class CivContent {
     public static final List<DeferredItem<BlockItem>> FURNITURE_ITEMS = Furniture.WOODS.stream().flatMap(w -> furniture(w).stream()).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Fasády mesta (docs/civilization/34): {@code town_<kus>}. */
     public static final List<DeferredItem<BlockItem>> TOWN_ITEMS = town().stream().map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    /** Celé bloky zo zoznamov (univerzita a dom zakuklených). */
+    public static final List<DeferredItem<BlockItem>> MASONRY_ITEMS = Masonry.register(BLOCKS, ITEMS);
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, HARBOR_DESK, SHIP_TABLE, ALTAR, RUNE_LECTERN, OFFICE_DESK, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
@@ -259,6 +261,7 @@ public final class CivContent {
                         WORK_ITEMS.forEach(i -> output.accept(i.get()));
                         STREET_ITEMS.forEach(i -> output.accept(i.get()));
                         TOWN_ITEMS.forEach(i -> output.accept(i.get()));
+                        MASONRY_ITEMS.forEach(i -> output.accept(i.get()));
                         FURNITURE_ITEMS.forEach(i -> output.accept(i.get()));
                         output.accept(GRAPES.get());
                         output.accept(BEER.get());

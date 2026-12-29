@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "realms_civilization:block/oxford/oxford_beam"
+  },
+  "axis=x": {
+   "model": "realms_civilization:block/oxford/oxford_beam",
+   "x": 90,
+   "y": 90
+  },
+  "axis=z": {
+   "model": "realms_civilization:block/oxford/oxford_beam",
+   "x": 90
+  }
+ }
+}

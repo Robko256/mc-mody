@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "realms_civilization:block/oxford/oxford_beam",
+  "end": "realms_civilization:block/oxford/oxford_beam_top"
+ }
+}

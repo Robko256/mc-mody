@@ -1,0 +1,101 @@
+cube oxford_stone stone
+stairs oxford_stone_stairs stone of=oxford_stone
+slab oxford_stone_slab stone
+wall oxford_stone_wall stone
+cube oxford_ivy stone
+cube oxford_ivy_top stone
+cube oxford_quoin stone
+cube oxford_trim stone
+cube oxford_smooth stone
+stairs oxford_smooth_stairs stone of=oxford_smooth
+slab oxford_smooth_slab stone
+wall oxford_smooth_wall stone
+cube oxford_tracery stone
+cube oxford_slate stone
+stairs oxford_slate_stairs stone of=oxford_slate
+slab oxford_slate_slab stone
+cube oxford_floor stone
+cube oxford_floor_dark stone
+pillar oxford_pillar stone
+cube oxford_lamp stone light=15
+glass oxford_glass glass light=7
+glass oxford_glass_peak glass light=7
+facing oxford_glass_arch glass light=7
+glass oxford_vitraz glass light=7
+glass oxford_vitraz_peak glass light=7
+facing oxford_vitraz_arch glass light=7
+facing oxford_rose_0 glass light=7
+facing oxford_crest_0 stone
+facing oxford_rose_1 glass light=7
+facing oxford_crest_1 stone
+facing oxford_rose_2 glass light=7
+facing oxford_crest_2 stone
+facing oxford_rose_3 glass light=7
+facing oxford_crest_3 stone
+facing oxford_rose_4 glass light=7
+facing oxford_crest_4 stone
+facing oxford_rose_5 glass light=7
+facing oxford_crest_5 stone
+facing oxford_rose_6 glass light=7
+facing oxford_crest_6 stone
+facing oxford_rose_7 glass light=7
+facing oxford_crest_7 stone
+facing oxford_rose_8 glass light=7
+facing oxford_crest_8 stone
+door oxford_door wood
+cube noc_stone stone
+stairs noc_stone_stairs stone of=noc_stone
+slab noc_stone_slab stone
+wall noc_stone_wall stone
+cube noc_ivy stone
+cube noc_ivy_top stone
+cube noc_quoin stone
+cube noc_trim stone
+cube noc_smooth stone
+stairs noc_smooth_stairs stone of=noc_smooth
+slab noc_smooth_slab stone
+wall noc_smooth_wall stone
+cube noc_tracery stone
+cube noc_slate stone
+stairs noc_slate_stairs stone of=noc_slate
+slab noc_slate_slab stone
+cube noc_floor stone
+cube noc_floor_dark stone
+pillar noc_pillar stone
+cube noc_lamp stone light=15
+glass noc_glass glass light=7
+glass noc_glass_peak glass light=7
+facing noc_glass_arch glass light=7
+glass noc_vitraz glass light=7
+glass noc_vitraz_peak glass light=7
+facing noc_vitraz_arch glass light=7
+facing noc_rose_0 glass light=7
+facing noc_crest_0 stone
+facing noc_rose_1 glass light=7
+facing noc_crest_1 stone
+facing noc_rose_2 glass light=7
+facing noc_crest_2 stone
+facing noc_rose_3 glass light=7
+facing noc_crest_3 stone
+facing noc_rose_4 glass light=7
+facing noc_crest_4 stone
+facing noc_rose_5 glass light=7
+facing noc_crest_5 stone
+facing noc_rose_6 glass light=7
+facing noc_crest_6 stone
+facing noc_rose_7 glass light=7
+facing noc_crest_7 stone
+facing noc_rose_8 glass light=7
+facing noc_crest_8 stone
+door noc_door wood
+cube oxford_planks wood
+stairs oxford_planks_stairs wood of=oxford_planks
+slab oxford_planks_slab wood
+cube oxford_panel wood
+pillar oxford_beam wood
+cube oxford_books wood
+cube oxford_street stone
+cube oxford_lawn_0 dirt
+cube oxford_lawn_1 dirt
+leaves oxford_leaves_1 leaves
+leaves oxford_leaves_2 leaves

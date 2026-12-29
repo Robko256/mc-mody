@@ -87,6 +87,12 @@ public record Cost(Material material, int units) {
             default -> { }
         }
         if (b instanceof sk.realms.civilization.content.Furniture || b instanceof sk.realms.civilization.content.Furniture.Table) return n.endsWith("_curtain") ? c(Material.WOOL, 1) : c(Material.WOOD, n.endsWith("_counter") || n.endsWith("_wardrobe") ? 2 : 1);
+        if (n.startsWith("korun_")) {
+            Material m = n.contains("window") || n.contains("shopfront") ? Material.SAND : n.contains("awning") ? Material.WOOL : n.contains("clock") || n.contains("crest") ? Material.IRON
+                    : n.contains("brick") || n.contains("plaster") || n.contains("tile") || n.contains("chimney") ? Material.CLAY : n.contains("vine") ? null
+                    : n.contains("frame") || n.contains("joists") || n.contains("beam") || n.contains("boards") || n.contains("door") || n.contains("shutter") || n.contains("flowerbox") || n.contains("sign") ? Material.WOOD : Material.STONE;
+            return m == null ? FREE : c(m, m == Material.CLAY || m == Material.STONE || n.contains("boards") ? shape(n, m) : 2);
+        }
         if (n.startsWith("town_")) {
             Material m = n.contains("window") || n.contains("casement") || n.contains("glazing") || n.equals("town_arch") ? Material.SAND : n.contains("awning") || n.contains("banner") || n.contains("garland") ? Material.WOOL
                     : n.contains("brick") || n.contains("plaster") ? Material.CLAY : n.contains("goods") || n.contains("flower") ? Material.WOOD : n.contains("lantern") || n.contains("clock") || n.contains("medallion") || n.contains("lion") || n.contains("spout") || n.contains("gong") || n.contains("door") ? Material.IRON : Material.STONE;
@@ -129,7 +135,7 @@ public record Cost(Material material, int units) {
     private static int shape(String n, Material m) {
         if (n.endsWith("_button") || n.endsWith("_pressure_plate")) return 1;
         if (n.endsWith("_slab")) return m == Material.WOOD ? 1 : 2;
-        if (n.endsWith("_stairs")) return m == Material.WOOD ? 1 : 3;
+        if (n.endsWith("_stairs") || n.endsWith("_slope") || n.contains("_steep_")) return m == Material.WOOD ? 1 : 3;
         if (n.endsWith("_sign") || n.endsWith("shutter") || n.endsWith("_trapdoor") || n.endsWith("_fence") && m == Material.WOOD || n.endsWith("_fence_gate")) return 2;
         if (n.endsWith("_door")) return 4;
         if (n.endsWith("_planks")) return 1;

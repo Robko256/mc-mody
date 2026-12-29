@@ -174,6 +174,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     public int job() { return entityData.get(LOOKS) & 31; }
     @Override public int age() { return entityData.get(AGE); }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
+    /** Len pre snímky: podoba tela bez záznamu obyvateľa. */
+    public void pose(int look, int age, sk.realms.civilization.core.Job job) {
+        entityData.set(SKIN, look);
+        entityData.set(AGE, age);
+        entityData.set(LOOKS, job.ordinal());
+    }
+
     public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 
     @Override public String said() { return entityData.get(SAID); }
