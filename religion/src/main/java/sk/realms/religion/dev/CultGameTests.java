@@ -625,12 +625,13 @@ public final class CultGameTests {
         Crypt.finish(server, c);
         for (int i = 0; i < Inner.COCOONS; i++) t.assertTrue(level.getBlockState(BlockPos.containing(Crypt.pos(c.site, CryptPlan.cocoon(i).x(), CryptPlan.cocoon(i).y(), CryptPlan.cocoon(i).z()))).isAir(), "kukla visí v stene");
         for (CryptPlan.Stand at : List.of(CryptPlan.kneeler(), CryptPlan.accused())) t.assertTrue(level.getBlockState(BlockPos.containing(Crypt.pos(c.site, at.x(), at.y() + 1, at.z()))).isAir(), "pred oltárom nie je miesto");
-        Folk.Person who = People.subjects(server, c, 1).getFirst().person();
+        Folk.Person who = People.subjects(server, c, 60).stream().map(People.Pick::person).filter(x -> !People.magnate(x)).findFirst().orElseThrow();
         Cult.Chosen h = new Cult.Chosen();
         h.id = who.id().toString();
         h.name = who.name();
         c.chosen.add(h);
-        t.assertTrue(InnerService.wrap(p, who.id()) == Refusal.COME, "zakuklil mimo krypty");
+        Refusal outside = InnerService.wrap(p, who.id());
+        t.assertTrue(outside == Refusal.COME, "zakuklil mimo krypty: " + outside);
         p.setPos(Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 24));
         t.assertTrue(InnerService.wrap(p, who.id()) == Refusal.NONE, "vyvolený nešiel do kukly");
         t.assertTrue(in.cocoon(h.id) != null && c.chosen(h.id) == null, "kukla je prázdna");
