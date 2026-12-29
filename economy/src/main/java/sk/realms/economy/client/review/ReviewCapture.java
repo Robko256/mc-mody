@@ -239,6 +239,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("majetok")) {
+            wealthScript();
+            finish();
+            return;
+        }
         if (scene.equals("cb_app")) {
             centralScript();
             finish();
@@ -3544,6 +3549,76 @@ public final class ReviewCapture {
         hubOpen();
         hub(x -> x.open("firms"));
         guiShot("imperium", "menu", "Menu: impérium medzi podnikmi", null, null);
+    }
+
+    /** Majetok: prázdny, potom štyri podniky, akcie, fond, tovar a úver po štyroch týždňoch. */
+    private void wealthScript() {
+        command("time set 1000");
+        days(3);
+        waitTicks(60);
+        openWealth();
+        guiShot("majetok", "zaciatok", "Majetok na začiatku hry", null, null);
+        List<sk.realms.economy.core.company.CompanyType> types = List.of(sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.CompanyType.RESTAURANT,
+                sk.realms.economy.core.company.CompanyType.HOTEL, sk.realms.economy.core.company.CompanyType.BANK, sk.realms.economy.core.company.CompanyType.CLINIC);
+        List<String> names = List.of("Zlatá kôrka", "U Starej brány", "Zlatý kľúč", "Zlatý dukát", "Biely plášť");
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            sk.realms.economy.world.GuideTrack.hide(p, true);
+            String account = EconomyService.account(p).id();
+            EconomyService.state(srv).ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, account, 500_000, "", "", 0, 0);
+            var c = sk.realms.economy.world.FinanceService.ctx(srv);
+            var s = commerce(srv);
+            for (int i = 0; i < types.size(); i++) {
+                var r = sk.realms.economy.world.CompanyService.open(p, names.get(i), types.get(i), true, "majetok" + i);
+                if (r == null || !r.ok()) throw new IllegalStateException("Podnik " + names.get(i) + ": " + (r == null ? "zákaz" : r.refusal()));
+                String id = r.company().id();
+                if (sk.realms.economy.commerce.ShopBook.sectors(types.get(i)).isEmpty()) continue;
+                s.shops.open(c, id, "minecraft:overworld|" + (200 + i * 20) + "|-60|0");
+                s.shops.stockUp(c, sk.realms.economy.config.CommerceConfig.rules(), s.shops.shops.get(id), s.live);
+                s.directors.hire(id, sk.realms.economy.people.Calendar.at(i % 2 == 0, i * 13 + 5), sk.realms.economy.commerce.DirectorBook.Goal.values()[i % 3], c.day());
+            }
+            c.economy().market().addToWarehouse(p.getStringUUID(), "minecraft:iron_ingot", 900);
+            c.economy().market().addToWarehouse(p.getStringUUID(), "minecraft:bread", 400);
+        });
+        for (int k = 0; k < 4; k++) {
+            days(7);
+            waitTicks(80);
+            int week = k;
+            server(srv -> {
+                var c = sk.realms.economy.world.FinanceService.ctx(srv);
+                String account = EconomyService.account(srv.getPlayerList().getPlayers().getFirst()).id();
+                if (week == 1) {
+                    c.invest().listings.values().stream().limit(3).forEach(l -> RealmsEconomy.LOGGER.info("[review] akcie {} {}", l.name, c.invest().buy(c.investCtx(), account, l.id, 60).refusal()));
+                    c.invest().funds.keySet().stream().limit(2).forEach(f -> RealmsEconomy.LOGGER.info("[review] fond {} {}", f, c.invest().invest(c.investCtx(), account, f, 15_000).refusal()));
+                }
+            });
+        }
+        command("give @a realms_economy:banknote_100 12");
+        openWealth();
+        waitTicks(40);
+        guiShot("majetok", "okno", "Majetok po piatich týždňoch", null, "Hráč klikne na peniaze vpravo hore");
+        for (int i = 0; i < 6; i++) {
+            int n = i;
+            client("zložka", mc -> ((sk.realms.economy.client.WealthScreen) mc.screen).part(n));
+            waitTicks(4);
+            guiShot("majetok", "zlozka" + i, "Zložka majetku " + (i + 1), null, null);
+        }
+        for (int i = 0; i < 5; i++) {
+            int n = i;
+            client("firma", mc -> ((sk.realms.economy.client.WealthScreen) mc.screen).choose(n));
+            waitTicks(4);
+            guiShot("majetok", "firma" + i, "Ako vznikla cena firmy " + (i + 1), null, "Hráč klikne na firmu");
+        }
+        client("zavrieť", mc -> mc.player.closeContainer());
+        hubOpen();
+        hub(x -> x.open("money"));
+        guiShot("majetok", "menu", "Menu: majetok medzi peniazmi", null, null);
+    }
+
+    private void openWealth() {
+        server(srv -> sk.realms.economy.menu.CommerceMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.CommerceMenu.Kind.WEALTH));
+        until("majetok", mc -> mc.screen instanceof sk.realms.economy.client.WealthScreen s && s.getMenu().view() != null);
+        waitTicks(25);
     }
 
     private void openEmpire() {

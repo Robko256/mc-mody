@@ -26,6 +26,7 @@ import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.power.StandingBook;
 import sk.realms.economy.world.EconomySavedData;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.PowerService;
 import sk.realms.economy.world.FinanceService;
 import sk.realms.economy.world.NpcService;
 import sk.realms.economy.world.PowerService;
@@ -247,7 +248,8 @@ public final class CultService {
 
     public static long wealth(ServerPlayer sp) {
         MinecraftServer server = server(sp);
-        return StandingBook.parts(FinanceService.ctx(server), FinanceService.state(server), EconomyService.account(sp).id()).total();
+        // Bez ocenenia firiem: dar kultu sa platí hneď, hodnotou podniku sa zaplatiť nedá.
+        return StandingBook.parts(FinanceService.ctx(server), PowerService.state(server), EconomyService.account(sp).id()).liquid();
     }
 
     public static long balance(ServerPlayer sp) { return EconomyService.state(server(sp)).ledger().balance(EconomyService.account(sp).id()); }
