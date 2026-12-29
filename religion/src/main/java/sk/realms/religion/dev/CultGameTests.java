@@ -110,6 +110,12 @@ public final class CultGameTests {
     }
 
     private static void clear(GameTestHelper t) {
+        // Bez miesta kult svoje telá stiahne; inak by ich ďalšia sekunda postavila znova a našli by ich skúšky iných modov.
+        for (Cult c : CultData.get(server(t)).cults()) {
+            c.site = c.city = null;
+            CryptLife.tick(server(t), c);
+            sk.realms.religion.world.ShopLife.tick(server(t), c);
+        }
         // Telá z predošlého testu môžu stáť hneď vedľa nasledujúceho.
         var old = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
         t.getLevel().getAllEntities().forEach(e -> { if (e instanceof Cultist || e instanceof sk.realms.religion.content.Townsman) old.add(e); });
