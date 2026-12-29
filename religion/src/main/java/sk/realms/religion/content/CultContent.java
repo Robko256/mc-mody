@@ -81,6 +81,11 @@ public final class CultContent {
     /** Veriaci a fanatici cez deň v meste. */
     public static final DeferredHolder<EntityType<?>, EntityType<Townsman>> TOWNSMAN = ENTITIES.registerEntityType("townsman", Townsman::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(2).noSave().noSummon());
+    /** Biskup, kardinál a pápež katolíckej cirkvi. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Cleric>> CLERIC = ENTITIES.registerEntityType("cleric", Cleric::new, MobCategory.MISC,
+            b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(3).noSave().noSummon());
+    public static final DeferredHolder<MenuType<?>, MenuType<sk.realms.religion.church.ChurchMenu>> CHURCH_MENU =
+            MENUS.register("church", () -> new MenuType<>((id, inv) -> new sk.realms.religion.church.ChurchMenu(id), FeatureFlags.VANILLA_SET));
     /** Mora s listom od pápeža. */
     public static final DeferredHolder<EntityType<?>, EntityType<Courier>> COURIER = ENTITIES.registerEntityType("courier", Courier::new, MobCategory.MISC,
             b -> b.sized(.8F, .8F).clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune());
@@ -109,6 +114,7 @@ public final class CultContent {
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
             e.put(CULTIST.get(), Mob.createMobAttributes().build());
             e.put(TOWNSMAN.get(), net.minecraft.world.entity.npc.villager.Villager.createAttributes().build());
+            e.put(CLERIC.get(), net.minecraft.world.entity.npc.villager.Villager.createAttributes().build());
         });
     }
 }

@@ -7,6 +7,16 @@
 - **Neoverené**: zvuk, plynulosť na cieľovom stroji, viac hráčov.
 - **Ďalší krok**: dojmy zakladateľa.
 
+## 2026-12-29 – Religion: cirkev, 1. časť po schválenom koncepte
+- Úrady (seminarista až pápež, 12 kardinálov, arcibiskup na štát), dar Úsvitu, konkláve v troch kolách, nátlak kultu od 3. úrovne; kúpa biskupa zrušená. Popis docs/religion/06.
+- Testy: ChurchTest, GameTest church (-PvsetkyMody), snímky cirkev. Ďalej: obrady (omša, krst, sobáš, pohreb, spoveď).
+
+## 2026-12-29 – Religion: katolícka cirkev
+- **Stav**: `docs/religion/06-katolicka-cirkev.md`. Farár, biskup, kardinál a pápež v kostoloch Civilization, dary, kázne, hlasy v štáte, spoveď, ovládnutie kultom od 5. úrovne.
+- **Testy**: JUnit `ChurchTest`, GameTest `realms_religion:church` (s `-PvsetkyMody`), snímky `cirkev`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon.
+- **Ďalší krok**: dojmy zakladateľa; potom úrovne kultu 6 a 7.
+
 ## 2026-12-29 – Vývojové prostredie: hranie v cloude, skilly, pravidlo hotovosti
 - **Stav**: Blockbench MCP 1.11.0 (export animácií overený na skúšobnom modeli). `tools/review/play.sh` ovláda skutočného klienta v cloude: klávesy, myš, príkazy, snímky, video s prehľadom snímok. Skilly `realms-playtesting`, `realms-game-feel`, `realms-game-design`, `realms-animation-direction`; `realms-rozhrania` sa zmenil na `realms-ux`. V `CLAUDE.md` časť „Kedy je mechanika hotová“, hook `quality-gate.sh` pri commite pripomenie chýbajúcu snímku. Zákaz čítania už nezahŕňa `build/review-captures`.
 - **desktop-mcp** (pocharlies-org, commit e2915b4, MIT): vyskúšaný proti bežiacemu klientovi, nepridaný. Snímka ide, ale nevie podržať kláves ani tlačidlo (chôdza, ťaženie), okno bez správcu okien nenájde a jeho `app open` spustí ľubovoľný príkaz. Hranie preto robí priamo xdotool, ktorý používa aj on.

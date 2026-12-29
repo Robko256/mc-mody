@@ -93,14 +93,14 @@ public final class GovernanceApi {
     public static final int SWAY_STEP = 20, SWAY_MAX = 40;
 
     /** Otvorený návrh: {@code kind} je druh malými písmenami ({@code law}), {@code yes} odhad súhlasu a {@code needed} potrebný súhlas v %. */
-    public record OpenMotion(int id, String kind, int yes, int needed, int sway) {
+    public record OpenMotion(int id, String kind, int yes, int needed, int sway, String law) {
     }
 
     public static java.util.List<OpenMotion> openMotions(MinecraftServer server, UUID state) {
         State s = GovService.realm(server).byId(state);
         java.util.List<OpenMotion> out = new java.util.ArrayList<>();
         if (s != null) for (sk.realms.governance.core.Motion m : s.motions) {
-            if (m.status == sk.realms.governance.core.Motion.Status.OPEN) out.add(new OpenMotion(m.id, m.kind.name().toLowerCase(java.util.Locale.ROOT), sk.realms.governance.core.Realm.estimate(s, m).percent(), m.needed, m.sway));
+            if (m.status == sk.realms.governance.core.Motion.Status.OPEN) out.add(new OpenMotion(m.id, m.kind.name().toLowerCase(java.util.Locale.ROOT), sk.realms.governance.core.Realm.estimate(s, m).percent(), m.needed, m.sway, m.law == null ? "" : m.law.name().toLowerCase(java.util.Locale.ROOT)));
         }
         return out;
     }

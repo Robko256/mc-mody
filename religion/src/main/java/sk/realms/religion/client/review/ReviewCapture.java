@@ -130,6 +130,7 @@ public final class ReviewCapture {
                 "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
         else if (scene().equals("menu")) new MenuScene(this).script();
         else if (scene().equals("audit")) new AuditScene(this, out).script();
+        else if (scene().equals("cirkev")) new ChurchScene(this).script();
         else if (scene().equals("patraci")) new SeekerScene(this).script();
         else if (scene().startsWith("postavy")) people(scene().substring(7).replace("_", ""));
         else crypt();
@@ -733,6 +734,8 @@ public final class ReviewCapture {
             check(c.join(who.id().toString(), who.name(), c.day));
         }
     }
+
+    static void checkChurch(sk.realms.religion.core.Church.Answer r) { if (r != sk.realms.religion.core.Church.Answer.NONE) throw new IllegalStateException("cirkev odmietla: " + r); }
 
     static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
 

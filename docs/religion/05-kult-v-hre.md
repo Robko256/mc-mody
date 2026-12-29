@@ -134,5 +134,5 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
 - 6. a 7. úroveň z konceptu. Kardinál je v hre jeden, nie štyria.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.
-- Katolícka a grécka viera v jednoduchej podobe.
+- Grécka viera (katolícka cirkev je v `06-katolicka-cirkev.md`).
 - Neoverené: ako znejú zvuky (kontrolované len spektrogramom), hranie rukou, viac hráčov, Mac, krypta v kopcoch a pri vode.
